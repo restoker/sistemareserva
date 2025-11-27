@@ -3,7 +3,7 @@
 @plugin './hero.ts';
 /* Note: You may need to change the path to fit your project structure */
 @source '../node_modules/@heroui/theme/dist/**/*.{js,ts,jsx,tsx}';
-/* @custom-variant dark (&:is(.dark *)); */
+@custom-variant dark (&:is(.dark *));
 
 :root {
   --background: #ffffff;
@@ -13,8 +13,121 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --heroui-background: var(--custom-background);
+  --heroui-foreground-50: var(--custom-foreground-50);
+  --heroui-foreground-100: var(--custom-foreground-100);
+  --heroui-foreground-200: var(--custom-foreground-200);
+  --heroui-foreground-300: var(--custom-foreground-300);
+  --heroui-foreground-400: var(--custom-foreground-400);
+  --heroui-foreground-500: var(--custom-foreground-500);
+  --heroui-foreground-600: var(--custom-foreground-600);
+  --heroui-foreground-700: var(--custom-foreground-700);
+  --heroui-foreground-800: var(--custom-foreground-800);
+  --heroui-foreground-900: var(--custom-foreground-900);
+  --heroui-foreground: var(--custom-foreground);
+  --heroui-focus: var(--custom-focus);
+  --heroui-overlay: var(--custom-overlay);
+  --heroui-divider: var(--custom-divider);
+  --heroui-content1: var(--custom-content1);
+  --heroui-content1-foreground: var(--custom-content1-foreground);
+  --heroui-content2: var(--custom-content2);
+  --heroui-content2-foreground: var(--custom-content2-foreground);
+  --heroui-content3: var(--custom-content3);
+  --heroui-content3-foreground: var(--custom-content3-foreground);
+  --heroui-content4: var(--custom-content4);
+  --heroui-content4-foreground: var(--custom-content4-foreground);
+  --heroui-default-50: var(--custom-default-50);
+  --heroui-default-100: var(--custom-default-100);
+  --heroui-default-200: var(--custom-default-200);
+  --heroui-default-300: var(--custom-default-300);
+  --heroui-default-400: var(--custom-default-400);
+  --heroui-default-500: var(--custom-default-500);
+  --heroui-default-600: var(--custom-default-600);
+  --heroui-default-700: var(--custom-default-700);
+  --heroui-default-800: var(--custom-default-800);
+  --heroui-default-900: var(--custom-default-900);
+  --heroui-default-foreground: var(--custom-default-foreground);
+  --heroui-default: var(--custom-default);
+  --heroui-primary-50: var(--custom-primary-50);
+  --heroui-primary-100: var(--custom-primary-100);
+  --heroui-primary-200: var(--custom-primary-200);
+  --heroui-primary-300: var(--custom-primary-300);
+  --heroui-primary-400: var(--custom-primary-400);
+  --heroui-primary-500: var(--custom-primary-500);
+  --heroui-primary-600: var(--custom-primary-600);
+  --heroui-primary-700: var(--custom-primary-700);
+  --heroui-primary-800: var(--custom-primary-800);
+  --heroui-primary-900: var(--custom-primary-900);
+  --heroui-primary-foreground: var(--custom-primary-foreground);
+  --heroui-primary: var(--custom-primary);
+  --heroui-secondary-50: var(--custom-secondary-50);
+  --heroui-secondary-100: var(--custom-secondary-100);
+  --heroui-secondary-200: var(--custom-secondary-200);
+  --heroui-secondary-300: var(--custom-secondary-300);
+  --heroui-secondary-400: var(--custom-secondary-400);
+  --heroui-secondary-500: var(--custom-secondary-500);
+  --heroui-secondary-600: var(--custom-secondary-600);
+  --heroui-secondary-700: var(--custom-secondary-700);
+  --heroui-secondary-800: var(--custom-secondary-800);
+  --heroui-secondary-900: var(--custom-secondary-900);
+  --heroui-secondary-foreground: var(--custom-secondary-foreground);
+  --heroui-secondary: var(--custom-secondary);
+  --heroui-success-50: var(--custom-success-50);
+  --heroui-success-100: var(--custom-success-100);
+  --heroui-success-200: var(--custom-success-200);
+  --heroui-success-300: var(--custom-success-300);
+  --heroui-success-400: var(--custom-success-400);
+  --heroui-success-500: var(--custom-success-500);
+  --heroui-success-600: var(--custom-success-600);
+  --heroui-success-700: var(--custom-success-700);
+  --heroui-success-800: var(--custom-success-800);
+  --heroui-success-900: var(--custom-success-900);
+  --heroui-success-foreground: var(--custom-success-foreground);
+  --heroui-success: var(--custom-success);
+  --heroui-warning-50: var(--custom-warning-50);
+  --heroui-warning-100: var(--custom-warning-100);
+  --heroui-warning-200: var(--custom-warning-200);
+  --heroui-warning-300: var(--custom-warning-300);
+  --heroui-warning-400: var(--custom-warning-400);
+  --heroui-warning-500: var(--custom-warning-500);
+  --heroui-warning-600: var(--custom-warning-600);
+  --heroui-warning-700: var(--custom-warning-700);
+  --heroui-warning-800: var(--custom-warning-800);
+  --heroui-warning-900: var(--custom-warning-900);
+  --heroui-warning-foreground: var(--custom-warning-foreground);
+  --heroui-warning: var(--custom-warning);
+  --heroui-danger-50: var(--custom-danger-50);
+  --heroui-danger-100: var(--custom-danger-100);
+  --heroui-danger-200: var(--custom-danger-200);
+  --heroui-danger-300: var(--custom-danger-300);
+  --heroui-danger-400: var(--custom-danger-400);
+  --heroui-danger-500: var(--custom-danger-500);
+  --heroui-danger-600: var(--custom-danger-600);
+  --heroui-danger-700: var(--custom-danger-700);
+  --heroui-danger-800: var(--custom-danger-800);
+  --heroui-danger-900: var(--custom-danger-900);
+  --heroui-danger-foreground: var(--custom-danger-foreground);
+  --heroui-danger: var(--custom-danger);
+  --heroui-divider-weight: var(--custom-divider-weight);
+  --heroui-disabled-opacity: var(--custom-disabled-opacity);
+  --heroui-font-size-tiny: var(--custom-font-size-tiny);
+  --heroui-font-size-small: var(--custom-font-size-small);
+  --heroui-font-size-medium: var(--custom-font-size-medium);
+  --heroui-font-size-large: var(--custom-font-size-large);
+  --heroui-line-height-tiny: var(--custom-line-height-tiny);
+  --heroui-line-height-small: var(--custom-line-height-small);
+  --heroui-line-height-medium: var(--custom-line-height-medium);
+  --heroui-line-height-large: var(--custom-line-height-large);
+  --heroui-radius-small: var(--custom-radius-small);
+  --heroui-radius-medium: var(--custom-radius-medium);
+  --heroui-radius-large: var(--custom-radius-large);
+  --heroui-border-width-small: var(--custom-border-width-small);
+  --heroui-border-width-medium: var(--custom-border-width-medium);
+  --heroui-border-width-large: var(--custom-border-width-large);
+  --heroui-box-shadow-small: var(--custom-box-shadow-small);
+  --heroui-box-shadow-medium: var(--custom-box-shadow-medium);
+  --heroui-box-shadow-large: var(--custom-box-shadow-large);
+  --heroui-hover-opacity: var(--custom-hover-opacity);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -27,5 +140,5 @@
 body {
   /* background: var(--background); */
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  /* font-family: Arial, Helvetica, sans-serif; */
 }

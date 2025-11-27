@@ -4,10 +4,9 @@ import { Form } from '@heroui/form'
 import { Input } from '@heroui/input'
 import { useState } from 'react';
 import { Icon } from '@iconify/react';
-import { Checkbox } from '@heroui/checkbox'
 import { Button } from '@heroui/button';
-import { Link } from '@heroui/link';
 import { AcmeIcon } from './acme';
+import Image from 'next/image';
 
 const LoginForm = () => {
     const [isVisible, setIsVisible] = useState(false);
@@ -77,7 +76,7 @@ const LoginForm = () => {
         <div className="flex h-full w-full items-center justify-center">
             <div className="flex w-full max-w-sm flex-col gap-4 rounded-large">
                 <div className="flex flex-col items-center pb-6">
-                    <AcmeIcon size={60} />
+                    <Image width={0} height={0} sizes='100vw' src="/img/logo.svg" alt="Logo" className='h-20 w-auto' />
                     <p className="text-xl font-medium text-amber-400">Bienvenido</p>
                     <p className="text-small text-default-200">Ingresa tus datos para iniciar sesión</p>
                 </div>

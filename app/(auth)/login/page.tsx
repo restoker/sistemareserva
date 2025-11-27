@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { AcmeIcon } from "./_ui/acme";
 import LoginForm from "./_ui/LoginForm";
 
@@ -5,7 +6,7 @@ export default function Login() {
 
     return (
         <div
-            className="flex min-h-svh w-full items-center justify-end overflow-hidden rounded-small bg-content1 p-2 sm:p-4 lg:p-8 relative"
+            className="flex min-h-svh w-full items-center justify-end overflow-hidden bg-content1 p-2 sm:p-4 lg:p-8 relative"
         >
             <video autoPlay loop muted className="absolute top-0 left-0 h-full w-full object-cover object-center z-0">
                 <source src="https://cdn.cosmos.so/81ddc650-17d5-4555-9d87-a4aed5421ebb.mp4" type="video/mp4" />
@@ -13,8 +14,8 @@ export default function Login() {
             {/* Brand Logo */}
             <div className="absolute left-10 top-10">
                 <div className="flex items-center">
-                    <AcmeIcon className="text-white" size={40} />
-                    <p className="font-medium text-white">ACME</p>
+                    <Image width={0} height={0} sizes='100vw' src="/img/logo.svg" alt="Logo" className='h-20 w-auto' />
+                    <p className="font-medium text-white">Hotel Sol Del Oriente</p>
                 </div>
             </div>
 

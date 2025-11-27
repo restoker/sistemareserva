@@ -1,6 +1,6 @@
 import { createSafeActionClient } from "next-safe-action";
 import { headers } from "next/headers";
-import { auth } from "../server/auth";
+import { auth } from "../../server/auth";
 
 export const actionClient = createSafeActionClient().use(async ({ next, ctx }) => {
 

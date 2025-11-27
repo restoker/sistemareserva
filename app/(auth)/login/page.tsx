@@ -1,7 +1,37 @@
+import { AcmeIcon } from "./_ui/acme";
+import LoginForm from "./_ui/LoginForm";
+
 export default function Login() {
+
     return (
-        <div>
-            <h1>Login</h1>
+        <div
+            className="flex min-h-svh w-full items-center justify-end overflow-hidden rounded-small bg-content1 p-2 sm:p-4 lg:p-8 relative"
+        >
+            <video autoPlay loop muted className="absolute top-0 left-0 h-full w-full object-cover object-center z-0">
+                <source src="https://cdn.cosmos.so/81ddc650-17d5-4555-9d87-a4aed5421ebb.mp4" type="video/mp4" />
+            </video>
+            {/* Brand Logo */}
+            <div className="absolute left-10 top-10">
+                <div className="flex items-center">
+                    <AcmeIcon className="text-white" size={40} />
+                    <p className="font-medium text-white">ACME</p>
+                </div>
+            </div>
+
+            {/* Testimonial */}
+            <div className="absolute bottom-10 left-10 hidden md:block mix-blend-difference">
+                <p className="max-w-xl text-white">
+                    <span className="font-bold text-3xl text-white">“</span>
+                    Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc eget augue nec massa
+                    volutpat aliquet.
+                    <span className="font-bold text-3xl text-white">”</span>
+                </p>
+            </div>
+
+            {/* Login Form */}
+            <div className="flex w-full max-w-sm flex-col gap-4 rounded-large bg-zinc-900/50 backdrop-blur-2xl px-8 pb-10 pt-6 shadow-small">
+                <LoginForm />
+            </div>
         </div>
     );
 }

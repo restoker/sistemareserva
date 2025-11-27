@@ -1,0 +1,145 @@
+'use client';
+
+import { Form } from '@heroui/form'
+import { Input } from '@heroui/input'
+import { useState } from 'react';
+import { Icon } from '@iconify/react';
+import { Checkbox } from '@heroui/checkbox'
+import { Button } from '@heroui/button';
+import { Link } from '@heroui/link';
+import { AcmeIcon } from './acme';
+
+const LoginForm = () => {
+    const [isVisible, setIsVisible] = useState(false);
+
+    const toggleVisibility = () => setIsVisible(!isVisible);
+
+    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        console.log("handleSubmit");
+    };
+    return (
+        // <Form className="flex flex-col gap-3" validationBehavior="native" onSubmit={handleSubmit}>
+        //     <Input
+        //         isRequired
+        //         label="Usuario"
+        //         name="email"
+        //         placeholder="Ingresa tu usuario"
+        //         type="text"
+        //         variant="bordered"
+        //         classNames={{
+        //             label: "!text-white",
+        //             description: "text-white",
+        //             input: [
+        //                 "text-white",
+        //                 "placeholder:text-white/60",
+        //             ],
+        //         }}
+
+        //     />
+        //     <Input
+        //         isRequired
+        //         endContent={
+        //             <button type="button" onClick={toggleVisibility}>
+        //                 {isVisible ? (
+        //                     <Icon
+        //                         className="pointer-events-none text-2xl text-default-400"
+        //                         icon="solar:eye-closed-linear"
+        //                     />
+        //                 ) : (
+        //                     <Icon
+        //                         className="pointer-events-none text-2xl text-default-400"
+        //                         icon="solar:eye-bold"
+        //                     />
+        //                 )}
+        //             </button>
+        //         }
+        //         label="Password"
+        //         name="password"
+        //         placeholder="Ingresa tu password"
+        //         type={isVisible ? "text" : "password"}
+        //         variant="bordered"
+        //         classNames={{
+        //             label: "!text-white",
+        //             description: "text-white",
+        //             input: [
+        //                 "text-white",
+        //                 "placeholder:text-white/60",
+        //             ],
+        //             helperWrapper: "text-white",
+        //         }}
+        //     />
+
+        //     <Button className="w-full bg-lime-500 mt-10" color="primary" type="submit">
+        //         Log In
+        //     </Button>
+        // </Form>
+        <div className="flex h-full w-full items-center justify-center">
+            <div className="flex w-full max-w-sm flex-col gap-4 rounded-large">
+                <div className="flex flex-col items-center pb-6">
+                    <AcmeIcon size={60} />
+                    <p className="text-xl font-medium text-amber-400">Bienvenido</p>
+                    <p className="text-small text-default-200">Ingresa tus datos para iniciar sesión</p>
+                </div>
+                <Form className="flex flex-col gap-3" validationBehavior="native" onSubmit={handleSubmit}>
+                    <Input
+                        isRequired
+                        label="Usuario"
+                        name="username"
+                        placeholder="Ingresa tu usuario"
+                        type="text"
+                        variant="bordered"
+                        classNames={{
+                            label: "!text-white",
+                            description: "text-white",
+                            input: [
+                                "text-white",
+                                "placeholder:text-white/60",
+                            ],
+                        }}
+
+                    />
+                    <Input
+                        isRequired
+                        endContent={
+                            <button type="button" onClick={toggleVisibility}>
+                                {isVisible ? (
+                                    <Icon
+                                        className="pointer-events-none text-2xl text-default-100"
+                                        icon="solar:eye-closed-linear"
+                                    />
+                                ) : (
+                                    <Icon
+                                        className="pointer-events-none text-2xl text-default-100"
+                                        icon="solar:eye-bold"
+                                    />
+                                )}
+                            </button>
+                        }
+                        label="Password"
+                        name="password"
+                        placeholder="Ingresa tu password"
+                        type={isVisible ? "text" : "password"}
+                        variant="bordered"
+                        classNames={{
+                            label: "!text-white",
+                            description: "text-white",
+                            input: [
+                                "text-white",
+                                "placeholder:text-white/60",
+                            ],
+                        }}
+
+                    />
+
+                    <Button className="w-full mt-10 bg-lime-500 text-md py-6" color="primary" type="submit">
+                        Iniciar sesión
+                    </Button>
+                </Form>
+
+            </div>
+        </div>
+    )
+}
+
+export default LoginForm

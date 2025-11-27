@@ -1,3 +1,6 @@
+import Image from "next/image";
 import { redirect } from "next/navigation";
 
-redirect("/login");
+export default function Home() {
+  redirect("/login");
+}

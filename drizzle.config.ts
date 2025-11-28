@@ -4,10 +4,15 @@ import { config } from 'dotenv';
 config({ path: '.env' });
 
 export default defineConfig({
-    schema: "./app/server/schema.ts",
+    schema: "./server/schema.ts",
     out: './drizzle',
     dialect: "postgresql",
     dbCredentials: {
-        url: process.env.DATABASE_URL!,
+        host: 'localhost',
+        port: 5432,
+        user: process.env.DB_USER!,
+        password: process.env.DB_PASSWORD!,
+        database: process.env.DB_NAME!,
+        ssl: true,
     },
 });

@@ -16,7 +16,7 @@ export const tipoHuespedEnum = pgEnum("tipo_huesped", ["natural", "empresa"]);
 export const tipoPagoEnum = pgEnum("tipo_pago", ["efectivo", "tarjeta", "deposito", "credito"]);
 export const EstadoReservaEnum = pgEnum("estado_reserva", ["no-confirmado", "confirmado", "confirmado-recojo", "cancelado"]);
 
-export const EstadoEstadia = pgEnum("estado_estadia", ["pagado", "pendiente"]);
+export const EstadoPagoEstadia = pgEnum("estado_pago_estadia", ["pagado", "pendiente"]);
 
 export const user = pgTable('user', {
     id: text("id")
@@ -168,11 +168,9 @@ export const estadia = pgTable('estadia', {
     fechaSalida: date('fechaSalida').notNull(),
     horaEntrada: time('horaEntrada').notNull(),
     horaSalida: time('horaSalida').notNull(),
-    estado: EstadoEstadia('estado').default('pendiente'),
-    // estado: boolean('estado').default(true),
+    estadoPago: EstadoPagoEstadia('estado').default('pendiente'),
     observation: text('observation'),
     pago: real('pago').notNull(),
-    // checkIn: boolean('checkIn').default(false),
     checkOut: boolean('checkOut').default(false),
     huespedId: text('huespedId').notNull().references(() => huesped.id),
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),

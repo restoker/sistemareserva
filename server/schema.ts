@@ -14,7 +14,9 @@ export const EstadoHabitacionEnum = pgEnum("estado", ["ocupado", "libre", "mante
 export const tipoHuespedEnum = pgEnum("tipo_huesped", ["natural", "empresa"]);
 // export const EstadoEstadiaEnum = pgEnum("estado_estadia", ["ocupado", ""]);
 export const tipoPagoEnum = pgEnum("tipo_pago", ["efectivo", "tarjeta", "deposito", "credito"]);
-export const EstadoReservaEnum = pgEnum("estado_reserva", ["no-confirmado", "confirmado", "confirmado-recojo"]);
+export const EstadoReservaEnum = pgEnum("estado_reserva", ["no-confirmado", "confirmado", "confirmado-recojo", "cancelado"]);
+
+export const EstadoEstadia = pgEnum("estado_estadia", ["pagado", "pendiente"]);
 
 export const user = pgTable('user', {
     id: text("id")
@@ -149,9 +151,10 @@ export const reserva = pgTable('reserva', {
     estado: EstadoReservaEnum('estado').default('no-confirmado'),
     observacion: text('observacion'),
     adelanto: real('adelanto').default(0),
+    pagado: boolean('pagado').default(false),//si el usuario pago todo el costo de la habitacion
     pago: real('pago').notNull(),
     // checkOut: boolean('checkOut').default(false),
-    clienteId: text('clienteId').notNull().references(() => clienteReservante.id),
+    clienteReservanteId: text('clienteReservanteId').notNull().references(() => clienteReservante.id),
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipo_pago.id),
     userId: text('userId').notNull().references(() => user.id),
@@ -165,6 +168,7 @@ export const estadia = pgTable('estadia', {
     fechaSalida: date('fechaSalida').notNull(),
     horaEntrada: time('horaEntrada').notNull(),
     horaSalida: time('horaSalida').notNull(),
+    estado: EstadoEstadia('estado').default('pendiente'),
     // estado: boolean('estado').default(true),
     observation: text('observation'),
     pago: real('pago').notNull(),

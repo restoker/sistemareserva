@@ -57,8 +57,8 @@ const Sidebar = forwardRef<HTMLElement, SidebarProps>(
     },
     ref,
   ) => {
-    const [selected, setSelected] = useState<React.Key>(defaultSelectedKey);
     const pathname = usePathname();
+    const [selected, setSelected] = useState<React.Key>(defaultSelectedKey);
 
     const sectionClasses = {
       ...sectionClassesProp,
@@ -93,7 +93,7 @@ const Sidebar = forwardRef<HTMLElement, SidebarProps>(
         return (
           <ListboxItem
             {...item}
-            key={item.key}
+            key={`key-${item.key}`}
             classNames={{
               base: cn(
                 {
@@ -140,7 +140,10 @@ const Sidebar = forwardRef<HTMLElement, SidebarProps>(
               </Tooltip>
             ) : null}
             {!isCompact && isNestType ? (
-              <Accordion className={"p-0"}>
+              <Accordion
+                key={item.key}
+                className={"p-0"}
+              >
                 <AccordionItem
                   key={item.key}
                   aria-label={item.title}
@@ -195,6 +198,7 @@ const Sidebar = forwardRef<HTMLElement, SidebarProps>(
 
     const renderItem = React.useCallback(
       (item: SidebarItem) => {
+        // console.log(item);
         const isNestType =
           item.items && item.items?.length > 0 && item?.type === SidebarItemType.Nest;
 
@@ -205,7 +209,7 @@ const Sidebar = forwardRef<HTMLElement, SidebarProps>(
         return (
           <ListboxItem
             {...item}
-            key={item.key}
+            key={`key-${item.key}`}
             endContent={isCompact || hideEndContent ? null : item.endContent ?? null}
             startContent={
               isCompact ? null : item.icon ? (
@@ -278,7 +282,6 @@ const Sidebar = forwardRef<HTMLElement, SidebarProps>(
         variant="flat"
         onSelectionChange={(keys) => {
           const key = Array.from(keys)[0];
-
           setSelected(key as React.Key);
           onSelect?.(key as string);
         }}

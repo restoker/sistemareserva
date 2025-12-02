@@ -5,6 +5,8 @@ const sql = drizzle(process.env.DATABASE_URL!);
 if (!sql) throw new Error('No hay ninguna base de datos conectada');
 export const db = sql;
 
+
+// https://www.youtube.com/watch?v=pQi8asUIbUY
 // npx drizzle-kit generate
 // npx drizzle-kit migrate
 // npx drizzle-kit push

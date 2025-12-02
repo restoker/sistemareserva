@@ -1,15 +1,24 @@
 'use client';
 import { Avatar, Button, cn, ScrollShadow, Spacer } from '@heroui/react'
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import Sidebar from './sidebar';
 import { Icon } from '@iconify/react';
 import { sectionItems } from './sidebar-items';
 import Image from 'next/image';
 
 const Dashboard = ({ children }: { children: React.ReactNode }) => {
-    const [isHidden, setIsHidden] = React.useState(false);
+    const [isHidden, setIsHidden] = useState(false);
+    // const [isMounted, setIsMounted] = useState(false);
+
+    // useEffect(() => {
+    //     setIsMounted(true);
+    // }, []);
+
+    // if (!isMounted) {
+    //     return null;
+    // }
     return (
-        <div className="dark flex h-full min-h-[48rem] w-full bg-zinc-950">
+        <div className="dark flex h-full min-h-192 w-full bg-zinc-950">
             <div
                 className={cn(
                     "relative flex h-full w-72 max-w-[288px] flex-1 flex-col  border-divider p-6 transition-[transform,opacity,margin] duration-250 ease-in-out",

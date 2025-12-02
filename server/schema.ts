@@ -12,10 +12,8 @@ import {
 export const RoleEnum = pgEnum("roles", ["saler", "admin", "superadmin", 'recepcionista']);
 export const EstadoHabitacionEnum = pgEnum("estado", ["ocupado", "libre", "mantenimiento", "reservado", "limpieza"]);
 export const tipoHuespedEnum = pgEnum("tipo_huesped", ["natural", "empresa"]);
-// export const EstadoEstadiaEnum = pgEnum("estado_estadia", ["ocupado", ""]);
 export const tipoPagoEnum = pgEnum("tipo_pago", ["efectivo", "tarjeta", "deposito", "credito"]);
 export const EstadoReservaEnum = pgEnum("estado_reserva", ["no-confirmado", "confirmado", "confirmado-recojo", "cancelado"]);
-
 export const EstadoPagoEstadia = pgEnum("estado_pago_estadia", ["pagado", "pendiente"]);
 
 export const user = pgTable('user', {
@@ -30,22 +28,6 @@ export const user = pgTable('user', {
     image: text('image'),
     is_active: boolean('is_active').default(true),
     role: RoleEnum('role').default('recepcionista'),
-    // pago: boolean('pago').default(false),
-    // reserva: boolean('reserva').default(true),
-    // factura: boolean('factura').default(true),//quienes pueden emitir factura
-    // credito: boolean('credito').default(true),
-    // punto_venta: boolean('punto_venta').default(true),
-    // inventario: boolean('inventario').default(true),
-    // caja: boolean('caja').default(true),
-    // egreso: boolean('egreso').default(true),
-    // configuracion: boolean('configuracion').default(true),
-    // cliente: boolean('cliente').default(false),
-    // reporte: integer('reporte').default(1),
-    // administracion: boolean('administracion').default(false),
-    // servicio: boolean('servicio').default(true),
-    // pago_personal: boolean('pago_personal').default(true),
-    // kiosko: boolean('kiosko').default(true),
-    // lavanderia: boolean('lavanderia').default(false),
 })
 
 export const tipoHabitacion = pgTable('tipo_habitacion', {
@@ -153,7 +135,6 @@ export const reserva = pgTable('reserva', {
     adelanto: real('adelanto').default(0),
     pagado: boolean('pagado').default(false),//si el usuario pago todo el costo de la habitacion
     pago: real('pago').notNull(),
-    // checkOut: boolean('checkOut').default(false),
     clienteReservanteId: text('clienteReservanteId').notNull().references(() => clienteReservante.id),
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipo_pago.id),
@@ -168,7 +149,7 @@ export const estadia = pgTable('estadia', {
     fechaSalida: date('fechaSalida').notNull(),
     horaEntrada: time('horaEntrada').notNull(),
     horaSalida: time('horaSalida').notNull(),
-    estadoPago: EstadoPagoEstadia('estado').default('pendiente'),
+    estadoPago: EstadoPagoEstadia('estado').notNull(),
     observation: text('observation'),
     pago: real('pago').notNull(),
     checkOut: boolean('checkOut').default(false),

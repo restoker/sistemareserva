@@ -15,6 +15,7 @@ export const tipoHuespedEnum = pgEnum("tipo_huesped", ["natural", "empresa"]);
 export const tipoPagoEnum = pgEnum("tipo_pago", ["efectivo", "tarjeta", "deposito", "credito"]);
 export const EstadoReservaEnum = pgEnum("estado_reserva", ["no-confirmado", "confirmado", "confirmado-recojo", "cancelado"]);
 export const EstadoPagoEstadia = pgEnum("estado_pago_estadia", ["pagado", "pendiente"]);
+export const EstadoEstadia = pgEnum("estado_estadia", ["definida", "indefinida"]);
 
 export const user = pgTable('user', {
     id: text("id")
@@ -150,6 +151,7 @@ export const estadia = pgTable('estadia', {
     horaEntrada: time('horaEntrada').notNull(),
     horaSalida: time('horaSalida').notNull(),
     estadoPago: EstadoPagoEstadia('estado').notNull(),
+    estadia: EstadoEstadia('estadia').default('definida'),
     observation: text('observation'),
     pago: real('pago').notNull(),
     checkOut: boolean('checkOut').default(false),
@@ -160,7 +162,7 @@ export const estadia = pgTable('estadia', {
     clienteReservanteId: text('clienteReservanteId').notNull().references(() => clienteReservante.id),
 });
 
-export const categoriaProducto = pgTable('categoria_producto', {
+export const categoriaProducto = pgTable('categoria_producto', { //bazar(gaseosas, cervezas, dulces, etc) - restaurante - Bar - lavanderia - gimnasio - farmacia 
     id: text("id")
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
@@ -178,4 +180,15 @@ export const producto = pgTable('producto', {
     stock: integer('stock'),
     estado: boolean('estado').default(true),
     categoriaId: text('categoriaId').notNull().references(() => categoriaProducto.id),
+});
+
+export const adicional = pgTable('adicional', {
+    id: text("id")
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID()),
+    observacion: text('observacion').notNull(),
+    cantidad: integer('cantidad').notNull(),
+    precio: real('precio').notNull(),
+    habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
+    productoId: text('productoId').references(() => producto.id),
 });

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import Provider from "./providers/provider";
-import Footer from "@/components/Footer";
 
 export const metadata: Metadata = {
   title: "Create Next App",
@@ -17,6 +16,7 @@ export default function RootLayout({
     <html lang="en">
       <body
         className={`h-full w-full antialiased`}
+        suppressHydrationWarning
       >
         <Provider>
           {children}

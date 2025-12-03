@@ -131,7 +131,12 @@ const LoginForm = () => {
 
                     />
 
-                    <Button className="w-full mt-10 bg-lime-500 text-md py-6" color="primary" type="submit">
+                    <Button
+                        disableRipple
+                        className="relative overflow-visible rounded-full hover:-translate-y-px px-12 shadow-sm bg-lime-500 after:content-[''] after:absolute after:rounded-full after:inset-0 after:bg-background/40 after:z-[-1] after:transition after:duration-500! hover:after:scale-150 hover:after:opacity-1 w-full"
+                        size="lg"
+                        type="submit"
+                    >
                         Iniciar sesión
                     </Button>
                 </Form>

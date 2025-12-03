@@ -34,27 +34,29 @@ const Room = (props: CardProps & { place: PlaceItem }) => {
                         labelPlacement="outside"
                         placeholder="E.g. ACME123"
                     />
-                    <Button className="mt-1 w-full" type="submit">
+                    <Divider className="mb-1 mt-1" />
+                    <NumberInput
+                        isClearable
+                        isRequired
+                        minValue={1}
+                        classNames={{
+                            inputWrapper: "group-data-[focus-visible=true]:outline-foreground",
+                            label: "text-white",
+                            input: "text-white",
+                            clearButton: "text-red-400",
+                            errorMessage: "text-red-400",
+                        }}
+                    />
+                    <Button className="mt-1 w-full" type="submit" variant='solid' color='success'>
                         Agregar
                     </Button>
                 </Form>
             </div>
-            <Divider className="mb-2 mt-2" />
+            {/* <Divider className="mb-2 mt-2" />
             <ul className="flex flex-col gap-1">
                 <h1 className='text-lime-400'>Cantidad</h1>
-                <NumberInput
-                    isClearable
-                    isRequired
-                    minValue={1}
-                    classNames={{
-                        inputWrapper: "group-data-[focus-visible=true]:outline-foreground",
-                        label: "text-white",
-                        input: "text-white",
-                        clearButton: "text-red-400",
-                        errorMessage: "text-red-400",
-                    }}
-                />
-            </ul>
+
+            </ul> */}
         </div>
     ) : (
         <ul>
@@ -68,13 +70,13 @@ const Room = (props: CardProps & { place: PlaceItem }) => {
             </li>
             <li className="flex items-center gap-1">
                 <Icon className="text-default-600" icon="ci:check" width={24} />
-                <p className="text-small text-default-500">Affiliated with an Acme partner</p>
+                <p className="text-small text-default-500">Editar</p>
             </li>
         </ul>
     );
-    console.log(props);
+    // console.log(props);
     return (
-        <Card key={props.id} {...props} className="relative w-full max-w-[400px] pb-[120px]">
+        <Card key={props.id} {...props} className="relative w-full max-w-[400px] pb-[120px] rounded-2xl bg-gradient-to-b from-lime-400 to-lime-100 cursor-pointer hover:scale-105 hover:transition-all hover:duration-300">
             <Button
                 className="absolute right-4 top-8 z-10"
                 isIconOnly={isOpen}
@@ -82,21 +84,24 @@ const Room = (props: CardProps & { place: PlaceItem }) => {
                 size="sm"
                 onPress={() => setIsOpen((prev) => !prev)}
             >
-                {isOpen ? <Icon icon="ci:close-sm" width={24} /> : "Apply"}
+                {isOpen ? <Icon icon="ci:close-sm" width={24} /> : "Extra"}
             </Button>
             <CardBody className="relative min-h-[300px] bg-linear-gradient-to-br from-content1 to-default-100/50 p-8 before:inset-0 before:h-full before:w-full before:content-['']">
                 <h1 className="mb-4 text-white">N 202</h1>
-                <h2 className="inline bg-linear-gradient-to-br from-foreground-800 to-foreground-500 bg-clip-text text-6xl font-semibold tracking-tight text-transparent dark:to-foreground-200">
-                    Four
-                    <br />
-                    months
-                    <br />
-                    free
-                </h2>
+
+                <div className='bg-gradient-to-b from-blue-400 to-lime-100 size-full rounded-2xl'>
+                    <h2 className="inline text-6xl font-semibold tracking-tight text-transparent">
+                        Four
+                        <br />
+                        months
+                        <br />
+                        free
+                    </h2>
+                </div>
             </CardBody>
             <CardFooter
                 className={cn(
-                    "absolute bottom-0 h-[120px] overflow-visible bg-content1 px-6 duration-300 ease-in-out transition-height",
+                    "absolute bottom-0 h-[120px] overflow-visible px-6 duration-300 ease-in-out transition-height bg-stripe-gradient-default",
                     {
                         "h-full": isOpen,
                         "border-t-1 border-default-100": !isOpen,

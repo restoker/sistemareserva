@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import { loginSchema } from '@/types/login-schema';
 import bcrypt from 'bcryptjs'
 import db from '.';
+import { users } from './schema';
 
 export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
     adapter: DrizzleAdapter(db),
@@ -22,9 +23,9 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
                 where: eq(users.id, token.sub)
             })
             if (!existUser) return token;
-            const existsAccount = await db.query.accounts.findFirst({
-                where: eq(accounts.userId, existUser.id),
-            });
+            // const existsAccount = await db.query.accounts.findFirst({
+            //     where: eq(accounts.userId, existUser.id),
+            // });
 
             // if (user) {
             //     token.isOauth = !!existsAccount;
@@ -35,7 +36,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
             token.name = existUser.name;
             token.email = existUser.email;
             token.role = existUser.role;
-            token.isTwoFactorEnabled = existUser.twoFactorEnabled;
+            // token.isTwoFactorEnabled = existUser.twoFactorEnabled;
             token.image = existUser.image;
 
             return token;

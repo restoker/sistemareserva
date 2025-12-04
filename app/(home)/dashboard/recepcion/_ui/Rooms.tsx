@@ -1,12 +1,10 @@
 "use client";
-"use client";
 
 // import React from "react";
 import { cn } from "@heroui/react";
 import places from "./places";
 import Room from "./Room";
 // import PlaceListItem from "./place-list-item";
-
 const Rooms = ({ className }: { className?: string }) => {
     return (
         <div

@@ -1,10 +1,15 @@
 import 'dotenv/config';
 import { drizzle } from 'drizzle-orm/node-postgres';
 
-const sql = drizzle(process.env.DATABASE_URL!);
+const sql = drizzle({
+    connection: {
+        connectionString: process.env.DATABASE_URL!,
+        ssl: true,
+    }
+});
 if (!sql) throw new Error('No hay ninguna base de datos conectada');
-export const db = sql;
-
+const db = sql;
+export default db;
 
 // https://www.youtube.com/watch?v=pQi8asUIbUY
 // npx drizzle-kit generate

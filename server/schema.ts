@@ -17,7 +17,7 @@ export const EstadoReservaEnum = pgEnum("estado_reserva", ["no-confirmado", "con
 export const EstadoPagoEstadia = pgEnum("estado_pago_estadia", ["pagado", "pendiente"]);
 export const EstadoEstadia = pgEnum("estado_estadia", ["definida", "indefinida"]);
 
-export const user = pgTable('user', {
+export const users = pgTable('user', {
     id: text("id")
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
@@ -116,7 +116,7 @@ export const huesped = pgTable('huesped', {
     habitacionId: text('habitacion').notNull().references(() => habitacion.id),
 });
 
-export const tipo_pago = pgTable('tipo_pago', {
+export const tipoPago = pgTable('tipoPago', {
     id: text("id")
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
@@ -138,8 +138,8 @@ export const reserva = pgTable('reserva', {
     pago: real('pago').notNull(),
     clienteReservanteId: text('clienteReservanteId').notNull().references(() => clienteReservante.id),
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
-    tipoPagoId: text('tipoPagoId').notNull().references(() => tipo_pago.id),
-    userId: text('userId').notNull().references(() => user.id),
+    tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
+    userId: text('userId').notNull().references(() => users.id),
 });
 
 export const estadia = pgTable('estadia', {
@@ -157,8 +157,8 @@ export const estadia = pgTable('estadia', {
     checkOut: boolean('checkOut').default(false),
     huespedId: text('huespedId').notNull().references(() => huesped.id),
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
-    tipoPagoId: text('tipoPagoId').notNull().references(() => tipo_pago.id),
-    userId: text('userId').notNull().references(() => user.id),
+    tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
+    userId: text('userId').notNull().references(() => users.id),
     clienteReservanteId: text('clienteReservanteId').notNull().references(() => clienteReservante.id),
 });
 

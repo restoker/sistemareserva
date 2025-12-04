@@ -10,7 +10,9 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@auth/drizzle-adapter": "^1.11.1",
     "@gsap/react": "^2.1.2",
+    "@heroui/autocomplete": "^2.3.29",
     "@heroui/breadcrumbs": "^2.2.22",
     "@heroui/button": "^2.2.27",
     "@heroui/checkbox": "^2.3.27",

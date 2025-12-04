@@ -4,7 +4,6 @@ import { CheckboxGroup, Chip, RadioGroup, Select, SelectItem } from '@heroui/rea
 import PopoverFilterWrapper from './popover-filter-wrapper';
 import ColorRadioItem from './color-radio-item';
 import TagGroupItem from './tag-group-item';
-import RatingRadioGroup from './rating-radio-group';
 import PriceSlider from './price-slider';
 
 const ResepcionLayout = ({ children }: { children: React.ReactNode }) => {
@@ -12,14 +11,14 @@ const ResepcionLayout = ({ children }: { children: React.ReactNode }) => {
         <div className="h-full w-full flex-col bg-zinc-950">
             <header className="relative z-20 flex flex-col gap-2 rounded-medium bg-default-50 px-4 pb-3 pt-2 md:pt-3">
                 <div className="flex items-center gap-1 md:hidden md:gap-2">
-                    <h2 className="text-large font-medium">Shoes</h2>
-                    <span className="text-small text-default-400">(1240)</span>
+                    <h2 className="text-large font-medium">Habitaciones</h2>
+                    <span className="text-small text-white">(14)</span>
                 </div>
                 <div className="flex  items-center justify-between gap-2 ">
                     <div className="flex flex-row gap-2">
                         <div className="hidden items-center gap-1 md:flex">
-                            <h2 className="text-medium font-medium">Shoes</h2>
-                            <span className="text-small text-default-400">(1240)</span>
+                            <h2 className="text-medium font-medium text-white">Habitaciones</h2>
+                            <span className="text-small text-white">(14)</span>
                         </div>
                     </div>
                     <div className="-ml-2 flex w-full flex-wrap items-center justify-start gap-2 md:ml-0 md:justify-end">
@@ -51,7 +50,7 @@ const ResepcionLayout = ({ children }: { children: React.ReactNode }) => {
                                 <ColorRadioItem color="#ffffff" tooltip="White" value="white" />
                             </RadioGroup>
                         </PopoverFilterWrapper>
-                        <PopoverFilterWrapper title="Size">
+                        {/* <PopoverFilterWrapper title="Size">
                             <CheckboxGroup
                                 aria-label="Select size"
                                 className="gap-1"
@@ -70,7 +69,7 @@ const ResepcionLayout = ({ children }: { children: React.ReactNode }) => {
                                 <TagGroupItem value="45">45</TagGroupItem>
                                 <TagGroupItem value="46">46</TagGroupItem>
                             </CheckboxGroup>
-                        </PopoverFilterWrapper>
+                        </PopoverFilterWrapper> */}
                         {/* <PopoverFilterWrapper title="Rating">
                             <RatingRadioGroup className="w-72" />
                         </PopoverFilterWrapper> */}
@@ -92,33 +91,28 @@ const ResepcionLayout = ({ children }: { children: React.ReactNode }) => {
                                 <TagGroupItem value="golf">Golf</TagGroupItem>
                             </CheckboxGroup>
                         </PopoverFilterWrapper>
-                        {/* <Select
+                        <Select
                             aria-label="Sort by"
                             classNames={{
                                 base: "items-center justify-end max-w-fit",
                                 value: "w-[112px]",
+                                popoverContent: "bg-zinc-800 text-white",
                             }}
-                            defaultSelectedKeys={["most_popular"]}
+                            defaultSelectedKeys={["disponibles"]}
                             labelPlacement="outside-left"
-                            placeholder="Select an option"
+                            placeholder="disponibilidad"
                             variant="bordered"
                         >
-                            <SelectItem key="newest">
-                                Newest
+                            <SelectItem key="disponibles">
+                                Disponibles
                             </SelectItem>
-                            <SelectItem key="price_low_to_high">
-                                Price: Low to High
+                            <SelectItem key="reservadas">
+                                Reservadas
                             </SelectItem>
-                            <SelectItem key="price_high_to_low">
-                                Price: High to Low
+                            <SelectItem key="limpieza">
+                                Limpieza
                             </SelectItem>
-                            <SelectItem key="top_rated" >
-                                Top Rated
-                            </SelectItem>
-                            <SelectItem key="most_popular">
-                                Most Popular
-                            </SelectItem>
-                        </Select> */}
+                        </Select>
                     </div>
                 </div>
             </header>

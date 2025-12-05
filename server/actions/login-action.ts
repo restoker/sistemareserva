@@ -10,14 +10,12 @@ export const loginWithUserAndPasswordAction = actionClient
     .action(async ({ parsedInput: { username, password } }) => {
         try {
             const existe = await db.query.users.findFirst({
-                where: (users, { eq }) => eq(users.username, username)
+                where: (users, { eq }) => eq(users.username, username.toLowerCase())
             });
             if (!existe) return { ok: false, msg: 'Usuario o password incorrecto' };
             const passwordValid = await bcrypt.compare(password, existe.password);
             if (!passwordValid) return { ok: false, msg: 'Usuario o password incorrecto' };
-
             return { ok: true, msg: 'Bienvenido nuevamente' };
-
         } catch (e) {
             return { ok: false, msg: 'Error al iniciar sesión' };
         }

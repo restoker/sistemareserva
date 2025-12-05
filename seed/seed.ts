@@ -1,7 +1,7 @@
 export const initalData = {
     users: [
         {
-            name: "Super Admin",
+            name: "roberto",
             lastname: "Admin",
             username: "superadmin",
             email: "superadmin@superadmin.com",

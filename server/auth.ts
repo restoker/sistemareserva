@@ -65,17 +65,14 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
                 const validatedFields = loginSchema.safeParse(credentials);
 
                 if (validatedFields.success) {
-                    const { email, password, } = validatedFields.data;
+                    const { username, password, } = validatedFields.data;
 
                     const user = await db.query.users.findFirst({
-                        where: eq(users.email, email),
+                        where: eq(users.username, username),
                     });
 
                     if (!user || !user.password) return null;
-
-                    // verificar el password
                     const passCorrect = await bcrypt.compare(password, user.password);
-
                     if (!passCorrect) return null;
                     const { password: otro, ...rest } = user;
                     return rest;

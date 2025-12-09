@@ -5,6 +5,7 @@ import {
     pgEnum,
     pgTable,
     real,
+    serial,
     text,
     time,
 } from "drizzle-orm/pg-core";
@@ -192,3 +193,13 @@ export const adicional = pgTable('adicional', {
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     productoId: text('productoId').references(() => producto.id),
 });
+
+export const tipoVoleta = pgTable('tipoVoleta', {
+    id: serial("id")
+        .primaryKey(),
+    nombre: text('nombre').notNull(),
+    estado: boolean('estado').default(true),
+    serie: text('series').notNull(),
+    numero: text('numero').notNull(),
+});
+

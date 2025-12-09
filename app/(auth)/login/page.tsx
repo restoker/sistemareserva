@@ -1,8 +1,16 @@
 import Image from "next/image";
 import LoginForm from "./_ui/LoginForm";
 import Footer from "@/components/Footer";
+import { auth } from "@/server/auth";
+import { redirect } from "next/navigation";
 
-export default function Login() {
+export default async function Login() {
+
+    const session = await auth();
+    const user = session?.user;
+    if (user) {
+        redirect('/dashboard/');
+    }
 
     return (
         <>

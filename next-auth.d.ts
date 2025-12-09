@@ -3,8 +3,8 @@ import NextAuth, { type DefaultSession } from "next-auth";
 export type ExtendUser = DefaultSession['user'] & {
     id: string,
     role: string,
-    // isTwoFactorEnabled: boolean,
     image: string,
+    username: string,
 }
 
 declare module 'next-auth' {

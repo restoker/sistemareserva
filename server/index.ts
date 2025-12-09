@@ -1,10 +1,9 @@
 import 'dotenv/config';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import * as schema from './schema';
-
-const sql = drizzle(process.env.DATABASE_URL!, { schema });
-if (!sql) throw new Error('No hay ninguna base de datos conectada');
-const db = sql;
+// import * as schema from "../server/schema.ts";//TODO: descomentar cuando se quiere agregar datos mediamnte el seed, ya que el tsconfig necesita ser corregido para poder agregar datos mediante el comando pnpm run seed
+import * as schema from "../server/schema";
+const db = drizzle(process.env.DATABASE_URL!, { schema, logger: true });
+// if (!db) throw new Error('No hay ninguna base de datos conectada');
 export default db;
 
 // https://www.youtube.com/watch?v=pQi8asUIbUY

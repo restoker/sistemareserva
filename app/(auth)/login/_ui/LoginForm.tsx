@@ -1,10 +1,7 @@
 'use client';
 
-import { Form } from '@heroui/form'
-import { Input } from '@heroui/input'
 import { useState } from 'react';
 import { Icon } from '@iconify/react';
-import { Button } from '@heroui/button';
 // import { AcmeIcon } from './acme';
 import Image from 'next/image';
 import { Controller, useForm } from 'react-hook-form';
@@ -13,17 +10,13 @@ import { loginSchema } from '@/types/login-schema';
 import z from 'zod';
 import { loginWithUserAndPasswordAction } from '@/server/actions/login-action';
 import { useAction } from "next-safe-action/hooks";
-import { addToast } from '@heroui/react';
+import { addToast, Input, Button, Form } from '@heroui/react';
+import clsx from 'clsx';
 
 const LoginForm = () => {
     const [isVisible, setIsVisible] = useState(false);
 
     const toggleVisibility = () => setIsVisible(!isVisible);
-
-    // const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    //     event.preventDefault();
-    //     console.log("handleSubmit");
-    // };
 
     const { handleSubmit, formState: { errors }, control } = useForm<z.infer<typeof loginSchema>>({
         resolver: zodResolver(loginSchema),
@@ -35,26 +28,26 @@ const LoginForm = () => {
 
     const { execute, status } = useAction(loginWithUserAndPasswordAction, {
         onSuccess: ({ data }) => {
-            if (data) {
-                if (data.ok) {
-                    addToast({
-                        title: 'Bienvenido nuevamente',
-                        description: data.msg,
-                        timeout: 2000,
-                        shouldShowTimeoutProgress: true,
-                        variant: 'bordered',
-                        color: 'success',
-                    })
-                } else {
-                    addToast({
-                        title: 'Error',
-                        description: data.msg,
-                        timeout: 2000,
-                        shouldShowTimeoutProgress: true,
-                        variant: 'bordered',
-                        color: 'danger',
-                    })
-                }
+            if (data.ok) {
+                addToast({
+                    title: 'Bienvenido nuevamente',
+                    description: data.msg,
+                    timeout: 2000,
+                    shouldShowTimeoutProgress: true,
+                    variant: 'bordered',
+                    color: 'success',
+                })
+
+                window.location.href = '/dashboard/';
+            } else {
+                addToast({
+                    title: 'Error',
+                    description: data.msg,
+                    timeout: 2000,
+                    shouldShowTimeoutProgress: true,
+                    variant: 'bordered',
+                    color: 'danger',
+                })
             }
 
         },
@@ -71,7 +64,6 @@ const LoginForm = () => {
     })
 
     const onSubmit = (data: z.infer<typeof loginSchema>) => {
-        // console.log(data);
         execute(data);
     };
 
@@ -142,15 +134,14 @@ const LoginForm = () => {
                     <Controller
                         control={control}
                         name='username'
-                        render={({ field }) => (
+                        render={({ field: { value, onChange, onBlur } }) => (
                             <Input
-                                {...field}
                                 isRequired
                                 label="username"
                                 name="username"
-                                value={field.value}
-                                onChange={field.onChange}
-                                onBlur={field.onBlur}
+                                value={value}
+                                onChange={onChange}
+                                onBlur={onBlur}
                                 errorMessage={errors.username?.message}
                                 placeholder="Ingresa tu usuario"
                                 type="text"
@@ -163,7 +154,6 @@ const LoginForm = () => {
                                     input: [
                                         "!text-white",
                                         "placeholder:text-white/60",
-                                        ['data-[hover=true]:text-white']
                                     ],
                                 }}
 
@@ -174,13 +164,12 @@ const LoginForm = () => {
                     <Controller
                         name='password'
                         control={control}
-                        render={({ field }) => (
+                        render={({ field: { value, onChange, onBlur } }) => (
                             <Input
-                                {...field}
                                 isRequired
-                                value={field.value}
-                                onChange={field.onChange}
-                                onBlur={field.onBlur}
+                                value={value}
+                                onChange={onChange}
+                                onBlur={onBlur}
                                 endContent={
                                     <button type="button" onClick={toggleVisibility}>
                                         {isVisible ? (
@@ -216,7 +205,7 @@ const LoginForm = () => {
 
                     <Button
                         disableRipple
-                        className="relative overflow-visible rounded-full hover:-translate-y-px px-12 shadow-sm bg-lime-500 after:content-[''] after:absolute after:rounded-full after:inset-0 after:bg-background/40 after:z-[-1] after:transition after:duration-500! hover:after:scale-150 hover:after:opacity-1 w-full"
+                        className={clsx("w-full", status === "executing" && "cursor-not-allowed")}
                         size="lg"
                         type="submit"
                         disabled={status === "executing"}

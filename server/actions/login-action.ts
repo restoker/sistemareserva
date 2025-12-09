@@ -4,6 +4,7 @@ import { loginSchema } from "@/types/login-schema";
 import { actionClient } from "@/types/safe-action";
 import db from "..";
 import bcrypt from 'bcryptjs';
+import { signIn } from "../auth";
 
 export const loginWithUserAndPasswordAction = actionClient
     .inputSchema(loginSchema)
@@ -15,6 +16,10 @@ export const loginWithUserAndPasswordAction = actionClient
             if (!existe) return { ok: false, msg: 'Usuario o password incorrecto' };
             const passwordValid = await bcrypt.compare(password, existe.password);
             if (!passwordValid) return { ok: false, msg: 'Usuario o password incorrecto' };
+            const user = await signIn('credentials', {
+                ...{ username, password },
+                redirect: false,
+            });
             return { ok: true, msg: 'Bienvenido nuevamente' };
         } catch (e) {
             return { ok: false, msg: 'Error al iniciar sesión' };

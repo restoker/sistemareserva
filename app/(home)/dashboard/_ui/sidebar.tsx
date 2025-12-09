@@ -1,6 +1,6 @@
 "use client";
 
-import React, { forwardRef, use, useState } from "react";
+import React, { forwardRef, useState } from "react";
 import {
   Accordion,
   AccordionItem,
@@ -109,7 +109,7 @@ const Sidebar = forwardRef<HTMLElement, SidebarProps>(
               isCompact || isNestType ? null : item.icon ? (
                 <Icon
                   className={cn(
-                    "text-default-500 group-data-[selected=true]:text-foreground",
+                    "text-default-500 group-data-[selected=true]:text-white",
                     iconClassName,
                   )}
                   icon={item.icon}
@@ -127,7 +127,7 @@ const Sidebar = forwardRef<HTMLElement, SidebarProps>(
                   {item.icon ? (
                     <Icon
                       className={cn(
-                        "text-default-500 group-data-[selected=true]:text-foreground",
+                        "text-default-800 group-data-[selected=true]:text-white",
                         iconClassName,
                       )}
                       icon={item.icon}
@@ -146,6 +146,7 @@ const Sidebar = forwardRef<HTMLElement, SidebarProps>(
               >
                 <AccordionItem
                   key={item.key}
+                  value={item.key}
                   aria-label={item.title}
                   classNames={{
                     heading: "pr-3",
@@ -157,13 +158,13 @@ const Sidebar = forwardRef<HTMLElement, SidebarProps>(
                       <div className={"flex h-11 items-center gap-2 px-2 py-1.5"}>
                         <Icon
                           className={cn(
-                            "text-default-500 group-data-[selected=true]:text-foreground",
+                            "text-default-800 group-data-[selected=true]:text-white",
                             iconClassName,
                           )}
                           icon={item.icon}
                           width={24}
                         />
-                        <span className="text-small font-medium text-default-500 group-data-[selected=true]:text-foreground">
+                        <span className="text-small font-medium text-default-800 group-data-[selected=true]:text-white">
                           {item.title}
                         </span>
                       </div>
@@ -209,13 +210,14 @@ const Sidebar = forwardRef<HTMLElement, SidebarProps>(
         return (
           <ListboxItem
             {...item}
-            key={`key-${item.key}`}
+            key={item.key}
+            aria-label={item.title}
             endContent={isCompact || hideEndContent ? null : item.endContent ?? null}
             startContent={
               isCompact ? null : item.icon ? (
                 <Icon
                   className={cn(
-                    "text-default-500 group-data-[selected=true]:text-foreground",
+                    "text-default-800 group-data-[selected=true]:text-white",
                     iconClassName,
                   )}
                   icon={item.icon}
@@ -234,7 +236,7 @@ const Sidebar = forwardRef<HTMLElement, SidebarProps>(
                   {item.icon ? (
                     <Icon
                       className={cn(
-                        "text-default-500 group-data-[selected=true]:text-foreground",
+                        "text-default-800 group-data-[selected=true]:text-white",
                         iconClassName,
                       )}
                       icon={item.icon}
@@ -268,11 +270,11 @@ const Sidebar = forwardRef<HTMLElement, SidebarProps>(
         itemClasses={{
           ...itemClasses,
           base: cn(
-            "px-3 min-h-11 rounded-large h-[44px] data-[selected=true]:bg-default-100",
+            "px-3 min-h-11 rounded-large h-[44px] data-[selected=true]:bg-red-500",
             itemClasses?.base,
           ),
           title: cn(
-            "text-small font-medium text-default-500 group-data-[selected=true]:text-foreground",
+            "text-small font-medium text-default-800 group-data-[selected=true]:text-white",
             itemClasses?.title,
           ),
         }}

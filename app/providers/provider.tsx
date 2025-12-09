@@ -7,14 +7,14 @@ import { HeroUIProvider, ToastProvider } from '@heroui/react';
 
 const Provider = ({ children }: { children: React.ReactNode }) => {
     return (
-        <HeroUIProvider>
-            <ToastProvider placement='top-right' />
-            <SessionProvider>
+        <SessionProvider>
+            <HeroUIProvider>
+                <ToastProvider placement='top-right' />
                 <ReactLenis root>
                     {children}
                 </ReactLenis>
-            </SessionProvider>
-        </HeroUIProvider>
+            </HeroUIProvider>
+        </SessionProvider>
     )
 }
 

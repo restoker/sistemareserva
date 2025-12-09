@@ -11,7 +11,7 @@ export default function ReservasPage() {
         return diasDelMes;
     };
     const diasDelMes = obtenerDiasDelMes(new Date());
-    console.log(diasDelMes);
+    // console.log(diasDelMes);
     return (
         <div className="flex min-h-dvh w-full">
             <Dashboard>

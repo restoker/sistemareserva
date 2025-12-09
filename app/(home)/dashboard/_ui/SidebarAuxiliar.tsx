@@ -1,0 +1,173 @@
+'use client';
+
+import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/react'
+import { ChevronRightIcon } from '@heroicons/react/20/solid'
+import {
+    BugAntIcon,
+    BuildingOfficeIcon,
+    BuildingStorefrontIcon,
+    CalendarIcon,
+    ChartPieIcon,
+    Cog6ToothIcon,
+    CpuChipIcon,
+    CubeIcon,
+    CurrencyDollarIcon,
+    DocumentCurrencyDollarIcon,
+    HomeIcon,
+    RectangleStackIcon,
+    UserGroupIcon,
+} from '@heroicons/react/24/outline'
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+
+const navigation = [
+    { name: 'Reservas', href: "/dashboard/reservas", icon: CalendarIcon, current: false },
+    { name: 'Recepción', href: "/dashboard/recepcion", icon: BuildingOfficeIcon, current: false },
+    { name: 'Comprobante de pago', href: "/dashboard/comprobante_de_pago", icon: HomeIcon, current: false },
+    {
+        name: 'Punto de venta',
+        icon: BuildingStorefrontIcon,
+        current: false,
+        href: "/dashboard/punto_de_venta",
+        children: [
+            { name: 'Vender', href: '#' },
+            { name: 'Lista de venta', href: '#' },
+            { name: 'Venta a crédito', href: '#' },
+            { name: 'Productos', href: '#' },
+            { name: 'Reporte por producto', href: '#' },
+            { name: 'Categorías', href: '#' },
+            { name: 'Proveedor producto', href: '#' },
+        ],
+    },
+    {
+        name: 'Inventario',
+        icon: CubeIcon,
+        current: false,
+        children: [
+            { name: 'Kardex', href: '#' },
+            { name: 'Reabastecer', href: '#' },
+            { name: 'Compras a crédito', href: '#' },
+            { name: 'Proveedores', href: '#' },
+            { name: 'Compra por fecha', href: '#' },
+            { name: 'Reporte proveedor', href: '#' },
+        ],
+    },
+    { name: 'Caja', href: '/dashboard/caja', icon: CurrencyDollarIcon, current: false },
+    {
+        name: 'Otros Ingresos',
+        icon: DocumentCurrencyDollarIcon,
+        current: false,
+        children: [
+            { name: 'Registar otros ingresos', href: '#' },
+            { name: 'Listar otros ingresos', href: '#' },
+            { name: 'Reporte', href: '#' },
+        ],
+    },
+    {
+        name: 'Egresos',
+        icon: BugAntIcon,
+        current: false,
+        children: [
+            { name: 'Registar egreso', href: '#' },
+            { name: 'Listar egresos', href: '#' },
+            { name: 'Reporte', href: '#' },
+        ],
+    },
+    {
+        name: 'Facturación electrónica',
+        icon: CpuChipIcon,
+        current: false,
+        children: [
+            { name: 'Documentos electrónicos', href: '#' },
+            { name: 'Nota de débito', href: '#' },
+            { name: 'Nota de crédito', href: '#' },
+            { name: 'Comunicaciones de baja', href: '#' },
+        ],
+    },
+    {
+        name: 'Configuraciones',
+        icon: Cog6ToothIcon,
+        current: false,
+        children: [
+            { name: 'Habitaciones', href: '/dashboard/habitacion' },
+            { name: 'Categorias', href: '#' },
+            { name: 'Tarifas', href: '#' },
+            { name: 'Nivel habitacion', href: '#' },
+            { name: 'Tipo venta', href: '#' },
+            { name: 'Bancos', href: '#' },
+        ],
+    },
+    { name: 'Clientes', href: '#', icon: UserGroupIcon, current: false },
+    { name: 'Reportes', href: '#', icon: RectangleStackIcon, current: false },
+    { name: 'Administración', href: '#', icon: ChartPieIcon, current: false },
+]
+
+function classNames(...classes: string[]) {
+    return classes.filter(Boolean).join(' ')
+}
+
+const SidebarAuxiliar = () => {
+    const pathname = usePathname();
+    return (
+        <div className="relative flex grow flex-col gap-y-5 overflow-y-auto bg-zinc-800 px-6 before:pointer-events-none before:absolute before:inset-0">
+            <nav className="relative flex flex-1 flex-col">
+                <ul role="list" className="flex flex-1 flex-col gap-y-7">
+                    <li>
+                        <ul role="list" className="-mx-2 space-y-1">
+                            {navigation.map((item) => (
+                                <li key={item.name}>
+                                    {!item.children ? (
+                                        <Link
+                                            href={item.href}
+                                            className={classNames(
+                                                pathname === item.href ? 'bg-white/5 text-white' : 'hover:bg-white/5 hover:text-white',
+                                                'group flex gap-x-3 rounded-md p-2 text-sm/6 font-semibold text-gray-400',
+                                            )}
+                                        >
+                                            <item.icon aria-hidden="true" className="size-6 shrink-0 text-current" />
+                                            {item.name}
+                                        </Link>
+                                    ) : (
+                                        <Disclosure as="div">
+                                            <DisclosureButton
+                                                className={classNames(
+                                                    pathname === item.href ? 'bg-white/5 text-white' : 'hover:bg-white/5 hover:text-white',
+                                                    'group flex w-full items-center gap-x-3 rounded-md p-2 text-left text-sm/6 font-semibold text-gray-400',
+                                                )}
+                                            >
+                                                <item.icon aria-hidden="true" className="size-6 shrink-0 text-current" />
+                                                {item.name}
+                                                <ChevronRightIcon
+                                                    aria-hidden="true"
+                                                    className="ml-auto size-5 shrink-0 text-gray-400 group-data-open:rotate-90"
+                                                />
+                                            </DisclosureButton>
+                                            <DisclosurePanel as="ul" className="mt-1 px-2">
+                                                {item.children.map((subItem) => (
+                                                    <li key={subItem.name}>
+                                                        {/* 44px */}
+                                                        <Link
+                                                            href={subItem.href}
+                                                            className={classNames(
+                                                                pathname === subItem.href ? 'bg-white/5 text-white' : 'hover:bg-white/5 hover:text-white',
+                                                                'block rounded-md py-2 pr-2 pl-9 text-sm/6 text-gray-400',
+                                                            )}
+                                                        >
+                                                            {subItem.name}
+                                                        </Link>
+                                                    </li>
+                                                ))}
+                                            </DisclosurePanel>
+                                        </Disclosure>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    )
+}
+
+export default SidebarAuxiliar

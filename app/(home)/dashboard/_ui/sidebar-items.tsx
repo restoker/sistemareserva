@@ -185,7 +185,7 @@ export const sectionItems: SidebarItem[] = [
       {
         key: "4",
         href: "#",
-        title: 'Comunicaciones de baja'
+        title: 'Comunicaciones de baja',
       }
     ],
   },
@@ -204,27 +204,27 @@ export const sectionItems: SidebarItem[] = [
       {
         key: "2",
         href: '#',
-        title: 'Categorias'
+        title: 'Categorias',
       },
       {
         key: "3",
         href: '#',
-        title: 'Tarifas'
+        title: 'Tarifas',
       },
       {
         key: "4",
         href: '#',
-        title: 'Nivel habitacion'
+        title: 'Nivel habitacion',
       },
       {
         key: "5",
         href: '#',
-        title: 'Tipo venta'
+        title: 'Tipo venta',
       },
       {
         key: "6",
         href: '#',
-        title: 'Bancos'
+        title: 'Bancos',
       },
     ]
   },

@@ -1,0 +1,22 @@
+import db from "@/server";
+import Dashboard from "../_ui/Dashboard";
+import Tabla from "./_ui/Tabla";
+
+export default async function HabitacionPage() {
+    // TODO: Obtener todas las habitaciones
+    const nivelesHotel = await db.query.nivelHotel.findMany();
+    // TODO: Si no hay habitaciones mostrarle al usuario un formulario para q agregue los niveles del hotel
+    // TODO: Si hay habitaciones mostrarle al usuario la tabla de habitaciones
+    return (
+        <Dashboard>
+            <div className="h-full w-full">
+                <nav className="py-6">
+                    <h2 className="text-2xl font-bold text-white">Administrar Habitaciones</h2>
+                </nav>
+                <div className="flex gap-x-6">
+                    {nivelesHotel.length === 0 ? <p>Mostar formulario</p> : <Tabla />}
+                </div>
+            </div>
+        </Dashboard>
+    )
+}

@@ -7,8 +7,8 @@ import Rooms from "./_ui/Rooms";
 export default function RecepcionPage() {
     return (
         <Dashboard>
-            <div className="h-full w-full px-2">
-                <nav className="my-4 px-2 py-2">
+            <div className="h-full w-full">
+                <nav className="">
                     <Breadcrumbs>
                         <BreadcrumbItem>Home</BreadcrumbItem>
                         <BreadcrumbItem>Shoes Category</BreadcrumbItem>

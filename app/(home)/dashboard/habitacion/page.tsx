@@ -1,6 +1,7 @@
 import db from "@/server";
 import Dashboard from "../_ui/Dashboard";
 import Tabla from "./_ui/Tabla";
+import NivelHotel from "./_ui/NivelHotel";
 
 export default async function HabitacionPage() {
     // TODO: Obtener todas las habitaciones
@@ -14,7 +15,13 @@ export default async function HabitacionPage() {
                     <h2 className="text-2xl font-bold text-white">Administrar Habitaciones</h2>
                 </nav>
                 <div className="flex gap-x-6">
-                    {nivelesHotel.length === 0 ? <p>Mostar formulario</p> : <Tabla />}
+                    {
+                        nivelesHotel.length === 0
+                            ?
+                            <NivelHotel />
+                            :
+                            <Tabla />
+                    }
                 </div>
             </div>
         </Dashboard>

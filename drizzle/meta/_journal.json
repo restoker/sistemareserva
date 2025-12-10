@@ -15,6 +15,13 @@
       "when": 1764889441824,
       "tag": "0001_wooden_rachel_grey",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1765330073687,
+      "tag": "0002_perfect_monster_badoon",
+      "breakpoints": true
     }
   ]
 }

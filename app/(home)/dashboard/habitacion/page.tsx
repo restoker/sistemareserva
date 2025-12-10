@@ -12,7 +12,7 @@ export default async function HabitacionPage() {
         <Dashboard>
             <div className="h-full w-full">
                 <nav className="py-6">
-                    <h2 className="text-2xl font-bold text-white">Administrar Habitaciones</h2>
+                    <h2 className="text-lg font-bold text-white">Administrar Habitaciones</h2>
                 </nav>
                 <div className="flex gap-x-6">
                     {

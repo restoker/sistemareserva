@@ -20,6 +20,7 @@ import {
     User,
     Pagination,
 } from "@heroui/react";
+import { useRouter } from "next/navigation";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -401,6 +402,7 @@ const INITIAL_VISIBLE_COLUMNS = ["id", "nivel", "categoria", "name", "role", "st
 type User = (typeof users)[0];
 
 const Tabla = () => {
+    const router = useRouter();
     const [filterValue, setFilterValue] = useState("");
     const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
     const [visibleColumns, setVisibleColumns] = useState<Selection>(
@@ -595,7 +597,7 @@ const Tabla = () => {
                                 ))}
                             </DropdownMenu>
                         </Dropdown>
-                        <Button color="primary" endContent={<PlusIcon />}>
+                        <Button onPress={() => router.push("/dashboard/habitacion/new")} color="primary" endContent={<PlusIcon />}>
                             Nueva Habitación
                         </Button>
                     </div>

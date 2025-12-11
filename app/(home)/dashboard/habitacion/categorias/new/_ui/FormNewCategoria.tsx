@@ -103,14 +103,12 @@ const FormNewCategoria = () => {
     })
 
     const onSubmit = (data: z.infer<typeof crearTipoHabitacionSchema>) => {
-        // console.log(data);
         execute(data);
     }
 
     if (loadingCategoria) {
         return (
             <div className="flex items-center justify-center min-h-dvh w-full bg-white/20 backdrop-blur-2xl">
-                {/* make a loader */}
                 <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-lime-500" />
             </div>
         )

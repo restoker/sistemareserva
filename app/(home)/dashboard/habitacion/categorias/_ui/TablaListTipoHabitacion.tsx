@@ -1,6 +1,6 @@
 'use client';
 
-import type { SVGProps } from "react";
+import type { ChangeEvent, SVGProps } from "react";
 import type { Selection, SortDescriptor } from "@heroui/react";
 
 import React, { useCallback, useMemo, useState } from "react";
@@ -20,10 +20,20 @@ import {
     Chip,
     User,
     Pagination,
+    Modal,
+    ModalContent,
+    ModalHeader,
+    ModalBody,
+    useDisclosure,
+    ModalFooter,
+    addToast,
 } from "@heroui/react";
 import { TipoHabitacion } from "@/interfaces";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAction } from "next-safe-action/hooks";
+import { deleteTipoHabitacionAction } from "@/server/actions/delete-tipo-habitacion-action";
+import { Icon } from "@iconify/react";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -146,6 +156,8 @@ const INITIAL_VISIBLE_COLUMNS = ["imagen", "nombre", "actions"];
 
 const TablaListTipoHabitacion = ({ tipoHabitacion }: { tipoHabitacion: TipoHabitacion[] }) => {
     const router = useRouter();
+    const { isOpen, onOpen, onClose } = useDisclosure();
+    const [idToDelete, setIdToDelete] = useState<string | undefined>(undefined);
 
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
@@ -234,7 +246,18 @@ const TablaListTipoHabitacion = ({ tipoHabitacion }: { tipoHabitacion: TipoHabit
                                         Editar
                                     </Link>
                                 </DropdownItem>
-                                <DropdownItem key="delete">Delete</DropdownItem>
+                                <DropdownItem key="delete">
+                                    <div
+                                        color="danger"
+                                        className="w-full"
+                                        onClick={() => {
+                                            setIdToDelete(categoria.id);
+                                            onOpen();
+                                        }}
+                                    >
+                                        Eliminar
+                                    </div>
+                                </DropdownItem>
                             </DropdownMenu>
                         </Dropdown>
                     </div>
@@ -244,24 +267,24 @@ const TablaListTipoHabitacion = ({ tipoHabitacion }: { tipoHabitacion: TipoHabit
         }
     }, []);
 
-    const onNextPage = React.useCallback(() => {
+    const onNextPage = useCallback(() => {
         if (page < pages) {
             setPage(page + 1);
         }
     }, [page, pages]);
 
-    const onPreviousPage = React.useCallback(() => {
+    const onPreviousPage = useCallback(() => {
         if (page > 1) {
             setPage(page - 1);
         }
     }, [page]);
 
-    const onRowsPerPageChange = React.useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
+    const onRowsPerPageChange = useCallback((e: ChangeEvent<HTMLSelectElement>) => {
         setRowsPerPage(Number(e.target.value));
         setPage(1);
     }, []);
 
-    const onSearchChange = React.useCallback((value?: string) => {
+    const onSearchChange = useCallback((value?: string) => {
         if (value) {
             setFilterValue(value);
             setPage(1);
@@ -270,12 +293,12 @@ const TablaListTipoHabitacion = ({ tipoHabitacion }: { tipoHabitacion: TipoHabit
         }
     }, []);
 
-    const onClear = React.useCallback(() => {
+    const onClear = useCallback(() => {
         setFilterValue("");
         setPage(1);
     }, []);
 
-    const topContent = React.useMemo(() => {
+    const topContent = useMemo(() => {
         return (
             <div className="flex flex-col gap-4">
                 <div className="flex justify-between gap-3 items-end">
@@ -348,7 +371,7 @@ const TablaListTipoHabitacion = ({ tipoHabitacion }: { tipoHabitacion: TipoHabit
         hasSearchFilter,
     ]);
 
-    const bottomContent = React.useMemo(() => {
+    const bottomContent = useMemo(() => {
         return (
             <div className="py-2 px-2 flex justify-between items-center">
                 <span className="w-[30%] text-small text-default-400">
@@ -377,42 +400,116 @@ const TablaListTipoHabitacion = ({ tipoHabitacion }: { tipoHabitacion: TipoHabit
         );
     }, [selectedKeys, items.length, page, pages, hasSearchFilter]);
 
+    const { execute, status } = useAction(deleteTipoHabitacionAction, {
+        onSuccess: ({ data }) => {
+            if (data.ok) {
+                addToast({
+                    title: "Success",
+                    description: data.msg,
+                    timeout: 2000,
+                    color: 'success',
+                    variant: 'bordered',
+                });
+                setIdToDelete(undefined);
+                onClose();
+            } else {
+                addToast({
+                    title: "Error",
+                    description: data.msg,
+                    variant: 'bordered',
+                    timeout: 2000,
+                    color: 'danger',
+                });
+            }
+        },
+        onError: ({ error }) => {
+            addToast({
+                title: "Error",
+                description: 'Error de conexion con el servidor',
+                variant: 'bordered',
+                timeout: 2000,
+                color: 'danger',
+            });
+        },
+    })
+
+    const handleDelete = async () => {
+        if (!idToDelete) return;
+        execute({ id: idToDelete });
+    };
+
     return (
-        <Table
-            isHeaderSticky
-            aria-label="Example table with custom cells, pagination and sorting"
-            bottomContent={bottomContent}
-            bottomContentPlacement="outside"
-            classNames={{
-                wrapper: "max-h-[582px]",
-            }}
-            selectedKeys={selectedKeys}
-            selectionMode="multiple"
-            sortDescriptor={sortDescriptor}
-            topContent={topContent}
-            topContentPlacement="outside"
-            onSelectionChange={setSelectedKeys}
-            onSortChange={setSortDescriptor}
-        >
-            <TableHeader columns={headerColumns}>
-                {(column) => (
-                    <TableColumn
-                        key={column.uid}
-                        align={column.uid === "actions" ? "center" : "start"}
-                        allowsSorting={column.sortable}
-                    >
-                        {column.name}
-                    </TableColumn>
-                )}
-            </TableHeader>
-            <TableBody emptyContent={"No users found"} items={sortedItems}>
-                {(item) => (
-                    <TableRow className="text-white" key={item.id}>
-                        {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
-                    </TableRow>
-                )}
-            </TableBody>
-        </Table>
+        <>
+            <Modal backdrop="blur" isOpen={isOpen} onClose={onClose}>
+                <ModalContent>
+                    {(onClose) => (
+                        <>
+                            <ModalHeader className="flex flex-col gap-1 text-center text-red-400">Eliminar categoria</ModalHeader>
+                            <ModalBody>
+                                <Icon
+                                    icon="solar:danger-triangle-broken"
+                                    width="44"
+                                    height="44"
+                                    className="text-red-400 self-center py-1"
+                                />
+                                {/* <p className="text">
+                                    Eliminar categoria
+                                </p> */}
+                                <p>
+                                    Una categoria eliminada, no se podra recuperar. presiones los botones para confirmar la eliminación o cancelar la acción.
+                                </p>
+                            </ModalBody>
+                            <ModalFooter>
+                                <Button color="default" variant="light" onPress={onClose}>
+                                    Cancelar
+                                </Button>
+                                <Button
+                                    color="danger"
+                                    onPress={handleDelete}
+                                >
+                                    Eliminar
+                                </Button>
+                            </ModalFooter>
+                        </>
+                    )}
+                </ModalContent>
+            </Modal>
+            <Table
+                isHeaderSticky
+                aria-label="Example table with custom cells, pagination and sorting"
+                bottomContent={bottomContent}
+                bottomContentPlacement="outside"
+                classNames={{
+                    wrapper: "max-h-[582px]",
+                }}
+                selectedKeys={selectedKeys}
+                selectionMode="multiple"
+                sortDescriptor={sortDescriptor}
+                topContent={topContent}
+                topContentPlacement="outside"
+                onSelectionChange={setSelectedKeys}
+                onSortChange={setSortDescriptor}
+            >
+                <TableHeader columns={headerColumns}>
+                    {(column) => (
+                        <TableColumn
+                            key={column.uid}
+                            align={column.uid === "actions" ? "center" : "start"}
+                            allowsSorting={column.sortable}
+                        >
+                            {column.name}
+                        </TableColumn>
+                    )}
+                </TableHeader>
+                <TableBody emptyContent={"No users found"} items={sortedItems}>
+                    {(item) => (
+                        <TableRow className="text-white" key={item.id}>
+                            {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
+                        </TableRow>
+                    )}
+                </TableBody>
+            </Table>
+        </>
     );
 }
 

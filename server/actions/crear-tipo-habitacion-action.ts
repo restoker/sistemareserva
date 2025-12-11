@@ -4,9 +4,9 @@ import { crearTipoHabitacionSchema } from "@/types/crear-tipo-habitacion-schema"
 import { actionClient } from "@/types/safe-action";
 import db from "@/server";
 import { tipoHabitacion } from "../schema";
-import { v2 as cloudinary } from 'cloudinary';
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
+import { v2 as cloudinary } from 'cloudinary';
 cloudinary.config(process.env.CLOUDINARY_URL ?? '');
 
 export const crearTipoHabitacionAction = actionClient

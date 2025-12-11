@@ -1,20 +1,69 @@
 'use client';
 
+import { crearTipoHabitacionAction } from '@/server/actions/crear-tipo-habitacion-action';
 import { crearTipoHabitacionSchema } from '@/types/crear-tipo-habitacion-schema';
 import { PhotoIcon } from '@heroicons/react/24/solid';
+import { addToast } from '@heroui/react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import clsx from 'clsx';
+import { useAction } from 'next-safe-action/hooks';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import z from 'zod';
 
 const FormNewCategoria = () => {
     const [image, setImage] = useState<string | null>(null);
 
-    const { register, handleSubmit } = useForm<z.infer<typeof crearTipoHabitacionSchema>>();
+    const { execute, status } = useAction(crearTipoHabitacionAction, {
+
+        onSuccess: ({ data }) => {
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: 'Success',
+                        description: data.msg,
+                        timeout: 2000,
+                        shouldShowTimeoutProgress: true,
+                        variant: 'bordered',
+                        color: 'success',
+                    });
+                    setImage(null);
+                    reset();
+
+                } else {
+                    addToast({
+                        title: 'Error',
+                        description: data.msg,
+                        timeout: 2000,
+                        shouldShowTimeoutProgress: true,
+                        variant: 'bordered',
+                        color: 'danger',
+                    })
+                }
+            }
+        },
+        onError: ({ error }) => {
+            addToast({
+                title: 'Error',
+                description: error.serverError,
+                timeout: 2000,
+                shouldShowTimeoutProgress: true,
+                variant: 'bordered',
+                color: 'danger',
+            })
+        },
+    })
+    const { register, handleSubmit, control, formState: { errors }, reset } = useForm<z.infer<typeof crearTipoHabitacionSchema>>({
+        resolver: zodResolver(crearTipoHabitacionSchema),
+        defaultValues: {
+            nombre: '',
+            imagen: undefined,
+        }
+    });
 
     const onSubmit = (data: z.infer<typeof crearTipoHabitacionSchema>) => {
-        console.log(data);
+        execute(data);
     }
-
     return (
         <form className='mx-auto' onSubmit={handleSubmit(onSubmit)}>
             <div className="space-y-12">
@@ -26,18 +75,25 @@ const FormNewCategoria = () => {
 
                     <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
                         <div className="sm:col-span-4">
-                            <label htmlFor="username" className="block text-sm/6 font-medium text-white">
+                            <label htmlFor="nombre" className="block text-sm/6 font-medium text-white">
                                 nombre
                             </label>
                             <div className="mt-2">
                                 <div className="flex items-center rounded-md bg-white/5 pl-3 outline-1 -outline-offset-1 outline-white/10 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-lime-500">
                                     {/* <div className="shrink-0 text-base text-gray-400 select-none sm:text-sm/6">workcation.com/</div> */}
-                                    <input
-                                        id="username"
-                                        name="username"
-                                        type="text"
-                                        placeholder="janesmith"
-                                        className="block min-w-0 grow bg-transparent py-1.5 pr-3 pl-1 text-base text-white placeholder:text-gray-500 focus:outline-none sm:text-sm/6"
+                                    <Controller
+                                        name='nombre'
+                                        control={control}
+                                        render={({ field }) => (
+                                            <input
+                                                {...field}
+                                                id="nombre"
+                                                name="nombre"
+                                                type="text"
+                                                placeholder="janesmith"
+                                                className="block min-w-0 grow bg-transparent py-1.5 pr-3 pl-1 text-base text-white placeholder:text-gray-500 focus:outline-none sm:text-sm/6"
+                                            />
+                                        )}
                                     />
                                 </div>
                             </div>
@@ -57,11 +113,12 @@ const FormNewCategoria = () => {
                                         >
                                             <span>Subir una imagen</span>
                                             <input
+                                                {...register('imagen')}
                                                 id="file-upload"
-                                                name="file-upload"
+                                                name="imagen"
                                                 type="file"
                                                 className="sr-only"
-                                                accept='image/png, image/jpeg, image/gif, image/webp'
+                                                accept='image/png, image/jpeg, image/gif, image/webp, image/jpg'
                                                 onChange={(e) => {
                                                     const file = e.target.files?.[0];
                                                     if (file) {
@@ -82,6 +139,7 @@ const FormNewCategoria = () => {
                                     <p className="text-xs/5 text-gray-400">PNG, JPG, GIF menor a 2MB</p>
                                 </div>
                             </div>
+                            {errors.imagen && <p className='text-sm/6 text-red-500'>{errors.imagen.message}</p>}
                             <div className='py-10'>
                                 <p className='text-sm/6 font-semibold text-white'>Imagen cargada: </p>
                                 {image && <img
@@ -102,8 +160,11 @@ const FormNewCategoria = () => {
                     Cancel
                 </button>
                 <button
+                    disabled={status === 'executing'}
                     type="submit"
-                    className="rounded-md bg-lime-500 px-3 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500"
+                    className={clsx('rounded-md bg-lime-500 px-3 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500', {
+                        'cursor-not-allowed opacity-50': status === 'executing',
+                    })}
                 >
                     Crear
                 </button>

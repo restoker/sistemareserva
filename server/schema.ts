@@ -36,8 +36,8 @@ export const tipoHabitacion = pgTable('tipo_habitacion', {
     id: text("id")
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
-    nombre: text('nombre').notNull(),
-    imagenes: text('imagen'),
+    nombre: text('nombre').notNull().unique(),
+    imagen: text('imagen'),
     // precio: real('precio').notNull(),
 });
 

@@ -22,6 +22,20 @@
       "when": 1765330073687,
       "tag": "0002_perfect_monster_badoon",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1765401221080,
+      "tag": "0003_exotic_ares",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1765401305667,
+      "tag": "0004_amazing_vargas",
+      "breakpoints": true
     }
   ]
 }

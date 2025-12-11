@@ -16,7 +16,8 @@ import z from 'zod';
 const FormNewCategoria = () => {
     const searchParams = useSearchParams();
     const router = useRouter();
-    const [chargetProduct, setChargetProduct] = useState(false);
+    // const [chargetProduct, setChargetProduct] = useState(false);
+    const [loadingCategoria, setLoadingCategoria] = useState(false);
     const [image, setImage] = useState<string | null>(null);
 
     const editMode = searchParams.get('id');
@@ -32,9 +33,9 @@ const FormNewCategoria = () => {
 
     const checkProduct = async () => {
         if (editMode) {
-            setChargetProduct(true);
+            setLoadingCategoria(true);
             const { ok, data: tipoHabitacion, msg } = await getTipoHabitacionAction(editMode);
-            setChargetProduct(false);
+            setLoadingCategoria(false);
             if (!ok) {
                 addToast({
                     title: 'Error',
@@ -102,19 +103,26 @@ const FormNewCategoria = () => {
         },
     })
 
-
-
     const onSubmit = (data: z.infer<typeof crearTipoHabitacionSchema>) => {
         execute(data);
+    }
+
+    if (loadingCategoria) {
+        return (
+            <div className="flex items-center justify-center min-h-dvh w-full bg-white/20 backdrop-blur-2xl">
+                {/* make a loader */}
+                <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-lime-500"></div>
+            </div>
+        )
     }
 
     return (
         <form className='mx-auto' onSubmit={handleSubmit(onSubmit)}>
             <div className="space-y-12">
                 <div className="border-b border-white/10 pb-12">
-                    <h2 className="text-base/7 font-semibold text-white">Crear categoria</h2>
+                    <h2 className="text-base/7 font-semibold text-white">{editMode ? 'Editar categoria' : 'Crear categoria'}</h2>
                     <p className="mt-1 text-sm/6 text-gray-400">
-                        Para iniciar debe crear una categoria, una vez creada la categoria se podra crear las habitaciones.
+                        {editMode ? 'Editar una categoria, una vez editada la categoria los cambios se mostraran en la lista de categorias.' : 'Para iniciar debe crear una categoria, una vez creada la categoria se podra crear las habitaciones.'}
                     </p>
 
                     <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
@@ -145,7 +153,7 @@ const FormNewCategoria = () => {
 
                         <div className="col-span-full">
                             <label htmlFor="cover-photo" className="block text-sm/6 font-medium text-white">
-                                Elija una imagen
+                                {editMode ? 'Elige una nueva imagen' : 'Subir imagen'}
                             </label>
                             <div className="mt-2 flex justify-center rounded-lg border border-dashed border-white/25 px-6 py-10">
                                 <div className="text-center">
@@ -200,7 +208,7 @@ const FormNewCategoria = () => {
             </div>
 
             <div className="mt-6 flex items-center justify-end gap-x-6">
-                <button type="button" className="text-sm/6 font-semibold text-white">
+                <button onClick={() => router.back()} type="button" className="text-sm/6 font-semibold text-white">
                     Cancel
                 </button>
                 <button
@@ -210,7 +218,7 @@ const FormNewCategoria = () => {
                         'cursor-not-allowed opacity-50': status === 'executing',
                     })}
                 >
-                    Crear
+                    {editMode ? 'Editar' : 'Crear'}
                 </button>
             </div>
         </form>

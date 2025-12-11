@@ -3,7 +3,7 @@
 import type { SVGProps } from "react";
 import type { Selection, SortDescriptor } from "@heroui/react";
 
-import React from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
     Table,
     TableHeader,
@@ -22,6 +22,7 @@ import {
     Pagination,
 } from "@heroui/react";
 import { TipoHabitacion } from "@/interfaces";
+import Link from "next/link";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -131,7 +132,6 @@ export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgPro
     );
 };
 
-
 const columns = [
     { name: "ID", uid: "id", sortable: true },
     { name: "Imagen", uid: "imagen", sortable: true },
@@ -156,17 +156,17 @@ const TablaListTipoHabitacion = ({ tipoHabitacion }: { tipoHabitacion: TipoHabit
         direction: "ascending",
     });
 
-    const [page, setPage] = React.useState(1);
+    const [page, setPage] = useState(1);
 
     const hasSearchFilter = Boolean(filterValue);
 
-    const headerColumns = React.useMemo(() => {
+    const headerColumns = useMemo(() => {
         if (visibleColumns === "all") return columns;
 
         return columns.filter((column) => Array.from(visibleColumns).includes(column.uid));
     }, [visibleColumns]);
 
-    const filteredItems = React.useMemo(() => {
+    const filteredItems = useMemo(() => {
         let filteredUsers = [...tipoHabitacion];
 
         if (hasSearchFilter) {
@@ -180,14 +180,14 @@ const TablaListTipoHabitacion = ({ tipoHabitacion }: { tipoHabitacion: TipoHabit
 
     const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
 
-    const items = React.useMemo(() => {
+    const items = useMemo(() => {
         const start = (page - 1) * rowsPerPage;
         const end = start + rowsPerPage;
 
         return filteredItems.slice(start, end);
     }, [page, filteredItems, rowsPerPage]);
 
-    const sortedItems = React.useMemo(() => {
+    const sortedItems = useMemo(() => {
         return [...items].sort((a: TipoHabitacion, b: TipoHabitacion) => {
             const first = a[sortDescriptor.column as keyof TipoHabitacion] as string;
             const second = b[sortDescriptor.column as keyof TipoHabitacion] as string;
@@ -197,7 +197,7 @@ const TablaListTipoHabitacion = ({ tipoHabitacion }: { tipoHabitacion: TipoHabit
         });
     }, [sortDescriptor, items]);
 
-    const renderCell = React.useCallback((categoria: TipoHabitacion, columnKey: React.Key) => {
+    const renderCell = useCallback((categoria: TipoHabitacion, columnKey: React.Key) => {
         const cellValue = categoria[columnKey as keyof TipoHabitacion];
 
         switch (columnKey) {
@@ -219,13 +219,17 @@ const TablaListTipoHabitacion = ({ tipoHabitacion }: { tipoHabitacion: TipoHabit
                     <div className="relative flex justify-end items-center gap-2">
                         <Dropdown>
                             <DropdownTrigger>
-                                <Button isIconOnly size="sm" variant="light">
-                                    <VerticalDotsIcon className="text-default-300" />
+                                <Button className="bg-white hover:text-zinc-100" isIconOnly size="sm" variant="flat">
+                                    <VerticalDotsIcon className="text-default-100" />
                                 </Button>
                             </DropdownTrigger>
                             <DropdownMenu>
-                                <DropdownItem key="view">View</DropdownItem>
-                                <DropdownItem key="edit">Edit</DropdownItem>
+                                {/* <DropdownItem key="view">View</DropdownItem> */}
+                                <DropdownItem key="edit">
+                                    <Link href={`/dashboard/habitacion/categorias/new?id=${categoria.id}`}>
+                                        Editar
+                                    </Link>
+                                </DropdownItem>
                                 <DropdownItem key="delete">Delete</DropdownItem>
                             </DropdownMenu>
                         </Dropdown>

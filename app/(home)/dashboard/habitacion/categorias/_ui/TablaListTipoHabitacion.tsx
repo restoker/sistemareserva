@@ -23,6 +23,7 @@ import {
 } from "@heroui/react";
 import { TipoHabitacion } from "@/interfaces";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -144,6 +145,7 @@ const INITIAL_VISIBLE_COLUMNS = ["imagen", "nombre", "actions"];
 // type User = (typeof users)[0];
 
 const TablaListTipoHabitacion = ({ tipoHabitacion }: { tipoHabitacion: TipoHabitacion[] }) => {
+    const router = useRouter();
 
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
@@ -226,7 +228,9 @@ const TablaListTipoHabitacion = ({ tipoHabitacion }: { tipoHabitacion: TipoHabit
                             <DropdownMenu>
                                 {/* <DropdownItem key="view">View</DropdownItem> */}
                                 <DropdownItem key="edit">
-                                    <Link href={`/dashboard/habitacion/categorias/new?id=${categoria.id}`}>
+                                    <Link
+                                        href={`/dashboard/habitacion/categorias/new?id=${categoria.id}`}
+                                    >
                                         Editar
                                     </Link>
                                 </DropdownItem>
@@ -310,7 +314,11 @@ const TablaListTipoHabitacion = ({ tipoHabitacion }: { tipoHabitacion: TipoHabit
                                 ))}
                             </DropdownMenu>
                         </Dropdown>
-                        <Button color="primary" endContent={<PlusIcon />}>
+                        <Button
+                            color="primary"
+                            endContent={<PlusIcon />}
+                            onPress={() => router.push('/dashboard/habitacion/categorias/new')}
+                        >
                             Nueva categoria
                         </Button>
                     </div>

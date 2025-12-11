@@ -15,26 +15,34 @@ export const crearTipoHabitacionAction = actionClient
         if (nombre.trim().length === 0) return { ok: false, msg: 'Debe ingresar un nombre, sin espacios ni caracteres especiales' };
 
         try {
-
             if (!id) {
                 const tipoHabitacionExistente = await db.query.tipoHabitacion.findFirst({ where: (tipoHabitacion, { eq }) => eq(tipoHabitacion.nombre, nombre) });
                 if (tipoHabitacionExistente) return { ok: false, msg: 'La categoria de habitacion ya existe' };
 
                 const nameSanitizer = nombre.trim().toLowerCase();
-                const urlImage = await uploadImage(imagen[0]);
-                if (!urlImage) return { ok: false, msg: 'Error al subir la imagen' };
-                const newTipoHabitacion = await db.insert(tipoHabitacion).values({
-                    nombre: nameSanitizer,
-                    imagen: urlImage,
-                });
+                if (imagen) {
+                    const urlImage = await uploadImage(imagen[0]);
+                    if (!urlImage) return { ok: false, msg: 'Error al subir la imagen' };
+                    const newTipoHabitacion = await db.insert(tipoHabitacion).values({
+                        nombre: nameSanitizer,
+                        imagen: urlImage,
+                    });
+                } else {
+                    const newTipoHabitacion = await db.insert(tipoHabitacion).values({
+                        nombre: nameSanitizer,
+                        imagen: '',
+                    });
+                }
                 revalidatePath('/dashboard/habitacion');
                 revalidatePath('/dashboard/categorias');
                 return { ok: true, msg: 'Categoria de habitacion creada correctamente' }
             }
 
+            // nombre: nombre.trim().toLowerCase(),
+            // imagen: await uploadImage(imagen[0]),
             await db.update(tipoHabitacion).set({
-                nombre: nombre.trim().toLowerCase(),
-                imagen: await uploadImage(imagen[0]),
+                ...(nombre && { nombre: nombre.trim().toLowerCase() }),
+                ...(imagen && { imagen: await uploadImage(imagen[0]) })
             }).where(eq(tipoHabitacion.id, id));
             revalidatePath('/dashboard/habitacion');
             revalidatePath('/dashboard/categorias');

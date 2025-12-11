@@ -5,7 +5,6 @@ import FormNewCategoria from "./_ui/FormNewCategoria";
 
 export default async function HabitacionCategoriasPage() {
     const categorias = await db.query.tipoHabitacion.findMany();
-    // console.log(categorias);
     return (
         <Dashboard>
             <div className="h-full w-full">
@@ -18,7 +17,7 @@ export default async function HabitacionCategoriasPage() {
                             ?
                             <FormNewCategoria />
                             :
-                            <TablaListTipoHabitacion />
+                            <TablaListTipoHabitacion tipoHabitacion={categorias} />
                     }
                 </div>
             </div>

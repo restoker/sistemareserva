@@ -9,13 +9,15 @@ import { v2 as cloudinary } from 'cloudinary';
 import { revalidatePath } from "next/cache";
 cloudinary.config(process.env.CLOUDINARY_URL ?? '');
 
+// TODO, la imagen no se elimina en el cloudinary, hacer test
+
 export const deleteTipoHabitacionAction = actionClient
     .inputSchema(z.object({
         id: z.uuid(),
     }))
     .action(async ({ parsedInput: { id } }) => {
         try {
-            // verfiicar si el id de la categoria existe
+            // verificar si el id de la categoria existe
             const categoriaExiste = await db.query.tipoHabitacion.findFirst({
                 where: (tipoHabitacion, { eq }) => eq(tipoHabitacion.id, id),
             })

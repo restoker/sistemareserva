@@ -448,14 +448,14 @@ const TablaListTipoHabitacion = ({ tipoHabitacion }: { tipoHabitacion: TipoHabit
                             <ModalBody>
                                 <Icon
                                     icon="solar:danger-triangle-broken"
-                                    width="44"
-                                    height="44"
+                                    width="54"
+                                    height="54"
                                     className="text-red-400 self-center py-1"
                                 />
                                 {/* <p className="text">
                                     Eliminar categoria
                                 </p> */}
-                                <p>
+                                <p className="text-center py-10">
                                     Una categoria eliminada, no se podra recuperar. presiones los botones para confirmar la eliminación o cancelar la acción.
                                 </p>
                             </ModalBody>

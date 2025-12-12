@@ -1,6 +1,8 @@
+import { relations } from "drizzle-orm";
 import {
     boolean,
     date,
+    index,
     integer,
     pgEnum,
     pgTable,
@@ -71,7 +73,6 @@ export const agenciasViajes = pgTable('agencias', {
         .$defaultFn(() => crypto.randomUUID()),
     nombre: text('nombre').notNull(),
     color: text('color').notNull(),
-
 })
 
 export const tipoDocumento = pgTable('tipo_documento', {
@@ -104,18 +105,19 @@ export const huesped = pgTable('huesped', {
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
     tipoHuesped: tipoHuespedEnum('tipo_huesped').default('natural'),
-    numeroDocumento: text('numeroDocumento').notNull(),
+    numeroDocumento: text('numeroDocumento').notNull().unique(),
     nombreCompleto: text('nombreCompleto').notNull(),
-    telefono: text('telefono').notNull(),
+    telefono: text('telefono').notNull().unique(),
     direccion: text('direccion').notNull(),
-    email: text('email').notNull(),
+    email: text('email').notNull().unique(),
     pais: text('pais').notNull(),
+    saldo: real('saldo').default(0),
     agenciaViaje: text('agenciaViaje'),
     adicional: real('adicional').default(0),
     observation: text('observation'),
     tipoDocumentoId: text('tipoDocumento').notNull().references(() => tipoDocumento.id),
     habitacionId: text('habitacion').notNull().references(() => habitacion.id),
-});
+}, (table) => [index('huesped_numeroDocumento').on(table.numeroDocumento),]);
 
 export const tipoPago = pgTable('tipoPago', {
     id: text("id")
@@ -142,6 +144,7 @@ export const reserva = pgTable('reserva', {
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
     userId: text('userId').notNull().references(() => users.id),
 });
+
 
 export const estadia = pgTable('estadia', {
     id: text("id")
@@ -176,9 +179,12 @@ export const producto = pgTable('producto', {
     id: text("id")
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
+    isBotica: boolean('isBotica').default(false),
+    isRestaurante: boolean('isRestaurante').default(false),
+    isMarket: boolean('isMarket').default(false),
     nombre: text('nombre').notNull(),
     precio: real('precio').notNull(),
-    stock: integer('stock'),
+    stock: integer('stock').notNull(),
     estado: boolean('estado').default(true),
     categoriaId: text('categoriaId').notNull().references(() => categoriaProducto.id),
 });
@@ -191,6 +197,7 @@ export const adicional = pgTable('adicional', {
     cantidad: integer('cantidad').notNull(),
     precio: real('precio').notNull(),
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
+    isActive: boolean('isActive').default(true),
     productoId: text('productoId').references(() => producto.id),
 });
 
@@ -203,3 +210,24 @@ export const tipoVoleta = pgTable('tipoVoleta', {
     numero: text('numero').notNull(),
 });
 
+
+export const habitacionesRelations = relations(habitacion, ({ one, many }) => ({
+    tipoHabitacion: one(tipoHabitacion, {
+        fields: [habitacion.idTipo],
+        references: [tipoHabitacion.id],
+        relationName: 'habitacion_tipoHabitacion',
+    }),
+    nivelHotel: one(nivelHotel, {
+        fields: [habitacion.idNivel],
+        references: [nivelHotel.id],
+        relationName: 'habitacion_nivelHotel',
+    }),
+    reservas: many(reserva),
+    // adiciones: many(adicional),
+}));
+
+export const tipoHabitacionRelations = relations(tipoHabitacion, ({ one, many }) => ({
+    habitaciones: many(habitacion, {
+        relationName: 'habitacion_tipoHabitacion',
+    }),
+}));

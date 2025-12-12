@@ -6,6 +6,7 @@ import NivelHotel from "./_ui/NivelHotel";
 export default async function HabitacionPage() {
     // TODO: Obtener todas las habitaciones
     const nivelesHotel = await db.query.nivelHotel.findMany();
+    const categorias = await db.query.tipoHabitacion.findMany();
     // TODO: Si no hay habitaciones mostrarle al usuario un formulario para q agregue los niveles del hotel
     // TODO: Si hay habitaciones mostrarle al usuario la tabla de habitaciones
     return (

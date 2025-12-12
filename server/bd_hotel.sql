@@ -908,7 +908,6 @@ INSERT INTO `fac_tipo_nota_debito` (`id_tipo_nota_debito`, `tipo_nota_debito`, `
 ('03', 'Penalidades', 1, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
 
 -- --------------------------------------------------------
-
 --
 -- Estructura de tabla para la tabla `gasto`
 --
@@ -1021,7 +1020,6 @@ INSERT INTO `gasto` (`id`, `descripcion`, `precio`, `id_usuario`, `fecha`, `hora
 (114, 'ARVERJA', 1, 2, '2022-01-18', '09:08:15', 40, '2022-01-18 08:08:37', 1, NULL, NULL);
 
 -- --------------------------------------------------------
-
 --
 -- Estructura de tabla para la tabla `habitacion`
 --
@@ -1066,7 +1064,6 @@ INSERT INTO `habitacion` (`id`, `nombre`, `descripcion`, `precio`, `id_categoria
 (92, 'HABITACION 218', 'RECOJO AEROPUERTO,MATE DE COCA, DESAYUNO, BAÑO CON AGUA FRIA Y CALIENTE, TV 32 PULGADAS, SECADOR DE CABELLO, CALEFACTOR, ROPERO,SNACK', 0, 4, 1, 1, '2022-01-01 08:42:45', 2, 1);
 
 -- --------------------------------------------------------
-
 --
 -- Estructura de tabla para la tabla `historial_mantenimiento`
 --
@@ -1081,7 +1078,6 @@ CREATE TABLE `historial_mantenimiento` (
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 
 -- --------------------------------------------------------
-
 --
 -- Estructura de tabla para la tabla `inventario`
 --
@@ -1095,7 +1091,6 @@ CREATE TABLE `inventario` (
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 
 -- --------------------------------------------------------
-
 --
 -- Estructura de tabla para la tabla `inventary_bed`
 --
@@ -1389,7 +1384,6 @@ INSERT INTO `persona` (`id`, `tipo_documento`, `documento`, `giro`, `nombre`, `f
 (837, 1, '48216995', '', 'OLENCA GIULIANNA CUEVA TORRES', NULL, NULL, 'av. tullumayo 872, sol del oriente hotel', 'av. tullumayo 872, sol del oriente hotel', '2022-03-05 09:53:42', 1, NULL, 0, 0, 7, '-', '990847962', '1', 'Natural', '-', 'b', NULL, NULL, 0, 1, NULL, NULL, NULL);
 
 -- --------------------------------------------------------
-
 --
 -- Estructura de tabla para la tabla `proceso`
 --

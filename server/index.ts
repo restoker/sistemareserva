@@ -14,4 +14,8 @@ export default db;
 // npx drizzle-kit studio --host 0.0.0.0
 // npx drizzle-kit pull
 // npx drizzle-kit check
-// npx drizzle-kit up
+// npx drizzle-kit up;
+
+
+// para filtrar data por tiempo de creacion: 
+// https://stackoverflow.com/questions/79685280/filtering-by-dates-in-drizzle-orm

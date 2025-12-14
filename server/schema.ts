@@ -6,10 +6,12 @@ import {
     integer,
     pgEnum,
     pgTable,
+    primaryKey,
     real,
     serial,
     text,
     time,
+    timestamp,
 } from "drizzle-orm/pg-core";
 
 export const RoleEnum = pgEnum("roles", ["saler", "admin", "superadmin", 'recepcionista']);
@@ -48,7 +50,15 @@ export const nivelHotel = pgTable('nivel_hotel', {
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
     nivel: integer('nivel').notNull(),
-})
+});
+
+export const amenities = pgTable('amenities', {
+    id: text("id")
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID()),
+    nombre: text('nombre').notNull().unique(),
+    imagen: text('imagen'),
+});
 
 export const habitacion = pgTable('habitacion', {
     id: text("id")
@@ -65,6 +75,7 @@ export const habitacion = pgTable('habitacion', {
     imagenes: text('imagenes').array(),
     idTipo: text('idTipo').notNull().references(() => tipoHabitacion.id),
     idNivel: text('idNivel').notNull().references(() => nivelHotel.id),
+    amenities: text('amenities').notNull().references(() => amenities.id),
 });
 
 export const agenciasViajes = pgTable('agencias', {
@@ -82,6 +93,12 @@ export const tipoDocumento = pgTable('tipo_documento', {
     nombre: text('nombre').notNull(),
 });
 
+export const pais = pgTable('pais', {
+    id: text("id")
+        .primaryKey(),
+    nombre: text('nombre').notNull(),
+});
+
 export const clienteReservante = pgTable('cliente_reservante', {
     id: text("id")
         .primaryKey()
@@ -92,7 +109,7 @@ export const clienteReservante = pgTable('cliente_reservante', {
     telefono: text('telefono').notNull(),
     direccion: text('direccion').notNull(),
     email: text('email').notNull(),
-    pais: text('pais').notNull(),
+    pais: text('pais').notNull().references(() => pais.id),
     observation: text('observation'),
     agenciaViaje: text('agenciaViaje'),
     adicional: real('adicional').default(0),
@@ -110,11 +127,11 @@ export const huesped = pgTable('huesped', {
     telefono: text('telefono').notNull().unique(),
     direccion: text('direccion').notNull(),
     email: text('email').notNull().unique(),
-    pais: text('pais').notNull(),
     saldo: real('saldo').default(0),
     agenciaViaje: text('agenciaViaje'),
     adicional: real('adicional').default(0),
     observation: text('observation'),
+    pais: text('pais').notNull().references(() => pais.id),
     tipoDocumentoId: text('tipoDocumento').notNull().references(() => tipoDocumento.id),
     habitacionId: text('habitacion').notNull().references(() => habitacion.id),
 }, (table) => [index('huesped_numeroDocumento').on(table.numeroDocumento),]);
@@ -144,7 +161,6 @@ export const reserva = pgTable('reserva', {
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
     userId: text('userId').notNull().references(() => users.id),
 });
-
 
 export const estadia = pgTable('estadia', {
     id: text("id")
@@ -190,16 +206,16 @@ export const producto = pgTable('producto', {
 });
 
 export const adicional = pgTable('adicional', {
-    id: text("id")
-        .primaryKey()
-        .$defaultFn(() => crypto.randomUUID()),
     observacion: text('observacion').notNull(),
     cantidad: integer('cantidad').notNull(),
     precio: real('precio').notNull(),
-    habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     isActive: boolean('isActive').default(true),
-    productoId: text('productoId').references(() => producto.id),
-});
+    habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
+    productoId: text('productoId').notNull().references(() => producto.id),
+    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+    primaryKey({ columns: [table.productoId, table.habitacionId] })
+]);
 
 export const tipoVoleta = pgTable('tipoVoleta', {
     id: serial("id")
@@ -210,6 +226,11 @@ export const tipoVoleta = pgTable('tipoVoleta', {
     numero: text('numero').notNull(),
 });
 
+export const amenitiesRelations = relations(amenities, ({ many }) => ({
+    habitaciones: many(habitacion, {
+        relationName: 'habitacion_amenities',
+    }),
+}));
 
 export const habitacionesRelations = relations(habitacion, ({ one, many }) => ({
     tipoHabitacion: one(tipoHabitacion, {
@@ -222,7 +243,12 @@ export const habitacionesRelations = relations(habitacion, ({ one, many }) => ({
         references: [nivelHotel.id],
         relationName: 'habitacion_nivelHotel',
     }),
-    reservas: many(reserva),
+    reservas: many(reserva, {
+        relationName: 'habitacion_reservas',
+    }),
+    amenities: many(amenities, {
+        relationName: 'habitacion_amenities',
+    }),
     // adiciones: many(adicional),
 }));
 

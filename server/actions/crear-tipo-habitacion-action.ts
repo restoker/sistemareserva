@@ -37,7 +37,6 @@ export const crearTipoHabitacionAction = actionClient
                 revalidatePath('/dashboard/categorias');
                 return { ok: true, msg: 'Categoria de habitacion creada correctamente' }
             }
-
             // nombre: nombre.trim().toLowerCase(),
             // imagen: await uploadImage(imagen[0]),
             await db.update(tipoHabitacion).set({

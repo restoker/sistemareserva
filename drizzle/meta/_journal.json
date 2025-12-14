@@ -36,6 +36,41 @@
       "when": 1765401305667,
       "tag": "0004_amazing_vargas",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1765503722835,
+      "tag": "0005_even_dragon_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1765658686074,
+      "tag": "0006_icy_war_machine",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1765663043011,
+      "tag": "0007_fixed_puma",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1765663305032,
+      "tag": "0008_yellow_doorman",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1765663535706,
+      "tag": "0009_handy_phantom_reporter",
+      "breakpoints": true
     }
   ]
 }

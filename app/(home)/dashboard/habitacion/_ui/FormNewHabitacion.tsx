@@ -1,8 +1,16 @@
 'use client';
 
-import { CheckboxGroup, Input, NumberInput, Select, SelectItem } from '@heroui/react'
+import { addToast, CheckboxGroup, Input, NumberInput, Select, SelectItem } from '@heroui/react'
 import { useState } from 'react';
 import { CustomCheckbox } from './CustomCheckbox';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import z from 'zod';
+import { crearHabitacionSchema } from '@/types/crear-habitacion-schema';
+import { useAction } from 'next-safe-action/hooks';
+import { createHabitacionAction } from '@/server/actions/create-habitacion-action';
+import Loader from './Loader';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 export interface CategoriaHabitacion {
     id: string;
@@ -16,168 +24,313 @@ export interface AmenitiesHabitacion {
 }
 
 const FormNewHabitacion = ({ nivel, categorias, amenities }: { nivel: number, categorias: CategoriaHabitacion[], amenities: AmenitiesHabitacion[] }) => {
+    const searchParams = useSearchParams();
+    const router = useRouter();
+    const editMode = searchParams.get('id');
+
+    const [loading, setLoading] = useState(false);
     const [groupSelected, setGroupSelected] = useState<string[]>([]);
     const niveles = Array.from({ length: nivel }, (_, i) => ({ key: i + 1, label: `Nivel ${i + 1}` }));
 
-
+    const { execute, status } = useAction(createHabitacionAction, {
+        onSuccess: ({ data }) => {
+            setLoading(false);
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: 'Habitación creada',
+                        description: 'La habitación se ha creado correctamente',
+                        color: 'success',
+                        timeout: 2000,
+                        shouldShowTimeoutProgress: true,
+                        variant: 'bordered',
+                    });
+                } else {
+                    addToast({
+                        title: 'Error',
+                        description: data.msg,
+                        color: 'danger',
+                        timeout: 2000,
+                        shouldShowTimeoutProgress: true,
+                        variant: 'bordered',
+                    });
+                }
+            }
+        },
+        onError: (error) => {
+            addToast({
+                title: 'Error',
+                description: 'Error al crear la habitación',
+                color: 'danger',
+                timeout: 2000,
+                shouldShowTimeoutProgress: true,
+                variant: 'bordered',
+            });
+        },
+    });
     // generate a arrar of numbers from 1 to 99999
-    // console.log(niveles);
+    const { handleSubmit, control, formState: { errors } } = useForm<z.infer<typeof crearHabitacionSchema>>({
+        mode: 'onChange',
+        resolver: zodResolver(crearHabitacionSchema),
+        defaultValues: {
+            numero: 0,
+            nivel: '',
+            categoria: '',
+            precio: 0,
+            amenities: [],
+        }
+    });
+
+
+    // const checkHabitacion = async () => {
+    //     if (editMode) {
+    //         setLoading(true);
+    //         const { ok, data: habitacion, msg } = await getTipoHabitacionAction(editMode);
+    //         setLoading(false);
+    //         if (!ok) {
+    //             addToast({
+    //                 title: 'Error',
+    //                 description: msg,
+    //                 timeout: 2000,
+    //                 shouldShowTimeoutProgress: true,
+    //                 variant: 'bordered',
+    //                 color: 'danger',
+    //             });
+    //             router.push('/dashboard/habitacion/categorias');
+    //             return;
+    //         }
+    //         if (tipoHabitacion) {
+    //             setValue('nombre', tipoHabitacion.nombre);
+    //             // setValue('imagen', tipoHabitacion.imagen);
+    //             setValue('id', editMode);
+    //         }
+    //     }
+    // }
+
+    const onSubmit = (data: z.infer<typeof crearHabitacionSchema>) => {
+        // console.log(data);
+        setLoading(true);
+        execute(data);
+    };
+
+
     return (
         <>
-            <form className="space-y-6 p-6">
+            {loading && <Loader />}
+            <form className="space-y-6 p-6" onSubmit={handleSubmit(onSubmit)}>
                 <div>
-                    <label htmlFor="numero" className="block text-sm/6 font-medium text-gray-100">
-                        Numero de habitación
-                    </label>
-                    <div className="mt-2">
-                        {/* <input
-                            id="nombre"
-                            name="nombre"
-                            type="text"
-                            required
-                            autoComplete="email"
-                            className="block w-full rounded-md bg-white/5 px-3 py-1.5 text-base text-white outline-1 -outline-offset-1 outline-white/10 placeholder:text-gray-500 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-500 sm:text-sm/6"
-                        /> */}
-                        <NumberInput
-                            aria-label='numero'
-                            required
-                            isClearable
-                            name="numero"
-                            className="max-w-md"
-                            placeholder="No. habitación"
-                            minValue={1}
-                            maxValue={99999}
-                            errorMessage="El valor debe ser mayor a 1"
-                            classNames={{
-                                input: 'bg-white/5 px-3 py-1.5 text-base text-white outline-1 -outline-offset-1 placeholder:text-gray-500 sm:text-sm/6',
-                                clearButton: 'text-red-400 hover:text-red-400',
-                                label: '!text-gray-400',
-                            }}
-                        />
-                    </div>
+                    <Controller
+                        name='numero'
+                        control={control}
+                        render={({ field: { value, onChange } }) => (
+                            <>
+                                <label htmlFor="numero" className="block text-sm/6 font-medium text-gray-100">
+                                    Numero de habitación
+                                </label>
+                                <div className="mt-2">
+                                    <NumberInput
+                                        value={value}
+                                        onChange={(value) => onChange(Number(value))}
+                                        required
+                                        isClearable
+                                        label="numero habitación"
+                                        name="numero"
+                                        className="max-w-md"
+                                        placeholder="No. habitación"
+                                        min={1}
+                                        maxValue={99999}
+                                        errorMessage={errors.numero?.message}
+                                        classNames={{
+                                            input: 'bg-white/5 px-3 py-1.5 text-base text-white outline-1 -outline-offset-1 placeholder:text-gray-500 sm:text-sm/6',
+                                            clearButton: 'text-red-400 hover:text-red-400',
+                                            label: '!text-gray-400',
+                                        }}
+                                    />
+                                    <p className="mt-4 ml-1 text-red-500">{errors.numero?.message}</p>
+                                </div>
+                            </>
+                        )}
+                    />
                 </div>
 
                 <div>
-                    <label htmlFor="nombre" className="block text-sm/6 font-medium text-gray-100">
-                        Nivel habitación
-                    </label>
-                    <div className="mt-2">
-                        <Select
-                            required
-                            className="max-w-lg"
-                            items={niveles}
-                            placeholder="Selecciona un nivel"
-                            classNames={{
-                                selectorIcon: 'text-gray-300',
-                            }}
-                        >
-                            {(nivel) => <SelectItem key={nivel.key}>{nivel.label}</SelectItem>}
-                        </Select>
-                    </div>
+                    <Controller
+                        name='nivel'
+                        control={control}
+                        render={({ field: { value, onChange } }) => (
+                            <>
+                                <label htmlFor="nivel" className="block text-sm/6 font-medium text-gray-100">
+                                    Nivel habitación
+                                </label>
+                                <div className="mt-2">
+                                    <Select
+                                        name='nivel'
+                                        value={value}
+                                        onChange={onChange}
+                                        required
+                                        label="nivel"
+                                        className="max-w-lg"
+                                        items={niveles}
+                                        placeholder="Selecciona un nivel"
+                                        errorMessage={errors.nivel?.message}
+                                        classNames={{
+                                            selectorIcon: 'text-gray-300',
+                                        }}
+                                    >
+                                        {(nivel) => <SelectItem key={nivel.key} >{nivel.label}</SelectItem>}
+                                    </Select>
+                                    <p className="mt-4 ml-1 text-red-500">{errors.nivel?.message}</p>
+                                </div>
+                            </>
+                        )}
+                    />
                 </div>
                 <div>
-                    <label htmlFor="nombre" className="block text-sm/6 font-medium text-gray-100">
-                        Categoria habitación
-                    </label>
-                    <div className="mt-2">
-                        <Select
-                            required
-                            className="max-w-md"
-                            items={categorias}
-                            placeholder="Selecciona una categoria"
-                            classNames={{
-                                selectorIcon: 'text-gray-300',
-                            }}
-                        >
-                            {(categoria) => <SelectItem key={categoria.id}>{categoria.nombre}</SelectItem>}
-                        </Select>
-                    </div>
+                    <Controller
+                        name='categoria'
+                        control={control}
+                        render={({ field: { value, onChange } }) => (
+                            <>
+                                <label htmlFor="categoria" className="block text-sm/6 font-medium text-gray-100">
+                                    Categoria habitación
+                                </label>
+                                <div className="mt-2">
+                                    <Select
+                                        name="categoria"
+                                        value={value}
+                                        onChange={onChange}
+                                        required
+                                        className="max-w-md"
+                                        items={categorias}
+                                        placeholder="Selecciona una categoria"
+                                        errorMessage={errors.categoria?.message}
+                                        classNames={{
+                                            selectorIcon: 'text-gray-300',
+                                        }}
+                                    >
+                                        {(categoria) => <SelectItem key={categoria.id}>{categoria.nombre}</SelectItem>}
+                                    </Select>
+                                    <p className="mt-4 ml-1 text-red-500">{errors.categoria?.message}</p>
+                                </div>
+                            </>
+                        )}
+                    />
                 </div>
 
 
                 <div>
-                    <div className="flex items-center justify-between">
-                        <label htmlFor="precio" className="block text-sm/6 font-medium text-gray-100">
-                            Precio
-                        </label>
-                    </div>
-                    <div className="mt-2">
-                        <NumberInput
-                            aria-label='precio'
-                            // label='Nº'
-                            required
-                            isClearable
-                            name='precio'
-                            className="max-w-md"
-                            placeholder="Precio"
-                            minValue={1}
-                            maxValue={99999999}
-                            errorMessage="El valor debe ser mayor a 1"
-                            classNames={{
-                                input: 'bg-white/5 px-3 py-1.5 text-base text-white outline-1 -outline-offset-1 placeholder:text-gray-500 sm:text-sm/6',
-                                clearButton: 'text-red-400 hover:text-red-400',
-                                label: '!text-gray-400',
-                            }}
-                        />
-                    </div>
+                    <Controller
+                        name='precio'
+                        control={control}
+                        render={({ field: { value, onChange } }) => (
+                            <>
+                                <div className="flex items-center justify-between">
+                                    <label htmlFor="precio" className="block text-sm/6 font-medium text-gray-100">
+                                        Precio
+                                    </label>
+                                </div>
+                                <div className="mt-2">
+                                    <NumberInput
+                                        value={value}
+                                        onChange={(value) => onChange(Number(value))}
+                                        aria-label='precio'
+                                        required
+                                        isClearable
+                                        name='precio'
+                                        className="max-w-md"
+                                        placeholder="Precio"
+                                        min={1}
+                                        max={99999999}
+                                        errorMessage={errors.precio?.message}
+                                        classNames={{
+                                            input: 'bg-white/5 px-3 py-1.5 text-base text-white outline-1 -outline-offset-1 placeholder:text-gray-500 sm:text-sm/6',
+                                            clearButton: 'text-red-400 hover:text-red-400',
+                                            label: '!text-gray-400',
+                                        }}
+                                    />
+                                    <p className="mt-4 ml-1 text-red-500">{errors.precio?.message}</p>
+                                </div>
+                            </>
+                        )}
+                    />
                 </div>
 
                 <div>
-                    <div className="flex items-center justify-between">
-                        <label htmlFor="descripcion" className="block text-sm/6 font-medium text-gray-100">
-                            Descripcion
-                        </label>
-                    </div>
-                    <div className="mt-2">
-                        <Input
-                            required
-                            label="Descripcion"
-                            type="text"
-                            name="descripcion"
-                            classNames={{
-                                input: 'bg-white/5 px-3 py-1.5 text-base text-white outline-1 -outline-offset-1 placeholder:text-gray-500 sm:text-sm/6',
-                                clearButton: 'text-red-400 hover:text-red-400',
-                                label: '!text-gray-400',
-                            }}
-                        />
-                    </div>
+                    <Controller
+                        name='descripcion'
+                        control={control}
+                        render={({ field: { value, onChange } }) => (
+                            <>
+                                <div className="flex items-center justify-between">
+                                    <label htmlFor="descripcion" className="block text-sm/6 font-medium text-gray-100">
+                                        Descripcion
+                                    </label>
+                                </div>
+                                <div className="mt-2">
+                                    <Input
+                                        value={value}
+                                        onChange={onChange}
+                                        required
+                                        label="Descripcion"
+                                        type="text"
+                                        name="descripcion"
+                                        errorMessage={errors.descripcion?.message}
+                                        classNames={{
+                                            input: 'bg-white/5 px-3 py-1.5 text-base text-white outline-1 -outline-offset-1 placeholder:text-gray-500 sm:text-sm/6',
+                                            clearButton: 'text-red-400 hover:text-red-400',
+                                            label: '!text-gray-400',
+                                        }}
+                                    />
+                                </div>
+                            </>
+                        )}
+                    />
                 </div>
 
                 <div>
-                    <div className="flex flex-col gap-1 w-full">
-                        <CheckboxGroup
-                            className="gap-1"
-                            label="Select amenities"
-                            orientation="horizontal"
-                            value={groupSelected}
-                            onChange={setGroupSelected}
-                        >
-                            {/* <CustomCheckbox value="wifi">Wifi</CustomCheckbox>
+                    <Controller
+                        name='amenities'
+                        control={control}
+                        render={({ field: { value, onChange } }) => (
+                            <>
+                                <div className="flex flex-col gap-1 w-full">
+                                    <CheckboxGroup
+                                        // value={value}
+                                        className="gap-1"
+                                        label="Select amenities"
+                                        orientation="horizontal"
+                                        value={value}
+                                        onChange={(value) => {
+                                            setGroupSelected(value)
+                                            onChange(value)
+                                        }}
+                                        errorMessage={errors.amenities?.message}
+                                    >
+                                        {/* <CustomCheckbox value="wifi">Wifi</CustomCheckbox>
                             <CustomCheckbox value="tv">TV</CustomCheckbox>
                             <CustomCheckbox value="kitchen">Kitchen</CustomCheckbox>
                             <CustomCheckbox value="parking">Parking</CustomCheckbox>
                             <CustomCheckbox value="pool">Pool</CustomCheckbox>
                             <CustomCheckbox value="gym">Gym</CustomCheckbox> */}
-                            {amenities.map((amenity) => (
-                                <CustomCheckbox key={amenity.id} value={amenity.nombre}>
-                                    {amenity.nombre}
-                                </CustomCheckbox>
-                            ))}
-                        </CheckboxGroup>
-                        <p className="mt-4 ml-1 text-default-500">Selected: {groupSelected.join(", ")}</p>
-                    </div>
-
+                                        {amenities.map((amenity) => (
+                                            <CustomCheckbox key={amenity.nombre} value={amenity.id}>
+                                                {amenity.nombre}
+                                            </CustomCheckbox>
+                                        ))}
+                                    </CheckboxGroup>
+                                    <p className="mt-4 ml-1 text-red-500">{errors.amenities?.message}</p>
+                                </div>
+                            </>
+                        )}
+                    />
                 </div>
-
-
-
 
                 <div>
                     <button
                         type="submit"
-                        className="flex w-full justify-center rounded-md bg-indigo-500 px-3 py-1.5 text-sm/6 font-semibold text-white hover:bg-indigo-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+                        className="flex w-full justify-center rounded-md bg-lime-500 px-3 py-1.5 text-sm/6 font-semibold text-white hover:bg-lime-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500"
                     >
-                        Sign in
+                        Crear habitacion
                     </button>
                 </div>
             </form>

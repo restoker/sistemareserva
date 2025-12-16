@@ -40,7 +40,7 @@ export const CustomCheckbox = (props: any) => {
                     base: styles.base(),
                     content: styles.content(),
                 }}
-                color="primary"
+                color="success"
                 startContent={isSelected ? <CheckIcon className="ml-1" /> : null}
                 variant="faded"
                 {...getLabelProps()}

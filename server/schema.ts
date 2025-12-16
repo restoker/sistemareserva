@@ -60,23 +60,31 @@ export const amenities = pgTable('amenities', {
     imagen: text('imagen'),
 });
 
+
 export const habitacion = pgTable('habitacion', {
     id: text("id")
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
-    nombre: text('nombre').notNull(),
-    descripcion: text('descripcion').notNull(),
+    nombre: text('nombre'),
+    descripcion: text('descripcion'),
     precio: real('precio').notNull(),
-    numero: integer('numero').notNull(),
+    numero: integer('numero').notNull().unique(),
     nivel: integer('nivel').default(1).notNull(),
     estado: EstadoHabitacionEnum('estado').default('libre'),
     is_active: boolean('is_active').default(true),
     capacidad: integer('capacidad').default(1).notNull(),
     imagenes: text('imagenes').array(),
     idTipo: text('idTipo').notNull().references(() => tipoHabitacion.id),
-    idNivel: text('idNivel').notNull().references(() => nivelHotel.id),
-    amenities: text('amenities').notNull().references(() => amenities.id),
+    // idNivel: text('idNivel').notNull().references(() => nivelHotel.id),
 });
+
+export const amenitiesHabitacion = pgTable('amenities_habitacion', {
+    id: text("id")
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID()),
+    habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
+    amenitiesId: text('amenitiesId').notNull().references(() => amenities.id),
+})
 
 export const agenciasViajes = pgTable('agencias', {
     id: text("id")
@@ -230,6 +238,9 @@ export const amenitiesRelations = relations(amenities, ({ many }) => ({
     habitaciones: many(habitacion, {
         relationName: 'habitacion_amenities',
     }),
+    amenitiesHabitacion: many(amenitiesHabitacion, {
+        relationName: 'amenities_habitacion_amenitie_relacion',
+    }),
 }));
 
 export const habitacionesRelations = relations(habitacion, ({ one, many }) => ({
@@ -238,18 +249,31 @@ export const habitacionesRelations = relations(habitacion, ({ one, many }) => ({
         references: [tipoHabitacion.id],
         relationName: 'habitacion_tipoHabitacion',
     }),
-    nivelHotel: one(nivelHotel, {
-        fields: [habitacion.idNivel],
-        references: [nivelHotel.id],
-        relationName: 'habitacion_nivelHotel',
-    }),
+    // nivelHotel: one(nivelHotel, {
+    //     fields: [habitacion.idNivel],
+    //     references: [nivelHotel.id],
+    //     relationName: 'habitacion_nivelHotel',
+    // }),
     reservas: many(reserva, {
         relationName: 'habitacion_reservas',
     }),
-    amenities: many(amenities, {
-        relationName: 'habitacion_amenities',
+    amenitiesHabitacion: many(amenitiesHabitacion, {
+        relationName: 'amenities_habitacion_habitacion_relation',
     }),
     // adiciones: many(adicional),
+}));
+
+export const amenitiesHabitacionRelations = relations(amenitiesHabitacion, ({ one }) => ({
+    habitacion: one(habitacion, {
+        fields: [amenitiesHabitacion.habitacionId],
+        references: [habitacion.id],
+        relationName: 'amenities_habitacion_habitacion_relation',
+    }),
+    amenities: one(amenities, {
+        fields: [amenitiesHabitacion.amenitiesId],
+        references: [amenities.id],
+        relationName: 'amenities_habitacion_amenitie_relacion',
+    }),
 }));
 
 export const tipoHabitacionRelations = relations(tipoHabitacion, ({ one, many }) => ({

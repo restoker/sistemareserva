@@ -8,8 +8,27 @@ export default async function HabitacionPage() {
     // TODO: Obtener todas las habitaciones
     const nivelesHotel = await db.query.nivelHotel.findMany();
     const categorias = await db.query.tipoHabitacion.findMany();
-    const habitaciones = await db.query.habitacion.findMany();
+    const habitaciones = await db.query.habitacion.findMany({
+        with: {
+            tipoHabitacion: {
+                columns: {
+                    imagen: true,
+                    nombre: true,
+                }
+            },
+            amenitiesHabitacion: {
+                columns: {
+                    amenitiesId: true,
+                    habitacionId: true,
+                    id: true,
+                }
+            }
+        }
+    });
+    console.log(habitaciones);
     const amenities = await db.query.amenities.findMany();
+    // console.log(amenities);
+    // console.log(habitaciones);
     // TODO: Si no hay habitaciones mostrarle al usuario un formulario para q agregue los niveles del hotel
     // TODO: Si hay habitaciones mostrarle al usuario la tabla de habitaciones
     return (
@@ -32,7 +51,7 @@ export default async function HabitacionPage() {
                                         <h2 className="mt-10 text-center text-lg/6 font-bold tracking-tight text-white">Empieza creando una habitación</h2>
                                     </div>
 
-                                    <div className="mt-10 sm:mx-auto sm:w-full sm:max-w-md">
+                                    <div className="mt-10 sm:mx-auto sm:w-full sm:max-w-lg">
                                         <FormNewHabitacion
                                             nivel={nivelesHotel[0].nivel}
                                             categorias={categorias}

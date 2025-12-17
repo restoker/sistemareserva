@@ -19,4 +19,12 @@ export const crearHabitacionSchema = z.object({
     descripcion: z.string().optional(),
     amenities: z.array(z.string()).min(1, 'Debe seleccionar al menos una amenidad'),
     disponible: z.boolean().optional(),
+    capacidad: z.number().optional().refine((value) => {
+        if (!value) return true;
+        if (value <= 0) {
+            return false;
+        }
+        return true;
+    }, 'La capacidad debe ser mayor a 0'),
+    estado: z.enum(['disponible', 'ocupada', 'mantenimiento']).optional(),
 });

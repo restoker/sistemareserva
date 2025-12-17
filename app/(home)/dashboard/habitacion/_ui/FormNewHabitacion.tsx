@@ -1,7 +1,7 @@
 'use client';
 
 import { addToast, CheckboxGroup, Input, NumberInput, Select, SelectItem } from '@heroui/react'
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CustomCheckbox } from './CustomCheckbox';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,12 +11,14 @@ import { useAction } from 'next-safe-action/hooks';
 import { createHabitacionAction } from '@/server/actions/create-habitacion-action';
 import Loader from './Loader';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { getHabitacionAction } from '@/server/actions/get-habitacion-actiom';
 
 export interface CategoriaHabitacion {
     id: string;
     nombre: string;
     imagen: string | null;
 }
+
 export interface AmenitiesHabitacion {
     id: string;
     nombre: string;
@@ -45,6 +47,7 @@ const FormNewHabitacion = ({ nivel, categorias, amenities }: { nivel: number, ca
                         shouldShowTimeoutProgress: true,
                         variant: 'bordered',
                     });
+                    router.push('/dashboard/habitacion');
                 } else {
                     addToast({
                         title: 'Error',
@@ -69,7 +72,7 @@ const FormNewHabitacion = ({ nivel, categorias, amenities }: { nivel: number, ca
         },
     });
     // generate a arrar of numbers from 1 to 99999
-    const { handleSubmit, control, formState: { errors } } = useForm<z.infer<typeof crearHabitacionSchema>>({
+    const { handleSubmit, control, formState: { errors }, setValue } = useForm<z.infer<typeof crearHabitacionSchema>>({
         mode: 'onChange',
         resolver: zodResolver(crearHabitacionSchema),
         defaultValues: {
@@ -78,34 +81,49 @@ const FormNewHabitacion = ({ nivel, categorias, amenities }: { nivel: number, ca
             categoria: '',
             precio: 0,
             amenities: [],
+            descripcion: '',
         }
     });
 
 
-    // const checkHabitacion = async () => {
-    //     if (editMode) {
-    //         setLoading(true);
-    //         const { ok, data: habitacion, msg } = await getTipoHabitacionAction(editMode);
-    //         setLoading(false);
-    //         if (!ok) {
-    //             addToast({
-    //                 title: 'Error',
-    //                 description: msg,
-    //                 timeout: 2000,
-    //                 shouldShowTimeoutProgress: true,
-    //                 variant: 'bordered',
-    //                 color: 'danger',
-    //             });
-    //             router.push('/dashboard/habitacion/categorias');
-    //             return;
-    //         }
-    //         if (tipoHabitacion) {
-    //             setValue('nombre', tipoHabitacion.nombre);
-    //             // setValue('imagen', tipoHabitacion.imagen);
-    //             setValue('id', editMode);
-    //         }
-    //     }
-    // }
+    const checkHabitacion = async () => {
+        if (editMode) {
+            setLoading(true);
+            const { ok, data: habitacion, msg } = await getHabitacionAction(editMode);
+            // console.log(habitacion);
+            setLoading(false);
+            if (!ok) {
+                addToast({
+                    title: 'Error',
+                    description: msg,
+                    timeout: 2000,
+                    shouldShowTimeoutProgress: true,
+                    variant: 'bordered',
+                    color: 'danger',
+                });
+                router.push('/dashboard/habitacion');
+                return;
+            }
+            if (habitacion) {
+                setValue('numero', habitacion.numero);
+                setValue('nivel', String(habitacion.nivel));
+                setValue('categoria', habitacion.idTipo);
+                setValue('descripcion', habitacion.descripcion ?? '');
+                setValue('precio', habitacion.precio);
+                setValue('amenities', habitacion.amenities);
+                setValue('capacidad', habitacion.capacidad);
+                setValue('id', editMode);
+                // setGroupSelected(habitacion.amenities);
+            }
+        }
+    }
+
+    useEffect(() => {
+        if (!editMode) return;
+        if (editMode) {
+            checkHabitacion();
+        }
+    }, [editMode]);
 
     const onSubmit = (data: z.infer<typeof crearHabitacionSchema>) => {
         // console.log(data);
@@ -157,27 +175,28 @@ const FormNewHabitacion = ({ nivel, categorias, amenities }: { nivel: number, ca
                     <Controller
                         name='nivel'
                         control={control}
-                        render={({ field: { value, onChange } }) => (
+                        render={({ field }) => (
                             <>
                                 <label htmlFor="nivel" className="block text-sm/6 font-medium text-gray-100">
                                     Nivel habitación
                                 </label>
                                 <div className="mt-2">
                                     <Select
+                                        {...field}
                                         name='nivel'
-                                        value={value}
-                                        onChange={onChange}
                                         required
                                         label="nivel"
-                                        className="max-w-lg"
+                                        className="max-w-md"
                                         items={niveles}
                                         placeholder="Selecciona un nivel"
                                         errorMessage={errors.nivel?.message}
                                         classNames={{
                                             selectorIcon: 'text-gray-300',
                                         }}
+                                        selectedKeys={field.value ? [field.value] : []}
+                                        onSelectionChange={field.onChange}
                                     >
-                                        {(nivel) => <SelectItem key={nivel.key} >{nivel.label}</SelectItem>}
+                                        {(nivel) => <SelectItem key={nivel.key}>{nivel.label}</SelectItem>}
                                     </Select>
                                     <p className="mt-4 ml-1 text-red-500">{errors.nivel?.message}</p>
                                 </div>
@@ -189,16 +208,16 @@ const FormNewHabitacion = ({ nivel, categorias, amenities }: { nivel: number, ca
                     <Controller
                         name='categoria'
                         control={control}
-                        render={({ field: { value, onChange } }) => (
+                        render={({ field }) => (
                             <>
                                 <label htmlFor="categoria" className="block text-sm/6 font-medium text-gray-100">
                                     Categoria habitación
                                 </label>
                                 <div className="mt-2">
                                     <Select
+                                        {...field}
                                         name="categoria"
-                                        value={value}
-                                        onChange={onChange}
+                                        label="Categoria"
                                         required
                                         className="max-w-md"
                                         items={categorias}
@@ -207,8 +226,11 @@ const FormNewHabitacion = ({ nivel, categorias, amenities }: { nivel: number, ca
                                         classNames={{
                                             selectorIcon: 'text-gray-300',
                                         }}
+                                        selectedKeys={field.value ? [field.value] : []}
                                     >
-                                        {(categoria) => <SelectItem key={categoria.id}>{categoria.nombre}</SelectItem>}
+                                        {(categoria) => <SelectItem key={categoria.id}>
+                                            {categoria.nombre}
+                                        </SelectItem>}
                                     </Select>
                                     <p className="mt-4 ml-1 text-red-500">{errors.categoria?.message}</p>
                                 </div>
@@ -259,26 +281,22 @@ const FormNewHabitacion = ({ nivel, categorias, amenities }: { nivel: number, ca
                     <Controller
                         name='descripcion'
                         control={control}
-                        render={({ field: { value, onChange } }) => (
+                        render={({ field }) => (
                             <>
-                                <div className="flex items-center justify-between">
-                                    <label htmlFor="descripcion" className="block text-sm/6 font-medium text-gray-100">
-                                        Descripcion
-                                    </label>
-                                </div>
-                                <div className="mt-2">
+
+                                <div className="mt-10">
                                     <Input
-                                        value={value}
-                                        onChange={onChange}
+                                        {...field}
+                                        isInvalid={!!errors.descripcion}
                                         required
                                         label="Descripcion"
-                                        type="text"
                                         name="descripcion"
                                         errorMessage={errors.descripcion?.message}
+                                        labelPlacement='outside'
                                         classNames={{
                                             input: 'bg-white/5 px-3 py-1.5 text-base text-white outline-1 -outline-offset-1 placeholder:text-gray-500 sm:text-sm/6',
                                             clearButton: 'text-red-400 hover:text-red-400',
-                                            label: '!text-gray-400',
+                                            label: '!text-gray-100',
                                         }}
                                     />
                                 </div>
@@ -328,9 +346,9 @@ const FormNewHabitacion = ({ nivel, categorias, amenities }: { nivel: number, ca
                 <div>
                     <button
                         type="submit"
-                        className="flex w-full justify-center rounded-md bg-lime-500 px-3 py-1.5 text-sm/6 font-semibold text-white hover:bg-lime-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500"
+                        className="flex w-full justify-center rounded-md bg-lime-500 px-3 py-1.5 text-sm/6 font-semibold text-white hover:bg-lime-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500 cursor-pointer"
                     >
-                        Crear habitacion
+                        {editMode ? 'Actualizar habitacion' : 'Crear habitacion'}
                     </button>
                 </div>
             </form>

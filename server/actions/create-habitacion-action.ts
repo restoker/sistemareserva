@@ -78,19 +78,24 @@ export const createHabitacionAction = actionClient
                 ...(disponible && { is_active: disponible }),
             }).where(eq(habitacion.id, id));
 
-            // const amenitiesRoomUpdated = await db.delete(amenitiesHabitacion).where(eq(amenitiesHabitacion.habitacionId, id));
-
-            const amenitiesRoom = await db.insert(amenitiesHabitacion).values(
+            await db.delete(amenitiesHabitacion).where(eq(amenitiesHabitacion.habitacionId, id));
+            await db.insert(amenitiesHabitacion).values(
                 amenities.map((amenity) => ({
                     habitacionId: id,
                     amenitiesId: amenity,
                 }))
-            ).onConflictDoUpdate({
-                target: amenitiesHabitacion.amenitiesId,
-                set: {
-                    amenitiesId: amenitiesHabitacion.amenitiesId,
-                },
-            });
+            );
+            // const amenitiesRoom = await db.insert(amenitiesHabitacion).values(
+            //     amenities.map((amenity) => ({
+            //         habitacionId: id,
+            //         amenitiesId: amenity,
+            //     }))
+            // ).onConflictDoUpdate({
+            //     target: amenitiesHabitacion.amenitiesId,
+            //     set: {
+            //         amenitiesId: amenitiesHabitacion.amenitiesId,
+            //     },
+            // });
 
             revalidatePath('/dashboard/habitacion');
             return { ok: true, msg: 'Habitación actualizada correctamente' };

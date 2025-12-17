@@ -21,6 +21,9 @@ import {
     Pagination,
 } from "@heroui/react";
 import { useRouter } from "next/navigation";
+import { Habitacion } from "@/interfaces";
+import Image from "next/image";
+import formatPrice from "@/lib/format-price";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -29,7 +32,6 @@ export type IconSvgProps = SVGProps<SVGSVGElement> & {
 export function capitalize(s: string) {
     return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "";
 }
-
 
 export const PlusIcon = ({ size = 24, width, height, ...props }: IconSvgProps) => {
     return (
@@ -132,48 +134,55 @@ export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgPro
 };
 
 export const columns = [
-    { name: "Nº", uid: "id", sortable: true },
+    { name: "Nº", uid: "numero" },
     { name: "Nivel", uid: "nivel" },
-    { name: "Categoría", uid: "categoria", sortable: true },
-    { name: "Nombre", uid: "name", sortable: true },
-    { name: "Tarifa", uid: "role", sortable: true },
-    { name: "Disponibilidad", uid: "team" },
-    { name: "Status", uid: "status", sortable: true },
+    { name: "Categoría", uid: "tipoHabitacion" },
+    // { name: "Nombre", uid: "nombre", sortable: true },
+    { name: "Precio", uid: "precio", sortable: true },
+    { name: "Capacidad", uid: "capacidad" },
+    { name: "Estado", uid: "estado", sortable: true },
+    { name: "Descripción", uid: "descripcion" },
     { name: "Acciones", uid: "actions" },
 ];
 
-export const statusOptions = [
-    { name: "Active", uid: "active" },
-    { name: "Paused", uid: "paused" },
-    { name: "Vacation", uid: "vacation" },
-];
+// export const statusOptions = [
+//     { name: "libre", uid: "libre" },
+//     { name: "ocupado", uid: "ocupado" },
+//     { name: "reservado", uid: "reservado" },
+//     { name: "limpieza", uid: "limpieza" },
+//     { name: "mantenimiento", uid: "mantenimiento" },
+//     { name: "all", uid: "all" },
+// ];
 
-export const users = [
-    {
-        id: 1,
-        nivel: "1",
-        categoria: "simple",
-        name: "Tony Reichert",
-        role: "CEO",
-        team: "Management",
-        status: "active",
-        age: "29",
-        avatar: "https://i.pravatar.cc/150?u=a042581f4e29026024d",
-        email: "tony.reichert@example.com",
-    },
-];
+// export const users = [
+//     {
+//         id: 1,
+//         nivel: "1",
+//         categoria: "simple",
+//         name: "Tony Reichert",
+//         role: "CEO",
+//         team: "Management",
+//         status: "active",
+//         age: "29",
+//         avatar: "https://i.pravatar.cc/150?u=a042581f4e29026024d",
+//         email: "tony.reichert@example.com",
+//     },
+// ];
 
 const statusColorMap: Record<string, ChipProps["color"]> = {
-    active: "success",
-    paused: "danger",
-    vacation: "warning",
+    "libre": "success",
+    "ocupado": "danger",
+    "reservado": "warning",
+    "limpieza": "warning",
+    "mantenimiento": "warning",
 };
 
-const INITIAL_VISIBLE_COLUMNS = ["id", "nivel", "categoria", "name", "role", "status", "actions"];
+const INITIAL_VISIBLE_COLUMNS = ["numero", "nivel", "tipoHabitacion", "precio", "capacidad", "estado", "descripcion", "actions"];
 
-type User = (typeof users)[0];
+// type User = (typeof users)[0];
 
-const Tabla = () => {
+const Tabla = ({ habitaciones }: { habitaciones: Habitacion[] }) => {
+    // console.log(habitaciones);
     const router = useRouter();
     const [filterValue, setFilterValue] = useState("");
     const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
@@ -183,7 +192,7 @@ const Tabla = () => {
     const [statusFilter, setStatusFilter] = useState<Selection>("all");
     const [rowsPerPage, setRowsPerPage] = useState(5);
     const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-        column: "categoria",
+        column: "precio",
         direction: "ascending",
     });
 
@@ -193,26 +202,26 @@ const Tabla = () => {
 
     const headerColumns = useMemo(() => {
         if (visibleColumns === "all") return columns;
-
         return columns.filter((column) => Array.from(visibleColumns).includes(column.uid));
     }, [visibleColumns]);
 
     const filteredItems = useMemo(() => {
-        let filteredUsers = [...users];
+        let filteredUsers = [...habitaciones];
 
         if (hasSearchFilter) {
-            filteredUsers = filteredUsers.filter((user) =>
-                user.name.toLowerCase().includes(filterValue.toLowerCase()),
-            );
+            filteredUsers = habitaciones.filter((user) => {
+                const numero = String(user.numero!);
+                return numero.startsWith(filterValue);
+            });
         }
-        if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
-            filteredUsers = filteredUsers.filter((user) =>
-                Array.from(statusFilter).includes(user.status),
-            );
-        }
+        // if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
+        //     filteredUsers = habitaciones.filter((habitacion) =>
+        //         Array.from(statusFilter).includes(habitacion.estado!),
+        //     );
+        // }
 
         return filteredUsers;
-    }, [users, filterValue, statusFilter]);
+    }, [habitaciones, filterValue, statusFilter]);
 
     const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
 
@@ -224,40 +233,39 @@ const Tabla = () => {
     }, [page, filteredItems, rowsPerPage]);
 
     const sortedItems = useMemo(() => {
-        return [...items].sort((a: User, b: User) => {
-            const first = a[sortDescriptor.column as keyof User] as number;
-            const second = b[sortDescriptor.column as keyof User] as number;
+        return [...items].sort((a: Habitacion, b: Habitacion) => {
+            const first = a[sortDescriptor.column as keyof Habitacion] as number;
+            const second = b[sortDescriptor.column as keyof Habitacion] as number;
             const cmp = first < second ? -1 : first > second ? 1 : 0;
 
             return sortDescriptor.direction === "descending" ? -cmp : cmp;
         });
     }, [sortDescriptor, items]);
+    // console.log(sortedItems);
 
-    const renderCell = useCallback((user: User, columnKey: Key) => {
-        const cellValue = user[columnKey as keyof User];
-
+    const renderCell = useCallback((habitacion: Habitacion, columnKey: Key) => {
+        const cellValue = habitacion[columnKey as keyof Habitacion];
         switch (columnKey) {
-            case "name":
+            case "tipoHabitacion":
                 return (
-                    <User
-                        avatarProps={{ radius: "lg", src: user.avatar }}
-                        description={user.email}
-                        name={cellValue}
-                    >
-                        {user.email}
-                    </User>
-                );
-            case "role":
-                return (
-                    <div className="flex flex-col">
-                        <p className="text-bold text-small capitalize">{cellValue}</p>
-                        <p className="text-bold text-tiny capitalize text-default-400">{user.team}</p>
+                    // <User
+                    //     avatarProps={{ radius: "sm", src: habitacion.tipoHabitacion!.imagen! }}
+                    //     name={habitacion.tipoHabitacion!.nombre}
+                    // />
+                    <div>
+                        <Image src={habitacion.tipoHabitacion!.imagen!} alt={habitacion.tipoHabitacion!.nombre} width={0} height={0} sizes="100vw" className="object-cover size-12" />
                     </div>
                 );
-            case "status":
+            case "precio":
                 return (
-                    <Chip className="capitalize" color={statusColorMap[user.status]} size="sm" variant="flat">
-                        {cellValue}
+                    <div className="flex flex-col">
+                        <p className="text-bold text-tiny capitalize text-default-900">{formatPrice(habitacion.precio)}</p>
+                    </div>
+                );
+            case "estado":
+                return (
+                    <Chip className="capitalize" color={statusColorMap[habitacion.estado!]} size="sm" variant="flat">
+                        {habitacion.estado}
                     </Chip>
                 );
             case "actions":
@@ -270,9 +278,23 @@ const Tabla = () => {
                                 </Button>
                             </DropdownTrigger>
                             <DropdownMenu>
-                                <DropdownItem key="view">Ver</DropdownItem>
-                                <DropdownItem key="edit">Editar</DropdownItem>
-                                <DropdownItem key="delete">Eliminar</DropdownItem>
+                                {/* <DropdownItem key="view">Ver</DropdownItem> */}
+                                <DropdownItem
+                                    key="edit"
+                                    onClick={() => {
+                                        router.push(`/dashboard/habitacion/new?id=${habitacion.id}`);
+                                    }}
+                                >
+                                    Editar
+                                </DropdownItem>
+                                <DropdownItem
+                                    key="delete"
+                                    onClick={() => {
+                                        console.log("Eliminar");
+                                    }}
+                                >
+                                    Eliminar
+                                </DropdownItem>
                             </DropdownMenu>
                         </Dropdown>
                     </div>
@@ -319,15 +341,19 @@ const Tabla = () => {
                 <div className="flex justify-between gap-3 items-end">
                     <Input
                         isClearable
-                        className="w-full sm:max-w-[44%]"
-                        placeholder="Search by name..."
+                        className="w-full sm:max-w-[44%] border border-white"
+                        placeholder="Busca por numero..."
                         startContent={<SearchIcon />}
                         value={filterValue}
                         onClear={() => onClear()}
                         onValueChange={onSearchChange}
+                        classNames={{
+                            inputWrapper: "bg-zinc-800 text-white",
+                            clearButton: "text-red-400",
+                        }}
                     />
                     <div className="flex gap-3">
-                        <Dropdown>
+                        {/* <Dropdown>
                             <DropdownTrigger className="hidden sm:flex">
                                 <Button endContent={<ChevronDownIcon className="text-small" />} variant="flat">
                                     Status
@@ -347,11 +373,11 @@ const Tabla = () => {
                                     </DropdownItem>
                                 ))}
                             </DropdownMenu>
-                        </Dropdown>
+                        </Dropdown> */}
                         <Dropdown>
                             <DropdownTrigger className="hidden sm:flex">
                                 <Button endContent={<ChevronDownIcon className="text-small" />} variant="flat">
-                                    Columns
+                                    Columnas
                                 </Button>
                             </DropdownTrigger>
                             <DropdownMenu
@@ -375,7 +401,7 @@ const Tabla = () => {
                     </div>
                 </div>
                 <div className="flex justify-between items-center">
-                    <span className="text-default-400 text-small">Total {users.length} habitaciones</span>
+                    <span className="text-default-400 text-small">Total {habitaciones.length} habitaciones</span>
                     <label className="flex items-center text-default-400 text-small">
                         Filas por página:
                         <select
@@ -396,7 +422,7 @@ const Tabla = () => {
         visibleColumns,
         onSearchChange,
         onRowsPerPageChange,
-        users.length,
+        habitaciones.length,
         hasSearchFilter,
     ]);
 
@@ -457,13 +483,18 @@ const Tabla = () => {
                     </TableColumn>
                 )}
             </TableHeader>
-            <TableBody emptyContent={"No hay habitaciones"} items={sortedItems}>
-                {(item) => (
-                    <TableRow key={item.id}>
-                        {(columnKey) => <TableCell className="text-white">{renderCell(item, columnKey)}</TableCell>}
-                    </TableRow>
-                )}
-            </TableBody>
+            {habitaciones.length === 0
+                ?
+                <p>No hay habitaciones</p>
+                :
+                <TableBody emptyContent={"No hay habitaciones"} items={sortedItems}>
+                    {(item) => (
+                        <TableRow key={item.id}>
+                            {(columnKey) => <TableCell className="text-white">{renderCell(item, columnKey) as React.ReactNode}</TableCell>}
+                        </TableRow>
+                    )}
+                </TableBody>
+            }
         </Table>
     );
 }

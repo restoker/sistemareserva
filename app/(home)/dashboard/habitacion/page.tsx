@@ -2,7 +2,7 @@ import db from "@/server";
 import Dashboard from "../_ui/Dashboard";
 import Tabla from "./_ui/Tabla";
 import NivelHotel from "./_ui/NivelHotel";
-import FormNewHabitacion, { CategoriaHabitacion } from "./_ui/FormNewHabitacion";
+import FormNewHabitacion from "./_ui/FormNewHabitacion";
 
 export default async function HabitacionPage() {
     // TODO: Obtener todas las habitaciones
@@ -25,7 +25,6 @@ export default async function HabitacionPage() {
             }
         }
     });
-    console.log(habitaciones);
     const amenities = await db.query.amenities.findMany();
     // console.log(amenities);
     // console.log(habitaciones);
@@ -66,7 +65,7 @@ export default async function HabitacionPage() {
                                     </div>
                                 </div>
                                 :
-                                <Tabla />
+                                <Tabla habitaciones={habitaciones} />
                     }
                 </div>
             </div>

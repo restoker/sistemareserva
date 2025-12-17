@@ -60,7 +60,6 @@ export const amenities = pgTable('amenities', {
     imagen: text('imagen'),
 });
 
-
 export const habitacion = pgTable('habitacion', {
     id: text("id")
         .primaryKey()
@@ -75,6 +74,7 @@ export const habitacion = pgTable('habitacion', {
     capacidad: integer('capacidad').default(1).notNull(),
     imagenes: text('imagenes').array(),
     idTipo: text('idTipo').notNull().references(() => tipoHabitacion.id),
+    // amenitie: text('amenitie').notNull().references(() => amenities.id, { onDelete: 'cascade' }),
     // idNivel: text('idNivel').notNull().references(() => nivelHotel.id),
 });
 

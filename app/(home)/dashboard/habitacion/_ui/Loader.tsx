@@ -1,5 +1,5 @@
 import React from 'react'
-
+// { status }: { status: "idle" | "executing" | "transitioning" | "hasSucceeded" | "hasErrored" | "hasNavigated" }
 const Loader = () => {
     return (
         <div className="absolute z-50 flex items-center justify-center min-h-dvh bg-white/10">

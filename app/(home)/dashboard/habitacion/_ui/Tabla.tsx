@@ -25,6 +25,7 @@ import {
     ModalHeader,
     ModalBody,
     ModalFooter,
+    addToast,
 } from "@heroui/react";
 import { useRouter } from "next/navigation";
 import { Habitacion } from "@/interfaces";
@@ -32,6 +33,9 @@ import Image from "next/image";
 import formatPrice from "@/lib/format-price";
 import { Icon } from "@iconify/react";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { useAction } from "next-safe-action/hooks";
+import { deleteHabitacionAction } from "@/server/actions/delete-habitacion-action";
+import Loader from "./Loader";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -163,7 +167,6 @@ const statusColorMap: Record<string, ChipProps["color"]> = {
 
 const INITIAL_VISIBLE_COLUMNS = ["numero", "nivel", "tipoHabitacion", "precio", "capacidad", "estado", "descripcion", "actions"];
 
-
 const Tabla = ({ habitaciones }: { habitaciones: Habitacion[] }) => {
     // console.log(habitaciones);
     const router = useRouter();
@@ -204,7 +207,6 @@ const Tabla = ({ habitaciones }: { habitaciones: Habitacion[] }) => {
         //         Array.from(statusFilter).includes(habitacion.estado!),
         //     );
         // }
-
         return filteredUsers;
     }, [habitaciones, filterValue, statusFilter]);
 
@@ -441,14 +443,43 @@ const Tabla = ({ habitaciones }: { habitaciones: Habitacion[] }) => {
         );
     }, [selectedKeys, items.length, page, pages, hasSearchFilter]);
 
-    const handleDelete = async () => {
+    const { execute, status } = useAction(deleteHabitacionAction, {
+        onSuccess: ({ data }) => {
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: 'Exito 😎',
+                        description: data.msg,
+                        color: 'success',
+                    })
+                    onClose();
+                    setIdToDelete(undefined);
+                } else {
+                    addToast({
+                        title: 'Error',
+                        description: data.msg,
+                        color: 'danger',
+                    })
+                }
+            }
+        },
+        onError: (error) => {
+            addToast({
+                title: 'Error',
+                description: 'Error al eliminar la habitacion',
+                color: 'danger',
+            })
+        }
+    });
+    const handleDelete = () => {
         if (!idToDelete) return;
-        // execute({ id: idToDelete });
+        execute({ id: idToDelete });
     };
 
     return (
         <>
-            <Modal backdrop="blur" isOpen={isOpen} onClose={() => {
+            {status === "executing" ? <Loader /> : null}
+            <Modal backdrop="blur" className="z-40" isOpen={isOpen} onClose={() => {
                 onClose();
                 setIdToDelete(undefined);
             }}>
@@ -509,7 +540,7 @@ const Tabla = ({ habitaciones }: { habitaciones: Habitacion[] }) => {
                 </TableHeader>
                 {habitaciones.length === 0
                     ?
-                    <p>No hay habitaciones</p>
+                    <p className="size-full flex items-center justify-center">No hay habitaciones</p>
                     :
                     <TableBody emptyContent={"No hay habitaciones"} items={sortedItems}>
                         {(item) => (

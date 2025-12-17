@@ -17,7 +17,6 @@ import {
     Dropdown,
     DropdownMenu,
     DropdownItem,
-    Chip,
     User,
     Pagination,
     Modal,
@@ -34,6 +33,7 @@ import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { deleteTipoHabitacionAction } from "@/server/actions/delete-tipo-habitacion-action";
 import { Icon } from "@iconify/react";
+import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -440,27 +440,26 @@ const TablaListTipoHabitacion = ({ tipoHabitacion }: { tipoHabitacion: TipoHabit
 
     return (
         <>
-            <Modal backdrop="blur" isOpen={isOpen} onClose={onClose}>
+            <Modal backdrop="blur" isOpen={isOpen} onClose={() => {
+                onClose();
+                setIdToDelete(undefined);
+            }}>
                 <ModalContent>
                     {(onClose) => (
                         <>
-                            <ModalHeader className="flex flex-col gap-1 text-center text-red-400">Eliminar categoria</ModalHeader>
+                            <ModalHeader className="flex flex-col gap-1 text-center text-red-400 font-bold">Eliminar categoria</ModalHeader>
                             <ModalBody>
-                                <Icon
-                                    icon="solar:danger-triangle-broken"
-                                    width="54"
-                                    height="54"
-                                    className="text-red-400 self-center py-1"
-                                />
-                                {/* <p className="text">
-                                    Eliminar categoria
-                                </p> */}
-                                <p className="text-center py-10">
+                                <ExclamationTriangleIcon className="text-red-400 self-center" width="54" height="54" />
+
+                                <p className="text-center py-6">
                                     Una categoria eliminada, no se podra recuperar. presiones los botones para confirmar la eliminación o cancelar la acción.
                                 </p>
                             </ModalBody>
                             <ModalFooter>
-                                <Button color="default" variant="light" onPress={onClose}>
+                                <Button color="default" variant="light" onPress={() => {
+                                    onClose();
+                                    setIdToDelete(undefined);
+                                }}>
                                     Cancelar
                                 </Button>
                                 <Button

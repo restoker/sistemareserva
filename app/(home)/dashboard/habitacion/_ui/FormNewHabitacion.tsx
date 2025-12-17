@@ -40,7 +40,7 @@ const FormNewHabitacion = ({ nivel, categorias, amenities }: { nivel: number, ca
             if (data) {
                 if (data.ok) {
                     addToast({
-                        title: 'Habitación creada',
+                        title: data.msg,
                         description: 'La habitación se ha creado correctamente',
                         color: 'success',
                         timeout: 2000,
@@ -72,7 +72,7 @@ const FormNewHabitacion = ({ nivel, categorias, amenities }: { nivel: number, ca
         },
     });
     // generate a arrar of numbers from 1 to 99999
-    const { handleSubmit, control, formState: { errors }, setValue } = useForm<z.infer<typeof crearHabitacionSchema>>({
+    const { handleSubmit, control, formState: { errors }, setValue, reset } = useForm<z.infer<typeof crearHabitacionSchema>>({
         mode: 'onChange',
         resolver: zodResolver(crearHabitacionSchema),
         defaultValues: {

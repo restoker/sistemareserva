@@ -19,11 +19,19 @@ import {
     Chip,
     User,
     Pagination,
+    useDisclosure,
+    Modal,
+    ModalContent,
+    ModalHeader,
+    ModalBody,
+    ModalFooter,
 } from "@heroui/react";
 import { useRouter } from "next/navigation";
 import { Habitacion } from "@/interfaces";
 import Image from "next/image";
 import formatPrice from "@/lib/format-price";
+import { Icon } from "@iconify/react";
+import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -145,30 +153,6 @@ export const columns = [
     { name: "Acciones", uid: "actions" },
 ];
 
-// export const statusOptions = [
-//     { name: "libre", uid: "libre" },
-//     { name: "ocupado", uid: "ocupado" },
-//     { name: "reservado", uid: "reservado" },
-//     { name: "limpieza", uid: "limpieza" },
-//     { name: "mantenimiento", uid: "mantenimiento" },
-//     { name: "all", uid: "all" },
-// ];
-
-// export const users = [
-//     {
-//         id: 1,
-//         nivel: "1",
-//         categoria: "simple",
-//         name: "Tony Reichert",
-//         role: "CEO",
-//         team: "Management",
-//         status: "active",
-//         age: "29",
-//         avatar: "https://i.pravatar.cc/150?u=a042581f4e29026024d",
-//         email: "tony.reichert@example.com",
-//     },
-// ];
-
 const statusColorMap: Record<string, ChipProps["color"]> = {
     "libre": "success",
     "ocupado": "danger",
@@ -179,11 +163,12 @@ const statusColorMap: Record<string, ChipProps["color"]> = {
 
 const INITIAL_VISIBLE_COLUMNS = ["numero", "nivel", "tipoHabitacion", "precio", "capacidad", "estado", "descripcion", "actions"];
 
-// type User = (typeof users)[0];
 
 const Tabla = ({ habitaciones }: { habitaciones: Habitacion[] }) => {
     // console.log(habitaciones);
     const router = useRouter();
+    const { isOpen, onOpen, onClose } = useDisclosure();
+    const [idToDelete, setIdToDelete] = useState<string | undefined>(undefined);
     const [filterValue, setFilterValue] = useState("");
     const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
     const [visibleColumns, setVisibleColumns] = useState<Selection>(
@@ -290,7 +275,8 @@ const Tabla = ({ habitaciones }: { habitaciones: Habitacion[] }) => {
                                 <DropdownItem
                                     key="delete"
                                     onClick={() => {
-                                        console.log("Eliminar");
+                                        setIdToDelete(habitacion.id);
+                                        onOpen();
                                     }}
                                 >
                                     Eliminar
@@ -455,47 +441,86 @@ const Tabla = ({ habitaciones }: { habitaciones: Habitacion[] }) => {
         );
     }, [selectedKeys, items.length, page, pages, hasSearchFilter]);
 
+    const handleDelete = async () => {
+        if (!idToDelete) return;
+        // execute({ id: idToDelete });
+    };
+
     return (
-        <Table
-            isHeaderSticky
-            aria-label="Example table with custom cells, pagination and sorting"
-            bottomContent={bottomContent}
-            bottomContentPlacement="outside"
-            classNames={{
-                wrapper: "max-h-[682px] w-full overflow-x-auto",
-            }}
-            selectedKeys={selectedKeys}
-            selectionMode="multiple"
-            sortDescriptor={sortDescriptor}
-            topContent={topContent}
-            topContentPlacement="outside"
-            onSelectionChange={setSelectedKeys}
-            onSortChange={setSortDescriptor}
-        >
-            <TableHeader columns={headerColumns}>
-                {(column) => (
-                    <TableColumn
-                        key={column.uid}
-                        align={column.uid === "actions" ? "center" : "start"}
-                        allowsSorting={column.sortable}
-                    >
-                        {column.name}
-                    </TableColumn>
-                )}
-            </TableHeader>
-            {habitaciones.length === 0
-                ?
-                <p>No hay habitaciones</p>
-                :
-                <TableBody emptyContent={"No hay habitaciones"} items={sortedItems}>
-                    {(item) => (
-                        <TableRow key={item.id}>
-                            {(columnKey) => <TableCell className="text-white">{renderCell(item, columnKey) as React.ReactNode}</TableCell>}
-                        </TableRow>
+        <>
+            <Modal backdrop="blur" isOpen={isOpen} onClose={() => {
+                onClose();
+                setIdToDelete(undefined);
+            }}>
+                <ModalContent>
+                    {(onClose) => (
+                        <>
+                            <ModalHeader className="flex flex-col gap-1 text-center text-red-400 font-bold">Eliminar habitacion</ModalHeader>
+                            <ModalBody>
+                                <ExclamationTriangleIcon className="text-red-400 self-center" width="54" height="54" />
+                                <p className="text-center py-6">
+                                    Una habitacion eliminada, no se podra recuperar. presiones los botones para confirmar la eliminación o cancelar la acción.
+                                </p>
+                            </ModalBody>
+                            <ModalFooter>
+                                <Button color="default" variant="light" onPress={() => {
+                                    onClose();
+                                    setIdToDelete(undefined);
+                                }}>
+                                    Cancelar
+                                </Button>
+                                <Button
+                                    color="danger"
+                                    onPress={handleDelete}
+                                >
+                                    Eliminar
+                                </Button>
+                            </ModalFooter>
+                        </>
                     )}
-                </TableBody>
-            }
-        </Table>
+                </ModalContent>
+            </Modal>
+            <Table
+                isHeaderSticky
+                aria-label="Example table with custom cells, pagination and sorting"
+                bottomContent={bottomContent}
+                bottomContentPlacement="outside"
+                classNames={{
+                    wrapper: "max-h-[682px] w-full overflow-x-auto",
+                }}
+                selectedKeys={selectedKeys}
+                selectionMode="multiple"
+                sortDescriptor={sortDescriptor}
+                topContent={topContent}
+                topContentPlacement="outside"
+                onSelectionChange={setSelectedKeys}
+                onSortChange={setSortDescriptor}
+            >
+                <TableHeader columns={headerColumns}>
+                    {(column) => (
+                        <TableColumn
+                            key={column.uid}
+                            align={column.uid === "actions" ? "center" : "start"}
+                            allowsSorting={column.sortable}
+                        >
+                            {column.name}
+                        </TableColumn>
+                    )}
+                </TableHeader>
+                {habitaciones.length === 0
+                    ?
+                    <p>No hay habitaciones</p>
+                    :
+                    <TableBody emptyContent={"No hay habitaciones"} items={sortedItems}>
+                        {(item) => (
+                            <TableRow key={item.id}>
+                                {(columnKey) => <TableCell className="text-white">{renderCell(item, columnKey) as React.ReactNode}</TableCell>}
+                            </TableRow>
+                        )}
+                    </TableBody>
+                }
+            </Table>
+        </>
     );
 }
 

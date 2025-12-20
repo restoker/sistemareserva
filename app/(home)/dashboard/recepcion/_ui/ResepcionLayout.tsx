@@ -8,7 +8,7 @@ import PriceSlider from './price-slider';
 
 const ResepcionLayout = ({ children }: { children: React.ReactNode }) => {
     return (
-        <div className="h-full w-full flex-col bg-zinc-950">
+        <div className="h-full w-full flex-col">
             <header className="relative z-20 flex flex-col gap-2 rounded-medium bg-default-50 px-4 pb-3 pt-2 md:pt-3">
                 <div className="flex items-center gap-1 md:hidden md:gap-2">
                     <h2 className="text-large font-medium">Habitaciones</h2>
@@ -133,7 +133,7 @@ const ResepcionLayout = ({ children }: { children: React.ReactNode }) => {
                         </Chip>
                     ))}
                 </div>
-                <div className="block rounded-medium border-medium border-dashed border-divider">
+                <div className="block ">
                     {/* Put your content here */}
                     {children}
                 </div>

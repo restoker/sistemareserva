@@ -15,7 +15,7 @@ const Dashboard = ({ children }: { children: React.ReactNode }) => {
     const user = data?.user;
     // const [isMounted, setIsMounted] = useState(false);
     return (
-        <div className="dark flex h-full min-h-svh w-full bg-zinc-800">
+        <div className="dark flex h-full min-h-svh w-full bg-zinc-800 overflow-hidden">
             <div
                 className={cn(
                     "relative flex h-full w-72 max-w-[288px] flex-1 flex-col py-6 transition-[transform,opacity,margin] duration-250 ease-in-out",

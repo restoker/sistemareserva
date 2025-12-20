@@ -91,6 +91,7 @@ export const agenciasViajes = pgTable('agencias', {
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
     nombre: text('nombre').notNull(),
+    ruc: text('ruc').unique(),
     color: text('color').notNull(),
 })
 
@@ -152,6 +153,15 @@ export const tipoPago = pgTable('tipoPago', {
     estado: boolean('estado').default(true),
 });
 
+// export const recojo = pgTable('recojo', {
+//     id: text("id")
+//         .primaryKey()
+//         .$defaultFn(() => crypto.randomUUID()),
+//     nombre: text('nombre').notNull(),
+//     estado: boolean('estado').default(true),
+//     precio: 
+// })
+
 export const reserva = pgTable('reserva', {
     id: text("id")
         .primaryKey()
@@ -168,6 +178,9 @@ export const reserva = pgTable('reserva', {
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
     userId: text('userId').notNull().references(() => users.id),
+    precioRecojo: real('precioRecojo').default(0),
+    precioTraslado: real('precioTraslado').default(0),
+
 });
 
 export const estadia = pgTable('estadia', {

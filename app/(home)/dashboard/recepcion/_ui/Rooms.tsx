@@ -4,8 +4,9 @@
 import { cn } from "@heroui/react";
 import places from "./places";
 import Room from "./Room";
+import { Habitacion } from "@/interfaces";
 // import PlaceListItem from "./place-list-item";
-const Rooms = ({ className }: { className?: string }) => {
+const Rooms = ({ rooms, className }: { rooms: Habitacion[]; className?: string }) => {
     return (
         <div
             className={cn(
@@ -13,9 +14,9 @@ const Rooms = ({ className }: { className?: string }) => {
                 className,
             )}
         >
-            {places.map((place) => (
+            {rooms.map((room) => (
                 // <PlaceListItem key={place.id} {...place} />
-                <Room key={place.id} place={place} />
+                <Room key={room.id} room={room} />
             ))}
         </div>
     )

@@ -180,7 +180,6 @@ export const reserva = pgTable('reserva', {
     userId: text('userId').notNull().references(() => users.id),
     precioRecojo: real('precioRecojo').default(0),
     precioTraslado: real('precioTraslado').default(0),
-
 });
 
 export const estadia = pgTable('estadia', {

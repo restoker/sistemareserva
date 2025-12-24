@@ -1,12 +1,8 @@
 'use client';
-import {
-    CalendarIcon,
-    ChevronLeftIcon,
-    ChevronRightIcon,
-    EllipsisHorizontalIcon,
-    MapPinIcon,
-} from '@heroicons/react/20/solid'
-import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
+
+import { Habitacion } from '@/interfaces';
+import { SvarGantt } from './ReservaGantt';
+import ModalFormReserva from './ModalFormReserva';
 const meetings = [
     {
         id: 1,
@@ -103,10 +99,10 @@ const days = [
     { date: '2022-02-05' },
     { date: '2022-02-06' },
 ]
-const TablaReservas = () => {
+const TablaReservas = ({ rooms }: { rooms: Habitacion[] }) => {
     return (
-        <div>
-            <h2 className="text-base font-semibold text-white">Upcoming meetings</h2>
+        <div className='overflow-hidden'>
+            {/* <h2 className="text-base font-semibold text-white">Upcoming meetings</h2>
             <div className="lg:grid lg:grid-cols-12 lg:gap-x-16">
                 <div className="mt-10 text-center lg:col-start-8 lg:col-end-13 lg:row-start-1 lg:mt-9 xl:col-start-9">
                     <div className="flex items-center text-white">
@@ -226,7 +222,9 @@ const TablaReservas = () => {
                         </li>
                     ))}
                 </ol>
-            </div>
+            </div> */}
+            {<ModalFormReserva />}
+            <SvarGantt rooms={rooms} />
         </div>
     )
 }

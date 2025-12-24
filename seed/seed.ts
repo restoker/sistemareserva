@@ -13,6 +13,7 @@ interface SeedCountry {
     nombre: string;
     id: string;
 }
+
 // ingrese todos los datos con lower case
 export const initialUserData: User[] = [
     {
@@ -348,4 +349,21 @@ export const countries: SeedCountry[] = [
     { nombre: "Yemen", id: "YE" },
     { nombre: "Zambia", id: "ZM" },
     { nombre: "Zimbabwe", id: "ZW" },
+];
+
+export const seedTipoPago = [
+    { nombre: "Efectivo" },
+    { nombre: "Tarjeta de debito/credito" },
+    { nombre: "Deposito" },
+    { nombre: "YAPE" },
+    { nombre: "PLIN" },
+    { nombre: "Falta pagar" },
+];
+
+export const seedTipoDocumento = [
+    { nombre: "DNI" },
+    { nombre: "Carnet de extrangeria" },
+    { nombre: "RUC" },
+    { nombre: "Pasaporte" },
+    { nombre: "Menor de edad" },
 ];

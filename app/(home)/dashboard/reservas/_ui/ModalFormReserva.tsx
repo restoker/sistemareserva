@@ -16,6 +16,7 @@ import {
 
 import { reservationStore } from '@/store/reservationStore';
 import { fromAbsolute, fromDate, getLocalTimeZone, now, parseDate, parseZonedDateTime, today } from "@internationalized/date";
+import { TipoDocumento, TipoPago } from '@/interfaces';
 
 export const MailIcon = (props: SVGProps<SVGSVGElement>) => {
     return (
@@ -61,7 +62,7 @@ export const LockIcon = (props: SVGProps<SVGSVGElement>) => {
     );
 };
 
-const ModalFormReserva = () => {
+const ModalFormReserva = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[] }) => {
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
     const { openForm, setOpenForm, cleanCurrentRoom, cleanRoomNumber, roomNumber, cleanPrecio, precio } = reservationStore();
     // let date = fromDate(new Date(), 'America/Los_Angeles');

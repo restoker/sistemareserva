@@ -24,10 +24,14 @@ export default async function ReservasPage() {
         }
     });
 
+    const tiposDocumento = await db.query.tipoDocumento.findMany();
+    const tiposPago = await db.query.tipoPago.findMany();
+
+
     return (
         <div className="flex h-full w-full">
             <Dashboard>
-                <TablaReservas rooms={habitaciones} />
+                <TablaReservas rooms={habitaciones} tiposDocumento={tiposDocumento} tiposPago={tiposPago} />
             </Dashboard>
         </div>
     )

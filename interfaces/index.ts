@@ -2,3 +2,5 @@
 export * from "./tipo-habitacion";
 export * from "./nivel-hotel";
 export * from "./habitacion";
+export * from "./tipo-documento";
+export * from "./tipo-pago";

@@ -14,12 +14,18 @@ import {
     NumberInput,
     Select,
     SelectItem,
+    Tooltip,
 } from "@heroui/react";
 
 import { reservationStore } from '@/store/reservationStore';
 import { getLocalTimeZone, now, today } from "@internationalized/date";
 import { TipoDocumento, TipoPago } from '@/interfaces';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import { getInfoDNI, getInfoRUC, getInfoUserFromDB } from '@/server/actions/get-info-reservante';
+import { Controller, useForm } from 'react-hook-form';
+import z from 'zod';
+import { crearReservaSchema } from '@/types/crear-reserva-schema';
+import { zodResolver } from '@hookform/resolvers/zod';
 
 export const MailIcon = (props: SVGProps<SVGSVGElement>) => {
     return (
@@ -69,6 +75,7 @@ const ModalFormReserva = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoD
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
     const { openForm, setOpenForm, cleanCurrentRoom, cleanRoomNumber, roomNumber, cleanPrecio, precio } = reservationStore();
     // let date = fromDate(new Date(), 'America/Los_Angeles');
+
     const handleClose = () => {
         setOpenForm(false);
         cleanCurrentRoom();
@@ -76,8 +83,47 @@ const ModalFormReserva = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoD
         cleanPrecio();
     }
 
-    const searchDNI = () => {
-        console.log('searchDNI');
+    const handleSearch = async (typo: string, documento: string) => {
+        switch (typo) {
+            case 'normal':
+                await getInfoUserFromDB(documento);
+                break;
+            case 'dni':
+                await getInfoDNI(documento);
+                break;
+            case 'ruc':
+                await getInfoRUC(documento);
+                break;
+
+            default:
+                break;
+        }
+    }
+
+    const { register, handleSubmit, control } = useForm<z.infer<typeof crearReservaSchema>>({
+        resolver: zodResolver(crearReservaSchema),
+        defaultValues: {
+            fechaEntradaSalida: '',
+            habitacionId: '',
+            tipoDocumentoId: '',
+            tipoPagoId: '',
+            total: 0,//lo que debe pagar el cliente
+            adelanto: 0,
+            tipoHuespedEnum: 'natural',
+            numeroDocumento: '',
+            nombreCompleto: '',
+            telefono: 0,
+            email: '',
+            direccion: '',
+            observation: '',
+            agenciaViaje: '',
+            horaRecojo: '',
+            horaEntrada: '',
+        }
+    });
+
+    const onSubmit = (data: z.infer<typeof crearReservaSchema>) => {
+        console.log(data);
     }
 
     return (
@@ -86,138 +132,196 @@ const ModalFormReserva = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoD
                 backdrop='blur'
                 isOpen={openForm}
                 placement="top-center"
-                onOpenChange={setOpenForm}
+                onOpenChange={onOpenChange}
+                scrollBehavior='inside'
                 onClose={() => {
                     setOpenForm(false);
                     cleanCurrentRoom();
                     cleanRoomNumber();
                     cleanPrecio();
+                    document.querySelector('body')!.style.overflowY = 'scroll';
+                    document.querySelector('body')!.style.height = '100%';
                 }}
+                className='md:max-w-lg w-full'
             >
                 <ModalContent>
                     {(onClose) => (
                         <>
                             <ModalHeader className="flex flex-col gap-1">Reservar habitación {roomNumber}</ModalHeader>
-                            <ModalBody>
-                                <div className="w-full max-w-xl flex flex-row gap-4">
-                                    <DateRangePicker
-                                        hideTimeZone
-                                        label="Seleccione el rango de fechas"
-                                        visibleMonths={2}
-                                        pageBehavior='single'
-                                        labelPlacement='outside'
-                                        size='lg'
-                                        defaultValue={{
-                                            start: now(getLocalTimeZone()),
-                                            end: now(getLocalTimeZone()),
-                                        }}
-                                        minValue={today(getLocalTimeZone())}
-                                    />
-                                </div>
-                                <div className="w-full max-w-xl flex flex-row gap-4">
-                                    <NumberInput
-                                        isClearable
-                                        defaultValue={precio}
-                                        label="Precio sugerido"
-                                        labelPlacement='outside'
-                                        placeholder="Enter the amount"
-                                        variant="bordered"
-                                        required
-                                        classNames={{
-                                            clearButton: 'text-red-500',
-                                        }}
-                                        size='lg'
-                                    />
-                                </div>
-                                <div className="w-full max-w-xl flex flex-row gap-4">
-                                    <Select
-                                        size='lg'
-                                        label="Tipo de documento"
-                                        placeholder="Seleccione un tipo de documento"
-                                        labelPlacement='outside'
-                                        classNames={{
-                                            label: 'text-zinc-950'
-                                        }}
-                                    >
-                                        {tiposDocumento.map((doc) => (
-                                            <SelectItem key={doc.id}>{doc.nombre}</SelectItem>
-                                        ))}
-                                    </Select>
-                                </div>
-                                <div className="w-full max-w-xl flex gap-4 items-end justify-between">
-                                    <Input
-                                        className="max-w-xs"
-                                        isClearable
-                                        label="Número de documento"
-                                        placeholder="P.e: 12345678"
-                                        type="text"
-                                        variant="bordered"
-                                        size='lg'
-                                        labelPlacement='outside'
-                                        classNames={{
-                                            clearButton: 'text-red-500'
-                                        }}
-                                    />
-                                    <Button size='lg' variant="bordered" onPress={() => searchDNI()}>
-                                        <MagnifyingGlassIcon className="size-5 text-zinc-950" />
-                                    </Button>
-                                </div>
-
-                                <div className="w-full max-w-xl flex gap-4 items-end justify-between">
-                                    <NumberInput
-                                        isWheelDisabled
-                                        className="max-w-xs"
-                                        placeholder="Teléfono"
-                                        defaultValue={1024}
-                                        label="Teléfono"
-                                        labelPlacement='outside'
-                                        size='lg'
-                                        variant="bordered"
-                                        classNames={{
-                                            clearButton: 'text-red-500'
-                                        }}
-                                    />
-                                </div>
-                                <div className="w-full max-w-xl flex gap-4 items-end justify-between">
-                                    <NumberInput
-                                        isWheelDisabled
-                                        className="max-w-xs"
-                                        placeholder="Adelanto"
-                                        defaultValue={1024}
-                                        label="Adelanto"
-                                        labelPlacement='outside'
-                                        size='lg'
-                                        variant="bordered"
-                                        classNames={{
-                                            clearButton: 'text-red-500'
-                                        }}
-                                    />
-                                </div>
-                                <div className="w-full max-w-xl flex gap-4 items-end justify-between">
-                                    <Input
-                                        endContent={
-                                            <MailIcon className="text-2xl text-default-400 pointer-events-none shrink-0" />
-                                        }
-                                        label="Email"
-                                        placeholder="Enter your email"
-                                        variant="bordered"
-                                        size='lg'
-                                        labelPlacement='outside'
-                                        classNames={{
-                                            clearButton: 'text-red-500'
-                                        }}
-                                        type='email'
+                            <ModalBody className='pb-10'>
+                                <form
+                                    onSubmit={handleSubmit(onSubmit)}
+                                    className="w-full max-w-xl flex flex-col gap-4"
+                                >
+                                    <Controller
+                                        name='fechaEntradaSalida'
+                                        control={control}
+                                        render={({ field: { onChange, value } }) => (
+                                            <DateRangePicker
+                                                value={value}
+                                                onChange={onChange}
+                                                hideTimeZone
+                                                label="Seleccione el rango de fechas"
+                                                visibleMonths={2}
+                                                pageBehavior='single'
+                                                labelPlacement='outside'
+                                                name='fechaEntradaSalida'
+                                                size='lg'
+                                                defaultValue={{
+                                                    start: now(getLocalTimeZone()),
+                                                    end: now(getLocalTimeZone()),
+                                                }}
+                                                minValue={today(getLocalTimeZone())}
+                                            />
+                                        )}
                                     />
 
-                                </div>
+                                    <div className="w-full max-w-xl flex flex-row gap-4">
+                                        <NumberInput
+                                            isClearable
+                                            defaultValue={precio}
+                                            label="Precio sugerido"
+                                            labelPlacement='outside'
+                                            placeholder="Enter the amount"
+                                            variant="bordered"
+                                            required
+                                            classNames={{
+                                                clearButton: 'text-red-500',
+                                            }}
+                                            size='lg'
+                                        />
+                                    </div>
+
+                                    <div className="w-full max-w-xl flex flex-row gap-4">
+                                        <Select
+                                            size='lg'
+                                            label="Tipo de pago"
+                                            placeholder="Seleccione un tipo de pago"
+                                            labelPlacement='outside'
+                                            name='tipoPagoId'
+                                            classNames={{
+                                                label: 'text-zinc-950'
+                                            }}
+                                        >
+                                            {tiposPago.map((pag) => (
+                                                <SelectItem key={pag.id}>{pag.nombre}</SelectItem>
+                                            ))}
+                                        </Select>
+                                    </div>
+
+                                    <div className="w-full max-w-xl flex gap-4 items-end justify-between">
+                                        <NumberInput
+                                            isWheelDisabled
+                                            className="w-full"
+                                            placeholder="Adelanto"
+                                            label="Adelanto"
+                                            labelPlacement='outside'
+                                            minValue={0}
+                                            size='lg'
+                                            variant="bordered"
+                                            name='adelanto'
+                                            classNames={{
+                                                clearButton: 'text-red-500'
+                                            }}
+                                        />
+                                    </div>
+
+                                    <div className="w-full max-w-xl flex flex-row gap-4">
+                                        <Select
+                                            size='lg'
+                                            name='tipoDocumentoId'
+                                            label="Tipo de documento"
+                                            placeholder="Seleccione un tipo de documento"
+                                            labelPlacement='outside'
+                                            classNames={{
+                                                label: 'text-zinc-950'
+                                            }}
+                                        >
+                                            {tiposDocumento.map((doc) => (
+                                                <SelectItem key={doc.id}>{doc.nombre}</SelectItem>
+                                            ))}
+                                        </Select>
+                                    </div>
+
+                                    <div className="w-full max-w-xl flex gap-4 items-end justify-between">
+                                        <Input
+                                            className="w-full"
+                                            isClearable
+                                            label="Número de documento"
+                                            placeholder="P.e: 12345678"
+                                            type="text"
+                                            variant="bordered"
+                                            size='lg'
+                                            name='numeroDocumento'
+                                            labelPlacement='outside'
+                                            classNames={{
+                                                clearButton: 'text-red-500'
+                                            }}
+                                        />
+                                        <Tooltip content="Buscar documento" showArrow={true}>
+                                            <Button size='lg' variant="bordered" onPress={() => handleSearch('', '')}>
+                                                <MagnifyingGlassIcon className="size-5 text-zinc-950" />
+                                            </Button>
+                                        </Tooltip>
+                                    </div>
+
+                                    <div className="w-full max-w-xl flex gap-4 items-end justify-between">
+                                        <Input
+                                            className="w-full"
+                                            placeholder="Teléfono"
+                                            label="Teléfono"
+                                            labelPlacement='outside'
+                                            size='lg'
+                                            name='telefono'
+                                            type='tel'
+                                            variant="bordered"
+                                            classNames={{
+                                                clearButton: 'text-red-500'
+                                            }}
+                                        />
+                                    </div>
+                                    <div className="w-full max-w-xl flex gap-4 items-end justify-between">
+                                        <Input
+                                            className="w-full"
+                                            placeholder="Dirección"
+                                            label="Dirección"
+                                            labelPlacement='outside'
+                                            size='lg'
+                                            type='text'
+                                            variant="bordered"
+                                            name='direccion'
+                                            classNames={{
+                                                clearButton: 'text-red-500'
+                                            }}
+                                        />
+                                    </div>
+
+                                    <div className="w-full max-w-xl flex gap-4 items-end justify-between">
+                                        <Input
+                                            endContent={
+                                                <MailIcon className="text-2xl text-default-400 pointer-events-none shrink-0" />
+                                            }
+                                            label="Email"
+                                            placeholder="Ingrese su correo electrónico"
+                                            size='lg'
+                                            labelPlacement='outside'
+                                            variant="bordered"
+                                            classNames={{
+                                                clearButton: 'text-red-500'
+                                            }}
+                                            type='email'
+                                        />
+
+                                    </div>
+                                </form>
 
                             </ModalBody>
                             <ModalFooter>
-                                <Button color="danger" variant="flat" onPress={handleClose}>
-                                    Close
+                                <Button color="danger" variant="bordered" onPress={handleClose}>
+                                    Cancelar
                                 </Button>
-                                <Button color="primary" onPress={onClose}>
-                                    Sign in
+                                <Button color="success" type='submit' className='text-white'>
+                                    Reservar
                                 </Button>
                             </ModalFooter>
                         </>

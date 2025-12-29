@@ -166,6 +166,8 @@ const ReservaGantt = ({ rooms }: { rooms: Habitacion[] }) => {
                     setRoomNumber(sortRooms[item as number].numero);
                     setOpenForm(true);
                     setPrecio(sortRooms[item as number].precio);
+                    document.querySelector('body')!.style.overflowY = 'hidden';
+                    document.querySelector('body')!.style.height = '100vh';
                     // console.log(new Date(time).toLocaleDateString());
                 }}
                 onItemClick={(item) => console.log(item)}
@@ -178,7 +180,7 @@ const ReservaGantt = ({ rooms }: { rooms: Habitacion[] }) => {
                     cursor: 'pointer',
                 }}
             >
-                <TimelineHeaders className="fixed top-20 z-40 rounded-2xl">
+                <TimelineHeaders className="fixed top-20 z-40 rounded-2xl overflow-hidden">
                     <SidebarHeader>
                         {({ getRootProps }) => {
                             return <div {...getRootProps()} className="font-bold text-black bg-lime-400 text-center flex items-center justify-center">Habitaciones</div>;

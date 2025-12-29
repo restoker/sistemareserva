@@ -116,12 +116,12 @@ export const clienteReservante = pgTable('cliente_reservante', {
     numeroDocumento: text('numeroDocumento').notNull(),
     nombreCompleto: text('nombreCompleto').notNull(),
     telefono: text('telefono').notNull(),
-    direccion: text('direccion').notNull(),
-    email: text('email').notNull(),
-    pais: text('pais').notNull().references(() => pais.id),
-    observation: text('observation'),
+    direccion: text('direccion'),
+    email: text('email'),
+    // pais: text('pais').notNull().references(() => pais.id),
     agenciaViaje: text('agenciaViaje'),
     adicional: real('adicional').default(0),
+    observation: text('observation'),
     tipoDocumentoId: text('tipoDocumento').notNull().references(() => tipoDocumento.id),
     habitacionId: text('habitacion').notNull().references(() => habitacion.id),
 });
@@ -174,12 +174,12 @@ export const reserva = pgTable('reserva', {
     adelanto: real('adelanto').default(0),
     pagado: boolean('pagado').default(false),//si el usuario pago todo el costo de la habitacion
     pago: real('pago').notNull(),
+    precioRecojo: real('precioRecojo').default(0),
+    precioTraslado: real('precioTraslado').default(0),
     clienteReservanteId: text('clienteReservanteId').notNull().references(() => clienteReservante.id),
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
     userId: text('userId').notNull().references(() => users.id),
-    precioRecojo: real('precioRecojo').default(0),
-    precioTraslado: real('precioTraslado').default(0),
 });
 
 export const estadia = pgTable('estadia', {

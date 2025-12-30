@@ -34,6 +34,7 @@ export const users = pgTable('user', {
     image: text('image'),
     is_active: boolean('is_active').default(true),
     role: RoleEnum('role').default('recepcionista'),
+
 })
 
 export const tipoHabitacion = pgTable('tipo_habitacion', {
@@ -172,7 +173,7 @@ export const reserva = pgTable('reserva', {
     estado: EstadoReservaEnum('estado').default('no-confirmado'),
     observacion: text('observacion'),
     adelanto: real('adelanto').default(0),
-    pagado: boolean('pagado').default(false),//si el usuario pago todo el costo de la habitacion
+    // pagado: boolean('pagado').default(false),//si el usuario pago todo el costo de la habitacion
     pago: real('pago').notNull(),
     precioRecojo: real('precioRecojo').default(0),
     precioTraslado: real('precioTraslado').default(0),

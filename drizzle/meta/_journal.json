@@ -99,6 +99,13 @@
       "when": 1765845756179,
       "tag": "0013_lame_boomerang",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1767102267559,
+      "tag": "0014_bored_abomination",
+      "breakpoints": true
     }
   ]
 }

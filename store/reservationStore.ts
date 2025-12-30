@@ -1,6 +1,5 @@
 import { create } from "zustand";
 
-
 interface ReservationState {
     openForm: boolean;
     precio: number;

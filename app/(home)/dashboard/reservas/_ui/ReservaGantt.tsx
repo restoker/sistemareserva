@@ -166,8 +166,8 @@ const ReservaGantt = ({ rooms }: { rooms: Habitacion[] }) => {
                     setRoomNumber(sortRooms[item as number].numero);
                     setOpenForm(true);
                     setPrecio(sortRooms[item as number].precio);
-                    document.querySelector('body')!.style.overflowY = 'hidden';
-                    document.querySelector('body')!.style.height = '100vh';
+                    // document.querySelector('body')!.style.overflowY = 'hidden';
+                    // document.querySelector('body')!.style.height = '100vh';
                     // console.log(new Date(time).toLocaleDateString());
                 }}
                 onItemClick={(item) => console.log(item)}
@@ -213,7 +213,5 @@ export const SvarGantt = dynamic(
     () => Promise.resolve(ReservaGantt),
     { ssr: false }
 );
-
-
 
 // export default ReservaGantt

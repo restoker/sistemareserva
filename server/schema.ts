@@ -114,17 +114,17 @@ export const clienteReservante = pgTable('cliente_reservante', {
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
     tipoHuesped: tipoHuespedEnum('tipo_huesped').default('natural'),
-    numeroDocumento: text('numeroDocumento').notNull(),
+    numeroDocumento: text('numeroDocumento').notNull().unique(),
     nombreCompleto: text('nombreCompleto').notNull(),
     telefono: text('telefono').notNull(),
     direccion: text('direccion'),
     email: text('email'),
     // pais: text('pais').notNull().references(() => pais.id),
     agenciaViaje: text('agenciaViaje'),
-    adicional: real('adicional').default(0),
+    habitualidad: integer('habitualidad').default(0),//con cuanta frecuencia hace una reservacion
     observation: text('observation'),
     tipoDocumentoId: text('tipoDocumento').notNull().references(() => tipoDocumento.id),
-    habitacionId: text('habitacion').notNull().references(() => habitacion.id),
+    // habitacionId: text('habitacion').notNull().references(() => habitacion.id),
 });
 
 export const huesped = pgTable('huesped', {
@@ -170,6 +170,9 @@ export const reserva = pgTable('reserva', {
     checkIn: boolean('checkIn').default(false),
     fechaEntrada: date('fechaEntrada').notNull(),
     fechaSalida: date('fechaSalida').notNull(),
+    horaEntrada: time('horaEntrada').notNull(),
+    horaSalida: time('horaSalida').notNull(),
+    horaRecojo: time('horaRecojo').notNull(),
     estado: EstadoReservaEnum('estado').default('no-confirmado'),
     observacion: text('observacion'),
     adelanto: real('adelanto').default(0),

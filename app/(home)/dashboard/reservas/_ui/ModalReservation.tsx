@@ -12,13 +12,16 @@ const ModalReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoD
     const { openForm, setOpenForm, cleanPrecio, cleanCurrentRoom, cleanRoomNumber } = reservationStore();
     return (
         <div>
-            <Dialog open={openForm} onClose={() => {
-                cleanPrecio();
-                cleanCurrentRoom();
-                cleanRoomNumber();
-                setOpenForm(false);
-            }}
-                className="relative z-40">
+            <Dialog
+                open={openForm}
+                onClose={() => {
+                    cleanPrecio();
+                    cleanCurrentRoom();
+                    cleanRoomNumber();
+                    setOpenForm(false);
+                }}
+                className="relative z-50"
+            >
                 <DialogBackdrop
                     transition
                     className="fixed inset-0 bg-zinc-950/5 backdrop-blur-md transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"

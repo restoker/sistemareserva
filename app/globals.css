@@ -13,9 +13,15 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-
 }
 
+/* html {
+  scrollbar-gutter: stable;
+} */
+
+/* body:has(dialog[open]) {
+  overflow: hidden;
+} */
 
 /* @media (prefers-color-scheme: dark) {
   :root {

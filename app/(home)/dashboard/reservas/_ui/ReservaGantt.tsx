@@ -166,8 +166,15 @@ const ReservaGantt = ({ rooms }: { rooms: Habitacion[] }) => {
                     setRoomNumber(sortRooms[item as number].numero);
                     setOpenForm(true);
                     setPrecio(sortRooms[item as number].precio);
-                    // document.querySelector('body')!.style.overflowY = 'hidden';
-                    // document.querySelector('body')!.style.height = '100vh';
+                    // const html = document.querySelector('html');
+                    // const body = document.querySelector('body');
+                    // if (html) {
+                    //     html.style.overflowY = 'hidden';
+                    //     html.style.height = '100vh';
+                    // }
+                    // if (body) {
+                    //     body.style.overflowY = 'hidden';
+                    // }
                     // console.log(new Date(time).toLocaleDateString());
                 }}
                 onItemClick={(item) => console.log(item)}

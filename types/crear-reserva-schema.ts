@@ -2,10 +2,10 @@ import z from 'zod';
 import type { ZonedDateTime } from '@internationalized/date';
 
 export const crearReservaSchema = z.object({
-    fechaEntrada: z.custom<ZonedDateTime>(),
-    fechaSalida: z.custom<ZonedDateTime>(),
-    horaEntrada: z.custom<ZonedDateTime>(),
-    horaSalida: z.custom<ZonedDateTime>(),
+    dataRange: z.object({
+        start: z.custom<ZonedDateTime>(),
+        end: z.custom<ZonedDateTime>(),
+    }),
     habitacionId: z.string(),
     tipoDocumentoId: z.uuid('El tipo de documento es requerido'),
     tipoPagoId: z.uuid('El tipo de pago es requerido'),

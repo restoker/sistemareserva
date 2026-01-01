@@ -1,7 +1,7 @@
 'use client';
 
-import { getLocalTimeZone, now, today } from '@internationalized/date'
-import { addToast, DateRangePicker } from '@heroui/react'
+import { fromAbsolute, fromDate, getLocalTimeZone, now, parseAbsoluteToLocal, parseDate, today, ZonedDateTime } from '@internationalized/date'
+import { addToast, cn, DateRangePicker, Radio, RadioGroup } from '@heroui/react'
 import { DialogTitle } from '@headlessui/react'
 import { TipoDocumento, TipoPago } from '@/interfaces'
 import { reservationStore } from '@/store/reservationStore';
@@ -10,26 +10,33 @@ import { Controller, useForm } from 'react-hook-form';
 // import type { Resolver } from 'react-hook-form';
 import { CrearReservaInput, crearReservaSchema } from '@/types/crear-reserva-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getInfoDocumento } from '@/server/actions/get-info-reservante';
 
 const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[] }) => {
     const [loading, setLoading] = useState(false);
-    const { roomNumber, cleanCurrentRoom, cleanRoomNumber, setOpenForm, cleanPrecio, currentIdRoom } = reservationStore();
+    const { roomNumber, cleanCurrentRoom, cleanRoomNumber, setOpenForm, cleanPrecio, currentIdRoom, precio } = reservationStore();
+    const [price, setPrice] = useState(precio);
 
-    const { control, handleSubmit, watch } = useForm<CrearReservaInput>({
-        mode: 'onChange',
+    const { control, handleSubmit, watch, setValue } = useForm<CrearReservaInput>({
+        mode: 'all',
         resolver: zodResolver(crearReservaSchema),
         // resolver: zodResolver(crearReservaSchema) as unknown as Resolver<CrearReservaInput>,
         defaultValues: {
-            fechaEntrada: '',
-            fechaSalida: '',
-            horaEntrada: '',
-            horaSalida: '',
+            dataRange: {
+                // start: today('America/Lima').toString(),
+                start: now('America/Lima').add({ seconds: 1 }),
+                // start: parseAbsoluteToLocal(new Date().toISOString()).add({ seconds: 1 }),
+                // start: today(getLocalTimeZone()).toString(),
+                // end: parseAbsoluteToLocal(new Date().toISOString()).add({ seconds: 5 }),
+                // end: parseAbsoluteToLocal(new Date().toISOString()).add({ seconds: 5 }),
+                end: now('America/Lima').add({ seconds: 5 }),
+                // end: today(getLocalTimeZone()).add({ days: 2 }).toString(),
+            },
             habitacionId: currentIdRoom,
             tipoDocumentoId: '',
             tipoPagoId: '',
-            total: 0,
+            total: precio,
             numeroDocumento: '',
             nombreCompleto: '',
             precioRecojo: 0,
@@ -48,6 +55,28 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
         // Handle form submission here
     };
 
+    const CustomRadio = (props: any) => {
+        const { children, ...otherProps } = props;
+
+        return (
+            <Radio
+                {...otherProps}
+                classNames={{
+                    base: cn(
+                        "flex-none m-0 h-8 bg-content1 hover:bg-content2 items-center justify-between",
+                        "cursor-pointer rounded-full border-2 border-default-200/60",
+                        "data-[selected=true]:border-primary",
+                    ),
+                    label: "text-tiny text-default-500",
+                    labelWrapper: "px-1 m-0",
+                    wrapper: "hidden",
+                }}
+            >
+                {children}
+            </Radio>
+        );
+    };
+
     const searchDocument = async (tipo: string, numero: string) => {
         setLoading(true);
         const response = await getInfoDocumento(tipo, numero);
@@ -55,6 +84,60 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
         console.log(response);
         setLoading(false);
     };
+
+    const handleCurrentTime = (time: string) => {
+        let ahora = today(getLocalTimeZone());
+    }
+
+    const formatEndTimeDate = (day: number, month: number, year: number) => {
+        if (!day) {
+            const now = new Date();
+            // 2. Set the hours, minutes, seconds, and milliseconds to 11 AM
+            now.setHours(11);
+            now.setMinutes(0);
+            now.setSeconds(0);
+            now.setMilliseconds(0);
+            const isoString = now.toISOString();
+            return isoString;
+        }
+
+        /*  const d = new Date(); */
+        /*   const year = d.getFullYear();
+          const month = d.getMonth(); // Month is 0-indexed
+          const day = d.getDate(); */
+
+        // Create a timestamp representing 11 AM UTC
+        // Date.UTC() returns a millisecond timestamp
+        const timeStampUTC11AM = Date.UTC(year, month, day, 11, 0, 0, 0);
+
+        // Create a new Date object from the UTC timestamp and convert to ISO string
+        const isoStringUTC = new Date(timeStampUTC11AM).toISOString();
+        return isoStringUTC;
+    }
+
+    const daysBetween = (date1: Date, date2: Date) => {
+        // The number of milliseconds in one day
+        const ONE_DAY_MS = 1000 * 60 * 60 * 24;
+
+        // Calculate the difference in milliseconds
+        // The unary plus (+) operator is a concise way to get the millisecond value,
+        // same as calling .getTime()
+        const differenceMs = Math.abs(+date1 - +date2);
+
+        // Convert back to days and return
+        // Math.round() handles DST transitions correctly
+        return Math.round(differenceMs / ONE_DAY_MS);
+    }
+    // console.log(watch('dataRange'));
+
+    // update price when date range change
+    const calculatePrice = (range: { start: { day: number, month: number, year: number }, end: { day: number, month: number, year: number } }) => {
+        const startDate = range.start;
+        const endDate = range.end;
+        // const price = ;
+        // setValue('precio', price);
+    }
+
 
     return (
         <>
@@ -71,24 +154,82 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                     </DialogTitle>
                     {/* <div className="mt-3 sm:mt-5"> */}
                     <div className="flex w-full flex-wrap md:flex-nowrap gap-4">
-                        <DateRangePicker
-                            labelPlacement='outside-top'
-                            pageBehavior="single"
-                            aria-label="Select dates"
-                            hideTimeZone
-                            onChange={(date) => {
-                                console.log('Selected date:', date);
+                        <Controller
+                            control={control}
+                            name='dataRange'
+                            rules={{ required: true }}
+                            render={({ field: { value, onChange } }) => {
+                                // const valueRange = {
+                                //     start: value.start ? parseDate(value.start) : null,
+                                //     end: value.end ? parseDate(value.end) : null,
+                                // };
+                                return (
+                                    <DateRangePicker
+                                        value={value}
+                                        labelPlacement='outside-top'
+                                        pageBehavior="single"
+                                        aria-label="Select dates"
+                                        hideTimeZone
+                                        isRequired
+                                        granularity='minute'
+                                        // onChange={(date) => {
+                                        //     if (!date) return;
+                                        //     /*  console.log('Selected date:', date); */
+                                        //     /*   setValue('fechaEntrada', `${date.start.month}-${date.start.day}-${date.start.year}`);
+                                        //       setValue('horaEntrada', `${date.start.hour}:${date.start.minute}`);
+                                        //       setValue('fechaSalida', `${date.end.month}-${date.end.day}-${date.end.year}`);
+                                        //       setValue('horaSalida', `${date.end.hour}:${date.end.minute}`); */
+                                        // }}
+                                        onChange={(range) => {
+                                            // Convert HeroUI's DateValue objects back to strings for RHF
+                                            if (range && range.start && range.end) {
+                                                // onChange(range);
+                                                onChange({
+                                                    start: range.start ? range.start : '',
+                                                    end: range.end ? range.end : '',
+                                                });
+                                                // calculate the new price
+                                                const days = daysBetween(new Date(`${range.start.year}-${range.start.month}-${range.start.day}`), new Date(`${range.end.year}-${range.end.month}-${range.end.day}`));
+                                                // const newPrice = calculatePrice(range);
+                                                console.log(days);
+                                            }
+                                        }}
+                                        classNames={{
+                                            label: "text-white text-sm",
+                                        }}
+                                        //defaultValue={{
+                                        //  /*  start: now(getLocalTimeZone()), */
+                                        //    start: parseAbsoluteToLocal(new Date().toISOString()).add({ seconds: 1 }),
+                                        // /* end: now(getLocalTimeZone()), */
+                                        //   end: parseAbsoluteToLocal(new Date().toISOString()).add({ seconds: 5 }),
+                                        //}}
+                                        /* minValue={today(getLocalTimeZone())} */
+                                        minValue={parseAbsoluteToLocal(new Date().toISOString())}
+                                        label="Seleccione el rango de fechas"
+                                        visibleMonths={2}
+                                        CalendarBottomContent={
+                                            <RadioGroup
+                                                onChange={(value) => console.log(value.target.value)}
+                                                aria-label="Date precision"
+                                                classNames={{
+                                                    base: "w-full pb-2",
+                                                    wrapper:
+                                                        "-my-2.5 py-2.5 px-3 gap-1 flex-nowrap max-w-[w-[calc(var(--visible-months)_*_var(--calendar-width))]] overflow-scroll",
+                                                }}
+                                                defaultValue="exact_dates"
+                                                orientation="horizontal"
+                                            >
+                                                <CustomRadio value="exact_dates">Estadia</CustomRadio>
+                                                <CustomRadio value="1">1 day</CustomRadio>
+                                                <CustomRadio value="2">2 days</CustomRadio>
+                                                <CustomRadio value="3">3 days</CustomRadio>
+                                                <CustomRadio value="7">7 days</CustomRadio>
+                                                <CustomRadio value="14">14 days</CustomRadio>
+                                            </RadioGroup>
+                                        }
+                                    />
+                                )
                             }}
-                            classNames={{
-                                label: "text-white text-sm",
-                            }}
-                            defaultValue={{
-                                start: now(getLocalTimeZone()),
-                                end: now(getLocalTimeZone()),
-                            }}
-                            minValue={today(getLocalTimeZone())}
-                            label="Seleccione el rango de fechas"
-                            visibleMonths={2}
                         />
                     </div>
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2 mt-2'>

@@ -8,14 +8,12 @@ import { auth } from "../auth";
 
 export const crearReservaAction = actionClient
     .inputSchema(crearReservaSchema)
-    .action(async ({ parsedInput: { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation, total, habitacionId, fechaEntrada, fechaSalida, horaSalida, horaEntrada } }) => {
+    .action(async ({ parsedInput: { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation, total, habitacionId, dataRange } }) => {
         // console.log('Creating reservation with data:', { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation });
         // agregar los ingresos a la caja
-        // return { ok: true, msg: 'Reserva creada correctamente' }
-        console.log(fechaEntrada);
-        console.log(fechaSalida);
-        console.log(horaEntrada);
-        console.log(horaSalida);
+        console.log(dataRange.start);
+        console.log(dataRange.end);
+        return { ok: true, msg: 'Reserva creada correctamente' }
         try {
             const session = await auth();
             if (!session) return { ok: false, msg: 'Please Sign in' };

@@ -7,13 +7,14 @@ export const crearReservaSchema = z.object({
         end: z.custom<ZonedDateTime>(),
     }),
     habitacionId: z.string(),
+    precioHabitacion: z.number().min(0, 'El precio de la habitación no puede ser negativo'),
     tipoDocumentoId: z.uuid('El tipo de documento es requerido'),
     tipoPagoId: z.uuid('El tipo de pago es requerido'),
     total: z.number(),
     numeroDocumento: z.string().min(8, 'El número de documento debe tener al menos 8 caracteres'),
     nombreCompleto: z.string(),
     precioRecojo: z.number().optional(),
-    telefono: z.coerce.number().min(9).max(9).refine((value) => {
+    telefono: z.coerce.number().refine((value) => {
         const phoneNumber = value.toString();
         if (phoneNumber.length === 9 && phoneNumber.startsWith('9')) {
             return true;

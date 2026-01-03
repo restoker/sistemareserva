@@ -8,7 +8,7 @@ import { HeroUIProvider, ToastProvider } from '@heroui/react';
 const Provider = ({ children }: { children: React.ReactNode }) => {
     return (
         <SessionProvider>
-            <HeroUIProvider>
+            <HeroUIProvider locale='es-PE'>
                 <ToastProvider placement='top-right' />
                 <ReactLenis root>
                     {children}

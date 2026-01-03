@@ -12,25 +12,26 @@ import { CrearReservaInput, crearReservaSchema } from '@/types/crear-reserva-sch
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { getInfoDocumento } from '@/server/actions/get-info-reservante';
+import z from 'zod';
 
 const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[] }) => {
     const [loading, setLoading] = useState(false);
     const { roomNumber, cleanCurrentRoom, cleanRoomNumber, setOpenForm, cleanPrecio, currentIdRoom, precio } = reservationStore();
     const [price, setPrice] = useState(precio);
 
-    const { control, handleSubmit, watch, setValue } = useForm<CrearReservaInput>({
-        mode: 'all',
+    const { control, handleSubmit, watch, setValue, formState: { errors } } = useForm<CrearReservaInput>({
+        mode: 'onChange',
         resolver: zodResolver(crearReservaSchema),
         // resolver: zodResolver(crearReservaSchema) as unknown as Resolver<CrearReservaInput>,
         defaultValues: {
             dataRange: {
                 // start: today('America/Lima').toString(),
-                start: now('America/Lima').add({ seconds: 1 }),
+                start: now('America/Lima'),
                 // start: parseAbsoluteToLocal(new Date().toISOString()).add({ seconds: 1 }),
                 // start: today(getLocalTimeZone()).toString(),
                 // end: parseAbsoluteToLocal(new Date().toISOString()).add({ seconds: 5 }),
                 // end: parseAbsoluteToLocal(new Date().toISOString()).add({ seconds: 5 }),
-                end: now('America/Lima').add({ seconds: 5 }),
+                end: now('America/Lima').add({ minutes: 1 }),
                 // end: today(getLocalTimeZone()).add({ days: 2 }).toString(),
             },
             habitacionId: currentIdRoom,
@@ -42,18 +43,14 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
             precioRecojo: 0,
             telefono: 0,
             adelanto: 0,
-            email: '',
+            email: undefined,
             direccion: '',
             observation: '',
             agenciaViaje: '',
             horaRecojo: '',
+            precioHabitacion: precio,
         }
     });
-
-    const onSubmit = (data: CrearReservaInput) => {
-        console.log('Form data:', data);
-        // Handle form submission here
-    };
 
     const CustomRadio = (props: any) => {
         const { children, ...otherProps } = props;
@@ -80,14 +77,19 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
     const searchDocument = async (tipo: string, numero: string) => {
         setLoading(true);
         const response = await getInfoDocumento(tipo, numero);
-        if (!response) return;
-        console.log(response);
+        if (!response) {
+            setLoading(false);
+            return;
+        };
         setLoading(false);
+        if (response.ok && response.isDNI) {
+            setValue('nombreCompleto', `${response.data.nombres} ${response.data.apellidos}`);
+        }
+        if (response.ok && response.isRuc) {
+            setValue('nombreCompleto', response.data.name);
+            setValue('direccion', response.data.address || '');
+        }
     };
-
-    const handleCurrentTime = (time: string) => {
-        let ahora = today(getLocalTimeZone());
-    }
 
     const formatEndTimeDate = (day: number, month: number, year: number) => {
         if (!day) {
@@ -100,7 +102,6 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
             const isoString = now.toISOString();
             return isoString;
         }
-
         /*  const d = new Date(); */
         /*   const year = d.getFullYear();
           const month = d.getMonth(); // Month is 0-indexed
@@ -131,14 +132,32 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
     // console.log(watch('dataRange'));
 
     // update price when date range change
-    const calculatePrice = (range: { start: { day: number, month: number, year: number }, end: { day: number, month: number, year: number } }) => {
-        const startDate = range.start;
-        const endDate = range.end;
-        // const price = ;
-        // setValue('precio', price);
+    const calculatePrice = (days: number) => {
+        const totalPrice = days * watch('precioHabitacion');
+        setValue('total', totalPrice);
     }
 
+    const asignDateRange = (numberDays: number) => {
+        // Calculate start and end dates based on number of days
+        const startDate = today(getLocalTimeZone());
+        const endDate = today(getLocalTimeZone());
 
+
+        setValue('dataRange', {
+            start: now('America/Lima'),
+            end: now('America/Lima').add({ days: numberDays }),
+        });
+        // calculate the new price
+        calculatePrice(numberDays);
+
+    };
+
+    const onSubmit = (data: CrearReservaInput) => {
+        console.log({ data });
+        // Handle form submission here
+    };
+
+    // console.log(errors);
     return (
         <>
             {loading && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
@@ -153,6 +172,44 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                         Reservando la habitación {roomNumber}
                     </DialogTitle>
                     {/* <div className="mt-3 sm:mt-5"> */}
+                    <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2 mt-2'>
+                        <label htmlFor="precioHabitacion" className="block text-sm/6 font-bold text-white">
+                            Precio por noche
+                        </label>
+                        <div className="flex items-center rounded-xl bg-white px-3 outline-1 -outline-offset-1 outline-white/10 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-lime-400">
+                            <div className="shrink-0 text-base text-zinc-950 select-none sm:text-sm/6">.s/</div>
+                            <Controller
+                                control={control}
+                                name="precioHabitacion"
+                                render={({ field: { value, onChange } }) => (
+                                    <input
+                                        value={value}
+                                        onChange={(e) => {
+                                            const newValue = parseFloat(e.target.value);
+                                            onChange(newValue);
+                                            // Update total when price changes
+                                            const range = watch('dataRange');
+                                            const days = daysBetween(new Date(`${range.start.year}-${range.start.month}-${range.start.day}`), new Date(`${range.end.year}-${range.end.month}-${range.end.day}`));
+                                            calculatePrice(days);
+                                        }}
+                                        id="precioHabitacion"
+                                        name="precioHabitacion"
+                                        type="number"
+                                        step="0.1"
+                                        min="0"
+                                        placeholder="0.0"
+                                        aria-describedby="price-currency"
+                                        className="block min-w-0 grow bg-transparent py-2 pr-3 pl-1 text-base text-zinc-950 placeholder:text-gray-500 focus:outline-none sm:text-sm/6"
+                                    />
+                                )}
+                            />
+                            <div id="price-currency" className="shrink-0 text-base text-gray-400 select-none sm:text-sm/6">
+                                SOL
+                            </div>
+                        </div>
+                        {/* </div> */}
+                    </div>
+
                     <div className="flex w-full flex-wrap md:flex-nowrap gap-4">
                         <Controller
                             control={control}
@@ -170,8 +227,8 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                                         pageBehavior="single"
                                         aria-label="Select dates"
                                         hideTimeZone
-                                        isRequired
                                         granularity='minute'
+                                        //lang='es-PE'
                                         // onChange={(date) => {
                                         //     if (!date) return;
                                         //     /*  console.log('Selected date:', date); */
@@ -190,8 +247,7 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                                                 });
                                                 // calculate the new price
                                                 const days = daysBetween(new Date(`${range.start.year}-${range.start.month}-${range.start.day}`), new Date(`${range.end.year}-${range.end.month}-${range.end.day}`));
-                                                // const newPrice = calculatePrice(range);
-                                                console.log(days);
+                                                calculatePrice(days);
                                             }
                                         }}
                                         classNames={{
@@ -204,12 +260,14 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                                         //   end: parseAbsoluteToLocal(new Date().toISOString()).add({ seconds: 5 }),
                                         //}}
                                         /* minValue={today(getLocalTimeZone())} */
-                                        minValue={parseAbsoluteToLocal(new Date().toISOString())}
+                                        //minValue={parseAbsoluteToLocal(new Date().toISOString())}
+                                        minValue={now('America/Lima')}
                                         label="Seleccione el rango de fechas"
                                         visibleMonths={2}
                                         CalendarBottomContent={
                                             <RadioGroup
-                                                onChange={(value) => console.log(value.target.value)}
+
+                                                onChange={(value) => asignDateRange(Number(value.target.value))}
                                                 aria-label="Date precision"
                                                 classNames={{
                                                     base: "w-full pb-2",
@@ -232,9 +290,10 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                             }}
                         />
                     </div>
+
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2 mt-2'>
                         <label htmlFor="total" className="block text-sm/6 font-bold text-white">
-                            Precio por noche
+                            Total a pagar
                         </label>
                         <div className="flex items-center rounded-xl bg-white px-3 outline-1 -outline-offset-1 outline-white/10 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-lime-400">
                             <div className="shrink-0 text-base text-zinc-950 select-none sm:text-sm/6">.s/</div>
@@ -249,6 +308,8 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                                         name="total"
                                         type="number"
                                         step="0.01"
+                                        disabled
+                                        readOnly
                                         min="0"
                                         placeholder="0.00"
                                         aria-describedby="price-currency"
@@ -305,11 +366,11 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                             render={({ field: { value, onChange } }) => (
                                 <input
                                     value={value}
-                                    onChange={onChange}
+                                    onChange={(e) => onChange(Number(e.target.value))}
                                     id="adelanto"
                                     name="adelanto"
                                     type="number"
-                                    step="0.01"
+                                    step="0.1"
                                     min="0"
                                     placeholder="0.00"
                                     aria-describedby="price-currency"
@@ -317,7 +378,6 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                                 />
                             )}
                         />
-                        {/* </div> */}
                     </div>
 
                     <div className="flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2">
@@ -352,7 +412,7 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
 
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
                         <label htmlFor="numeroDocumento" className="block text-sm/6 font-medium text-white">
-                            Numero de documento
+                            Número de documento
                         </label>
                         <div className="mt-2 flex">
                             <Controller
@@ -390,10 +450,16 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                                 }}
                             />
                             <button
-                                onClick={() => {
+                                onClick={async () => {
                                     if (watch('tipoDocumentoId').length === 0 || watch('tipoDocumentoId') === '') {
+                                        addToast({
+                                            title: 'Error',
+                                            description: 'Debe seleccionar un tipo de documento antes de buscar',
+                                            color: 'warning',
+                                        });
                                         return;
                                     }
+                                    await searchDocument(watch('tipoDocumentoId'), watch('numeroDocumento'));
                                 }}
                                 type="button"
                                 className="flex shrink-0 items-center gap-x-1.5 rounded-r-xl bg-white px-3 py-2 text-sm font-semibold text-white outline-1 -outline-offset-1 outline-gray-700 hover:bg-gray-100 focus:relative focus:outline-2 focus:-outline-offset-2 focus:outline-lime-400"
@@ -401,6 +467,77 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                                 <MagnifyingGlassIcon aria-hidden="true" className="-ml-0.5 size-4 text-zinc-950" />
                             </button>
                         </div>
+                        {errors.numeroDocumento && <p className="text-red-500 text-sm">{errors.numeroDocumento.message}</p>}
+                    </div>
+
+                    <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
+                        <label htmlFor="nombreCompleto" className="block text-sm/6 font-bold text-white">
+                            Nombre
+                        </label>
+                        <Controller
+                            control={control}
+                            name='nombreCompleto'
+                            render={({ field: { value, onChange } }) => (
+                                <input
+                                    value={String(value)}
+                                    onChange={onChange}
+                                    id="nombreCompleto"
+                                    name="nombreCompleto"
+                                    type="text"
+                                    aria-describedby="price-currency"
+                                    className="rounded-xl px-4 block min-w-0 grow bg-white py-2 text-base text-zinc-950 placeholder:text-gray-500 focus:outline-none sm:text-sm/6"
+                                    title="Ingrese la dirección"
+                                    placeholder="Juan Perez Paz"
+                                />
+                            )}
+                        />
+                    </div>
+
+                    <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
+                        <label htmlFor="direccion" className="block text-sm/6 font-bold text-white">
+                            Dirección
+                        </label>
+                        <Controller
+                            control={control}
+                            name='direccion'
+                            render={({ field: { value, onChange } }) => (
+                                <input
+                                    value={String(value)}
+                                    onChange={onChange}
+                                    id="direccion"
+                                    name="direccion"
+                                    type="text"
+                                    aria-describedby="price-currency"
+                                    className="rounded-xl px-4 block min-w-0 grow bg-white py-2 text-base text-zinc-950 placeholder:text-gray-500 focus:outline-none sm:text-sm/6"
+                                    title="Ingrese la dirección"
+                                    placeholder="Av. Principal 123"
+                                />
+                            )}
+                        />
+                    </div>
+
+                    <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
+                        <label htmlFor="telefono" className="block text-sm/6 font-bold text-white">
+                            Teléfono
+                        </label>
+                        <Controller
+                            control={control}
+                            name='telefono'
+                            render={({ field: { value, onChange } }) => (
+                                <input
+                                    value={String(value)}
+                                    onChange={onChange}
+                                    id="telefono"
+                                    name="telefono"
+                                    type="tel"
+                                    aria-describedby="price-currency"
+                                    className="rounded-xl px-4 block min-w-0 grow bg-white py-2 text-base text-zinc-950 placeholder:text-gray-500 focus:outline-none sm:text-sm/6"
+                                    title="Ingrese un número de teléfono de 9 dígitos"
+                                    placeholder="923456789"
+                                />
+                            )}
+                        />
+                        {errors.telefono && <p className="text-red-500 text-sm">{errors.telefono.message}</p>}
                     </div>
 
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
@@ -447,7 +584,6 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                         />
                         {/* </div> */}
                     </div>
-
                 </div>
                 <div className="mt-5 sm:mt-6 sm:grid sm:grid-flow-row-dense sm:grid-cols-2 sm:gap-3">
                     <button

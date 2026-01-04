@@ -167,12 +167,11 @@ export const reserva = pgTable('reserva', {
     id: text("id")
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
-    checkIn: boolean('checkIn').default(false),
+    // checkIn: boolean('checkIn').default(false),
     fechaEntrada: date('fechaEntrada').notNull(),
     fechaSalida: date('fechaSalida').notNull(),
-    horaEntrada: time('horaEntrada').notNull(),
-    horaSalida: time('horaSalida').notNull(),
-    horaRecojo: time('horaRecojo').notNull(),
+    // horaEntrada: time('horaEntrada').notNull(),
+    // horaSalida: time('horaSalida').notNull(),
     estado: EstadoReservaEnum('estado').default('no-confirmado'),
     observacion: text('observacion'),
     adelanto: real('adelanto').default(0),
@@ -180,6 +179,7 @@ export const reserva = pgTable('reserva', {
     pago: real('pago').notNull(),
     precioRecojo: real('precioRecojo').default(0),
     precioTraslado: real('precioTraslado').default(0),
+    horaRecojo: date('horaRecojo'),
     clienteReservanteId: text('clienteReservanteId').notNull().references(() => clienteReservante.id),
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
@@ -297,3 +297,11 @@ export const tipoHabitacionRelations = relations(tipoHabitacion, ({ one, many })
         relationName: 'habitacion_tipoHabitacion',
     }),
 }));
+
+export const reservaRelations = relations(reserva, ({ one, many }) => ({
+    habitacion: one(habitacion, {
+        fields: [reserva.habitacionId],
+        references: [habitacion.id],
+        relationName: 'habitacion_reservas',
+    }),
+}))

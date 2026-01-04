@@ -1,0 +1,1 @@
+ALTER TABLE "reserva" ALTER COLUMN "horaRecojo" SET DATA TYPE date;

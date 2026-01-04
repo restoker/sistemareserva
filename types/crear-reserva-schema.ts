@@ -2,6 +2,7 @@ import z from 'zod';
 import type { ZonedDateTime } from '@internationalized/date';
 
 export const crearReservaSchema = z.object({
+    id: z.uuid().optional(),
     dataRange: z.object({
         start: z.custom<ZonedDateTime>(),
         end: z.custom<ZonedDateTime>(),
@@ -13,7 +14,13 @@ export const crearReservaSchema = z.object({
     total: z.number(),
     numeroDocumento: z.string().min(8, 'El número de documento debe tener al menos 8 caracteres'),
     nombreCompleto: z.string(),
-    precioRecojo: z.number().optional(),
+    precioRecojo: z.number().refine((value) => {
+        if (!value) return true;
+        if (value <= 0) {
+            return false;
+        }
+        return true;
+    }, { message: 'El precio de recojo debe ser mayor a 0' }),
     telefono: z.coerce.number().refine((value) => {
         const phoneNumber = value.toString();
         if (phoneNumber.length === 9 && phoneNumber.startsWith('9')) {
@@ -27,7 +34,7 @@ export const crearReservaSchema = z.object({
     direccion: z.string().optional(),
     observation: z.string().optional(),
     agenciaViaje: z.string().optional(),
-    horaRecojo: z.string().optional(),
+    horaRecojo: z.custom<ZonedDateTime>().optional(),
 });
 
 export type CrearReservaInput = z.input<typeof crearReservaSchema>;

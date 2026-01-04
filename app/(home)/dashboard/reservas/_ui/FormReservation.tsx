@@ -1,7 +1,7 @@
 'use client';
 
 import { fromAbsolute, fromDate, getLocalTimeZone, now, parseAbsoluteToLocal, parseDate, today, ZonedDateTime } from '@internationalized/date'
-import { addToast, cn, DateRangePicker, Radio, RadioGroup } from '@heroui/react'
+import { addToast, cn, DateRangePicker, Radio, RadioGroup, TimeInput } from '@heroui/react'
 import { DialogTitle } from '@headlessui/react'
 import { TipoDocumento, TipoPago } from '@/interfaces'
 import { reservationStore } from '@/store/reservationStore';
@@ -10,14 +10,16 @@ import { Controller, useForm } from 'react-hook-form';
 // import type { Resolver } from 'react-hook-form';
 import { CrearReservaInput, crearReservaSchema } from '@/types/crear-reserva-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { getInfoDocumento } from '@/server/actions/get-info-reservante';
 import z from 'zod';
+import { useAction } from 'next-safe-action/hooks';
+import { crearReservaAction } from '@/server/actions/crear-reservation-action';
 
 const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[] }) => {
     const [loading, setLoading] = useState(false);
     const { roomNumber, cleanCurrentRoom, cleanRoomNumber, setOpenForm, cleanPrecio, currentIdRoom, precio } = reservationStore();
-    const [price, setPrice] = useState(precio);
+    // const [price, setPrice] = useState(precio);
 
     const { control, handleSubmit, watch, setValue, formState: { errors } } = useForm<CrearReservaInput>({
         mode: 'onChange',
@@ -130,7 +132,6 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
         return Math.round(differenceMs / ONE_DAY_MS);
     }
     // console.log(watch('dataRange'));
-
     // update price when date range change
     const calculatePrice = (days: number) => {
         const totalPrice = days * watch('precioHabitacion');
@@ -152,12 +153,36 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
 
     };
 
+    const { execute, status } = useAction(crearReservaAction, {
+        onSuccess: ({ data }) => {
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: 'Reserva creada',
+                        description: data.msg,
+                        color: 'success',
+                    })
+                }
+                setLoading(false);
+            } else {
+                setLoading(false);
+            }
+        },
+        onError: () => {
+            setLoading(false);
+
+        }
+    })
+
     const onSubmit = (data: CrearReservaInput) => {
-        console.log({ data });
+        // setLoading(true);
+        // console.log(data.dataRange);
+        // console.log(data.horaRecojo);
+        // console.log(data);
+        execute(data);
         // Handle form submission here
     };
 
-    // console.log(errors);
     return (
         <>
             {loading && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
@@ -360,24 +385,30 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                         <label htmlFor="adelanto" className="block text-sm/6 font-bold text-white">
                             Adelanto
                         </label>
-                        <Controller
-                            control={control}
-                            name='adelanto'
-                            render={({ field: { value, onChange } }) => (
-                                <input
-                                    value={value}
-                                    onChange={(e) => onChange(Number(e.target.value))}
-                                    id="adelanto"
-                                    name="adelanto"
-                                    type="number"
-                                    step="0.1"
-                                    min="0"
-                                    placeholder="0.00"
-                                    aria-describedby="price-currency"
-                                    className="rounded-xl px-4 block min-w-0 grow bg-white py-2 text-base text-zinc-950 placeholder:text-gray-500 focus:outline-none sm:text-sm/6"
-                                />
-                            )}
-                        />
+                        <div className="flex items-center rounded-xl bg-white px-3 outline-1 -outline-offset-1 outline-white/10 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-lime-400">
+                            <div className="shrink-0 text-base text-zinc-950 select-none sm:text-sm/6">.s/</div>
+                            <Controller
+                                control={control}
+                                name='adelanto'
+                                render={({ field: { value, onChange } }) => (
+                                    <input
+                                        value={value}
+                                        onChange={(e) => onChange(Number(e.target.value))}
+                                        id="adelanto"
+                                        name="adelanto"
+                                        type="number"
+                                        step="0.1"
+                                        min="0"
+                                        placeholder="0.00"
+                                        aria-describedby="price-currency"
+                                        className="rounded-xl px-4 block min-w-0 grow bg-white py-2 text-base text-zinc-950 placeholder:text-gray-500 focus:outline-none sm:text-sm/6"
+                                    />
+                                )}
+                            />
+                            <div id="price-currency" className="shrink-0 text-base text-gray-400 select-none sm:text-sm/6">
+                                SOL
+                            </div>
+                        </div>
                     </div>
 
                     <div className="flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2">
@@ -550,18 +581,56 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                             render={({ field: { value, onChange } }) => (
                                 <input
                                     value={value}
-                                    onChange={onChange}
+                                    onChange={(e) => onChange(Number(e.target.value))}
                                     id="precioRecojo"
                                     name="precioRecojo"
                                     type="number"
                                     step="0.1"
-                                    min="0"
                                     placeholder="0.00"
                                     aria-describedby="price-currency"
                                     className="block min-w-0 grow bg-white py-2 px-4 text-base text-zinc-950 placeholder:text-gray-500 focus:outline-none sm:text-sm/6 rounded-xl"
                                 />
                             )}
                         />
+                        {/* </div> */}
+                    </div>
+
+                    <div className='flex w-full flex-wrap md:flex-nowrap gap-4'>
+                        <Controller
+                            control={control}
+                            name='horaRecojo'
+                            render={({ field: { value, onChange } }) => (
+                                // <DatePicker
+                                //     value={value}
+                                //     onChange={onChange}
+                                //     labelPlacement='outside'
+                                //     name='horaRecojo'
+                                //     granularity='minute'
+                                //     hideTimeZone
+                                //     // showMonthAndYearPickers
+                                //     label="Hora recojo"
+                                //     variant="bordered"
+                                //     minValue={now('America/Lima')}
+                                //     classNames={{
+                                //         label: "text-white text-sm",
+                                //         inputWrapper: "bg-white",
+                                //     }}
+                                // />
+                                <TimeInput
+                                    label="Hora recojo"
+                                    value={value}
+                                    onChange={onChange}
+                                    variant="bordered"
+                                    // minValue={now('America/Lima')}
+                                    labelPlacement='outside'
+                                    classNames={{
+                                        label: "text-white text-sm",
+                                        inputWrapper: "bg-white",
+                                    }}
+                                />
+                            )}
+                        />
+                        {errors.horaRecojo && <p className="text-red-500 text-sm">{errors.horaRecojo.message}</p>}
                         {/* </div> */}
                     </div>
 

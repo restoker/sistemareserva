@@ -2,7 +2,6 @@
 
 import { fromAbsolute, fromDate, getLocalTimeZone, now, parseAbsoluteToLocal, parseDate, today, ZonedDateTime } from '@internationalized/date'
 import { addToast, cn, DateRangePicker, Radio, RadioGroup, TimeInput } from '@heroui/react'
-import { DialogTitle } from '@headlessui/react'
 import { TipoDocumento, TipoPago } from '@/interfaces'
 import { reservationStore } from '@/store/reservationStore';
 import { ChevronDownIcon, MagnifyingGlassIcon, UsersIcon } from '@heroicons/react/24/outline';
@@ -15,24 +14,29 @@ import { getInfoDocumento } from '@/server/actions/get-info-reservante';
 import z from 'zod';
 import { useAction } from 'next-safe-action/hooks';
 import { crearReservaAction } from '@/server/actions/crear-reservation-action';
+import { useSearchParams } from 'next/navigation';
 
 const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[] }) => {
     const [loading, setLoading] = useState(false);
     const { roomNumber, cleanCurrentRoom, cleanRoomNumber, setOpenForm, cleanPrecio, currentIdRoom, precio } = reservationStore();
     // const [price, setPrice] = useState(precio);
+    const searchParams = useSearchParams();
+    const room = searchParams.get('room');
 
     const { control, handleSubmit, watch, setValue, formState: { errors } } = useForm<CrearReservaInput>({
-        mode: 'onChange',
+        mode: 'onSubmit',
         resolver: zodResolver(crearReservaSchema),
         // resolver: zodResolver(crearReservaSchema) as unknown as Resolver<CrearReservaInput>,
         defaultValues: {
             dataRange: {
                 // start: today('America/Lima').toString(),
                 start: now('America/Lima'),
+                // start: undefined,
                 // start: parseAbsoluteToLocal(new Date().toISOString()).add({ seconds: 1 }),
                 // start: today(getLocalTimeZone()).toString(),
                 // end: parseAbsoluteToLocal(new Date().toISOString()).add({ seconds: 5 }),
                 // end: parseAbsoluteToLocal(new Date().toISOString()).add({ seconds: 5 }),
+                // end: undefined,
                 end: now('America/Lima').add({ minutes: 1 }),
                 // end: today(getLocalTimeZone()).add({ days: 2 }).toString(),
             },
@@ -189,13 +193,13 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                 <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white"></div>
             </div>}
             <form onSubmit={handleSubmit(onSubmit)}>
-                <div className="max-h-[80vh] overflow-y-auto">
+                <div className="h-full mx-auto max-w-lg">
                     <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-zinc-100">
                         <img src="/img/logo.svg" alt="" className='size-10' />
                     </div>
-                    <DialogTitle as="h3" className="text-base text-center font-semibold text-white py-5">
-                        Reservando la habitación {roomNumber}
-                    </DialogTitle>
+                    <h1 className="text-base text-center font-semibold text-white py-5">
+                        Reservando la habitación {room}
+                    </h1>
                     {/* <div className="mt-3 sm:mt-5"> */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2 mt-2'>
                         <label htmlFor="precioHabitacion" className="block text-sm/6 font-bold text-white">
@@ -277,6 +281,7 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                                         }}
                                         classNames={{
                                             label: "text-white text-sm",
+                                            inputWrapper: "!bg-white text-white",
                                         }}
                                         //defaultValue={{
                                         //  /*  start: now(getLocalTimeZone()), */
@@ -286,7 +291,8 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                                         //}}
                                         /* minValue={today(getLocalTimeZone())} */
                                         //minValue={parseAbsoluteToLocal(new Date().toISOString())}
-                                        minValue={now('America/Lima')}
+                                        // minValue={now('America/Lima')}
+                                        minValue={today('America/Lima')}
                                         label="Seleccione el rango de fechas"
                                         visibleMonths={2}
                                         CalendarBottomContent={

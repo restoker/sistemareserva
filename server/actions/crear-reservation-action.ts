@@ -5,6 +5,7 @@ import { actionClient } from "@/types/safe-action";
 import db from "..";
 import { clienteReservante, reserva, tipoDocumento } from "../schema";
 import { auth } from "../auth";
+import { eq } from "drizzle-orm";
 
 export const crearReservaAction = actionClient
     .inputSchema(crearReservaSchema)
@@ -41,12 +42,6 @@ export const crearReservaAction = actionClient
             const userReservante = session.user.id;
             // return { ok: true, msg: 'Reserva creada correctamente' }
             // TODO: Implement reservation creation logic
-            let estadoReserva: 'no-confirmado' | 'confirmado' | 'confirmado-recojo' | 'cancelado' = 'no-confirmado';
-            if (adelanto > 0 && precioRecojo > 0) {
-                estadoReserva = 'confirmado-recojo';
-            } else if (adelanto > 0) {
-                estadoReserva = 'confirmado';
-            }
             // return { ok: true, msg: 'Reserva creada correctamente' }
             // verficar si el usuario existe
             const usuarioExiste = await db.query.clienteReservante.findFirst({
@@ -58,7 +53,33 @@ export const crearReservaAction = actionClient
             const fechaSalidaNormalized = new Date(Number(end.year), Number(end.month), Number(end.day), Number(end.hour), Number(end.minute), 0);
             const fechaRecojoNormalized = new Date(Number(start.year), Number(start.month), Number(start.day), Number(horaRecojo?.hour), Number(horaRecojo?.minute), 0);
 
+            if (id) {
+                let estadoReserva: 'no-confirmado' | 'confirmado' | 'confirmado-recojo' | 'cancelado' = 'no-confirmado';
+                if (adelanto > 0 && precioRecojo > 0) {
+                    estadoReserva = 'confirmado-recojo';
+                } else if (adelanto > 0) {
+                    estadoReserva = 'confirmado';
+                }
+                //actualizar la reserva
+                // console.log('Actualizar reserva con ID:', id);
+                await db.update(reserva).set({
+                    ...(dataRange && { fechaEntrada: fechaEntradaNormalized.toISOString() }),
+                    ...(dataRange && { fechaSalida: fechaSalidaNormalized.toISOString() }),
+                    ...(horaRecojo && { horaRecojo: fechaRecojoNormalized.toISOString() }),
+                    ...(estadoReserva && { estado: estadoReserva }),
+                    ...(total && { pago: total }),
+                    ...(adelanto && { adelanto: adelanto }),
+                    ...(precioRecojo && { precioRecojo: precioRecojo }),
+                }).where(eq(reserva.id, id));
+            }
+
             if (!usuarioExiste) {
+                let estadoReserva: 'no-confirmado' | 'confirmado' | 'confirmado-recojo' | 'cancelado' = 'no-confirmado';
+                if (adelanto > 0 && precioRecojo > 0) {
+                    estadoReserva = 'confirmado-recojo';
+                } else if (adelanto > 0) {
+                    estadoReserva = 'confirmado';
+                }
                 // crear nuevo usuario
                 const newClienteReservante = await db.insert(clienteReservante).values({
                     nombreCompleto: nombreCompleto,
@@ -85,21 +106,17 @@ export const crearReservaAction = actionClient
                     ...(horaRecojo && { horaRecojo: fechaRecojoNormalized.toISOString() }),
                     ...(observation && { observacion: observation }),
                     ...(direccion && { direccion: direccion }),
-                })
-
+                });
+                return { ok: true, msg: 'Reserva creada correctamente' };
             } else {
                 // TODO:actualizar el usuario
-
                 // TODO: crear la reserva
                 // const newReserva = await db.insert(reserva).values({
-
                 // })
             }
-
             // const nreReserva = await db.insert(reserva).values({
             //     fechaEntrada: 
             // });
-
             return { ok: true, msg: 'Reserva creada correctamente' }
 
         } catch (e) {

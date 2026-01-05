@@ -7,10 +7,12 @@ import 'react-calendar-timeline/dist/style.css';
 import moment from 'moment';
 import { Habitacion } from "@/interfaces";
 import { reservationStore } from "@/store/reservationStore";
+import { useRouter } from "next/navigation";
 
 const ReservaGantt = ({ rooms }: { rooms: Habitacion[] }) => {
     // console.log(rooms);
     const { setOpenForm, setCurrentIdRoom, setRoomNumber, setPrecio } = reservationStore();
+    const router = useRouter();
     const sortRooms = rooms.sort((a, b) => a.numero - b.numero);
     // las habitaciones q se tiene
     const groups = sortRooms.map((room, index) => {
@@ -164,8 +166,10 @@ const ReservaGantt = ({ rooms }: { rooms: Habitacion[] }) => {
                 onCanvasDoubleClick={(item, time, e) => {
                     setCurrentIdRoom(sortRooms[item as number].id);
                     setRoomNumber(sortRooms[item as number].numero);
-                    setOpenForm(true);
+                    // setOpenForm(true);
                     setPrecio(sortRooms[item as number].precio);
+                    router.push(`/dashboard/reservas/new?room=${sortRooms[item as number].numero}`);
+                    // router.push(`/dashboard/reservas/new?room=${sortRooms[item as number].id}`);
                     // const html = document.querySelector('html');
                     // const body = document.querySelector('body');
                     // if (html) {

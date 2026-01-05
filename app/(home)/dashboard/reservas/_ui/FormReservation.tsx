@@ -200,7 +200,7 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                     <h1 className="text-base text-center font-semibold text-white py-5">
                         Reservando la habitación {room}
                     </h1>
-                    {/* <div className="mt-3 sm:mt-5"> */}
+                    {/* precio sugerido */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2 mt-2'>
                         <label htmlFor="precioHabitacion" className="block text-sm/6 font-bold text-white">
                             Precio por noche
@@ -239,6 +239,7 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                         {/* </div> */}
                     </div>
 
+                    {/* date range picker */}
                     <div className="flex w-full flex-wrap md:flex-nowrap gap-4">
                         <Controller
                             control={control}
@@ -297,7 +298,6 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                                         visibleMonths={2}
                                         CalendarBottomContent={
                                             <RadioGroup
-
                                                 onChange={(value) => asignDateRange(Number(value.target.value))}
                                                 aria-label="Date precision"
                                                 classNames={{
@@ -321,7 +321,7 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                             }}
                         />
                     </div>
-
+                    {/* total */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2 mt-2'>
                         <label htmlFor="total" className="block text-sm/6 font-bold text-white">
                             Total a pagar
@@ -354,7 +354,7 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                         </div>
                         {/* </div> */}
                     </div>
-
+                    {/* tipo de pago */}
                     <div className="flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2">
                         <label htmlFor="tipoPagoId" className="block text-sm/6 font-bold text-white">
                             Seleccione el tipo de pago
@@ -386,7 +386,7 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                             }}
                         />
                     </div>
-
+                    {/* adelanto */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
                         <label htmlFor="adelanto" className="block text-sm/6 font-bold text-white">
                             Adelanto
@@ -399,7 +399,21 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                                 render={({ field: { value, onChange } }) => (
                                     <input
                                         value={value}
-                                        onChange={(e) => onChange(Number(e.target.value))}
+                                        onChange={(e) => {
+                                            if (watch('tipoPagoId') === '' || watch('tipoPagoId').length === 0) {
+                                                addToast({
+                                                    title: 'Error',
+                                                    description: 'Antes de agregar una cantidad debe seleccionar un tipo de pago',
+                                                    color: 'warning',
+                                                    shouldShowTimeoutProgress: true,
+                                                    classNames: {
+                                                        content: 'text-black',
+                                                    }
+                                                });
+                                                return;
+                                            }
+                                            onChange(Number(e.target.value))
+                                        }}
                                         id="adelanto"
                                         name="adelanto"
                                         type="number"
@@ -416,7 +430,7 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                             </div>
                         </div>
                     </div>
-
+                    {/* tipo documento */}
                     <div className="flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2">
                         <label htmlFor="tipoDocumentoId" className="block text-sm/6 font-bold text-white">
                             Tipo de documento
@@ -446,7 +460,7 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                             }}
                         />
                     </div>
-
+                    {/* número de documento */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
                         <label htmlFor="numeroDocumento" className="block text-sm/6 font-medium text-white">
                             Número de documento
@@ -506,7 +520,7 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                         </div>
                         {errors.numeroDocumento && <p className="text-red-500 text-sm">{errors.numeroDocumento.message}</p>}
                     </div>
-
+                    {/* nombre completo */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
                         <label htmlFor="nombreCompleto" className="block text-sm/6 font-bold text-white">
                             Nombre
@@ -529,7 +543,7 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                             )}
                         />
                     </div>
-
+                    {/* dirección */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
                         <label htmlFor="direccion" className="block text-sm/6 font-bold text-white">
                             Dirección
@@ -552,7 +566,7 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                             )}
                         />
                     </div>
-
+                    {/* teléfono */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
                         <label htmlFor="telefono" className="block text-sm/6 font-bold text-white">
                             Teléfono
@@ -576,7 +590,7 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                         />
                         {errors.telefono && <p className="text-red-500 text-sm">{errors.telefono.message}</p>}
                     </div>
-
+                    {/* precio recojo */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
                         <label htmlFor="precioRecojo" className="block text-sm/6 font-bold text-white">
                             Precio recojo

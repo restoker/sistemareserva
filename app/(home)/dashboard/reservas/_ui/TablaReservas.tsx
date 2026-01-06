@@ -6,11 +6,22 @@ import db from '@/server';
 // import { reservationStore } from '@/store/reservationStore';
 
 const TablaReservas = async ({ rooms }: { rooms: Habitacion[] }) => {
-    const reservas = await db.query.reserva.findMany();
-    console.log(reservas);
+    const reservas = await db.query.reserva.findMany({
+        where: (reserva, { ne }) => ne(reserva.estado, 'cancelado'),
+        with: {
+            habitacion: {
+                columns: {
+                    numero: true,
+                    nombre: true,
+                }
+            }
+        }
+    });
+
+
     return (
         <div className='overflow-hidden'>
-            <SvarGantt rooms={rooms} />
+            <SvarGantt rooms={rooms} reservas={reservas} />
         </div>
     )
 }

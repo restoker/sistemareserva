@@ -1,0 +1,17 @@
+export interface Reserva {
+    id: string;
+    adelanto: number | null;
+    clienteReservanteId: string;
+    estado: 'pendiente' | 'confirmado' | 'cancelado' | 'confirmado-recojo' | string | null;
+    fechaEntrada: Date | string;
+    fechaSalida: Date | string;
+    habitacionId: string;
+    tipoPagoId: string;
+    pago: number;
+    userId: string;
+    indice: number;
+    observacion?: string | null;
+    horaRecojo?: Date | string | null;
+    precioRecojo?: number | null;
+    precioTraslado?: number | null
+}

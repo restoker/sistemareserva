@@ -1,7 +1,6 @@
 import { relations } from "drizzle-orm";
 import {
     boolean,
-    date,
     index,
     integer,
     pgEnum,
@@ -10,7 +9,6 @@ import {
     real,
     serial,
     text,
-    time,
     timestamp,
 } from "drizzle-orm/pg-core";
 
@@ -168,8 +166,9 @@ export const reserva = pgTable('reserva', {
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
     // checkIn: boolean('checkIn').default(false),
-    fechaEntrada: date('fechaEntrada').notNull(),
-    fechaSalida: date('fechaSalida').notNull(),
+    fechaEntrada: timestamp('fechaEntrada', { withTimezone: true }).notNull(),
+    fechaSalida: timestamp('fechaSalida', { withTimezone: true }).notNull(),
+    indice: real('indice').notNull(),
     // horaEntrada: time('horaEntrada').notNull(),
     // horaSalida: time('horaSalida').notNull(),
     estado: EstadoReservaEnum('estado').default('no-confirmado'),
@@ -179,7 +178,7 @@ export const reserva = pgTable('reserva', {
     pago: real('pago').notNull(),
     precioRecojo: real('precioRecojo').default(0),
     precioTraslado: real('precioTraslado').default(0),
-    horaRecojo: date('horaRecojo'),
+    horaRecojo: timestamp('horaRecojo', { withTimezone: true }),
     clienteReservanteId: text('clienteReservanteId').notNull().references(() => clienteReservante.id),
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
@@ -190,10 +189,10 @@ export const estadia = pgTable('estadia', {
     id: text("id")
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
-    fechaEntrada: date('fechaEntrada').notNull(),
-    fechaSalida: date('fechaSalida').notNull(),
-    horaEntrada: time('horaEntrada').notNull(),
-    horaSalida: time('horaSalida').notNull(),
+    fechaEntrada: timestamp('fechaEntrada', { withTimezone: true }).notNull(),
+    fechaSalida: timestamp('fechaSalida', { withTimezone: true }).notNull(),
+    horaEntrada: timestamp('horaEntrada', { withTimezone: true }).notNull(),
+    horaSalida: timestamp('horaSalida', { withTimezone: true }).notNull(),
     estadoPago: EstadoPagoEstadia('estado').notNull(),
     estadia: EstadoEstadia('estadia').default('definida'),
     observation: text('observation'),

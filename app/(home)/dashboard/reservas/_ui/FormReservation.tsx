@@ -19,7 +19,7 @@ import { Habitacion } from '@/interfaces';
 
 const FormReservation = ({ tiposDocumento, tiposPago, habitaciones }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[], habitaciones: Habitacion[] }) => {
     const [loading, setLoading] = useState(false);
-    const { roomNumber, cleanCurrentRoom, cleanRoomNumber, setOpenForm, cleanPrecio, currentIdRoom, precio, } = reservationStore();
+    const { roomNumber, cleanCurrentRoom, cleanRoomNumber, setOpenForm, cleanPrecio, currentIdRoom, precio, indice, cleanIndice } = reservationStore();
     // const [price, setPrice] = useState(precio);
     const searchParams = useSearchParams();
     const id = searchParams.get('id');
@@ -168,6 +168,10 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones }: { tiposDoc
                         color: 'success',
                     });
                     reset();
+                    cleanCurrentRoom();
+                    cleanRoomNumber();
+                    cleanPrecio();
+                    cleanIndice();
                 } else {
                     addToast({
                         title: 'Error',
@@ -175,10 +179,8 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones }: { tiposDoc
                         color: 'danger',
                     });
                 }
-                setLoading(false);
-            } else {
-                setLoading(false);
             }
+            setLoading(false);
         },
         onError: () => {
             setLoading(false);
@@ -194,13 +196,13 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones }: { tiposDoc
         const fechaSalidaNormalized = new Date(Number(end.year), Number(end.month) - 1, Number(end.day), Number(end.hour), Number(end.minute), 0);
         if (horaRecojo) {
             const fechaRecojoNormalized = new Date(Number(start.year), Number(start.month) - 1, Number(start.day), Number(horaRecojo?.hour), Number(horaRecojo?.minute), 0);
-            data.horaRecojoNormlz = fechaRecojoNormalized.toISOString();
+            data.horaRecojoNormlz = fechaRecojoNormalized;
         }      // console.log(data.horaRecojo);
-        data.fechaEntrada = fechaEntradaNormalized.toISOString();
-        data.fechaSalida = fechaSalidaNormalized.toISOString();
+        data.fechaEntrada = fechaEntradaNormalized;
+        data.fechaSalida = fechaSalidaNormalized;
+        data.indice = indice;
         // console.log(data);
         execute(data);
-        setLoading(false);
         // Handle form submission here
     };
 

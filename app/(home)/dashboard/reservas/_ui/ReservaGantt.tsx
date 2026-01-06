@@ -5,13 +5,13 @@ import Timeline, { CustomMarker, DateHeader, SidebarHeader, TimelineHeaders, } f
 // make sure you include the timeline stylesheet or the timeline will not be styled
 import 'react-calendar-timeline/dist/style.css';
 import moment from 'moment';
-import { Habitacion } from "@/interfaces";
+import { Habitacion, Reserva } from "@/interfaces";
 import { reservationStore } from "@/store/reservationStore";
 import { useRouter } from "next/navigation";
 
-const ReservaGantt = ({ rooms }: { rooms: Habitacion[] }) => {
+const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Reserva[] }) => {
     // console.log(rooms);
-    const { setOpenForm, setCurrentIdRoom, setRoomNumber, setPrecio } = reservationStore();
+    const { setOpenForm, setCurrentIdRoom, setRoomNumber, setPrecio, setIndice } = reservationStore();
     const router = useRouter();
     const sortRooms = rooms.sort((a, b) => a.numero - b.numero);
     // las habitaciones q se tiene
@@ -23,12 +23,12 @@ const ReservaGantt = ({ rooms }: { rooms: Habitacion[] }) => {
     });
 
     // las reservas que se hicieron
-    const items = sortRooms.map((room, index) => ({
-        id: room.id,
-        group: room.id,
-        title: room.tipoHabitacion.nombre,
-        start_time: moment().add(0, 'h'),
-        end_time: moment().add(40, 'h')
+    const items = reservas.map((reserva, index) => ({
+        id: index,
+        group: reserva.indice,
+        title: reserva.pago,
+        start_time: moment(reserva.fechaEntrada),
+        end_time: moment(reserva.fechaSalida),
     }));
 
     // const items = [
@@ -164,8 +164,10 @@ const ReservaGantt = ({ rooms }: { rooms: Habitacion[] }) => {
                 traditionalZoom={true}
                 sidebarWidth={200}
                 onCanvasDoubleClick={(item, time, e) => {
+                    console.log(item);
                     setCurrentIdRoom(sortRooms[item as number].id);
                     setRoomNumber(sortRooms[item as number].numero);
+                    setIndice(item as number);
                     // setOpenForm(true);
                     setPrecio(sortRooms[item as number].precio);
                     router.push(`/dashboard/reservas/new`);

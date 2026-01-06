@@ -34,7 +34,11 @@ export const crearReservaSchema = z.object({
     direccion: z.string().optional(),
     observation: z.string().optional(),
     agenciaViaje: z.string().optional(),
+    fechaEntrada: z.string().optional(),
+    fechaSalida: z.string().optional(),
+    horaRecojoNormlz: z.string().optional(),
     horaRecojo: z.custom<ZonedDateTime>().optional(),
+    cancelado: z.boolean().default(false).optional(),
 });
 
 export type CrearReservaInput = z.input<typeof crearReservaSchema>;

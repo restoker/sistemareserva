@@ -168,7 +168,7 @@ const ReservaGantt = ({ rooms }: { rooms: Habitacion[] }) => {
                     setRoomNumber(sortRooms[item as number].numero);
                     // setOpenForm(true);
                     setPrecio(sortRooms[item as number].precio);
-                    router.push(`/dashboard/reservas/new?room=${sortRooms[item as number].numero}`);
+                    router.push(`/dashboard/reservas/new`);
                     // router.push(`/dashboard/reservas/new?room=${sortRooms[item as number].id}`);
                     // const html = document.querySelector('html');
                     // const body = document.querySelector('body');

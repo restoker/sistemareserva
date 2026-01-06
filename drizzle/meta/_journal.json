@@ -148,6 +148,13 @@
       "when": 1767563066520,
       "tag": "0020_right_hex",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1767734623274,
+      "tag": "0021_rainy_gargoyle",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "cliente_reservante" ADD CONSTRAINT "cliente_reservante_telefono_unique" UNIQUE("telefono");

@@ -21,7 +21,6 @@ export default async function ReservasPage() {
             }
         }
     });
-
     // const tiposDocumento = await db.query.tipoDocumento.findMany();
     // const tiposPago = await db.query.tipoPago.findMany();
 

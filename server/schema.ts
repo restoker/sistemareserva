@@ -116,7 +116,7 @@ export const clienteReservante = pgTable('cliente_reservante', {
     tipoHuesped: tipoHuespedEnum('tipo_huesped').default('natural'),
     numeroDocumento: text('numeroDocumento').notNull().unique(),
     nombreCompleto: text('nombreCompleto').notNull(),
-    telefono: text('telefono').notNull(),
+    telefono: text('telefono').notNull().unique(),
     direccion: text('direccion'),
     email: text('email'),
     // pais: text('pais').notNull().references(() => pais.id),

@@ -28,7 +28,7 @@ export default async function NewReservation() {
         <Dashboard>
             <div className="p-4 max-w-5xl mx-auto">
                 <h1 className="text-3xl font-bold text-white">Nueva Reserva</h1>
-                <FormReservation tiposDocumento={tiposDocumento} tiposPago={tiposPago} />
+                <FormReservation tiposDocumento={tiposDocumento} tiposPago={tiposPago} habitaciones={habitaciones} />
             </div>
         </Dashboard>
     )

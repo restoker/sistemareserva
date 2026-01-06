@@ -11,19 +11,20 @@ import { CrearReservaInput, crearReservaSchema } from '@/types/crear-reserva-sch
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { getInfoDocumento } from '@/server/actions/get-info-reservante';
-import z from 'zod';
+// import z from 'zod';
 import { useAction } from 'next-safe-action/hooks';
 import { crearReservaAction } from '@/server/actions/crear-reservation-action';
 import { useSearchParams } from 'next/navigation';
+import { Habitacion } from '@/interfaces';
 
-const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[] }) => {
+const FormReservation = ({ tiposDocumento, tiposPago, habitaciones }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[], habitaciones: Habitacion[] }) => {
     const [loading, setLoading] = useState(false);
-    const { roomNumber, cleanCurrentRoom, cleanRoomNumber, setOpenForm, cleanPrecio, currentIdRoom, precio } = reservationStore();
+    const { roomNumber, cleanCurrentRoom, cleanRoomNumber, setOpenForm, cleanPrecio, currentIdRoom, precio, } = reservationStore();
     // const [price, setPrice] = useState(precio);
     const searchParams = useSearchParams();
-    const room = searchParams.get('room');
+    const id = searchParams.get('id');
 
-    const { control, handleSubmit, watch, setValue, formState: { errors } } = useForm<CrearReservaInput>({
+    const { control, handleSubmit, watch, setValue, formState: { errors }, reset } = useForm<CrearReservaInput>({
         mode: 'onSubmit',
         resolver: zodResolver(crearReservaSchema),
         // resolver: zodResolver(crearReservaSchema) as unknown as Resolver<CrearReservaInput>,
@@ -165,7 +166,14 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                         title: 'Reserva creada',
                         description: data.msg,
                         color: 'success',
-                    })
+                    });
+                    reset();
+                } else {
+                    addToast({
+                        title: 'Error',
+                        description: 'Error al crear la reserva',
+                        color: 'danger',
+                    });
                 }
                 setLoading(false);
             } else {
@@ -179,11 +187,20 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
     })
 
     const onSubmit = (data: CrearReservaInput) => {
-        // setLoading(true);
-        // console.log(data.dataRange);
-        // console.log(data.horaRecojo);
+        setLoading(true);
+        const copiaData = { ...data };
+        const { dataRange: { start, end }, horaRecojo } = copiaData;
+        const fechaEntradaNormalized = new Date(Number(start.year), Number(start.month) - 1, Number(start.day), Number(start.hour), Number(start.minute), 0);
+        const fechaSalidaNormalized = new Date(Number(end.year), Number(end.month) - 1, Number(end.day), Number(end.hour), Number(end.minute), 0);
+        if (horaRecojo) {
+            const fechaRecojoNormalized = new Date(Number(start.year), Number(start.month) - 1, Number(start.day), Number(horaRecojo?.hour), Number(horaRecojo?.minute), 0);
+            data.horaRecojoNormlz = fechaRecojoNormalized.toISOString();
+        }      // console.log(data.horaRecojo);
+        data.fechaEntrada = fechaEntradaNormalized.toISOString();
+        data.fechaSalida = fechaSalidaNormalized.toISOString();
         // console.log(data);
         execute(data);
+        setLoading(false);
         // Handle form submission here
     };
 
@@ -198,7 +215,7 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                         <img src="/img/logo.svg" alt="" className='size-10' />
                     </div>
                     <h1 className="text-base text-center font-semibold text-white py-5">
-                        Reservando la habitación {room}
+                        Reservando la habitación {roomNumber}
                     </h1>
                     {/* precio sugerido */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2 mt-2'>
@@ -614,7 +631,7 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                         />
                         {/* </div> */}
                     </div>
-
+                    {/* hora recojo */}
                     <div className='flex w-full flex-wrap md:flex-nowrap gap-4'>
                         <Controller
                             control={control}
@@ -653,7 +670,7 @@ const FormReservation = ({ tiposDocumento, tiposPago }: { tiposDocumento: TipoDo
                         {errors.horaRecojo && <p className="text-red-500 text-sm">{errors.horaRecojo.message}</p>}
                         {/* </div> */}
                     </div>
-
+                    {/* observación */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
                         <label htmlFor="observation" className="block text-sm/6 font-bold text-white">
                             Observación

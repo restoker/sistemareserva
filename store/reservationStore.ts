@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 
 interface ReservationState {
     openForm: boolean;
@@ -14,16 +15,23 @@ interface ReservationState {
     cleanPrecio: () => void;
 }
 
-export const reservationStore = create<ReservationState>()((set) => ({
-    currentIdRoom: undefined,
-    openForm: false,
-    roomNumber: 0,
-    precio: 0,
-    setCurrentIdRoom: (room) => set(() => ({ currentIdRoom: room })),
-    setRoomNumber: (number) => set(() => ({ roomNumber: number })),
-    setOpenForm: (open) => set(() => ({ openForm: open })),
-    setPrecio: (precio) => set(() => ({ precio: precio })),
-    cleanCurrentRoom: () => set(() => ({ currentIdRoom: undefined })),
-    cleanRoomNumber: () => set(() => ({ roomNumber: 0 })),
-    cleanPrecio: () => set(() => ({ precio: 0 })),
-}))
+export const reservationStore = create<ReservationState>()(
+    persist((set) => ({
+        currentIdRoom: undefined,
+        openForm: false,
+        roomNumber: 0,
+        precio: 0,
+        setCurrentIdRoom: (room) => set(() => ({ currentIdRoom: room })),
+        setRoomNumber: (number) => set(() => ({ roomNumber: number })),
+        setOpenForm: (open) => set(() => ({ openForm: open })),
+        setPrecio: (precio) => set(() => ({ precio: precio })),
+        cleanCurrentRoom: () => set(() => ({ currentIdRoom: undefined })),
+        cleanRoomNumber: () => set(() => ({ roomNumber: 0 })),
+        cleanPrecio: () => set(() => ({ precio: 0 })),
+    }),
+        {
+            name: 'reservation-storage',
+            storage: createJSONStorage(() => sessionStorage),
+        }
+    )
+)

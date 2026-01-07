@@ -7,8 +7,9 @@ import { TipoDocumento, TipoPago } from '@/interfaces'
 import FormReservation from './FormReservation'
 import { reservationStore } from '@/store/reservationStore'
 import { Habitacion } from '@/interfaces'
+import { Reserva } from '@/interfaces'
 
-const ModalReservation = ({ tiposDocumento, tiposPago, habitaciones }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[], habitaciones: Habitacion[] }) => {
+const ModalReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[], habitaciones: Habitacion[], reservas: Reserva[] }) => {
     // const [open, setOpen] = useState(true);
     const { openForm, setOpenForm, cleanPrecio, cleanCurrentRoom, cleanRoomNumber } = reservationStore();
     return (
@@ -35,7 +36,7 @@ const ModalReservation = ({ tiposDocumento, tiposPago, habitaciones }: { tiposDo
                             className="relative transform overflow-hidden rounded-lg bg-zinc-950 px-4 pt-5 pb-4 text-left shadow-xl outline -outline-offset-1 outline-white/10 transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:my-8 sm:w-full sm:max-w-lg sm:p-6 data-closed:sm:translate-y-0 data-closed:sm:scale-95"
                         >
                             <div>
-                                <FormReservation tiposDocumento={tiposDocumento} tiposPago={tiposPago} habitaciones={habitaciones} />
+                                <FormReservation tiposDocumento={tiposDocumento} tiposPago={tiposPago} habitaciones={habitaciones} reservas={reservas} />
                             </div>
                         </DialogPanel>
                     </div>

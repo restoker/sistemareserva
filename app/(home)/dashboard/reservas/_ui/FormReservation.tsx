@@ -2,7 +2,7 @@
 
 import { fromAbsolute, fromDate, getLocalTimeZone, now, parseAbsoluteToLocal, parseDate, today, ZonedDateTime } from '@internationalized/date'
 import { addToast, cn, DateRangePicker, Radio, RadioGroup, TimeInput } from '@heroui/react'
-import { TipoDocumento, TipoPago } from '@/interfaces'
+import { Reserva, TipoDocumento, TipoPago } from '@/interfaces'
 import { reservationStore } from '@/store/reservationStore';
 import { ChevronDownIcon, MagnifyingGlassIcon, UsersIcon } from '@heroicons/react/24/outline';
 import { Controller, useForm } from 'react-hook-form';
@@ -17,9 +17,15 @@ import { crearReservaAction } from '@/server/actions/crear-reservation-action';
 import { useSearchParams } from 'next/navigation';
 import { Habitacion } from '@/interfaces';
 
-const FormReservation = ({ tiposDocumento, tiposPago, habitaciones }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[], habitaciones: Habitacion[] }) => {
+const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[], habitaciones: Habitacion[], reservas: Reserva[] }) => {
     const [loading, setLoading] = useState(false);
     const { roomNumber, cleanCurrentRoom, cleanRoomNumber, setOpenForm, cleanPrecio, currentIdRoom, precio, indice, cleanIndice } = reservationStore();
+
+    const dataUnAvailable = reservas.map((reserva) => {
+        const fechaEntrada = parseAbsoluteToLocal(new Date(reserva.fechaEntrada).toISOString());
+        const fechaSalida = parseAbsoluteToLocal(new Date(reserva.fechaSalida).toISOString());
+        return [fechaEntrada, fechaSalida]
+    })
     // const [price, setPrice] = useState(precio);
     const searchParams = useSearchParams();
     const id = searchParams.get('id');
@@ -277,6 +283,10 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones }: { tiposDoc
                                         aria-label="Select dates"
                                         hideTimeZone
                                         granularity='minute'
+                                        isDateUnavailable={(date) =>
+                                            dataUnAvailable.some(
+                                                (interval) => date.compare(interval[0]) >= 0 && date.compare(interval[1]) <= 0,
+                                            )}
                                         //lang='es-PE'
                                         // onChange={(date) => {
                                         //     if (!date) return;

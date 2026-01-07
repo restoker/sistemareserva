@@ -1,8 +1,14 @@
 import db from "@/server";
 import Dashboard from "../../_ui/Dashboard";
 import FormReservation from "../_ui/FormReservation";
+import { parseAbsoluteToLocal } from "@internationalized/date";
 
-export default async function NewReservation() {
+export default async function NewReservation({ searchParams }: { searchParams: Promise<{ room: string }> }) {
+    const { room } = await searchParams;
+
+    const reservas = await db.query.reserva.findMany({
+        where: (reserva, { eq }) => eq(reserva.habitacionId, room),
+    });
     const habitaciones = await db.query.habitacion.findMany({
         with: {
             tipoHabitacion: {
@@ -24,11 +30,20 @@ export default async function NewReservation() {
     const tiposDocumento = await db.query.tipoDocumento.findMany();
     const tiposPago = await db.query.tipoPago.findMany();
 
+    //console.log(dataUnAvailable);
+    let disableRange = [];
+
     return (
         <Dashboard>
             <div className="p-4 max-w-5xl mx-auto">
                 <h1 className="text-3xl font-bold text-white">Nueva Reserva</h1>
-                <FormReservation tiposDocumento={tiposDocumento} tiposPago={tiposPago} habitaciones={habitaciones} />
+                <FormReservation
+                    reservas={reservas}
+                    tiposDocumento={tiposDocumento}
+                    tiposPago={tiposPago}
+                    habitaciones={habitaciones}
+                //dataUnAvailable={dataUnAvailable}
+                />
             </div>
         </Dashboard>
     )

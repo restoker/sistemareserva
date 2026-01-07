@@ -21,7 +21,6 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
             title: `${room.numero} - ${room.tipoHabitacion.nombre}`,
         }
     });
-
     // las reservas que se hicieron
     const items = reservas.map((reserva, index) => ({
         id: reserva.id,
@@ -34,13 +33,11 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
             'data-custom-attribute': 'Random content',
             'aria-hidden': true,
             onDoubleClick: () => { console.log('You clicked double!') },
-            className: 'weekend',
             style: {
                 background: 'fuchsia'
             }
         }
     }));
-
     // const items = [
     //     {
     //         id: 'uno',
@@ -142,7 +139,7 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                                 onMouseDown: () => {
                                     // crear ruta para editar la reserva
                                     console.log("on item click", item);
-                                    router.push(`/dashboard/reservas/new?id=${item.id}`);
+                                    router.push(`/dashboard/reservas/new?id=${item.id}&room=${item.title}`);
                                 },
                             })}
                             key={item.id}
@@ -176,13 +173,13 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                 traditionalZoom={true}
                 sidebarWidth={200}
                 onCanvasDoubleClick={(item, time, e) => {
-                    console.log(item);
+                    //console.log(item);
                     setCurrentIdRoom(sortRooms[item as number].id);
                     setRoomNumber(sortRooms[item as number].numero);
                     setIndice(item as number);
                     // setOpenForm(true);
                     setPrecio(sortRooms[item as number].precio);
-                    router.push(`/dashboard/reservas/new`);
+                    router.push(`/dashboard/reservas/new?room=${sortRooms[item as number].id}`);
                     // router.push(`/dashboard/reservas/new?room=${sortRooms[item as number].id}`);
                     // const html = document.querySelector('html');
                     // const body = document.querySelector('body');

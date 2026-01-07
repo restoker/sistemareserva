@@ -24,11 +24,21 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
 
     // las reservas que se hicieron
     const items = reservas.map((reserva, index) => ({
-        id: index,
+        id: reserva.id,
         group: reserva.indice,
         title: reserva.pago,
         start_time: moment(reserva.fechaEntrada),
         end_time: moment(reserva.fechaSalida),
+        itemProps: {
+            // these optional attributes are passed to the root <div /> of each item as <div {...itemProps} />
+            'data-custom-attribute': 'Random content',
+            'aria-hidden': true,
+            onDoubleClick: () => { console.log('You clicked double!') },
+            className: 'weekend',
+            style: {
+                background: 'fuchsia'
+            }
+        }
     }));
 
     // const items = [
@@ -130,7 +140,9 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                                     borderRightWidth: itemContext.selected ? 3 : 1
                                 },
                                 onMouseDown: () => {
+                                    // crear ruta para editar la reserva
                                     console.log("on item click", item);
+                                    router.push(`/dashboard/reservas/new?id=${item.id}`);
                                 },
                             })}
                             key={item.id}

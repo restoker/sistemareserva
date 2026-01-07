@@ -31,7 +31,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
     const id = searchParams.get('id');
 
     const { control, handleSubmit, watch, setValue, formState: { errors }, reset } = useForm<CrearReservaInput>({
-        mode: 'onSubmit',
+        mode: 'onChange',
         resolver: zodResolver(crearReservaSchema),
         // resolver: zodResolver(crearReservaSchema) as unknown as Resolver<CrearReservaInput>,
         defaultValues: {

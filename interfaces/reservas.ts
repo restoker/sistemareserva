@@ -13,5 +13,8 @@ export interface Reserva {
     observacion?: string | null;
     horaRecojo?: Date | string | null;
     precioRecojo?: number | null;
-    precioTraslado?: number | null
+    precioTraslado?: number | null;
+    clienteReservante: {
+        nombreCompleto: string;
+    };
 }

@@ -5,3 +5,4 @@ export * from "./habitacion";
 export * from "./tipo-documento";
 export * from "./tipo-pago";
 export * from "./reservas";
+export * from "./create-pdf";

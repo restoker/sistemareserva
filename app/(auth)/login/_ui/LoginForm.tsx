@@ -205,7 +205,7 @@ const LoginForm = () => {
 
                     <Button
                         disableRipple
-                        className={clsx("w-full", status === "executing" && "cursor-not-allowed")}
+                        className={clsx("relative overflow-visible rounded-full px-12 shadow-sm after:content-[''] after:absolute after:rounded-full after:inset-0 after:bg-background/40 after:z-[-1] after:transition after:duration-500! hover:after:scale-150 hover:after:opacity-0 w-full bg-lime-400 font-bold", status === "executing" && "cursor-not-allowed")}
                         size="lg"
                         type="submit"
                         disabled={status === "executing"}

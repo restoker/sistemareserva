@@ -3,22 +3,9 @@ import printJS from "print-js";
 import * as pdfMake from "pdfmake/build/pdfmake";
 import "pdfmake/build/vfs_fonts";
 import { TDocumentDefinitions } from "pdfmake/interfaces";
+import { CreatePdfProps } from "@/interfaces";
 
-interface Props {
-    pageSize: {
-        width: number;
-        height: number;
-    };
-    pageMargins: number[];
-    info: {
-        title: string;
-        author: string;
-    };
-    styles: { [key: string]: any; };
-    content: any;
-}
-
-const createPdf = async (props: Props, output = "print") => {
+const createPdf = async (props: CreatePdfProps, output: string = "print") => {
     return new Promise((resolve, reject) => {
         try {
             const {

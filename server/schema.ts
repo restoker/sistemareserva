@@ -174,6 +174,9 @@ export const reserva = pgTable('reserva', {
     estado: EstadoReservaEnum('estado').default('no-confirmado'),
     observacion: text('observacion'),
     adelanto: real('adelanto').default(0),
+    precioAcordado: real('precioAcordado'),
+    duracion: integer('duracion'),
+    color: text('color'),
     // pagado: boolean('pagado').default(false),//si el usuario pago todo el costo de la habitacion
     pago: real('pago').notNull(),
     precioRecojo: real('precioRecojo').default(0),
@@ -302,5 +305,16 @@ export const reservaRelations = relations(reserva, ({ one, many }) => ({
         fields: [reserva.habitacionId],
         references: [habitacion.id],
         relationName: 'habitacion_reservas',
+    }),
+    clienteReservante: one(clienteReservante, {
+        fields: [reserva.clienteReservanteId],
+        references: [clienteReservante.id],
+        relationName: 'clienteReservante_reservas',
+    })
+}))
+
+export const clienteReservanteRelations = relations(clienteReservante, ({ many }) => ({
+    reservas: many(reserva, {
+        relationName: 'clienteReservante_reservas',
     }),
 }))

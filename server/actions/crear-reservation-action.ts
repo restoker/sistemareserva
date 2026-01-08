@@ -10,7 +10,7 @@ import { revalidatePath } from "next/cache";
 
 export const crearReservaAction = actionClient
     .inputSchema(crearReservaSchema)
-    .action(async ({ parsedInput: { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation, total, habitacionId, dataRange, id, tipoPagoId, fechaEntrada, fechaSalida, horaRecojoNormlz, cancelado, indice } }) => {
+    .action(async ({ parsedInput: { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation, total, habitacionId, dataRange, id, tipoPagoId, fechaEntrada, fechaSalida, horaRecojoNormlz, cancelado, indice, duracion, precioHabitacion, color } }) => {
 
         // console.log('Creating reservation with data:', { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation });
         // agregar los ingresos a la caja
@@ -54,6 +54,9 @@ export const crearReservaAction = actionClient
                 }).where(eq(clienteReservante.id, usuarioExiste.id));
                 //actualizar la reserva
                 await db.update(reserva).set({
+                    ...(precioHabitacion && { precioAcordado: precioHabitacion }),
+                    ...(duracion && { duracion: duracion }),
+                    ...(color && { color: color }),
                     ...(indice && { indice: Number(indice) }),
                     ...(fechaEntrada && { fechaEntrada: fechaEntrada }),
                     ...(fechaSalida && { fechaSalida: fechaSalida }),
@@ -96,6 +99,9 @@ export const crearReservaAction = actionClient
                     fechaEntrada: fechaEntrada as Date,
                     fechaSalida: fechaSalida as Date,
                     indice: Number(indice),
+                    precioAcordado: Number(precioHabitacion),
+                    color: color,
+                    duracion: Number(duracion),
                     ...(precioRecojo > 0 && { precioRecojo: Number(precioRecojo) }),
                     ...(precioRecojo > 0 && { horaRecojo: horaRecojoNormlz }),
                     ...(observation && { observacion: observation }),
@@ -125,6 +131,9 @@ export const crearReservaAction = actionClient
                     fechaEntrada: fechaEntrada as Date,
                     fechaSalida: fechaSalida as Date,
                     indice: Number(indice),
+                    precioAcordado: Number(precioHabitacion),
+                    color: color,
+                    duracion: Number(duracion),
                     ...(precioRecojo > 0 && { precioRecojo: Number(precioRecojo) }),
                     ...(horaRecojoNormlz && { horaRecojo: horaRecojoNormlz }),
                     ...(observation && { observacion: observation }),

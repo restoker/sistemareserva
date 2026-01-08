@@ -14,6 +14,11 @@ const TablaReservas = async ({ rooms }: { rooms: Habitacion[] }) => {
                     numero: true,
                     nombre: true,
                 }
+            },
+            clienteReservante: {
+                columns: {
+                    nombreCompleto: true,
+                }
             }
         }
     });

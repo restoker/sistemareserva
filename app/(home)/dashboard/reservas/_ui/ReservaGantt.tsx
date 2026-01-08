@@ -25,7 +25,7 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
     const items = reservas.map((reserva, index) => ({
         id: reserva.id,
         group: reserva.indice,
-        title: reserva.pago,
+        title: reserva.clienteReservante.nombreCompleto,
         start_time: moment(reserva.fechaEntrada),
         end_time: moment(reserva.fechaSalida),
         itemProps: {
@@ -38,40 +38,6 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
             }
         }
     }));
-    // const items = [
-    //     {
-    //         id: 'uno',
-    //         group: 1,
-    //         title: 'item 1',
-    //         start_time: moment().add(0, 'h'),
-    //         end_time: moment().add(40, 'h')
-    //     },
-    //     {
-    //         id: 'dos',
-    //         group: 2,
-    //         title: 'item 2',
-    //         start_time: moment().add(0, 'day'),
-    //         end_time: moment().add(5, 'day')
-    //     },
-    //     {
-    //         id: 'tres',
-    //         group: 3,
-    //         title: 'item 3',
-    //         start_time: moment().add(0, 'day'),
-    //         end_time: moment().add(5, 'day'),
-    //         itemProps: {
-    //             // these optional attributes are passed to the root <div /> of each item as <div {...itemProps} />
-    //             'data-custom-attribute': 'Random content',
-    //             'aria-hidden': true,
-    //             onDoubleClick: () => { console.log('You clicked double!') },
-    //             className: 'weekend',
-    //             style: {
-    //                 background: 'green'
-    //             }
-    //         }
-    //     },
-
-    // ];
 
     // useEffect(() => {
     //     const scrollElement = document.querySelector('.rct-scroll');
@@ -138,8 +104,13 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                                 },
                                 onMouseDown: () => {
                                     // crear ruta para editar la reserva
-                                    console.log("on item click", item);
-                                    router.push(`/dashboard/reservas/new?id=${item.id}&room=${item.title}`);
+                                    // console.log("on item click", item);
+                                    // router.push(`/dashboard/reservas/new?id=${item.id}&room=${sortRooms[item.group].id}`);
+                                    // setCurrentIdRoom(sortRooms[item.group as number].id);
+                                    // setRoomNumber(sortRooms[item.group as number].numero);
+                                    // setIndice(item.group as number);
+                                    // setPrecio(sortRooms[item.group as number].precio);
+                                    router.push(`/dashboard/reservas/edit?idReserva=${item.id}&room=${sortRooms[item.group].id}`);
                                 },
                             })}
                             key={item.id}

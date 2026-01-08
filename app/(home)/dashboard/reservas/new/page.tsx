@@ -4,11 +4,16 @@ import FormReservation from "../_ui/FormReservation";
 
 export default async function NewReservation({ searchParams }: { searchParams: Promise<{ room: string }> }) {
     const { room } = await searchParams;
-
     const reservas = await db.query.reserva.findMany({
         where: (reserva, { eq }) => eq(reserva.habitacionId, room),
+        with: {
+            clienteReservante: {
+                columns: {
+                    nombreCompleto: true,
+                }
+            }
+        }
     });
-
     const habitaciones = await db.query.habitacion.findMany({
         with: {
             tipoHabitacion: {

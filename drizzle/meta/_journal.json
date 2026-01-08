@@ -169,6 +169,13 @@
       "when": 1767743365810,
       "tag": "0023_omniscient_black_knight",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1767910764107,
+      "tag": "0024_lean_supreme_intelligence",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 'use client';
 
-import { fromAbsolute, fromDate, getLocalTimeZone, now, parseAbsoluteToLocal, parseDate, today, ZonedDateTime } from '@internationalized/date'
-import { addToast, cn, DateRangePicker, Radio, RadioGroup, TimeInput } from '@heroui/react'
+import { fromAbsolute, fromDate, getLocalTimeZone, now, parseAbsolute, parseAbsoluteToLocal, parseDate, today, ZonedDateTime } from '@internationalized/date'
+import { addToast, cn, DateRangePicker, Input, Radio, RadioGroup, TimeInput } from '@heroui/react'
 import { Reserva, TipoDocumento, TipoPago } from '@/interfaces'
 import { reservationStore } from '@/store/reservationStore';
 import { ChevronDownIcon, MagnifyingGlassIcon, UsersIcon } from '@heroicons/react/24/outline';
@@ -16,9 +16,12 @@ import { useAction } from 'next-safe-action/hooks';
 import { crearReservaAction } from '@/server/actions/crear-reservation-action';
 import { useSearchParams } from 'next/navigation';
 import { Habitacion } from '@/interfaces';
+import { getReservaAction } from '@/server/actions/get-reserva-action';
 
 const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[], habitaciones: Habitacion[], reservas: Reserva[] }) => {
     const [loading, setLoading] = useState(false);
+    const [duracion, setDuracion] = useState(0);
+    const [chargeReserva, setChargeReserva] = useState(false);
     const { roomNumber, cleanCurrentRoom, cleanRoomNumber, setOpenForm, cleanPrecio, currentIdRoom, precio, indice, cleanIndice } = reservationStore();
 
     const dataUnAvailable = reservas.map((reserva) => {
@@ -28,7 +31,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
     })
     // const [price, setPrice] = useState(precio);
     const searchParams = useSearchParams();
-    const id = searchParams.get('id');
+    const editMode = searchParams.get('id');
 
     const { control, handleSubmit, watch, setValue, formState: { errors }, reset } = useForm<CrearReservaInput>({
         mode: 'onChange',
@@ -129,6 +132,40 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
         return isoStringUTC;
     }
 
+    const checkProduct = async () => {
+        if (editMode) {
+            setChargeReserva(true);
+            const { ok, data: reserva, msg } = await getReservaAction(editMode);
+            setChargeReserva(false);
+            if (!ok) {
+                addToast({
+                    title: 'Error',
+                    description: msg,
+                    color: 'danger',
+                });
+                return;
+            }
+            if (reserva) {
+                setValue('adelanto', reserva.adelanto ?? 0);
+                setValue('telefono', reserva.clienteReservante.telefono);
+                setValue('precioHabitacion', reserva.habitacion.precio);
+                setValue('habitacionId', reserva.habitacion.id);
+                setValue('tipoPagoId', reserva.tipoPagoId);
+                setValue('tipoDocumentoId', reserva.clienteReservante.tipoDocumentoId);
+                setValue('total', reserva.pago);
+                setValue('numeroDocumento', reserva.clienteReservante.numeroDocumento);
+                setValue('nombreCompleto', reserva.clienteReservante.nombreCompleto);
+                setValue('precioRecojo', reserva.precioRecojo ?? 0);
+                setValue('dataRange', {
+                    start: parseAbsoluteToLocal(new Date(reserva.fechaEntrada).toISOString()),
+                    end: parseAbsoluteToLocal(new Date(reserva.fechaSalida).toISOString()),
+                });
+                if (reserva.horaRecojo) setValue('horaRecojo', parseAbsoluteToLocal(new Date(reserva.horaRecojo).toISOString()));
+                setValue('id', editMode);
+            }
+        }
+    }
+
     const daysBetween = (date1: Date, date2: Date) => {
         // The number of milliseconds in one day
         const ONE_DAY_MS = 1000 * 60 * 60 * 24;
@@ -153,7 +190,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
         // Calculate start and end dates based on number of days
         const startDate = today(getLocalTimeZone());
         const endDate = today(getLocalTimeZone());
-
+        setDuracion(numberDays);
 
         setValue('dataRange', {
             start: now('America/Lima'),
@@ -207,6 +244,8 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
         data.fechaEntrada = fechaEntradaNormalized;
         data.fechaSalida = fechaSalidaNormalized;
         data.indice = indice;
+        data.duracion = duracion;
+        data.color = '#FF0000';
         // console.log(data);
         execute(data);
         // Handle form submission here
@@ -306,6 +345,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
                                                 });
                                                 // calculate the new price
                                                 const days = daysBetween(new Date(`${range.start.year}-${range.start.month}-${range.start.day}`), new Date(`${range.end.year}-${range.end.month}-${range.end.day}`));
+                                                setDuracion(days);
                                                 calculatePrice(days);
                                             }
                                         }}
@@ -338,11 +378,11 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
                                                 orientation="horizontal"
                                             >
                                                 <CustomRadio value="exact_dates">Estadia</CustomRadio>
-                                                <CustomRadio value="1">1 day</CustomRadio>
-                                                <CustomRadio value="2">2 days</CustomRadio>
-                                                <CustomRadio value="3">3 days</CustomRadio>
-                                                <CustomRadio value="7">7 days</CustomRadio>
-                                                <CustomRadio value="14">14 days</CustomRadio>
+                                                <CustomRadio value="1">1 dia</CustomRadio>
+                                                <CustomRadio value="2">2 dias</CustomRadio>
+                                                <CustomRadio value="3">3 dias</CustomRadio>
+                                                <CustomRadio value="7">7 dias</CustomRadio>
+                                                <CustomRadio value="14">14 dias</CustomRadio>
                                             </RadioGroup>
                                         }
                                     />
@@ -382,6 +422,31 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
                             </div>
                         </div>
                         {/* </div> */}
+                    </div>
+                    <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2 mt-2'>
+                        <label htmlFor="total" className="block text-sm/6 font-bold text-white">
+                            Duración
+                        </label>
+                        <Input
+                            className='dark'
+                            disabled
+                            type="text"
+                            value={duracion.toString()}
+                            classNames={{
+                                inputWrapper: '!bg-white',
+                                input: '!text-black',
+                            }}
+                            startContent={
+                                <div className="pointer-events-none flex items-center">
+                                    <span className="text-default-400 text-small">Duracion:</span>
+                                </div>
+                            }
+                            endContent={
+                                <div className="pointer-events-none flex items-center">
+                                    <span className="text-default-400 text-small">dia(s)</span>
+                                </div>
+                            }
+                        />
                     </div>
                     {/* tipo de pago */}
                     <div className="flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2">
@@ -624,23 +689,29 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
                         <label htmlFor="precioRecojo" className="block text-sm/6 font-bold text-white">
                             Precio recojo
                         </label>
-                        <Controller
-                            control={control}
-                            name='precioRecojo'
-                            render={({ field: { value, onChange } }) => (
-                                <input
-                                    value={value}
-                                    onChange={(e) => onChange(Number(e.target.value))}
-                                    id="precioRecojo"
-                                    name="precioRecojo"
-                                    type="number"
-                                    step="0.1"
-                                    placeholder="0.00"
-                                    aria-describedby="price-currency"
-                                    className="block min-w-0 grow bg-white py-2 px-4 text-base text-zinc-950 placeholder:text-gray-500 focus:outline-none sm:text-sm/6 rounded-xl"
-                                />
-                            )}
-                        />
+                        <div className="flex items-center rounded-xl bg-white px-3 outline-1 -outline-offset-1 outline-white/10 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-lime-400">
+                            <div className="shrink-0 text-base text-zinc-950 select-none sm:text-sm/6">.s/</div>
+                            <Controller
+                                control={control}
+                                name='precioRecojo'
+                                render={({ field: { value, onChange } }) => (
+                                    <input
+                                        value={value}
+                                        onChange={(e) => onChange(Number(e.target.value))}
+                                        id="precioRecojo"
+                                        name="precioRecojo"
+                                        type="number"
+                                        step="0.1"
+                                        placeholder="0.00"
+                                        aria-describedby="price-currency"
+                                        className="block min-w-0 grow bg-white py-2 px-4 text-base text-zinc-950 placeholder:text-gray-500 focus:outline-none sm:text-sm/6 rounded-xl"
+                                    />
+                                )}
+                            />
+                            <div id="price-currency" className="shrink-0 text-base text-gray-400 select-none sm:text-sm/6">
+                                SOL
+                            </div>
+                        </div>
                         {/* </div> */}
                     </div>
                     {/* hora recojo */}

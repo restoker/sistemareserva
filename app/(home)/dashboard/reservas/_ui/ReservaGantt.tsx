@@ -28,11 +28,14 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
         title: reserva.clienteReservante.nombreCompleto,
         start_time: moment(reserva.fechaEntrada),
         end_time: moment(reserva.fechaSalida),
+        color: reserva.color,
         itemProps: {
             // these optional attributes are passed to the root <div /> of each item as <div {...itemProps} />
             'data-custom-attribute': `${reserva.color}`,
             'aria-hidden': true,
-            onDoubleClick: () => { console.log('You clicked double!') },
+            onDoubleClick: () => {
+                // console.log('You clicked double!')
+            },
             style: {
                 background: 'red'
             }
@@ -86,7 +89,7 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                 itemRenderer={({ item, getItemProps, itemContext, getResizeProps, timelineContext }) => {
                     // console.log(item);
                     const { left: leftResizeProps, right: rightResizeProps } = getResizeProps();
-                    const backgroundColor = itemContext.selected ? (itemContext.dragging ? "red" : 'blue') : 'purple';
+                    const backgroundColor = itemContext.selected ? (itemContext.dragging ? "red" : 'blue') : `${item.color ?? '#fff'}`;
                     // const backgroundColor = item.itemProps && item.itemProps["data-custom-attribute"] ? `${item.itemProps["data-custom-attribute"]}` : 'white';
                     const borderColor = itemContext.resizing ? "red" : 'peru';
                     // const key = getItemProps({key}).key;
@@ -140,8 +143,8 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                 groups={groups}
                 items={items}
                 key={groups.length}
-                defaultTimeStart={Number(moment().add(-20, 'day'))}
-                defaultTimeEnd={Number(moment().add(20, 'day'))}
+                defaultTimeStart={Number(moment().add(-20, 'day'))}//tamaño en dias de la visualizacion de el calendario
+                defaultTimeEnd={Number(moment().add(20, 'day'))}//tamaño en dias de la visualizacion de el calendario
                 canResize={false}
                 traditionalZoom={true}
                 sidebarWidth={200}
@@ -165,7 +168,9 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                     // }
                     // console.log(new Date(time).toLocaleDateString());
                 }}
-                onItemClick={(item) => console.log(item)}
+                onItemClick={(item) => {
+                    // console.log(item)
+                }}
                 // onCanvasClick={(item, time, e) => {
                 // console.log(item);
                 // console.log('You clicked double!', e)

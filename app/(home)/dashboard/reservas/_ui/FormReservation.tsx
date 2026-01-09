@@ -147,6 +147,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
                 });
                 return;
             }
+            console.log(reserva);
             if (reserva) {
                 setValue('adelanto', reserva.adelanto ?? 0);
                 setValue('telefono', reserva.clienteReservante.telefono);
@@ -165,6 +166,8 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
                 if (reserva.horaRecojo) setValue('horaRecojo', parseAbsoluteToLocal(new Date(reserva.horaRecojo).toISOString()));
                 setValue('id', editMode);
                 setValue('color', reserva.color ?? '#fff');
+                setValue('duracion', reserva.duracion!);
+                if (reserva.duracion) setDuracion(reserva.duracion);
             }
         }
     }
@@ -235,10 +238,11 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
     });
 
     useEffect(() => {
+        if (!editMode) return;
         if (editMode) {
             checkReserva();
         }
-    }, [])
+    }, [editMode])
 
 
     const onSubmit = (data: CrearReservaInput) => {

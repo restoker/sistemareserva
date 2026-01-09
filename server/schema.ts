@@ -174,7 +174,7 @@ export const reserva = pgTable('reserva', {
     estado: EstadoReservaEnum('estado').default('no-confirmado'),
     observacion: text('observacion'),
     adelanto: real('adelanto').default(0),
-    precioAcordado: real('precioAcordado'),
+    precioAcordado: real('precioAcordado').notNull(),
     duracion: integer('duracion'),
     color: text('color'),
     // pagado: boolean('pagado').default(false),//si el usuario pago todo el costo de la habitacion

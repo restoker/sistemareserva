@@ -17,6 +17,7 @@ import { crearReservaAction } from '@/server/actions/crear-reservation-action';
 import { useSearchParams } from 'next/navigation';
 import { Habitacion } from '@/interfaces';
 import { getReservaAction } from '@/server/actions/get-reserva-action';
+import Compact from '@uiw/react-color-compact';
 
 const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[], habitaciones: Habitacion[], reservas: Reserva[] }) => {
     const [loading, setLoading] = useState(false);
@@ -65,6 +66,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
             agenciaViaje: '',
             horaRecojo: '',
             precioHabitacion: precio,
+            color: '#FFF',
         }
     });
 
@@ -131,7 +133,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
         const isoStringUTC = new Date(timeStampUTC11AM).toISOString();
         return isoStringUTC;
     }
-
+    // actualiza los datos de la reserva
     const checkProduct = async () => {
         if (editMode) {
             setChargeReserva(true);
@@ -148,7 +150,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
             if (reserva) {
                 setValue('adelanto', reserva.adelanto ?? 0);
                 setValue('telefono', reserva.clienteReservante.telefono);
-                setValue('precioHabitacion', reserva.habitacion.precio);
+                setValue('precioHabitacion', reserva.precioAcordado!);
                 setValue('habitacionId', reserva.habitacion.id);
                 setValue('tipoPagoId', reserva.tipoPagoId);
                 setValue('tipoDocumentoId', reserva.clienteReservante.tipoDocumentoId);
@@ -162,6 +164,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
                 });
                 if (reserva.horaRecojo) setValue('horaRecojo', parseAbsoluteToLocal(new Date(reserva.horaRecojo).toISOString()));
                 setValue('id', editMode);
+                setValue('color', reserva.color ?? '#fff');
             }
         }
     }
@@ -245,7 +248,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
         data.fechaSalida = fechaSalidaNormalized;
         data.indice = indice;
         data.duracion = duracion;
-        data.color = '#FF0000';
+        // data.color = '#FF0000';
         // console.log(data);
         execute(data);
         // Handle form submission here
@@ -683,6 +686,39 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
                             )}
                         />
                         {errors.telefono && <p className="text-red-500 text-sm">{errors.telefono.message}</p>}
+                    </div>
+
+                    <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
+                        <Controller
+                            control={control}
+                            name='color'
+                            render={({ field: { value, onChange } }) => {
+                                return (
+                                    <>
+                                        <label htmlFor="color" className="block text-sm/6 font-bold text-white">
+                                            Color
+                                        </label>
+                                        <Compact
+                                            color={value}
+                                            style={{
+                                                backgroundColor: '#000',
+                                                color: '#FFF',
+                                                fontWeight: 'bold',
+                                                // boxShadow: 'rgb(0 0 0 / 15%) 0px 0px 0px 1px, rgb(0 0 0 / 15%) 0px 8px 16px',
+                                            }}
+                                            onChange={(color) => onChange(color.hex)}
+                                        // rectRender={(props: KeyboardEvent) => {
+                                        //     console.log(props.key)
+                                        //     if (props.key == 35) {
+                                        //         return <button key={props.key} style={{ width: 15, height: 15, padding: 0, lineHeight: "10px" }} onClick={() => setHex(null)}>x</button>
+                                        //     }
+                                        // }}
+                                        />
+                                    </>
+                                );
+                            }}
+
+                        />
                     </div>
                     {/* precio recojo */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>

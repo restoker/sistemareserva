@@ -54,8 +54,8 @@ export const crearReservaAction = actionClient
                 }).where(eq(clienteReservante.id, usuarioExiste.id));
                 //actualizar la reserva
                 await db.update(reserva).set({
-                    ...(precioHabitacion && { precioAcordado: precioHabitacion }),
-                    ...(duracion && { duracion: duracion }),
+                    ...(precioHabitacion && { precioAcordado: Number(precioHabitacion) }),
+                    ...(duracion && { duracion: Number(duracion) }),
                     ...(color && { color: color }),
                     ...(indice && { indice: Number(indice) }),
                     ...(fechaEntrada && { fechaEntrada: fechaEntrada }),

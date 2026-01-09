@@ -9,7 +9,7 @@ import { Controller, useForm } from 'react-hook-form';
 // import type { Resolver } from 'react-hook-form';
 import { CrearReservaInput, crearReservaSchema } from '@/types/crear-reserva-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getInfoDocumento } from '@/server/actions/get-info-reservante';
 // import z from 'zod';
 import { useAction } from 'next-safe-action/hooks';
@@ -134,7 +134,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
         return isoStringUTC;
     }
     // actualiza los datos de la reserva
-    const checkProduct = async () => {
+    const checkReserva = async () => {
         if (editMode) {
             setChargeReserva(true);
             const { ok, data: reserva, msg } = await getReservaAction(editMode);
@@ -232,7 +232,14 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
             setLoading(false);
 
         }
-    })
+    });
+
+    useEffect(() => {
+        if (editMode) {
+            checkReserva();
+        }
+    }, [])
+
 
     const onSubmit = (data: CrearReservaInput) => {
         setLoading(true);
@@ -687,7 +694,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
                         />
                         {errors.telefono && <p className="text-red-500 text-sm">{errors.telefono.message}</p>}
                     </div>
-
+                    {/* color reserva */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
                         <Controller
                             control={control}
@@ -699,13 +706,14 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
                                             Color
                                         </label>
                                         <Compact
+                                            className='bg-white text-white font-bold'
                                             color={value}
-                                            style={{
-                                                backgroundColor: '#000',
-                                                color: '#FFF',
-                                                fontWeight: 'bold',
-                                                // boxShadow: 'rgb(0 0 0 / 15%) 0px 0px 0px 1px, rgb(0 0 0 / 15%) 0px 8px 16px',
-                                            }}
+                                            // style={{
+                                            // backgroundColor: '#000',
+                                            // color: '#FFF',
+                                            // fontWeight: 'bold',
+                                            // boxShadow: 'rgb(0 0 0 / 15%) 0px 0px 0px 1px, rgb(0 0 0 / 15%) 0px 8px 16px',
+                                            // }}
                                             onChange={(color) => onChange(color.hex)}
                                         // rectRender={(props: KeyboardEvent) => {
                                         //     console.log(props.key)

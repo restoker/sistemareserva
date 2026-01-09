@@ -17,8 +17,9 @@ export default async function Login() {
             <div
                 className="flex min-h-svh w-full items-center justify-end overflow-hidden bg-content1 p-2 sm:p-4 lg:p-8 relative"
             >
+                <div className="absolute h-dvh w-dvw bg-zinc-950/50 z-0" />
                 <video autoPlay loop muted className="absolute top-0 left-0 h-full w-full object-cover object-center z-0">
-                    <source src="https://cdn.cosmos.so/81ddc650-17d5-4555-9d87-a4aed5421ebb.mp4" type="video/mp4" />
+                    <source src="https://cdn.cosmos.so/ec06063b-c5b3-4fd2-8d94-7fb4abbc0da5.mp4" type="video/mp4" />
                 </video>
                 {/* Brand Logo */}
                 <div className="absolute left-10 top-10">

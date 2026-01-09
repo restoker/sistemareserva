@@ -30,11 +30,11 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
         end_time: moment(reserva.fechaSalida),
         itemProps: {
             // these optional attributes are passed to the root <div /> of each item as <div {...itemProps} />
-            'data-custom-attribute': 'Random content',
+            'data-custom-attribute': `${reserva.color}`,
             'aria-hidden': true,
             onDoubleClick: () => { console.log('You clicked double!') },
             style: {
-                background: 'fuchsia'
+                background: 'red'
             }
         }
     }));
@@ -84,8 +84,10 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                 // itemRenderer={({ item }) => <div className="text-white bg-red-400 w-full h-full flex items-center justify-center absolute top-0 left-0">{item.title}</div>}
                 // itemTouchSendsClick
                 itemRenderer={({ item, getItemProps, itemContext, getResizeProps, timelineContext }) => {
+                    // console.log(item);
                     const { left: leftResizeProps, right: rightResizeProps } = getResizeProps();
                     const backgroundColor = itemContext.selected ? (itemContext.dragging ? "red" : 'blue') : 'purple';
+                    // const backgroundColor = item.itemProps && item.itemProps["data-custom-attribute"] ? `${item.itemProps["data-custom-attribute"]}` : 'white';
                     const borderColor = itemContext.resizing ? "red" : 'peru';
                     // const key = getItemProps({key}).key;
                     // console.log(item);
@@ -110,7 +112,7 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                                     // setRoomNumber(sortRooms[item.group as number].numero);
                                     // setIndice(item.group as number);
                                     // setPrecio(sortRooms[item.group as number].precio);
-                                    router.push(`/dashboard/reservas/edit?idReserva=${item.id}&room=${sortRooms[item.group].id}`);
+                                    router.push(`/dashboard/reservas/edit?id=${item.id}&room=${sortRooms[item.group].id}`);
                                 },
                             })}
                             key={item.id}

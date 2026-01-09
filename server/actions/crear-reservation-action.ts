@@ -146,7 +146,7 @@ export const crearReservaAction = actionClient
             // const nreReserva = await db.insert(reserva).values({
             //     fechaEntrada: 
             // });
-            return { ok: true, msg: 'Reserva creada correctamente' }
+            // return { ok: true, msg: 'Reserva creada correctamente' }
 
         } catch (e) {
             console.log(e);

@@ -27,7 +27,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
 
     const dataUnAvailable = reservas.map((reserva) => {
         const fechaEntrada = parseAbsoluteToLocal(new Date(reserva.fechaEntrada).toISOString());
-        const fechaSalida = parseAbsoluteToLocal(new Date(reserva.fechaSalida).toISOString());
+        const fechaSalida = parseAbsoluteToLocal(new Date(reserva.fechaSalida).toISOString()).add({ days: -1 });
         return [fechaEntrada, fechaSalida]
     })
     // const [price, setPrice] = useState(precio);
@@ -147,7 +147,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
                 });
                 return;
             }
-            console.log(reserva);
+            // console.log(reserva);
             if (reserva) {
                 setValue('adelanto', reserva.adelanto ?? 0);
                 setValue('telefono', reserva.clienteReservante.telefono);
@@ -710,14 +710,14 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
                                             Color
                                         </label>
                                         <Compact
-                                            className='bg-white text-white font-bold'
+                                            className='text-white font-bold'
                                             color={value}
-                                            // style={{
-                                            // backgroundColor: '#000',
-                                            // color: '#FFF',
-                                            // fontWeight: 'bold',
-                                            // boxShadow: 'rgb(0 0 0 / 15%) 0px 0px 0px 1px, rgb(0 0 0 / 15%) 0px 8px 16px',
-                                            // }}
+                                            style={{
+                                                backgroundColor: '#000',
+                                                // color: '#FFF',
+                                                // fontWeight: 'bold',
+                                                // boxShadow: 'rgb(0 0 0 / 15%) 0px 0px 0px 1px, rgb(0 0 0 / 15%) 0px 8px 16px',
+                                            }}
                                             onChange={(color) => onChange(color.hex)}
                                         // rectRender={(props: KeyboardEvent) => {
                                         //     console.log(props.key)

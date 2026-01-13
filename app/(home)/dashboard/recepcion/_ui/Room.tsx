@@ -9,17 +9,87 @@ import React from 'react'
 import Image from 'next/image';
 import { Habitacion } from '@/interfaces';
 import { useRouter } from 'next/navigation';
+import { reservationStore } from '@/store/reservationStore';
+import MaintainButton from './MaintainButton';
 
 
-const Room = ({ room }: { room: Habitacion }) => {
+
+const Room = ({ room, reservadasHoy }: { room: Habitacion; reservadasHoy?: number[] }) => {
     const [isOpen, setIsOpen] = React.useState<boolean>(false);
+    const { setCurrentIdRoom, setRoomNumber, setIndice, setPrecio } = reservationStore();
     const router = useRouter();
     // console.log(room);
 
+    const isReservadaHoy = reservadasHoy?.includes(room.numero);
+    // console.log(isReservadaHoy);
+
     const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        console.log("handleSubmit");
+        // console.log("handleSubmit");
     };
+
+    const renderButton = (typo: string, isReservadaHoy?: boolean) => {
+        switch (typo) {
+            case 'libre':
+                return (
+                    isReservadaHoy
+                        ?
+                        <Button
+                            fullWidth
+                            className='bg-pink-400 text-zinc-950 font-bold'
+                        >
+                            Tomar reserva
+                        </Button>
+                        :
+                        (
+                            <Button
+                                fullWidth
+                                className='bg-lime-400 text-zinc-950 font-bold'
+                                onPress={() => {
+                                    router.push(`/dashboard/recepcion/new`)
+                                }}
+                            >
+                                Hospedar
+                            </Button>
+                        )
+                )
+
+            case "ocupado":
+
+                return (
+                    <Button color="danger" className='font-bold'>
+                        Acciones
+                    </Button>
+                );
+
+            case "mantenimiento":
+
+                return (
+                    <Button color="warning" className='font-bold' onPress={() => { }}>
+                        Mantenimiento
+                    </Button>
+                )
+
+            case "reservado":
+
+                return (
+                    <Button color="primary" className='font-bold' onPress={() => { }}>
+                        Reservado
+                    </Button>
+                );
+
+            case "limpieza":
+
+                return (
+                    <Button color="secondary" onPress={() => { }}>
+                        Limpieza
+                    </Button>
+                );
+
+            default:
+                return null;
+        }
+    }
 
     const content = isOpen ? (
         <div className="h-full w-full items-start justify-center overflow-auto px-4 pb-24 pt-20 ">
@@ -71,21 +141,7 @@ const Room = ({ room }: { room: Habitacion }) => {
         // TODO: cambiar los botones dependiendo de la condicion de la habitacion
         // habitacion esta disponible
         // ?
-        room.estado === "libre"
-            ?
-            <Button
-                fullWidth
-                variant="solid"
-                color="success"
-                className='!text-white'
-                onPress={() => router.push(`/dashboard/reservas/new`)}
-            >
-                Reservar ahora
-            </Button>
-            :
-            <Button fullWidth variant="solid" color="warning" className='!text-white'>
-                Acciones
-            </Button>
+        renderButton(room.estado!, isReservadaHoy)
         //     <Button fullWidth variant="solid" color="success">
         //         Pagar
         //     </Button>
@@ -93,7 +149,17 @@ const Room = ({ room }: { room: Habitacion }) => {
     );
     // console.log(props);
     return (
-        <Card key={room.id} className="relative w-full max-w-[400px] pb-[120px] rounded-2xl bg-linear-to-b from-lime-400 to-lime-100 cursor-pointer hover:scale-101 hover:transition-transform hover:duration-300">
+        <Card
+            key={room.id}
+            className={cn(
+                "relative w-full max-w-[400px] pb-[120px] rounded-2xl cursor-pointer hover:scale-101 hover:transition-transform hover:duration-300",
+                room.estado === "libre" ? "bg-lime-400" : "",
+                room.estado === "ocupado" ? "bg-red-400" : "",
+                room.estado === "mantenimiento" ? "bg-amber-400" : "",
+                isReservadaHoy ? "bg-pink-400" : "",
+                room.estado === "limpieza" ? "bg-cyan-400" : ""
+            )}
+        >
             {
                 room.estado === "libre"
                     ?
@@ -104,7 +170,6 @@ const Room = ({ room }: { room: Habitacion }) => {
                         isIconOnly={isOpen}
                         radius="full"
                         size="sm"
-                        // TODO: desabilitar si la habitacion esta libre
                         // disabled={true}
                         onPress={() => setIsOpen((prev) => !prev)}
                     >
@@ -113,10 +178,16 @@ const Room = ({ room }: { room: Habitacion }) => {
             }
             <CardBody className="relative min-h-[300px] bg-linear-gradient-to-br from-content1 to-default-100/50 p-8 before:inset-0 before:h-full before:w-full before:content-['']">
                 <h1 className="text-black absolute top-8 left-8 z-10 font-extrabold bg-white px-2 rounded-2xl">N° {room.numero}</h1>
-
-                <div className='bg-linear-to-b from-blue-400 to-zinc-900 size-full rounded-2xl'>
-                    <Image width={0} height={0} sizes='100vw' src="/img/room.webp" alt="habitacion" className='size-full rounded-2xl absolute top-0 left-0' />
+                <div className='bg-transparent rounded-2xl overflow-hidden'>
+                    <Image width={0} height={0} sizes='100vw' src="/img/room-nobg.png" alt="habitacion" className='size-full rounded-2xl absolute top-0 left-0' />
                 </div>
+                {isReservadaHoy ? null : <div className='absolute bottom-1 right-1 z-20 text-cyan-600 flex items-center bg-zinc-50/5 backdrop-blur-md rounded-2xl'>
+                    <MaintainButton />
+                </div>}
+                {room.estado === 'limpieza' ? <div className='absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 text-cyan-600 flex gap-2 items-center bg-zinc-50/5 backdrop-blur-md px-2 py-1 rounded-2xl justify-start'>
+                    <Icon icon="svg-spinners:clock" width={28} height={28} className='' />
+                    limpiando<p className="animate-bounce p-0 m-0 text-xl">...</p>
+                </div> : null}
             </CardBody>
             <CardFooter
                 className={cn(

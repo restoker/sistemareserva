@@ -89,7 +89,7 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                 itemRenderer={({ item, getItemProps, itemContext, getResizeProps, timelineContext }) => {
                     // console.log(item);
                     const { left: leftResizeProps, right: rightResizeProps } = getResizeProps();
-                    const backgroundColor = itemContext.selected ? (itemContext.dragging ? "red" : 'blue') : `${item.color ?? '#fff'}`;
+                    const backgroundColor = itemContext.selected ? (itemContext.dragging ? "red" : 'blue') : `${item.color ?? '#fff'}`;//establece el color de la reserva
                     // const backgroundColor = item.itemProps && item.itemProps["data-custom-attribute"] ? `${item.itemProps["data-custom-attribute"]}` : 'white';
                     const borderColor = itemContext.resizing ? "red" : 'peru';
                     // const key = getItemProps({key}).key;

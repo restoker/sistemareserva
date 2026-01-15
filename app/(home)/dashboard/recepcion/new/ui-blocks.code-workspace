@@ -1,0 +1,18 @@
+{
+	"folders": [
+		{
+			"name": "ui-blocks",
+			"path": "../../../../../../../../temaplates react/tailwindui 10:01:26/react/ui-blocks"
+		},
+		{
+			"name": "sistemareserva",
+			"path": "../../../../.."
+		},
+		{
+			"path": "../../../../../../../../../Downloads/nui-nuipro/HEROUI/Application/calendar (3)/calendar-booking"
+		}
+	],
+	"settings": {
+		"typescript.tsdk": "node_modules/typescript/lib"
+	}
+}

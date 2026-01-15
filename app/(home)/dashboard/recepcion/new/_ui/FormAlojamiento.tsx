@@ -1,0 +1,163 @@
+'use client';
+
+import { useCallback, useMemo, useState } from 'react'
+import SignUpForm from './signup-form';
+import CompanyInformationForm from './company-information-form';
+import ChooseAddressForm from './choose-address-form';
+import ReviewAndPaymentForm from './review-and-payment-form';
+import { domAnimation, LazyMotion, m } from "framer-motion";
+import MultiStepSidebar from './multistep-sidebar';
+import MultistepNavigationButtons from './multistep-navigation-buttons';
+import { Habitacion, Reserva, TipoDocumento, TipoPago } from '@/interfaces';
+import { FormProvider, useForm } from 'react-hook-form';
+import z from 'zod';
+import { hospedajeSchema } from '@/types/hospedaje-schema';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { now } from '@internationalized/date';
+import { getInfoDocumento } from '@/server/actions/get-info-reservante';
+// pnpm add -D @types/lodash
+//  pnpm add @react-stately/utils
+// pnpm add lodash   
+const variants = {
+    enter: (direction: number) => ({
+        y: direction > 0 ? 30 : -30,
+        opacity: 0,
+    }),
+    center: {
+        zIndex: 1,
+        y: 0,
+        opacity: 1,
+    },
+    exit: (direction: number) => ({
+        zIndex: 0,
+        y: direction < 0 ? 30 : -30,
+        opacity: 0,
+    }),
+};
+
+const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento }: { roomData: Habitacion, tiposPago: TipoPago[], reservas: Reserva[], tiposDocumento: TipoDocumento[] }) => {
+    const [[page, direction], setPage] = useState([0, 0]);
+    const [loading, setLoading] = useState(false);
+
+    const paginate = useCallback((newDirection: number) => {
+        setPage((prev) => {
+            const nextPage = prev[0] + newDirection;
+            if (nextPage < 0 || nextPage > 3) return prev;
+            return [nextPage, newDirection];
+        });
+    }, []);
+
+    const onChangePage = useCallback((newPage: number) => {
+        setPage((prev) => {
+            if (newPage < 0 || newPage > 3) return prev;
+            const currentPage = prev[0];
+            return [newPage, newPage > currentPage ? 1 : -1];
+        });
+    }, []);
+
+    const onBack = useCallback(() => {
+        paginate(-1);
+    }, [paginate]);
+
+    const onNext = useCallback(() => {
+        paginate(1);
+    }, [paginate]);
+
+    const form = useForm<z.infer<typeof hospedajeSchema>>({
+        mode: 'onChange',
+        resolver: zodResolver(hospedajeSchema),
+        defaultValues: {
+            huespedes: [],
+            fechaEntrada: '',
+            fechaSalida: '',
+            horaEntrada: '',
+            horaSalida: '',
+            duracion: 0,
+            precioHabitacion: roomData.precio,
+            habitacionId: roomData.id,
+            numHuespedes: 0,
+            total: roomData.precio,
+            tipoPagoId: '',
+            dataRange: {
+                start: now('America/Lima'),
+                end: now('America/Lima').add({ minutes: 1 }),
+            },
+            adelanto: 0,
+        },
+    });
+
+    const content = useMemo(() => {
+        let component = <SignUpForm
+            roomData={roomData}
+            tiposPago={tiposPago}
+            reservas={reservas}
+        />;
+
+        switch (page) {
+            case 1:
+                component = <CompanyInformationForm tiposDocumento={tiposDocumento} setLoading={setLoading} />;
+                break;
+            // case 2:
+            //     component = <ChooseAddressForm />;
+            //     break;
+            case 2:
+                component = <ReviewAndPaymentForm />;
+                break;
+        }
+
+        return (
+            <LazyMotion features={domAnimation}>
+                <m.div
+                    key={page}
+                    animate="center"
+                    className="col-span-12"
+                    custom={direction}
+                    exit="exit"
+                    initial="exit"
+                    transition={{
+                        y: {
+                            ease: "backOut",
+                            duration: 0.35,
+                        },
+                        opacity: { duration: 0.4 },
+                    }}
+                    variants={variants}
+                >
+                    {component}
+                </m.div>
+            </LazyMotion>
+        );
+    }, [direction, page]);
+
+    return (
+        <>
+            {loading && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
+                <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white"></div>
+            </div>}
+            <MultiStepSidebar
+                currentPage={page}
+                onBack={onBack}
+                onChangePage={onChangePage}
+                onNext={onNext}
+            >
+                <FormProvider {...form}>
+                    <form className="relative flex h-fit w-full flex-col pt-6 text-center lg:h-full lg:justify-center lg:pt-0">
+                        {content}
+                        {form.watch('numHuespedes') === 0 ? null : <MultistepNavigationButtons
+                            backButtonProps={{ isDisabled: page === 0 }}
+                            className="hidden justify-start lg:flex"
+                            nextButtonProps={{
+                                // disabled: form.watch('huespedes')?.length === 0 ? true : false,
+                                children: page === 0 ? "Siguiente" : page === 3 ? "Ir a Pago" : "Continuar",
+                            }}
+                            onBack={onBack}
+                            onNext={onNext}
+                        />}
+                    </form>
+                </FormProvider>
+            </MultiStepSidebar>
+        </>
+    )
+}
+
+export default FormAlojamiento

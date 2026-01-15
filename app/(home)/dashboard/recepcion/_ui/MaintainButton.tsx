@@ -20,14 +20,14 @@ const MaintainButton = () => {
     const descriptionsMap: Record<string, string> = {
         nada:
             "Ninguna acción",
-        limpieza:
+        limpiar:
             "Limpiar la habitación",
         reparar: "Reparar la habitación",
     };
 
     const labelsMap: Record<string, string> = {
         nada: "Ninguna",
-        limpieza: "Limpieza",
+        limpiar: "Limpiar",
         reparar: "Reparar",
     };
 
@@ -55,8 +55,8 @@ const MaintainButton = () => {
                         <DropdownItem key="nada" description={descriptionsMap["nada"]}>
                             {labelsMap["nada"]}
                         </DropdownItem>
-                        <DropdownItem key="limpieza" description={descriptionsMap["limpieza"]}>
-                            {labelsMap["limpieza"]}
+                        <DropdownItem key="limpiar" description={descriptionsMap["limpiar"]}>
+                            {labelsMap["limpiar"]}
                         </DropdownItem>
                         <DropdownItem key="reparar" description={descriptionsMap["reparar"]}>
                             {labelsMap["reparar"]}

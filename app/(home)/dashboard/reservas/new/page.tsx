@@ -14,6 +14,7 @@ export default async function NewReservation({ searchParams }: { searchParams: P
             }
         }
     });
+
     const habitaciones = await db.query.habitacion.findMany({
         with: {
             tipoHabitacion: {

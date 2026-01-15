@@ -1,6 +1,6 @@
 'use client';
 
-import { Avatar, Button, cn, ScrollShadow, Spacer } from '@heroui/react'
+import { Avatar, Button, cn, Spacer } from '@heroui/react'
 import React, { useState } from 'react'
 // import Sidebar from './sidebar';
 import { Icon } from '@iconify/react';
@@ -38,7 +38,7 @@ const Dashboard = ({ children }: { children: React.ReactNode }) => {
                         <p className="text-tiny text-default-600">{user?.role}</p>
                     </div>
                 </div>
-                {/* <Spacer y={4} /> */}
+                <Spacer y={4} />
                 {/* <ScrollShadow className="-mr-6 h-full max-h-full py-6 pr-6">z */}
                 {/* <Sidebar defaultSelectedKey="reservas" items={sectionItems} /> */}
                 <SidebarAuxiliar />

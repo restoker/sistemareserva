@@ -8,7 +8,7 @@ export const crearReservaSchema = z.object({
         end: z.custom<ZonedDateTime>(),
     }),
     habitacionId: z.string(),
-    precioHabitacion: z.number().min(0, 'El precio de la habitación no puede ser negativo'),
+    precioHabitacion: z.number().min(1, 'El precio de la habitación no puede ser negativo ni cero'),
     tipoDocumentoId: z.uuid('El tipo de documento es requerido'),
     tipoPagoId: z.uuid('El tipo de pago es requerido'),
     total: z.number(),

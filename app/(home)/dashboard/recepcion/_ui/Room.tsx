@@ -2,7 +2,7 @@
 
 import { Form } from '@heroui/form';
 import { Input } from '@heroui/input';
-import { Button, Card, CardBody, CardFooter, CardProps, cn, Divider, Link, NumberInput } from '@heroui/react';
+import { Button, Card, CardBody, CardFooter, cn, Divider, NumberInput } from '@heroui/react';
 import { Icon } from '@iconify/react';
 import React from 'react'
 // import { PlaceItem } from './place-list-item';
@@ -46,7 +46,7 @@ const Room = ({ room, reservadasHoy }: { room: Habitacion; reservadasHoy?: numbe
                                 fullWidth
                                 className='bg-lime-400 text-zinc-950 font-bold'
                                 onPress={() => {
-                                    router.push(`/dashboard/recepcion/new`)
+                                    router.push(`/dashboard/recepcion/new?roomId=${room.id}`)
                                 }}
                             >
                                 Hospedar

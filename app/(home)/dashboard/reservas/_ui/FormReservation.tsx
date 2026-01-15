@@ -197,14 +197,12 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
         const startDate = today(getLocalTimeZone());
         const endDate = today(getLocalTimeZone());
         setDuracion(numberDays);
-
         setValue('dataRange', {
             start: now('America/Lima'),
             end: now('America/Lima').add({ days: numberDays }),
         });
         // calculate the new price
         calculatePrice(numberDays);
-
     };
 
     const { execute, status } = useAction(crearReservaAction, {
@@ -437,6 +435,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
                         </div>
                         {/* </div> */}
                     </div>
+
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2 mt-2'>
                         <label htmlFor="total" className="block text-sm/6 font-bold text-white">
                             Duración
@@ -462,6 +461,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
                             }
                         />
                     </div>
+
                     {/* tipo de pago */}
                     <div className="flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2">
                         <label htmlFor="tipoPagoId" className="block text-sm/6 font-bold text-white">

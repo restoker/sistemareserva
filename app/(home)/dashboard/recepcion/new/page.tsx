@@ -32,10 +32,13 @@ export default async function Newlodging({ searchParams }: { searchParams: Promi
 
     const tiposDocumento = await db.query.tipoDocumento.findMany();
 
+    const paises = await db.query.pais.findMany();
+    // console.log(paises);
     return (
         <div>
             <Dashboard>
                 <FormAlojamiento
+                    paises={paises}
                     roomData={roomData}
                     tiposPago={tiposPago}
                     reservas={reservas}

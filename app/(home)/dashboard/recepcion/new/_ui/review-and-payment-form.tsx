@@ -75,15 +75,7 @@ const ReviewAndPaymentForm = React.forwardRef<HTMLDivElement, ReviewAndPaymentFo
           className={cn("flex grid grid-cols-12 flex-col gap-4 py-8", className)}
           {...props}
         >
-          <Tabs
-            className="col-span-12"
-            classNames={{
-              cursor: "group-data-[selected=true]:bg-content1",
-            }}
-          >
-            <Tab key="one-time-payment" title="One-time Payment" />
-            <Tab key="subscription" title="Subscription" />
-          </Tabs>
+
 
           <Input
             className="col-span-12"

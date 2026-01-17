@@ -8,13 +8,13 @@ import ReviewAndPaymentForm from './review-and-payment-form';
 import { domAnimation, LazyMotion, m } from "framer-motion";
 import MultiStepSidebar from './multistep-sidebar';
 import MultistepNavigationButtons from './multistep-navigation-buttons';
-import { Habitacion, Reserva, TipoDocumento, TipoPago } from '@/interfaces';
+import { Habitacion, Pais, Reserva, TipoDocumento, TipoPago } from '@/interfaces';
 import { FormProvider, useForm } from 'react-hook-form';
 import z from 'zod';
 import { hospedajeSchema } from '@/types/hospedaje-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { now } from '@internationalized/date';
-import { getInfoDocumento } from '@/server/actions/get-info-reservante';
+// import { getInfoDocumento } from '@/server/actions/get-info-reservante';
 // pnpm add -D @types/lodash
 //  pnpm add @react-stately/utils
 // pnpm add lodash   
@@ -35,7 +35,7 @@ const variants = {
     }),
 };
 
-const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento }: { roomData: Habitacion, tiposPago: TipoPago[], reservas: Reserva[], tiposDocumento: TipoDocumento[] }) => {
+const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises }: { roomData: Habitacion, tiposPago: TipoPago[], reservas: Reserva[], tiposDocumento: TipoDocumento[], paises: Pais[] }) => {
     const [[page, direction], setPage] = useState([0, 0]);
     const [loading, setLoading] = useState(false);
 
@@ -95,7 +95,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento }: { ro
 
         switch (page) {
             case 1:
-                component = <CompanyInformationForm tiposDocumento={tiposDocumento} setLoading={setLoading} />;
+                component = <CompanyInformationForm paises={paises} tiposDocumento={tiposDocumento} setLoading={setLoading} />;
                 break;
             // case 2:
             //     component = <ChooseAddressForm />;
@@ -129,6 +129,9 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento }: { ro
         );
     }, [direction, page]);
 
+    // console.log(form.watch('huespedes').length);
+    // console.log(form.watch('numHuespedes'));
+
     return (
         <>
             {loading && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
@@ -143,16 +146,25 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento }: { ro
                 <FormProvider {...form}>
                     <form className="relative flex h-fit w-full flex-col pt-6 text-center lg:h-full lg:justify-center lg:pt-0">
                         {content}
-                        {form.watch('numHuespedes') === 0 ? null : <MultistepNavigationButtons
-                            backButtonProps={{ isDisabled: page === 0 }}
-                            className="hidden justify-start lg:flex"
-                            nextButtonProps={{
-                                // disabled: form.watch('huespedes')?.length === 0 ? true : false,
-                                children: page === 0 ? "Siguiente" : page === 3 ? "Ir a Pago" : "Continuar",
-                            }}
-                            onBack={onBack}
-                            onNext={onNext}
-                        />}
+                        {form.watch('numHuespedes') === 0
+                            ?
+                            null
+                            :
+                            page === 1 && Number(form.watch('numHuespedes')) !== form.watch('huespedes').length
+                                ?
+                                null
+                                :
+                                <MultistepNavigationButtons
+                                    backButtonProps={{ isDisabled: page === 0 }}
+                                    className="hidden justify-start lg:flex"
+                                    nextButtonProps={{
+                                        // disabled: form.watch('huespedes')?.length === 0 ? true : false,
+                                        children: page === 0 ? "Siguiente" : page === 1 ? "Continuar" : "Finalizar",
+                                    }}
+                                    onBack={onBack}
+                                    onNext={onNext}
+                                />
+                        }
                     </form>
                 </FormProvider>
             </MultiStepSidebar>

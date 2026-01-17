@@ -6,3 +6,4 @@ export * from "./tipo-documento";
 export * from "./tipo-pago";
 export * from "./reservas";
 export * from "./create-pdf";
+export * from './paises';

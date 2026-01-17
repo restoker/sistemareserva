@@ -1,24 +1,25 @@
 "use client";
 
 import React from "react";
-import { Accordion, AccordionItem, addToast, Button, Modal, useDisclosure } from "@heroui/react";
+import { Accordion, AccordionItem, addToast, Button, useDisclosure } from "@heroui/react";
 import { cn } from "@heroui/react";
 
 // import companyIndustries from "./company-industries";
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 // import PaymentMethodRadio from "./payment-method-radio";
-import { TipoDocumento } from "@/interfaces";
+import { Pais, TipoDocumento } from "@/interfaces";
 import { ChevronDownIcon, MagnifyingGlassIcon, UsersIcon } from "@heroicons/react/24/outline";
 import { getInfoDocumento } from "@/server/actions/get-info-reservante";
 import FormInfoNewHuesped from "./FormInfoNewHuesped";
 
 export type CompanyInformationFormProps = React.HTMLAttributes<HTMLDivElement> & {
   tiposDocumento: TipoDocumento[];
+  paises: Pais[];
   setLoading: (loading: boolean) => void;
 };
 
 const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformationFormProps>(
-  ({ className, tiposDocumento, setLoading, ...props }, ref) => {
+  ({ className, tiposDocumento, paises, setLoading, ...props }, ref) => {
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
     const { watch, control, formState: { errors }, setValue } = useFormContext();
 
@@ -30,9 +31,9 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
           if (!value || value.length === 0) {
             return 'At least one item is required';
           }
-          if (value.length !== watch('numHuespedes')) {
-            return 'The number of items must match the number of guests';
-          }
+          // if (value.length !== watch('numHuespedes')) {
+          //   return 'The number of items must match the number of guests';
+          // }
           // for (const item in value) {
           //   if (!item.numeroDocumento) return 'All items must have a name';
           // }
@@ -41,7 +42,7 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
       },
     });
     // console.log(fields);
-    const numberOfforms = Array.from({ length: watch('numHuespedes') }, (_, index) => index);
+    // const numberOfforms = Array.from({ length: watch('numHuespedes') }, (_, index) => index);
     // const NumberInput = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
     //   <input
     //     className="w-11 rounded-sm bg-transparent text-small outline-none placeholder:text-default-400"
@@ -71,7 +72,7 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
 
     return (
       <>
-        <FormInfoNewHuesped isOpen={isOpen} onOpen={onOpen} onOpenChange={onOpenChange} tiposDocumento={tiposDocumento} />
+        <FormInfoNewHuesped append={append} isOpen={isOpen} onOpen={onOpen} onOpenChange={onOpenChange} tiposDocumento={tiposDocumento} paises={paises} />
 
         <div className="text-3xl font-bold leading-9 text-default-foreground">
           Ingrese la información del huesped(es)
@@ -101,8 +102,8 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
                   <AccordionItem key={index} title={`Info Huesped ${index + 1}`} classNames={{ indicator: 'text-white' }}>
                     <div className={cn("flex flex-col gap-4", className)} {...props}>
                       {/* tipo documento */}
-                      <div className="flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2">
-                        <label htmlFor="tipoDocumentoId" className="block text-sm/6 font-bold text-white justify-start">
+                      <div className="flex w-full flex-col flex-wrap md:flex-nowrap gap-1">
+                        <label htmlFor="tipoDocumentoId" className="flex text-sm/6 font-bold text-white">
                           Tipo de documento
                         </label>
                         <Controller
@@ -134,11 +135,11 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
                       </div>
 
                       {/* número de documento */}
-                      <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
-                        <label htmlFor="numeroDocumento" className="block text-sm/6 font-medium text-white">
+                      <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1'>
+                        <label htmlFor="numeroDocumento" className="flex text-sm/6 font-medium text-white">
                           Número de documento
                         </label>
-                        <div className="mt-2 flex">
+                        <div className="flex">
                           <Controller
                             control={control}
                             name={`huespedes.${index}.numeroDocumento`}
@@ -195,8 +196,8 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
                       </div>
 
                       {/* nombre completo */}
-                      <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
-                        <label htmlFor="nombreCompleto" className="block text-sm/6 font-bold text-white">
+                      <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1'>
+                        <label htmlFor="nombreCompleto" className="flex text-sm/6 font-bold text-white">
                           Nombre
                         </label>
                         <Controller
@@ -217,9 +218,10 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
                           )}
                         />
                       </div>
+
                       {/* dirección */}
-                      <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
-                        <label htmlFor="direccion" className="block text-sm/6 font-bold text-white">
+                      <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1'>
+                        <label htmlFor="direccion" className="flex text-sm/6 font-bold text-white">
                           Dirección
                         </label>
                         <Controller
@@ -240,9 +242,10 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
                           )}
                         />
                       </div>
+
                       {/* teléfono */}
-                      <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
-                        <label htmlFor="telefono" className="block text-sm/6 font-bold text-white">
+                      <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1'>
+                        <label htmlFor="telefono" className="flex text-sm/6 font-bold text-white">
                           Teléfono
                         </label>
                         <Controller

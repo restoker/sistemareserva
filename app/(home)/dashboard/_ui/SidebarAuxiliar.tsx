@@ -23,7 +23,7 @@ import { usePathname } from 'next/navigation';
 const navigation = [
     { name: 'Reservas', href: "/dashboard/reservas", icon: CalendarIcon, current: false },
     { name: 'Recepción', href: "/dashboard/recepcion", icon: BuildingOfficeIcon, current: false },
-    { name: 'Comprobante de pago', href: "/dashboard/comprobante_de_pago", icon: HomeIcon, current: false },
+    { name: 'Comprobante de pago', href: "/dashboard/comprobantes", icon: HomeIcon, current: false },
     {
         name: 'Punto de venta',
         icon: BuildingStorefrontIcon,

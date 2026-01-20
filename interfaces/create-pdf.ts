@@ -1,13 +1,13 @@
 export interface CreatePdfProps {
-    pageSize: {
+    pageSize?: {
         width: number;
         height: number;
     };
-    pageMargins: number[];
-    info: {
+    pageMargins?: number[];
+    info?: {
         title: string;
         author: string;
     };
-    styles: { [key: string]: any; };
+    styles?: { [key: string]: any; };
     content: any;
 }

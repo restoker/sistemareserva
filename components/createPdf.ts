@@ -1,11 +1,12 @@
-
-import printJS from "print-js";
+// import printJS from "print-js";
 import * as pdfMake from "pdfmake/build/pdfmake";
 import "pdfmake/build/vfs_fonts";
 import { TDocumentDefinitions } from "pdfmake/interfaces";
 import { CreatePdfProps } from "@/interfaces";
 
-const createPdf = async (props: CreatePdfProps, output: string = "print") => {
+// change this to v3 of pdfmake
+export const createPdf = async (props: CreatePdfProps, output: string = "print"): Promise<{ success: boolean; content: string | null; message: string }> => {
+    const { default: printJS } = await import("print-js");
     return new Promise((resolve, reject) => {
         try {
             const {
@@ -27,14 +28,22 @@ const createPdf = async (props: CreatePdfProps, output: string = "print") => {
                 content, // CONTENIDO PDF
             };
             if (output === "b64") {
+
                 const pdfMakeCreatePdf = pdfMake.createPdf(docDefinition as TDocumentDefinitions);
-                pdfMakeCreatePdf.getBase64((data) => {
+                pdfMakeCreatePdf.getBase64(async (data) => {
                     resolve({
                         success: true,
                         content: data,
                         message: "Archivo generado correctamente.",
                     });
                 });
+
+                // pdfMakeCreatePdf.getBase64().then((data) => {
+                //     console.log(data);
+                // }, (err) => {
+                //     console.error(err);
+                // });
+
                 return;
             } else if (output === "print") {
                 //ENVIAR A IMPRESIÓN DIRECTA
@@ -46,7 +55,7 @@ const createPdf = async (props: CreatePdfProps, output: string = "print") => {
                         base64: true,
                     });
                     resolve({
-                        seccess: true,
+                        success: true,
                         content: null,
                         message: "Documento enviado a impresión.",
                     });
@@ -59,6 +68,7 @@ const createPdf = async (props: CreatePdfProps, output: string = "print") => {
                 message: "Debes enviar tipo salida.",
             });
         } catch (e) {
+            console.log(e);
             if (e instanceof Error) {
                 console.error("Caught an Error object:", e.message);
                 reject({
@@ -77,4 +87,3 @@ const createPdf = async (props: CreatePdfProps, output: string = "print") => {
         }
     });
 };
-export default createPdf;

@@ -1,7 +1,18 @@
 //import { numeroALetras, urlToBase64 } from "../utils/Conversiones";
 import { numeroALetras, urlToBase64 } from "@/lib/Conversiones";
-import createPdf from "./createPdf";
-//import createPdf from "../utils/CreatePdf";
+import { createPdf } from "./createPdf";
+// import createPdf from "../utils/CreatePdf";
+
+// interface Data {
+//     dataempresa: dataempresa,
+//         productos: datadetalleventa,
+//         dataventas: dataVentaConfirmada,
+//         nombreComprobante: itemComprobanteSelect?.tipo_comprobantes?.nombre,
+//         nombrecajero: datausuarios?.nombres,
+//         dataCliente: cliproItemSelect,
+//         metodosPago: nuevosMetodosPago,
+// }
+
 const TicketVenta = async (output: string, data) => {
     const fechaCompleta = data.dataventas?.fecha;
     const fechaObj = new Date(fechaCompleta);

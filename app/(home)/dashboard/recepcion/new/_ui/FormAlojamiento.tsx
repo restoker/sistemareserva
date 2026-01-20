@@ -3,7 +3,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import SignUpForm from './signup-form';
 import CompanyInformationForm from './company-information-form';
-import ChooseAddressForm from './choose-address-form';
 import ReviewAndPaymentForm from './review-and-payment-form';
 import { domAnimation, LazyMotion, m } from "framer-motion";
 import MultiStepSidebar from './multistep-sidebar';

@@ -7,6 +7,9 @@
 		{
 			"name": "sistemareserva",
 			"path": "../../../../.."
+		},
+		{
+			"path": "../../../../../../../../../Downloads/pos-ventas-con-reportes-main"
 		}
 	],
 	"settings": {

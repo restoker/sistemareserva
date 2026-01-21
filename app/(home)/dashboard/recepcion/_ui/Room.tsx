@@ -181,7 +181,7 @@ const Room = ({ room, reservadasHoy }: { room: Habitacion; reservadasHoy?: numbe
                 <div className='bg-transparent rounded-2xl overflow-hidden'>
                     <Image width={0} height={0} sizes='100vw' src="/img/room-nobg.png" alt="habitacion" className='size-full rounded-2xl absolute top-0 left-0' />
                 </div>
-                {isReservadaHoy || room.estado === 'limpieza' || room.estado === 'ocupado' ? null : <div className='absolute bottom-1 right-1 z-0 text-cyan-600 flex items-center bg-zinc-50/5 backdrop-blur-md rounded-2xl'>
+                {isReservadaHoy || room.estado === 'ocupado' ? null : <div className='absolute bottom-1 right-1 z-0 text-cyan-600 flex items-center bg-zinc-50/5 backdrop-blur-md rounded-2xl'>
                     <MaintainButton />
                 </div>}
                 {room.estado === 'limpieza' ? <div className='absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 text-cyan-600 flex gap-2 items-center bg-zinc-50/5 backdrop-blur-md px-2 py-1 rounded-2xl justify-start'>

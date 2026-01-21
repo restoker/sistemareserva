@@ -20,7 +20,7 @@ export default async function Login() {
                 <div className="absolute h-dvh w-dvw bg-zinc-950/50 z-0" />
                 <video autoPlay loop muted className="absolute top-0 left-0 h-full w-full object-cover object-center z-0">
                     {/* <source src="https://cdn.cosmos.so/cec67a21-a469-4154-ad07-b9571d48a1b1.mp4" type="video/mp4" /> */}
-                    <source src="https://cdn.cosmos.so/d0346556-ea80-4b0b-b7cd-b085d4b94dc6.mp4" type="video/mp4" />
+                    <source src="https://cdn.cosmos.so/548fec9b-bb87-4b0c-8499-ef9a4359d263.mp4" type="video/mp4" />
                 </video>
                 {/* Brand Logo */}
                 <div className="absolute left-10 top-10">

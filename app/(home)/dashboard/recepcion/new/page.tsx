@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import FormAlojamiento from "./_ui/FormAlojamiento";
 
 export default async function Newlodging({ searchParams }: { searchParams: Promise<{ roomId: string }> }) {
+
     const { roomId } = await searchParams;
+
     const roomData = await db.query.habitacion.findFirst({
         where: (habitacion, { eq }) => eq(habitacion.id, roomId),
         with: {

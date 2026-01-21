@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useState } from 'react'
-import { addToast, Autocomplete, AutocompleteItem, Avatar, Button, Input, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@heroui/react';
+import { addToast, Autocomplete, AutocompleteItem, Avatar, Button, Input, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader, NumberInput } from '@heroui/react';
 import { TipoDocumento } from '@/interfaces';
 import { ChevronDownIcon, PhoneIcon } from '@heroicons/react/24/outline';
-import { MagnifyingGlassIcon, UserIcon } from '@heroicons/react/20/solid';
+import { CurrencyDollarIcon, MagnifyingGlassIcon, UserIcon } from '@heroicons/react/20/solid';
 import { Controller, useForm } from 'react-hook-form';
 import z from 'zod';
 import { newHuespedSchema } from '@/types/new-huesped-schema';
@@ -13,7 +13,7 @@ import { getInfoDocumento } from '@/server/actions/get-info-reservante';
 import { HomeIcon } from '@heroicons/react/24/solid';
 import { Pais } from '@/interfaces';
 import 'react-phone-number-input/style.css'
-import PhoneInput, { formatPhoneNumberIntl } from 'react-phone-number-input'
+import { formatPhoneNumberIntl } from 'react-phone-number-input'
 // import PhoneInputInput, { Country } from 'react-phone-number-input/input'
 
 const FormInfoNewHuesped = ({ isOpen, onOpen, onOpenChange, tiposDocumento, paises, append }: { isOpen: boolean, onOpen: () => void, onOpenChange: (open: boolean) => void, tiposDocumento: TipoDocumento[], paises: Pais[], append: (data: z.input<typeof newHuespedSchema>) => void }) => {
@@ -32,6 +32,7 @@ const FormInfoNewHuesped = ({ isOpen, onOpen, onOpenChange, tiposDocumento, pais
             email: '',
             direccion: '',
             pais: '',
+            saldo: 0,
         }
     })
 
@@ -138,7 +139,7 @@ const FormInfoNewHuesped = ({ isOpen, onOpen, onOpenChange, tiposDocumento, pais
                                         </div>
                                     )}
                                 />
-
+                                {/* numero. documento */}
                                 <Controller
                                     control={control}
                                     name='numeroDocumento'
@@ -183,7 +184,7 @@ const FormInfoNewHuesped = ({ isOpen, onOpen, onOpenChange, tiposDocumento, pais
                                         </div>
                                     )}
                                 />
-
+                                {/* nombre */}
                                 <Controller
                                     control={control}
                                     name='nombreCompleto'
@@ -205,7 +206,30 @@ const FormInfoNewHuesped = ({ isOpen, onOpen, onOpenChange, tiposDocumento, pais
                                     )}
                                 />
 
+                                {/* saldo */}
+                                <Controller
+                                    control={control}
+                                    name='saldo'
+                                    render={({ field: { onChange, value } }) => (
+                                        <NumberInput
+                                            value={value}
+                                            onChange={onChange}
+                                            endContent={
+                                                <CurrencyDollarIcon className="text-2xl text-default-400 pointer-events-none shrink-0 size-6" />
+                                            }
+                                            name='saldo'
+                                            label="Saldo"
+                                            disabled
+                                            placeholder="Ingrese el saldo"
+                                            variant="bordered"
+                                            classNames={{
+                                                label: '!text-gray-400'
+                                            }}
+                                        />
+                                    )}
+                                />
 
+                                {/* pais */}
                                 <Controller
                                     control={control}
                                     name='pais'
@@ -284,7 +308,7 @@ const FormInfoNewHuesped = ({ isOpen, onOpen, onOpenChange, tiposDocumento, pais
                                             <label className='absolute top-4 z-10 -translate-y-4 scale-85 transform px-2 text-gray-400 duration-300 peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:scale-100 peer-focus:top-2 peer-focus:-translate-y-2 peer-focus:scale-75 peer-focus:px-2 peer-focus:text-blue-600 rtl:peer-focus:left-auto rtl:peer-focus:translate-x-1/4 text-sm' htmlFor="telefono">Teléfono</label>
                                             <input
                                                 value={String(value)}
-                                                onChange={onChange}
+                                                onChange={(e) => onChange(String(e.target.value))}
                                                 id="telefono"
                                                 name="telefono"
                                                 type="tel"
@@ -306,7 +330,7 @@ const FormInfoNewHuesped = ({ isOpen, onOpen, onOpenChange, tiposDocumento, pais
                                     name='email'
                                     render={({ field: { value, onChange } }) => (
                                         <Input
-                                            value={value}
+                                            value={value || ''}
                                             onChange={onChange}
                                             endContent={
                                                 <MailIcon className="text-2xl text-default-400 pointer-events-none shrink-0 size-6" />

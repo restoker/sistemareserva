@@ -35,7 +35,7 @@ export const ButtonWithBorderGradient = ({
         ...style,
         ...styleProp,
       }}
-      type="submit"
+      type={"button"}
     >
       {children}
     </Button>

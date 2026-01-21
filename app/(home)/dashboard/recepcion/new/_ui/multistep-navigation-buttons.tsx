@@ -1,5 +1,4 @@
 import type { ButtonProps } from "@heroui/react";
-
 import * as React from "react";
 import { Button } from "@heroui/react";
 import { Icon } from "@iconify/react";
@@ -35,10 +34,9 @@ const MultistepNavigationButtons = React.forwardRef<
       <Icon icon="solar:arrow-left-outline" width={24} />
       Go Back
     </Button>
-
     <ButtonWithBorderGradient
       className="text-medium font-medium"
-      type="submit"
+      type="button"
       onPress={onNext}
       {...nextButtonProps}
     >

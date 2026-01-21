@@ -5,11 +5,12 @@
 			"path": "../../../../../../../../temaplates react/tailwindui 10:01:26/react/ui-blocks"
 		},
 		{
-			"name": "sistemareserva",
-			"path": "../../../../.."
+			"name": "lawyerlandin",
+			"path": "../../../../../../lawyerlandin"
 		},
 		{
-			"path": "../../../../../../../../../Downloads/pos-ventas-con-reportes-main"
+			"name": "sistemareserva",
+			"path": "../../../../.."
 		}
 	],
 	"settings": {

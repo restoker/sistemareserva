@@ -31,7 +31,7 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
       return [fechaEntrada, fechaSalida]
     })
 
-    const { control, setValue, watch } = useFormContext();
+    const { control, setValue, watch, formState: { errors } } = useFormContext();
 
     const daysBetween = (date1: Date, date2: Date) => {
       // The number of milliseconds in one day
@@ -50,7 +50,6 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
       // const startDate = today(getLocalTimeZone());
       // const endDate = today(getLocalTimeZone());
       setDuracion(numberDays);
-
       setValue('dataRange', {
         start: now('America/Lima'),
         end: now('America/Lima').add({ days: numberDays }),
@@ -66,7 +65,6 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
 
     const CustomRadio = (props: any) => {
       const { children, ...otherProps } = props;
-
       return (
         <Radio
           {...otherProps}
@@ -85,6 +83,8 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
         </Radio>
       );
     };
+
+    console.log(errors);
 
     return (
       <>
@@ -296,7 +296,7 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                       name="tipoPagoId"
                       className="col-start-1 row-start-1 w-full appearance-none rounded-xl py-2 pr-8 pl-3 text-base text-zinc-950 outline-1 -outline-offset-1 outline-white/10 *:bg-gray-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime-400 sm:text-sm/6 bg-white hover:bg-gray-100"
                     >
-                      <option value="">Seleccione un tipo de pago</option>
+                      <option value="" disabled>Seleccione un tipo de pago</option>
                       {tiposPago.map((tipo) => (
                         <option key={tipo.id} value={tipo.id}>{tipo.nombre}</option>
                       ))}
@@ -310,6 +310,10 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
               }}
             />
           </div>
+
+          {/* {errors.root && (
+            <p className="text-red-500 text-sm">{errors.root?.message}</p>
+          )} */}
 
           {/* adelanto */}
           <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
@@ -367,7 +371,7 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                 render={({ field: { value, onChange } }) => (
                   <input
                     value={value}
-                    onChange={onChange}
+                    onChange={(e) => onChange(Number(e.target.value))}
                     id="numHuespedes"
                     name="numHuespedes"
                     type="number"

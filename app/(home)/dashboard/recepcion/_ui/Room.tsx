@@ -9,14 +9,14 @@ import React from 'react'
 import Image from 'next/image';
 import { Habitacion } from '@/interfaces';
 import { useRouter } from 'next/navigation';
-import { reservationStore } from '@/store/reservationStore';
+// import { reservationStore } from '@/store/reservationStore';
 import MaintainButton from './MaintainButton';
 
 
 
 const Room = ({ room, reservadasHoy }: { room: Habitacion; reservadasHoy?: number[] }) => {
     const [isOpen, setIsOpen] = React.useState<boolean>(false);
-    const { setCurrentIdRoom, setRoomNumber, setIndice, setPrecio } = reservationStore();
+    // const { setCurrentIdRoom, setRoomNumber, setIndice, setPrecio } = reservationStore();
     const router = useRouter();
     // console.log(room);
 
@@ -57,7 +57,7 @@ const Room = ({ room, reservadasHoy }: { room: Habitacion; reservadasHoy?: numbe
             case "ocupado":
 
                 return (
-                    <Button color="danger" className='font-bold'>
+                    <Button color="danger" className='font-bold w-full'>
                         Acciones
                     </Button>
                 );
@@ -154,7 +154,7 @@ const Room = ({ room, reservadasHoy }: { room: Habitacion; reservadasHoy?: numbe
             className={cn(
                 "relative w-full max-w-[400px] pb-[120px] rounded-2xl cursor-pointer hover:scale-101 hover:transition-transform hover:duration-300",
                 room.estado === "libre" ? "bg-lime-400" : "",
-                room.estado === "ocupado" ? "bg-red-400" : "",
+                room.estado === "ocupado" ? "bg-red-500" : "",
                 room.estado === "mantenimiento" ? "bg-amber-400" : "",
                 isReservadaHoy ? "bg-pink-400" : "",
                 room.estado === "limpieza" ? "bg-cyan-400" : ""
@@ -181,7 +181,7 @@ const Room = ({ room, reservadasHoy }: { room: Habitacion; reservadasHoy?: numbe
                 <div className='bg-transparent rounded-2xl overflow-hidden'>
                     <Image width={0} height={0} sizes='100vw' src="/img/room-nobg.png" alt="habitacion" className='size-full rounded-2xl absolute top-0 left-0' />
                 </div>
-                {isReservadaHoy ? null : <div className='absolute bottom-1 right-1 z-20 text-cyan-600 flex items-center bg-zinc-50/5 backdrop-blur-md rounded-2xl'>
+                {isReservadaHoy || room.estado === 'limpieza' || room.estado === 'ocupado' ? null : <div className='absolute bottom-1 right-1 z-0 text-cyan-600 flex items-center bg-zinc-50/5 backdrop-blur-md rounded-2xl'>
                     <MaintainButton />
                 </div>}
                 {room.estado === 'limpieza' ? <div className='absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 text-cyan-600 flex gap-2 items-center bg-zinc-50/5 backdrop-blur-md px-2 py-1 rounded-2xl justify-start'>

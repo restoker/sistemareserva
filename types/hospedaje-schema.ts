@@ -7,7 +7,7 @@ export const hospedajeSchema = z.object({
     habitacionId: z.string(),
     numHuespedes: z.number().min(1, 'La cantidad de pasajeros debe ser al menos 1'),
     precioHabitacion: z.number().min(1, 'El precio de la habitación no puede ser negativo ni cero'),
-    tipoPagoId: z.string(),
+    tipoPagoId: z.string().nonempty('El tipo de pago es requerido'),
     dataRange: z.object({
         start: z.custom<ZonedDateTime>(),
         end: z.custom<ZonedDateTime>(),
@@ -21,18 +21,21 @@ export const hospedajeSchema = z.object({
         pais: z.string(),
         telefono: z.string().min(9, 'El número de teléfono debe tener exactamente 9 caracteres'),
         direccion: z.string().optional(),
-        email: z.email().optional(),
+        email: z.email().or(z.literal('')),
         saldo: z.number(),
         agenciaViaje: z.string().optional(),
         observaciones: z.string().optional(),
     })).min(1, 'Debe haber al menos un huesped'),
     fechaEntrada: z.string(),
     fechaSalida: z.string(),
-    horaEntrada: z.string(),
-    horaSalida: z.string(),
+    // horaEntrada: z.string(),
+    // horaSalida: z.string(),
     estadia: z.enum(['definida', 'indefinida']).optional(),
     duracion: z.number().optional(),
     total: z.number().optional(),
+    clienteReservanteId: z.string().optional(),
+    fechaEntradaNormlz: z.date().optional(),
+    fechaSalidaNormlz: z.date().optional(),
 });
 
 

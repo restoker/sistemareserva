@@ -55,21 +55,23 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
     const searchDocument = async (tipo: string, numero: string) => {
       setLoading(true);
       const response = await getInfoDocumento(tipo, numero);
+
       if (!response) {
         setLoading(false);
         return;
       };
+
       setLoading(false);
       if (response.ok && response.isDNI) {
         setValue('nombreCompleto', `${response.data.nombres} ${response.data.apellidos}`);
       }
+
       if (response.ok && response.isRuc) {
         setValue('nombreCompleto', response.data.name);
         setValue('direccion', response.data.address || '');
       }
     };
     // console.log(errors);
-
     return (
       <>
         <FormInfoNewHuesped append={append} isOpen={isOpen} onOpen={onOpen} onOpenChange={onOpenChange} tiposDocumento={tiposDocumento} paises={paises} />
@@ -78,7 +80,7 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
           Ingrese la información del huesped(es)
         </div>
         <div className="py-4 text-default-500">
-          una vez ingrese todos los datos de los huespedes, puede continuar
+          Una vez ingrese todos los datos de los huespedes, puede continuar
         </div>
         <div
           ref={ref}
@@ -273,7 +275,7 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
               </Accordion>
 
               {
-                watch('huespedes').length <= 1
+                watch('huespedes').length < watch('numHuespedes')
                   ?
                   <Button
                     color="success"

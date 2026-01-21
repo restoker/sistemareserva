@@ -8,7 +8,7 @@ import { cn } from "@heroui/react";
 import VerticalSteps from "./vertical-steps";
 
 import RowSteps from "./row-steps";
-import SupportCard from "./support-card";
+// import SupportCard from "./support-card";
 import MultistepNavigationButtons from "./multistep-navigation-buttons";
 
 export type MultiStepSidebarProps = React.HTMLAttributes<HTMLDivElement> & {

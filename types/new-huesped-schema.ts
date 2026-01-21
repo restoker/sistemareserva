@@ -5,8 +5,10 @@ export const newHuespedSchema = z.object({
     tipoDocumentoId: z.string(),
     numeroDocumento: z.string().min(3, 'Seleccione un tipo de documento valido'),
     nombreCompleto: z.string().min(6, 'Ingrese un nombre completo valido'),
-    telefono: z.coerce.number(),
-    email: z.union([z.email(), z.literal("")]).optional(),
+    telefono: z.string(),
+    // email: z.union([z.email(), z.literal("")]).optional(),
+    email: z.email().or(z.literal('')),
     direccion: z.string().optional(),
     pais: z.string(),
+    saldo: z.number().default(0).optional(),
 });

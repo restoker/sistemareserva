@@ -13,6 +13,9 @@ import z from 'zod';
 import { hospedajeSchema } from '@/types/hospedaje-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { now } from '@internationalized/date';
+import { addToast, Button } from '@heroui/react';
+import { useAction } from 'next-safe-action/hooks';
+import { crearHospedajeAction } from '@/server/actions/hospedaje/crear-hospedaje-action';
 // import { getInfoDocumento } from '@/server/actions/get-info-reservante';
 // pnpm add -D @types/lodash
 //  pnpm add @react-stately/utils
@@ -62,6 +65,40 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
         paginate(1);
     }, [paginate]);
 
+    const { execute, status } = useAction(crearHospedajeAction, {
+        onExecute: ({ input }) => {
+            setLoading(true);
+        },
+        onSuccess: ({ data }) => {
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: 'Éxito',
+                        description: 'El hospedaje se creó correctamente',
+                        color: 'success',
+                    });
+                } else {
+                    addToast({
+                        title: 'Error',
+                        description: data.msg,
+                        color: 'danger',
+                    });
+                }
+            }
+        },
+        onError: (error) => {
+            // console.log(error);
+            addToast({
+                title: 'Error',
+                description: 'Ocurrió un error al crear el hospedaje',
+                color: 'danger',
+            });
+        },
+        onSettled: () => {
+            setLoading(false);
+        }
+    })
+
     const form = useForm<z.infer<typeof hospedajeSchema>>({
         mode: 'onChange',
         resolver: zodResolver(hospedajeSchema),
@@ -69,8 +106,6 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
             huespedes: [],
             fechaEntrada: '',
             fechaSalida: '',
-            horaEntrada: '',
-            horaSalida: '',
             duracion: 0,
             precioHabitacion: roomData.precio,
             habitacionId: roomData.id,
@@ -127,9 +162,19 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
             </LazyMotion>
         );
     }, [direction, page]);
-
     // console.log(form.watch('huespedes').length);
     // console.log(form.watch('numHuespedes'));
+    const onSubmit = (data: z.infer<typeof hospedajeSchema>) => {
+        // console.log(data);
+        const copiaData = { ...data };
+        const { dataRange: { start, end } } = copiaData;
+        const fechaEntradaNormalized = new Date(Number(start.year), Number(start.month) - 1, Number(start.day), Number(start.hour), Number(start.minute), 0);
+        const fechaSalidaNormalized = new Date(Number(end.year), Number(end.month) - 1, Number(end.day), Number(end.hour), Number(end.minute), 0);
+        data.fechaEntradaNormlz = fechaEntradaNormalized;
+        data.fechaSalidaNormlz = fechaSalidaNormalized;
+
+        execute(data);
+    };
 
     return (
         <>
@@ -143,7 +188,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                 onNext={onNext}
             >
                 <FormProvider {...form}>
-                    <form className="relative flex h-fit w-full flex-col pt-6 text-center lg:h-full lg:justify-center lg:pt-0">
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="relative flex h-fit w-full flex-col pt-6 text-center lg:h-full lg:justify-center lg:pt-0">
                         {content}
                         {form.watch('numHuespedes') === 0
                             ?
@@ -153,16 +198,25 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                                 ?
                                 null
                                 :
-                                <MultistepNavigationButtons
-                                    backButtonProps={{ isDisabled: page === 0 }}
-                                    className="hidden justify-start lg:flex"
-                                    nextButtonProps={{
-                                        // disabled: form.watch('huespedes')?.length === 0 ? true : false,
-                                        children: page === 0 ? "Siguiente" : page === 1 ? "Continuar" : "Finalizar",
-                                    }}
-                                    onBack={onBack}
-                                    onNext={onNext}
-                                />
+                                page === 2 ?
+                                    <Button
+                                        type='submit'
+                                        className='w-full'
+                                        onPress={() => form.handleSubmit(onSubmit)()}
+                                    >
+                                        Crear Alojamiento
+                                    </Button>
+                                    :
+                                    <MultistepNavigationButtons
+                                        backButtonProps={{ isDisabled: page === 0 }}
+                                        className="hidden justify-start lg:flex"
+                                        nextButtonProps={{
+                                            // disabled: form.watch('huespedes')?.length === 0 ? true : false,
+                                            children: page === 0 ? "Siguiente" : page === 1 ? "Continuar" : "Finalizar",
+                                        }}
+                                        onBack={onBack}
+                                        onNext={onNext}
+                                    />
                         }
                     </form>
                 </FormProvider>

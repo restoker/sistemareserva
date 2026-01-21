@@ -1,6 +1,6 @@
 'use client';
 
-import { fromAbsolute, fromDate, getLocalTimeZone, now, parseAbsolute, parseAbsoluteToLocal, parseDate, today, ZonedDateTime } from '@internationalized/date'
+import { getLocalTimeZone, now, parseAbsoluteToLocal, today } from '@internationalized/date'
 import { addToast, cn, DateRangePicker, Input, Radio, RadioGroup, TimeInput } from '@heroui/react'
 import { Reserva, TipoDocumento, TipoPago } from '@/interfaces'
 import { reservationStore } from '@/store/reservationStore';
@@ -108,7 +108,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
             setValue('direccion', response.data.address || '');
         }
     };
-
+    // formatea la fecha ingresada y la retorna en formato ISO a las 11 a.m
     const formatEndTimeDate = (day: number, month: number, year: number) => {
         if (!day) {
             const now = new Date();
@@ -124,11 +124,9 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
         /*   const year = d.getFullYear();
           const month = d.getMonth(); // Month is 0-indexed
           const day = d.getDate(); */
-
         // Create a timestamp representing 11 AM UTC
         // Date.UTC() returns a millisecond timestamp
         const timeStampUTC11AM = Date.UTC(year, month, day, 11, 0, 0, 0);
-
         // Create a new Date object from the UTC timestamp and convert to ISO string
         const isoStringUTC = new Date(timeStampUTC11AM).toISOString();
         return isoStringUTC;
@@ -175,12 +173,10 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
     const daysBetween = (date1: Date, date2: Date) => {
         // The number of milliseconds in one day
         const ONE_DAY_MS = 1000 * 60 * 60 * 24;
-
         // Calculate the difference in milliseconds
         // The unary plus (+) operator is a concise way to get the millisecond value,
         // same as calling .getTime()
         const differenceMs = Math.abs(+date1 - +date2);
-
         // Convert back to days and return
         // Math.round() handles DST transitions correctly
         return Math.round(differenceMs / ONE_DAY_MS);
@@ -252,13 +248,12 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
         if (horaRecojo) {
             const fechaRecojoNormalized = new Date(Number(start.year), Number(start.month) - 1, Number(start.day), Number(horaRecojo?.hour), Number(horaRecojo?.minute), 0);
             data.horaRecojoNormlz = fechaRecojoNormalized;
-        }      // console.log(data.horaRecojo);
+        }    // console.log(data.horaRecojo);
         data.fechaEntrada = fechaEntradaNormalized;
         data.fechaSalida = fechaSalidaNormalized;
         data.indice = indice;
         data.duracion = duracion;
         // data.color = '#FF0000';
-        // console.log(data);
         execute(data);
         // Handle form submission here
     };
@@ -402,6 +397,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
                             }}
                         />
                     </div>
+
                     {/* total */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2 mt-2'>
                         <label htmlFor="total" className="block text-sm/6 font-bold text-white">
@@ -436,6 +432,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
                         {/* </div> */}
                     </div>
 
+                    {/* duracion */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2 mt-2'>
                         <label htmlFor="total" className="block text-sm/6 font-bold text-white">
                             Duración

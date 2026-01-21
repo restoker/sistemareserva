@@ -1,0 +1,1 @@
+ALTER TABLE "estadia" ADD COLUMN "precioAcordado" real NOT NULL;

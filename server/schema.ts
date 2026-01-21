@@ -194,9 +194,10 @@ export const estadia = pgTable('estadia', {
         .$defaultFn(() => crypto.randomUUID()),
     fechaEntrada: timestamp('fechaEntrada', { withTimezone: true }).notNull(),
     fechaSalida: timestamp('fechaSalida', { withTimezone: true }).notNull(),
-    horaEntrada: timestamp('horaEntrada', { withTimezone: true }).notNull(),
-    horaSalida: timestamp('horaSalida', { withTimezone: true }).notNull(),
+    // horaEntrada: timestamp('horaEntrada', { withTimezone: true }).notNull(),
+    // horaSalida: timestamp('horaSalida', { withTimezone: true }).notNull(),
     estadoPago: EstadoPagoEstadia('estado').notNull(),
+    precioAcordado: real('precioAcordado').notNull(),
     estadia: EstadoEstadia('estadia').default('definida'),
     observation: text('observation'),
     pago: real('pago').notNull(),
@@ -204,8 +205,9 @@ export const estadia = pgTable('estadia', {
     huespedId: text('huespedId').notNull().references(() => huesped.id),
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
-    userId: text('userId').notNull().references(() => users.id),
-    clienteReservanteId: text('clienteReservanteId').notNull().references(() => clienteReservante.id),
+    createdByUserId: text('createdByUserId').references(() => users.id),
+    modifiedByUserId: text('modifiedByUserId').references(() => users.id),
+    clienteReservanteId: text('clienteReservanteId').references(() => clienteReservante.id),
 });
 
 export const categoriaProducto = pgTable('categoria_producto', { //bazar(gaseosas, cervezas, dulces, etc) - restaurante - Bar - lavanderia - gimnasio - farmacia 
@@ -224,6 +226,7 @@ export const producto = pgTable('producto', {
     isBotica: boolean('isBotica').default(false),
     isRestaurante: boolean('isRestaurante').default(false),
     isMarket: boolean('isMarket').default(false),
+    isBar: boolean('isBar').default(false),
     nombre: text('nombre').notNull(),
     precio: real('precio').notNull(),
     stock: integer('stock').notNull(),

@@ -6,34 +6,61 @@ import { auth } from "../auth";
 import db from "..";
 import { habitacion } from "../schema";
 import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+
+// en esta accion solo se debe permitir cambiar el estado de una habitación a limpieza y mantenimiento, prohibiendo los demas estados
 
 export const changeStateRoomAction = actionClient
     .inputSchema(z.object({
         idRoom: z.string(),
-        estado: z.enum(['ocupado', 'libre', 'mantenimiento', 'reservado', 'limpieza'])
+        estado: z.enum(['reparar', 'limpieza', 'libre'])
     }))
     .action(async ({ parsedInput: { idRoom, estado } }) => {
-        // TODO: Implementar lógica para cambiar el estado de la habitación
         try {
+
             const session = await auth();
-            if (!session?.user) return {
-                success: false,
-                message: 'Usuario no autenticado'
-            };
+            if (!session) return { success: false, message: 'Usuario no autorizado' };
 
-            const userId = session.user.id;
+            if (estado !== 'reparar' && estado !== 'limpieza' && estado !== 'libre') {
+                return {
+                    success: false,
+                    message: 'Operación no permitida'
+                };
+            }
+            let currentState: 'mantenimiento' | 'limpieza' | 'libre';
+            if (estado === 'reparar') {
+                currentState = 'mantenimiento';
+            } else if (estado === 'limpieza') {
+                currentState = 'limpieza';
+            } else {
+                currentState = 'libre';
+            }
+            // verificar si la habitacion existe
+            const hab = await db.query.habitacion.findFirst({
+                where: (habitacion, { eq }) => eq(habitacion.id, idRoom)
+            });
+            if (!hab) return { ok: false, msg: 'La habitación no existe' };
 
-            await db.update(habitacion).set({ estado }).where(eq(habitacion.id, idRoom));
+            if (hab.estado !== 'libre' && hab.estado !== 'mantenimiento' && hab.estado !== 'limpieza') {
+                return {
+                    ok: false,
+                    msg: 'Operación no válida'
+                };
+            }
 
+            await db.update(habitacion).set({ estado: currentState }).where(eq(habitacion.id, idRoom));
+            revalidatePath('/dashboard/recepcion')
 
             return {
-                success: true,
-                message: `El estado de la habitación cambio a: ${estado}`
+                ok: true,
+                msg: `La habitacion se esta ${currentState}`
             };
+
+
         } catch (e) {
             return {
-                success: false,
-                message: 'Error al cambiar el estado de la habitación'
+                ok: false,
+                msg: 'Error al cambiar el estado de la habitación'
             };
         }
     });

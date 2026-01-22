@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Button, ButtonGroup, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger } from '@heroui/react'
+import { addToast, Button, ButtonGroup, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger } from '@heroui/react'
+import { useAction } from 'next-safe-action/hooks';
+import { changeStateRoomAction } from '@/server/actions/change-state-room-action';
 
 export const ChevronDownIcon = () => {
     return (
@@ -14,28 +16,57 @@ export const ChevronDownIcon = () => {
     );
 };
 
-const MaintainButton = () => {
-    const [selectedOption, setSelectedOption] = useState<Set<string>>(new Set(["nada"]));
+const MaintainButton = ({ idRoom, estado }: { idRoom: string; estado: 'libre' | 'limpieza' | 'mantenimiento' }) => {
+    const [selectedOption, setSelectedOption] = useState<Set<string>>(new Set([estado === 'mantenimiento' ? 'reparar' : estado === 'libre' ? 'libre' : 'limpiar']));
+    const [loading, setLoading] = useState(false)
 
     const descriptionsMap: Record<string, string> = {
-        nada:
-            "Ninguna acción",
-        limpiar:
-            "Limpiar la habitación",
+        libre: "Libre",
+        limpiar: "Limpiar la habitación",
         reparar: "Reparar la habitación",
     };
 
     const labelsMap: Record<string, string> = {
-        nada: "Ninguna",
+        libre: "Libre",
         limpiar: "Limpiar",
         reparar: "Reparar",
     };
-
     // Convert the Set to an Array and get the first value.
     const selectedOptionValue = Array.from(selectedOption)[0];
 
+    const { execute, status } = useAction(changeStateRoomAction, {
+        onExecute: () => {
+            setLoading(true);
+        },
+        onSuccess: ({ data }) => {
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: 'Operación exitosa',
+                        description: data.msg,
+                        color: 'success',
+                    });
+                }
+            }
+        },
+        onError: (error) => {
+            console.log(error);
+        },
+        onSettled: () => {
+            setLoading(false);
+        }
+    })
+
     return (
-        <div>
+        <>
+            {loading
+                ?
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
+                    <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white"></div>
+                </div>
+                :
+                null
+            }
             <ButtonGroup variant="shadow">
                 <Button className='w-10'>{labelsMap[selectedOptionValue]}</Button>
                 <Dropdown placement="top-end">
@@ -50,12 +81,26 @@ const MaintainButton = () => {
                         className="max-w-[300px]"
                         selectedKeys={selectedOption}
                         selectionMode="single"
-                        onSelectionChange={(keys) => setSelectedOption(new Set(keys as string))}
+                        onSelectionChange={(keys) => {
+                            setSelectedOption(new Set(keys as string));
+                            if (keys.anchorKey === 'libre') {
+                                execute({ idRoom, estado: 'libre' });
+                            }
+                            if (keys.anchorKey === 'limpiar') {
+                                execute({ idRoom, estado: 'limpieza' });
+                            }
+                            if (keys.anchorKey === 'reparar') {
+                                execute({ idRoom, estado: 'reparar' });
+                            }
+                        }}
                     >
-                        <DropdownItem key="nada" description={descriptionsMap["nada"]}>
-                            {labelsMap["nada"]}
+                        <DropdownItem key="libre" description={descriptionsMap["libre"]}>
+                            {labelsMap["libre"]}
                         </DropdownItem>
-                        <DropdownItem key="limpiar" description={descriptionsMap["limpiar"]}>
+                        <DropdownItem
+                            key="limpiar"
+                            description={descriptionsMap["limpiar"]}
+                        >
                             {labelsMap["limpiar"]}
                         </DropdownItem>
                         <DropdownItem key="reparar" description={descriptionsMap["reparar"]}>
@@ -64,7 +109,7 @@ const MaintainButton = () => {
                     </DropdownMenu>
                 </Dropdown>
             </ButtonGroup>
-        </div>
+        </>
     )
 }
 

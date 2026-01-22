@@ -65,7 +65,7 @@ const Room = ({ room, reservadasHoy }: { room: Habitacion; reservadasHoy?: numbe
             case "mantenimiento":
 
                 return (
-                    <Button color="warning" className='font-bold' onPress={() => { }}>
+                    <Button color="warning" className='font-bold w-full' onPress={() => { }}>
                         Mantenimiento
                     </Button>
                 )
@@ -73,7 +73,7 @@ const Room = ({ room, reservadasHoy }: { room: Habitacion; reservadasHoy?: numbe
             case "reservado":
 
                 return (
-                    <Button color="primary" className='font-bold' onPress={() => { }}>
+                    <Button color="primary" className='font-bold w-full' onPress={() => { }}>
                         Reservado
                     </Button>
                 );
@@ -81,7 +81,7 @@ const Room = ({ room, reservadasHoy }: { room: Habitacion; reservadasHoy?: numbe
             case "limpieza":
 
                 return (
-                    <Button color="secondary" onPress={() => { }}>
+                    <Button color="secondary" className='w-full font-bold bg-cyan-400' onPress={() => { }}>
                         Limpieza
                     </Button>
                 );
@@ -179,10 +179,10 @@ const Room = ({ room, reservadasHoy }: { room: Habitacion; reservadasHoy?: numbe
             <CardBody className="relative min-h-[300px] bg-linear-gradient-to-br from-content1 to-default-100/50 p-8 before:inset-0 before:h-full before:w-full before:content-['']">
                 <h1 className="text-black absolute top-8 left-8 z-10 font-extrabold bg-white px-2 rounded-2xl">N° {room.numero}</h1>
                 <div className='bg-transparent rounded-2xl overflow-hidden'>
-                    <Image width={0} height={0} sizes='100vw' src="/img/room-nobg.png" alt="habitacion" className='size-full rounded-2xl absolute top-0 left-0' />
+                    <Image loading='eager' width={0} height={0} sizes='100vw' src="/img/room-nobg.png" alt="habitacion" className='size-full rounded-2xl absolute top-0 left-0' />
                 </div>
                 {isReservadaHoy || room.estado === 'ocupado' ? null : <div className='absolute bottom-1 right-1 z-0 text-cyan-600 flex items-center bg-zinc-50/5 backdrop-blur-md rounded-2xl'>
-                    <MaintainButton />
+                    <MaintainButton estado={room.estado as 'libre' | 'limpieza' | 'mantenimiento'} idRoom={room.id} />
                 </div>}
                 {room.estado === 'limpieza' ? <div className='absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 text-cyan-600 flex gap-2 items-center bg-zinc-50/5 backdrop-blur-md px-2 py-1 rounded-2xl justify-start'>
                     <Icon icon="svg-spinners:clock" width={28} height={28} className='' />

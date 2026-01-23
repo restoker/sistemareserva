@@ -1,0 +1,56 @@
+import db from "@/server";
+import Dashboard from "../../_ui/Dashboard";
+import FormAlojamiento from "./_ui/FormAlojamiento";
+import { notFound } from "next/navigation";
+// import { notFound } from "next/navigation";
+
+export default async function RecepcionReservadoPage({ searchParams }: { searchParams: Promise<{ roomId: string, reservaId: string }> }) {
+    const params = await searchParams;
+
+    const idRoom = params.roomId;
+    const idReserva = params.reservaId;
+
+    const roomData = await db.query.habitacion.findFirst({
+        where: (habitacion, { eq }) => eq(habitacion.id, idRoom),
+        with: {
+            tipoHabitacion: true,
+            amenitiesHabitacion: true,
+        },
+    });
+
+    const reserva = await db.query.reserva.findFirst({
+        where: (reserva, { eq }) => eq(reserva.id, idReserva),
+        with: {
+            clienteReservante: {
+                columns: {
+                    nombreCompleto: true,
+                }
+            }
+        }
+    })
+    if (!roomData) {
+        notFound();
+    }
+    if (!reserva) {
+        notFound();
+    }
+    const tiposPago = await db.query.tipoPago.findMany();
+    const paises = await db.query.pais.findMany();
+    const tiposDocumento = await db.query.tipoDocumento.findMany();
+    // console.log(reserva);
+    const reservas = await db.query.reserva.findMany({
+        where: (reserva, { eq, ne, and }) => and(eq(reserva.habitacionId, idRoom), ne(reserva.estado, 'cancelado')),
+        with: {
+            clienteReservante: {
+                columns: {
+                    nombreCompleto: true,
+                }
+            }
+        }
+    });
+    return (
+        <Dashboard>
+            <FormAlojamiento paises={paises} tiposDocumento={tiposDocumento} tiposPago={tiposPago} reservas={reservas} roomData={roomData} reserva={reserva} />
+        </Dashboard>
+    )
+}

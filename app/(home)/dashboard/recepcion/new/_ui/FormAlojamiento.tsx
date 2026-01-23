@@ -16,6 +16,7 @@ import { now } from '@internationalized/date';
 import { addToast, Button } from '@heroui/react';
 import { useAction } from 'next-safe-action/hooks';
 import { crearHospedajeAction } from '@/server/actions/hospedaje/crear-hospedaje-action';
+import { useRouter } from 'next/navigation';
 // import { getInfoDocumento } from '@/server/actions/get-info-reservante';
 // pnpm add -D @types/lodash
 //  pnpm add @react-stately/utils
@@ -40,6 +41,7 @@ const variants = {
 const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises }: { roomData: Habitacion, tiposPago: TipoPago[], reservas: Reserva[], tiposDocumento: TipoDocumento[], paises: Pais[] }) => {
     const [[page, direction], setPage] = useState([0, 0]);
     const [loading, setLoading] = useState(false);
+    const router = useRouter();
 
     const paginate = useCallback((newDirection: number) => {
         setPage((prev) => {
@@ -77,6 +79,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                         description: 'El hospedaje se creó correctamente',
                         color: 'success',
                     });
+                    router.push('/dashboard/recepcion');
                 } else {
                     addToast({
                         title: 'Error',
@@ -87,7 +90,6 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
             }
         },
         onError: (error) => {
-            // console.log(error);
             addToast({
                 title: 'Error',
                 description: 'Ocurrió un error al crear el hospedaje',

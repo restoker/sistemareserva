@@ -39,9 +39,7 @@ export default async function NewReservation({ searchParams }: { searchParams: P
     const ocupacion = await db.query.estadia.findMany({
         where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, room), eq(estadia.checkOut, false)),
     });
-
-    console.log(ocupacion);
-
+    // console.log(ocupacion);
     return (
         <Dashboard>
             <div className="p-4 max-w-5xl mx-auto">

@@ -14,11 +14,12 @@ import MaintainButton from './MaintainButton';
 
 
 
-const Room = ({ room, reservadasHoy }: { room: Habitacion; reservadasHoy?: number[] }) => {
+const Room = ({ room, reservadasHoy, reservasIdWithRoom }: { room: Habitacion; reservadasHoy?: number[]; reservasIdWithRoom?: { room: number, id: string }[] }) => {
     const [isOpen, setIsOpen] = React.useState<boolean>(false);
     // const { setCurrentIdRoom, setRoomNumber, setIndice, setPrecio } = reservationStore();
     const router = useRouter();
-    // console.log(room);
+
+    const reservaId = reservasIdWithRoom?.find((reserva) => reserva.room === room.numero)?.id;
 
     const isReservadaHoy = reservadasHoy?.includes(room.numero);
     // console.log(isReservadaHoy);
@@ -38,6 +39,10 @@ const Room = ({ room, reservadasHoy }: { room: Habitacion; reservadasHoy?: numbe
                         <Button
                             fullWidth
                             className='bg-pink-400 text-zinc-950 font-bold'
+                            onPress={() => {
+                                if (!reservaId) return;
+                                router.push(`/dashboard/recepcion/reservado?roomId=${room.id}&reservaId=${reservaId}`)
+                            }}
                         >
                             Tomar reserva
                         </Button>

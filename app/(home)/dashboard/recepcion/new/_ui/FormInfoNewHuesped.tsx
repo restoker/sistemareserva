@@ -200,7 +200,7 @@ const FormInfoNewHuesped = ({ isOpen, onOpen, onOpenChange, tiposDocumento, pais
                                     render={({ field: { onChange, value } }) => (
                                         <NumberInput
                                             value={value}
-                                            onChange={onChange}
+                                            readOnly
                                             endContent={
                                                 <CurrencyDollarIcon className="text-2xl text-default-400 pointer-events-none shrink-0 size-6" />
                                             }

@@ -36,8 +36,12 @@ export default async function RecepcionPage() {
     });
     const reservasDelDia = reservas.filter((reserva) => reserva.fechaEntrada.toDateString() === new Date().toDateString());
     const numeroHabitacionesReservadasHoy = reservasDelDia.map((reserva) => reserva.habitacion.numero);//el numero de las habitaciones q se reservaron hoy
+    const reservasId = reservasDelDia.map((reserva) => reserva.id);//el numero de las habitaciones q se reservaron hoy
     // console.log(habitacionesOcupadas);
-    // console.log(habitaciones);
+    const reservasIdWithRoom = reservasDelDia.map((reserva) => ({
+        room: reserva.habitacion.numero,
+        id: reserva.id
+    }));//el numero de las habitaciones q se reservaron hoy
     return (
         <Dashboard>
             <div className="h-full w-full">
@@ -51,7 +55,7 @@ export default async function RecepcionPage() {
                 <div className="flex gap-x-6">
                     <ResepcionLayout>
                         {/* <ProductsGrid className="grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" /> */}
-                        <Rooms rooms={habitaciones} reservadasHoy={numeroHabitacionesReservadasHoy} />
+                        <Rooms rooms={habitaciones} reservadasHoy={numeroHabitacionesReservadasHoy} reservasIdWithRoom={reservasIdWithRoom} />
                     </ResepcionLayout>
                 </div>
             </div>

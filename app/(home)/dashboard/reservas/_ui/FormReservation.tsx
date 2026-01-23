@@ -26,11 +26,18 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
     const [chargeReserva, setChargeReserva] = useState(false);
     const { roomNumber, cleanCurrentRoom, cleanRoomNumber, setOpenForm, cleanPrecio, currentIdRoom, precio, indice, cleanIndice } = reservationStore();
 
+    const dataUnViableOcupation = ocupacion.map((ocupacion) => {
+        const fechaEntrada = parseAbsoluteToLocal(new Date(ocupacion.fechaEntrada).toISOString());
+        const fechaSalida = parseAbsoluteToLocal(new Date(ocupacion.fechaSalida).toISOString()).add({ days: -1 });
+        return [fechaEntrada, fechaSalida]
+    })
+
     const dataUnAvailable = reservas.map((reserva) => {
         const fechaEntrada = parseAbsoluteToLocal(new Date(reserva.fechaEntrada).toISOString());
         const fechaSalida = parseAbsoluteToLocal(new Date(reserva.fechaSalida).toISOString()).add({ days: -1 });
         return [fechaEntrada, fechaSalida]
     })
+    dataUnAvailable.push(...dataUnViableOcupation);
     // const [price, setPrice] = useState(precio);
     const searchParams = useSearchParams();
     const editMode = searchParams.get('id');

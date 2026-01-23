@@ -18,7 +18,7 @@ export const tipoHuespedEnum = pgEnum("tipo_huesped", ["natural", "empresa"]);
 export const tipoPagoEnum = pgEnum("tipo_pago", ["efectivo", "tarjeta", "deposito", "credito"]);
 export const EstadoReservaEnum = pgEnum("estado_reserva", ["no-confirmado", "confirmado", "confirmado-recojo", "cancelado"]);
 export const EstadoPagoEstadia = pgEnum("estado_pago_estadia", ["pagado", "pendiente"]);
-export const EstadoEstadia = pgEnum("estado_estadia", ["definida", "indefinida"]);
+export const EstadoEstadia = pgEnum("estado_estadia", ["normal", "cancelada"]);//verifica si la estadia sigui el rumbo normal de alquiler o fue cancelada
 
 export const users = pgTable('user', {
     id: text("id")
@@ -196,9 +196,10 @@ export const estadia = pgTable('estadia', {
     fechaSalida: timestamp('fechaSalida', { withTimezone: true }).notNull(),
     // horaEntrada: timestamp('horaEntrada', { withTimezone: true }).notNull(),
     // horaSalida: timestamp('horaSalida', { withTimezone: true }).notNull(),
+    adelanto: real('adelanto').default(0),
     estadoPago: EstadoPagoEstadia('estado').notNull(),
     precioAcordado: real('precioAcordado').notNull(),
-    estadia: EstadoEstadia('estadia').default('definida'),
+    estadia: EstadoEstadia('estadia').default('normal'),
     observation: text('observation'),
     pago: real('pago').notNull(),
     checkOut: boolean('checkOut').default(false),

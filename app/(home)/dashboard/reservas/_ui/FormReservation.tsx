@@ -18,8 +18,9 @@ import { useSearchParams } from 'next/navigation';
 import { Habitacion } from '@/interfaces';
 import { getReservaAction } from '@/server/actions/get-reserva-action';
 import Compact from '@uiw/react-color-compact';
+import { Ocupacion } from '@/interfaces/ocupation';
 
-const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[], habitaciones: Habitacion[], reservas: Reserva[] }) => {
+const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, ocupacion }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[], habitaciones: Habitacion[], reservas: Reserva[], ocupacion: Ocupacion[] }) => {
     const [loading, setLoading] = useState(false);
     const [duracion, setDuracion] = useState(0);
     const [chargeReserva, setChargeReserva] = useState(false);
@@ -825,7 +826,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas }: 
                         // onClick={() => setOpen(false)}
                         className="inline-flex w-full justify-center rounded-md bg-lime-500 px-3 py-2 text-sm font-semibold text-white hover:bg-lime-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500 sm:col-start-2"
                     >
-                        Crear Reserva
+                        {editMode ? 'Actualizar Reserva' : 'Crear Reserva'}
                     </button>
                     <button
                         type="button"

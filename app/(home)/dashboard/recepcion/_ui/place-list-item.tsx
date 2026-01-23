@@ -33,7 +33,7 @@ const PlaceListItem = React.forwardRef<HTMLDivElement, PlaceListItemProps>(
     { name, price, rating, isLoading, description, imageSrc, removeWrapper, className, ...props },
     ref,
   ) => {
-    const [isLiked, setIsLiked] = React.useState(false);
+    // const [isLiked, setIsLiked] = React.useState(false);
 
     return (
       <div

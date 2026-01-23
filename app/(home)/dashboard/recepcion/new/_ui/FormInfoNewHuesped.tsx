@@ -36,19 +36,6 @@ const FormInfoNewHuesped = ({ isOpen, onOpen, onOpenChange, tiposDocumento, pais
         }
     })
 
-    // const { fields, append } = useFieldArray({
-    //     name: 'huespedes',
-    //     rules: {
-    //         validate: (value) => {
-    //             // Custom validation logic here
-    //             if (!value || value.length === 0) {
-    //                 return 'At least one item is required';
-    //             }
-    //             return true; // Return true if valid
-    //         },
-    //     },
-    // });
-
     const searchDocument = async (tipo: string, numero: string) => {
         setLoading(true);
         const response = await getInfoDocumento(tipo, numero);

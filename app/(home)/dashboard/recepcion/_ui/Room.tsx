@@ -31,6 +31,7 @@ const Room = ({ room, reservadasHoy }: { room: Habitacion; reservadasHoy?: numbe
     const renderButton = (typo: string, isReservadaHoy?: boolean) => {
         switch (typo) {
             case 'libre':
+
                 return (
                     isReservadaHoy
                         ?
@@ -57,7 +58,13 @@ const Room = ({ room, reservadasHoy }: { room: Habitacion; reservadasHoy?: numbe
             case "ocupado":
 
                 return (
-                    <Button color="danger" className='font-bold w-full'>
+                    <Button
+                        color="danger"
+                        className='font-bold w-full'
+                        onPress={() => {
+                            router.push(`/dashboard/recepcion/ocupado/${room.id}`)
+                        }}
+                    >
                         Acciones
                     </Button>
                 );
@@ -161,7 +168,7 @@ const Room = ({ room, reservadasHoy }: { room: Habitacion; reservadasHoy?: numbe
             )}
         >
             {
-                room.estado === "libre"
+                room.estado === "libre" || room.estado === "limpieza" || room.estado === "mantenimiento"
                     ?
                     null
                     :

@@ -202,7 +202,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                                     <Button
                                         type='submit'
                                         className='w-full'
-                                        onPress={() => form.handleSubmit(onSubmit)()}
+                                    // onPress={() => form.handleSubmit(onSubmit)()}
                                     >
                                         Crear Alojamiento
                                     </Button>
@@ -211,6 +211,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                                         backButtonProps={{ isDisabled: page === 0 }}
                                         className="hidden justify-start lg:flex"
                                         nextButtonProps={{
+                                            disabled: status === 'executing' || loading ? true : false,
                                             // disabled: form.watch('huespedes')?.length === 0 ? true : false,
                                             children: page === 0 ? "Siguiente" : page === 1 ? "Continuar" : "Finalizar",
                                         }}

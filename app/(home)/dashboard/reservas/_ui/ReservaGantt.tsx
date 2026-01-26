@@ -10,7 +10,6 @@ import { reservationStore } from "@/store/reservationStore";
 import { useRouter } from "next/navigation";
 
 const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Reserva[] }) => {
-    // console.log(rooms);
     const { setOpenForm, setCurrentIdRoom, setRoomNumber, setPrecio, setIndice } = reservationStore();
     const router = useRouter();
     const sortRooms = rooms.sort((a, b) => a.numero - b.numero);
@@ -29,6 +28,7 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
         start_time: moment(reserva.fechaEntrada),
         end_time: moment(reserva.fechaSalida),
         color: reserva.color,
+        numeroHabitacion: reserva.habitacion?.numero,
         itemProps: {
             // these optional attributes are passed to the root <div /> of each item as <div {...itemProps} />
             'data-custom-attribute': `${reserva.color}`,
@@ -112,7 +112,7 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                                     // console.log("on item click", item);
                                     // router.push(`/dashboard/reservas/new?id=${item.id}&room=${sortRooms[item.group].id}`);
                                     // setCurrentIdRoom(sortRooms[item.group as number].id);
-                                    // setRoomNumber(sortRooms[item.group as number].numero);
+                                    setRoomNumber(item.numeroHabitacion as number);
                                     // setIndice(item.group as number);
                                     // setPrecio(sortRooms[item.group as number].precio);
                                     router.push(`/dashboard/reservas/edit?id=${item.id}&room=${sortRooms[item.group].id}`);

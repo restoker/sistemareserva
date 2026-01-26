@@ -42,6 +42,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
     const [[page, direction], setPage] = useState([0, 0]);
     const [loading, setLoading] = useState(false);
     const router = useRouter();
+    console.log(reserva);
 
     const paginate = useCallback((newDirection: number) => {
         setPage((prev) => {
@@ -106,9 +107,9 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
         resolver: zodResolver(hospedajeSchema),
         defaultValues: {
             huespedes: [],
-            fechaEntrada: '',
-            fechaSalida: '',
-            duracion: 0,
+            fechaEntrada: reserva.fechaEntrada as string,
+            fechaSalida: reserva.fechaSalida as string,
+            duracion: reserva.duracion as number,
             precioHabitacion: roomData.precio,
             habitacionId: roomData.id,
             numHuespedes: 0,
@@ -118,7 +119,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                 start: now('America/Lima'),
                 end: now('America/Lima').add({ minutes: 1 }),
             },
-            adelanto: 0,
+            adelanto: reserva.adelanto as number,
         },
     });
 
@@ -127,6 +128,8 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
             roomData={roomData}
             tiposPago={tiposPago}
             reservas={reservas}
+            reserva={reserva}
+        // tiposDocumento={tiposDocumento}/*  */
         />;
 
         switch (page) {

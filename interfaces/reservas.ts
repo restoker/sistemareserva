@@ -10,6 +10,7 @@ export interface Reserva {
     pago: number;
     userId: string;
     indice: number;
+    duracion: number | null;
     observacion?: string | null;
     horaRecojo?: Date | string | null;
     precioRecojo?: number | null;
@@ -17,5 +18,8 @@ export interface Reserva {
     color?: string | null;
     clienteReservante: {
         nombreCompleto: string;
+    };
+    habitacion?: {
+        numero?: number;
     };
 }

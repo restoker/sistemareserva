@@ -36,6 +36,9 @@ export default async function EditReservationPage({ searchParams }: { searchPara
 
     const tiposDocumento = await db.query.tipoDocumento.findMany();
     const tiposPago = await db.query.tipoPago.findMany();
+    const ocupacion = await db.query.estadia.findMany({
+        where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, room), eq(estadia.checkOut, false)),
+    });
     // console.log(idReserva);
     // console.log(room);
     return (
@@ -47,6 +50,7 @@ export default async function EditReservationPage({ searchParams }: { searchPara
                     tiposDocumento={tiposDocumento}
                     tiposPago={tiposPago}
                     habitaciones={habitaciones}
+                    ocupacion={ocupacion}
                 //dataUnAvailable={dataUnAvailable}
                 />
             </div>

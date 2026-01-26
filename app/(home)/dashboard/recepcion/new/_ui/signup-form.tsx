@@ -84,8 +84,6 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
       );
     };
 
-    console.log(errors);
-
     return (
       <>
         <div className="text-3xl font-bold leading-9 text-default-foreground">

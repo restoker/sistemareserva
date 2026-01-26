@@ -50,7 +50,14 @@ export default async function RecepcionReservadoPage({ searchParams }: { searchP
     });
     return (
         <Dashboard>
-            <FormAlojamiento paises={paises} tiposDocumento={tiposDocumento} tiposPago={tiposPago} reservas={reservas} roomData={roomData} reserva={reserva} />
+            <FormAlojamiento
+                paises={paises}
+                tiposPago={tiposPago}
+                reservas={reservas}
+                roomData={roomData}
+                reserva={reserva}
+                tiposDocumento={tiposDocumento}
+            />
         </Dashboard>
     )
 }

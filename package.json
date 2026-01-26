@@ -37,6 +37,7 @@
     "@heroui/user": "^2.2.22",
     "@hookform/resolvers": "^5.2.2",
     "@internationalized/date": "3.10.1",
+    "@react-aria/i18n": "^3.12.14",
     "@react-stately/utils": "^3.11.0",
     "@uiw/react-color-compact": "^2.9.2",
     "bcryptjs": "^3.0.3",

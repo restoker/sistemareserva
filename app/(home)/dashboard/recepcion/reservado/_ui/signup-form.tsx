@@ -1,22 +1,26 @@
 'use client';
 
 import React, { useState } from "react";
-import { addToast, DateRangePicker, Input, Radio, RadioGroup } from "@heroui/react";
+import { addToast, DateRangePicker, Input, Radio } from "@heroui/react";
 import { cn } from "@heroui/react";
 import { Habitacion } from "@/interfaces/habitacion";
 import { Controller, useFormContext } from "react-hook-form";
-import { now, parseAbsoluteToLocal, today } from "@internationalized/date";
+import { getLocalTimeZone, now, parseAbsoluteToLocal, today } from "@internationalized/date";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { Reserva, TipoPago } from "@/interfaces";
+import { useDateFormatter } from "@react-aria/i18n";
+import Image from "next/image";
+
 
 export type SignUpFormProps = React.HTMLAttributes<HTMLDivElement> & {
   roomData: Habitacion;
   tiposPago: TipoPago[];
   reservas: Reserva[];
+  reserva: Reserva
 };
 
 const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
-  ({ className, roomData, tiposPago, reservas, ...props }, ref) => {
+  ({ className, roomData, tiposPago, reservas, reserva, ...props }, ref) => {
     const [duracion, setDuracion] = useState(0);
     // const inputProps: Pick<InputProps, "labelPlacement" | "classNames"> = {
     //   labelPlacement: "outside",
@@ -83,8 +87,25 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
         </Radio>
       );
     };
+    // console.log(reserva);
+    function format_time(s: string) {
+      const dtFormat = new Date(s);
+      const fecha = dtFormat.toLocaleDateString('es-ES', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+      })
 
-    console.log(errors);
+      const hora = dtFormat.toLocaleTimeString('es-ES', {
+        hour: 'numeric',
+        minute: 'numeric',
+        hour12: true,
+      })
+      return `${fecha} ${hora}`;
+    }
+
+
+    console.log(reserva.adelanto);
 
     return (
       <>
@@ -100,7 +121,7 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
         // className={cn("flex gap-4 py-8", className)}
         >
           {/* precio sugerido */}
-          <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2 mt-2'>
+          {/* <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2 mt-2'>
             <label htmlFor="precioHabitacion" className="block text-sm/6 font-bold text-white text-start">
               Precio por noche
             </label>
@@ -115,7 +136,6 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                     onChange={(e) => {
                       const newValue = parseFloat(e.target.value);
                       onChange(newValue);
-                      // Update total when price changes
                       const range = watch('dataRange');
                       const days = daysBetween(new Date(`${range.start.year}-${range.start.month}-${range.start.day}`), new Date(`${range.end.year}-${range.end.month}-${range.end.day}`));
                       calculatePrice(days);
@@ -135,11 +155,13 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                 SOL
               </div>
             </div>
-            {/* </div> */}
-          </div>
+          </div> */}
 
           {/* date range picker */}
-          <div className="flex w-full flex-wrap md:flex-nowrap gap-4">
+          <div className="flex w-full flex-wrap md:flex-nowrap gap-4 flex-col relative overflow-hidden">
+            <label htmlFor="dataRange" className="block text-sm/6 font-bold text-white text-start">
+              Fecha de entrada y salida
+            </label>
             <Controller
               control={control}
               name='dataRange'
@@ -150,71 +172,84 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                 //     end: value.end ? parseDate(value.end) : null,
                 // };
                 return (
-                  <DateRangePicker
-                    value={value}
-                    labelPlacement='outside-top'
-                    pageBehavior="single"
-                    aria-label="Select dates"
-                    hideTimeZone
-                    granularity='minute'
-                    isDateUnavailable={(date) =>
-                      dataUnAvailable.some(
-                        (interval) => date.compare(interval[0]) >= 0 && date.compare(interval[1]) <= 0,
-                      )}
-                    onChange={(range) => {
-                      // Convert HeroUI's DateValue objects back to strings for RHF
-                      if (range && range.start && range.end) {
-                        // onChange(range);
-                        onChange({
-                          start: range.start ? range.start : '',
-                          end: range.end ? range.end : '',
-                        });
-                        // calculate the new price
-                        const days = daysBetween(new Date(`${range.start.year}-${range.start.month}-${range.start.day}`), new Date(`${range.end.year}-${range.end.month}-${range.end.day}`));
-                        setDuracion(days);
-                        calculatePrice(days);
-                      }
-                    }}
-                    classNames={{
-                      label: "text-white text-sm text-start mt-2 font-bold",
-                      inputWrapper: "!bg-white text-white",
-                    }}
-                    //defaultValue={{
-                    //  /*  start: now(getLocalTimeZone()), */
-                    //    start: parseAbsoluteToLocal(new Date().toISOString()).add({ seconds: 1 }),
-                    // /* end: now(getLocalTimeZone()), */
-                    //   end: parseAbsoluteToLocal(new Date().toISOString()).add({ seconds: 5 }),
-                    //}}
-                    /* minValue={today(getLocalTimeZone())} */
-                    //minValue={parseAbsoluteToLocal(new Date().toISOString())}
-                    // minValue={now('America/Lima')}
-                    minValue={today('America/Lima')}
-                    label="Seleccione el rango de fechas"
-                    visibleMonths={2}
-                    CalendarBottomContent={
-                      <RadioGroup
-                        onChange={(value) => asignDateRange(Number(value.target.value))}
-                        aria-label="Date precision"
-                        classNames={{
-                          base: "w-full pb-2",
-                          wrapper:
-                            "-my-2.5 py-2.5 px-3 gap-1 flex-nowrap max-w-[w-[calc(var(--visible-months)_*_var(--calendar-width))]] overflow-scroll",
-                        }}
-                        defaultValue="exact_dates"
-                        orientation="horizontal"
-                      >
-                        <CustomRadio value="exact_dates">Estadia</CustomRadio>
-                        <CustomRadio value="1">1 dia</CustomRadio>
-                        <CustomRadio value="2">2 dias</CustomRadio>
-                        <CustomRadio value="3">3 dias</CustomRadio>
-                        <CustomRadio value="7">7 dias</CustomRadio>
-                        <CustomRadio value="14">14 dias</CustomRadio>
-                      </RadioGroup>
-                    }
-                  />
+                  <div className="w-full hidden">
+                    <DateRangePicker
+                      // value={value}
+                      value={{
+                        start: parseAbsoluteToLocal(new Date(reserva.fechaEntrada).toISOString()),
+                        end: parseAbsoluteToLocal(new Date(reserva.fechaSalida).toISOString()),
+                      }}
+                      labelPlacement='outside-top'
+                      pageBehavior="single"
+                      aria-label="Select dates"
+                      hideTimeZone
+                      granularity='minute'
+                      isDisabled={true}
+                      // defaultValue={{
+                      //   start: parseAbsoluteToLocal(new Date(reserva.fechaEntrada).toISOString()),
+                      //   end: parseAbsoluteToLocal(new Date(reserva.fechaSalida).toISOString()),
+                      // }}
+                      // isDateUnavailable={(date) =>
+                      //   dataUnAvailable.some(
+                      //     (interval) => date.compare(interval[0]) >= 0 && date.compare(interval[1]) <= 0,
+                      //   )}
+                      // onChange={(range) => {
+                      //   if (range && range.start && range.end) {
+                      //     onChange({
+                      //       start: range.start ? range.start : '',
+                      //       end: range.end ? range.end : '',
+                      //     });
+                      //     const days = daysBetween(new Date(`${range.start.year}-${range.start.month}-${range.start.day}`), new Date(`${range.end.year}-${range.end.month}-${range.end.day}`));
+                      //     setDuracion(days);
+                      //     calculatePrice(days);
+                      //   }
+                      // }}
+                      classNames={{
+                        label: "text-white text-sm text-start mt-2 font-bold",
+                        inputWrapper: "!bg-white text-white",
+                      }}
+                      minValue={today('America/Lima')}
+                      label="Fecha de entrada y salida"
+                      visibleMonths={2}
+                    // CalendarBottomContent={
+                    //   <RadioGroup
+                    //     onChange={(value) => asignDateRange(Number(value.target.value))}
+                    //     aria-label="Date precision"
+                    //     classNames={{
+                    //       base: "w-full pb-2",
+                    //       wrapper:
+                    //         "-my-2.5 py-2.5 px-3 gap-1 flex-nowrap max-w-[w-[calc(var(--visible-months)_*_var(--calendar-width))]] overflow-scroll",
+                    //     }}
+                    //     defaultValue="exact_dates"
+                    //     orientation="horizontal"
+                    //   >
+                    //     <CustomRadio value="exact_dates">Estadia</CustomRadio>
+                    //     <CustomRadio value="1">1 dia</CustomRadio>
+                    //     <CustomRadio value="2">2 dias</CustomRadio>
+                    //     <CustomRadio value="3">3 dias</CustomRadio>
+                    //     <CustomRadio value="7">7 dias</CustomRadio>
+                    //     <CustomRadio value="14">14 dias</CustomRadio>
+                    //   </RadioGroup>
+                    // }
+                    />
+
+                  </div>
                 )
               }}
             />
+            <div className="flex w-full text-white rounded-md relative overflow-hidden mix-blend-difference">
+              {/* <video autoPlay loop muted src="https://cdn.cosmos.so/4fcb5adb-aef1-47ac-95f4-08eb34de7f28.mp4" className="absolute top-0 left-0 w-full h-full object-cover object-center -z-10 blur-lg" /> */}
+              {/* <video autoPlay loop muted src="https://cdn.cosmos.so/8462b829-f2bc-43ea-be35-8a9a972b9a25.mp4" className="absolute top-0 left-0 w-full h-full object-cover object-center -z-10 blur-lg" /> */}
+              <video autoPlay loop muted src="https://cdn.cosmos.so/646e48cd-510e-4164-973a-818fa573591d.mp4" className="absolute top-0 left-0 w-full h-full object-cover object-center -z-10 blur-lg" />
+
+              <p className="text-white w-full text-sm">
+                {format_time(reserva.fechaEntrada as string)}
+              </p>
+              {'-'}
+              <p className="text-white w-full text-sm">
+                {format_time(reserva.fechaSalida as string)}
+              </p>
+            </div>
           </div>
 
           {/* total */}
@@ -229,8 +264,8 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                 name="total"
                 render={({ field: { value, onChange } }) => (
                   <input
-                    value={value}
-                    onChange={onChange}
+                    value={reserva.pago}
+                    // defaultValue={reserva.pago}
                     id="total"
                     name="total"
                     type="number"
@@ -260,7 +295,7 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
               className='dark'
               disabled
               type="text"
-              value={duracion.toString()}
+              value={reserva.duracion?.toString()}
               classNames={{
                 inputWrapper: '!bg-white',
                 input: '!text-black',
@@ -291,7 +326,8 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                   <div className="grid grid-cols-1">
                     <select
                       onChange={onChange}
-                      value={value}
+                      value={reserva.tipoPagoId}
+                      disabled
                       id="tipoPagoId"
                       name="tipoPagoId"
                       className="col-start-1 row-start-1 w-full appearance-none rounded-xl py-2 pr-8 pl-3 text-base text-zinc-950 outline-1 -outline-offset-1 outline-white/10 *:bg-gray-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime-400 sm:text-sm/6 bg-white hover:bg-gray-100"
@@ -310,11 +346,9 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
               }}
             />
           </div>
-
           {/* {errors.root && (
             <p className="text-red-500 text-sm">{errors.root?.message}</p>
           )} */}
-
           {/* adelanto */}
           <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
             <label htmlFor="adelanto" className="block text-sm/6 font-bold text-white text-start">
@@ -327,7 +361,8 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                 name='adelanto'
                 render={({ field: { value, onChange } }) => (
                   <input
-                    value={value}
+                    disabled
+                    value={Number(reserva.adelanto)}
                     onChange={(e) => {
                       if (watch('tipoPagoId') === '' || watch('tipoPagoId').length === 0) {
                         addToast({
@@ -341,7 +376,7 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                         });
                         return;
                       }
-                      onChange(Number(e.target.value))
+                      onChange(Number(e.target.value));
                     }}
                     id="adelanto"
                     name="adelanto"

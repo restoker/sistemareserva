@@ -4,7 +4,7 @@ import { Form } from '@heroui/form';
 import { Input } from '@heroui/input';
 import { Button, Card, CardBody, CardFooter, cn, Divider, NumberInput } from '@heroui/react';
 import { Icon } from '@iconify/react';
-import React from 'react'
+import React, { useEffect } from 'react'
 // import { PlaceItem } from './place-list-item';
 import Image from 'next/image';
 import { Habitacion } from '@/interfaces';
@@ -15,6 +15,8 @@ import MaintainButton from './MaintainButton';
 
 
 const Room = ({ room, reservadasHoy, reservasIdWithRoom }: { room: Habitacion; reservadasHoy?: number[]; reservasIdWithRoom?: { room: number, id: string }[] }) => {
+
+    console.log(room);
     const [isOpen, setIsOpen] = React.useState<boolean>(false);
     // const { setCurrentIdRoom, setRoomNumber, setIndice, setPrecio } = reservationStore();
     const router = useRouter();
@@ -28,6 +30,14 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom }: { room: Habitacion; r
         event.preventDefault();
         // console.log("handleSubmit");
     };
+
+    useEffect(() => {
+        // verificar estado de la habitacion
+
+        return () => {
+        }
+    }, [])
+
 
     const renderButton = (typo: string, isReservadaHoy?: boolean) => {
         switch (typo) {

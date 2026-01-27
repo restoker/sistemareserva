@@ -26,8 +26,8 @@ export const hospedajeSchema = z.object({
         agenciaViaje: z.string().optional(),
         observaciones: z.string().optional(),
     })).min(1, 'Debe haber al menos un huesped'),
-    fechaEntrada: z.string(),
-    fechaSalida: z.string(),
+    fechaEntrada: z.string().or(z.date()),
+    fechaSalida: z.string().or(z.date()),
     // horaEntrada: z.string(),
     // horaSalida: z.string(),
     estadia: z.enum(['definida', 'indefinida']).optional(),
@@ -36,6 +36,8 @@ export const hospedajeSchema = z.object({
     clienteReservanteId: z.string().optional(),
     fechaEntradaNormlz: z.date().optional(),
     fechaSalidaNormlz: z.date().optional(),
+    fromReserva: z.boolean().optional(),
+    reservaId: z.string().optional(),
 });
 
 

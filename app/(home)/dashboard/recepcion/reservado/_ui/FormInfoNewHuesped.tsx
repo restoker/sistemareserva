@@ -95,7 +95,7 @@ const FormInfoNewHuesped = ({ isOpen, onOpen, onOpenChange, tiposDocumento, pais
                                             </select>
                                             <ChevronDownIcon
                                                 aria-hidden="true"
-                                                className="pointer-events-none col-start-1 row-start-1 size-5 self-center justify-self-end text-gray-500 sm:size-4"
+                                                className="pointer-events-none col-start-1 row-start-1 size-5 self-center justify-self-end text-gray-500 sm:size-4 -translate-x-2"
                                             />
                                         </div>
                                     )}
@@ -206,7 +206,7 @@ const FormInfoNewHuesped = ({ isOpen, onOpen, onOpenChange, tiposDocumento, pais
                                             }
                                             name='saldo'
                                             label="Saldo"
-                                            disabled
+                                            isDisabled
                                             placeholder="Ingrese el saldo"
                                             variant="bordered"
                                             classNames={{

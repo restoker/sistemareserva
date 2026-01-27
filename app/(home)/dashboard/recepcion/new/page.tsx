@@ -22,7 +22,7 @@ export default async function Newlodging({ searchParams }: { searchParams: Promi
     const tiposPago = await db.query.tipoPago.findMany();
 
     const reservas = await db.query.reserva.findMany({
-        where: (reserva, { eq }) => eq(reserva.habitacionId, roomId),
+        where: (reserva, { eq, and, ne }) => and(eq(reserva.habitacionId, roomId), ne(reserva.estado, "cancelado"), ne(reserva.estado, "tomado")),
         with: {
             clienteReservante: {
                 columns: {

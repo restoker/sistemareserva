@@ -104,9 +104,6 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
       return `${fecha} ${hora}`;
     }
 
-
-    console.log(reserva.adelanto);
-
     return (
       <>
         <div className="text-3xl font-bold leading-9 text-default-foreground">
@@ -174,11 +171,11 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                 return (
                   <div className="w-full hidden">
                     <DateRangePicker
-                      // value={value}
-                      value={{
-                        start: parseAbsoluteToLocal(new Date(reserva.fechaEntrada).toISOString()),
-                        end: parseAbsoluteToLocal(new Date(reserva.fechaSalida).toISOString()),
-                      }}
+                      value={value}
+                      // value={{
+                      //   start: parseAbsoluteToLocal(new Date(reserva.fechaEntrada).toISOString()),
+                      //   end: parseAbsoluteToLocal(new Date(reserva.fechaSalida).toISOString()),
+                      // }}
                       labelPlacement='outside-top'
                       pageBehavior="single"
                       aria-label="Select dates"

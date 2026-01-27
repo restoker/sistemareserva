@@ -4,7 +4,6 @@ import ResepcionLayout from "./_ui/ResepcionLayout";
 import Rooms from "./_ui/Rooms";
 import db from "@/server";
 
-
 export default async function RecepcionPage() {
     const habitaciones = await db.query.habitacion.findMany({
         with: {

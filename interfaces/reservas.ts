@@ -15,6 +15,7 @@ export interface Reserva {
     horaRecojo?: Date | string | null;
     precioRecojo?: number | null;
     precioTraslado?: number | null;
+    precioAcordado?: number | null;
     color?: string | null;
     clienteReservante: {
         nombreCompleto: string;

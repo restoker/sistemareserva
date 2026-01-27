@@ -12,7 +12,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import z from 'zod';
 import { hospedajeSchema } from '@/types/hospedaje-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { now } from '@internationalized/date';
+import { now, parseAbsoluteToLocal } from '@internationalized/date';
 import { addToast, Button } from '@heroui/react';
 import { useAction } from 'next-safe-action/hooks';
 import { crearHospedajeAction } from '@/server/actions/hospedaje/crear-hospedaje-action';
@@ -42,7 +42,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
     const [[page, direction], setPage] = useState([0, 0]);
     const [loading, setLoading] = useState(false);
     const router = useRouter();
-    console.log(reserva);
+    // console.log(reserva);
 
     const paginate = useCallback((newDirection: number) => {
         setPage((prev) => {
@@ -107,21 +107,22 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
         resolver: zodResolver(hospedajeSchema),
         defaultValues: {
             huespedes: [],
-            fechaEntrada: reserva.fechaEntrada as string,
-            fechaSalida: reserva.fechaSalida as string,
+            fechaEntrada: '',
+            fechaSalida: '',
             duracion: reserva.duracion as number,
-            precioHabitacion: roomData.precio,
+            precioHabitacion: reserva.precioAcordado!,
             habitacionId: roomData.id,
             numHuespedes: 0,
-            total: roomData.precio,
-            tipoPagoId: '',
+            total: reserva.pago,
+            tipoPagoId: reserva.tipoPagoId,
             dataRange: {
-                start: now('America/Lima'),
-                end: now('America/Lima').add({ minutes: 1 }),
+                start: parseAbsoluteToLocal(new Date(reserva.fechaEntrada).toISOString()),
+                end: parseAbsoluteToLocal(new Date(reserva.fechaSalida).toISOString()),
             },
             adelanto: reserva.adelanto as number,
         },
     });
+    // console.log(form.formState.errors);
 
     const content = useMemo(() => {
         let component = <SignUpForm
@@ -175,9 +176,11 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
         const { dataRange: { start, end } } = copiaData;
         const fechaEntradaNormalized = new Date(Number(start.year), Number(start.month) - 1, Number(start.day), Number(start.hour), Number(start.minute), 0);
         const fechaSalidaNormalized = new Date(Number(end.year), Number(end.month) - 1, Number(end.day), Number(end.hour), Number(end.minute), 0);
+        data.fromReserva = true;
+        data.reservaId = reserva.id as string;
         data.fechaEntradaNormlz = fechaEntradaNormalized;
         data.fechaSalidaNormlz = fechaSalidaNormalized;
-
+        // console.log(data);
         execute(data);
     };
 

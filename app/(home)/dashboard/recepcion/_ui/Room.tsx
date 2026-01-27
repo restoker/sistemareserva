@@ -12,25 +12,24 @@ import { useRouter } from 'next/navigation';
 // import { reservationStore } from '@/store/reservationStore';
 import MaintainButton from './MaintainButton';
 
-
-
 const Room = ({ room, reservadasHoy, reservasIdWithRoom }: { room: Habitacion; reservadasHoy?: number[]; reservasIdWithRoom?: { room: number, id: string }[] }) => {
 
-    console.log(room);
+    // console.log(room);
     const [isOpen, setIsOpen] = React.useState<boolean>(false);
     // const { setCurrentIdRoom, setRoomNumber, setIndice, setPrecio } = reservationStore();
     const router = useRouter();
 
     const reservaId = reservasIdWithRoom?.find((reserva) => reserva.room === room.numero)?.id;
 
-    const isReservadaHoy = reservadasHoy?.includes(room.numero);
+    const isReservadaHoy = reservadasHoy?.includes(room.numero) && room.estado !== 'ocupado';
     // console.log(isReservadaHoy);
-
+    // TODO: submit para agregar adicionales a la habitacion
     const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         // console.log("handleSubmit");
     };
 
+    // TODO: crear la implementacion de un verificador que permita cambiar el estado de la habitacion, dependiendo en q estado este la habitacion segun la fecha.
     useEffect(() => {
         // verificar estado de la habitacion
 
@@ -74,8 +73,7 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom }: { room: Habitacion; r
 
                 return (
                     <Button
-                        color="danger"
-                        className='font-bold w-full'
+                        className='font-bold w-full bg-red-500'
                         onPress={() => {
                             router.push(`/dashboard/recepcion/ocupado/${room.id}`)
                         }}

@@ -39,7 +39,7 @@ export default async function RecepcionReservadoPage({ searchParams }: { searchP
     const tiposDocumento = await db.query.tipoDocumento.findMany();
     // console.log(reserva);
     const reservas = await db.query.reserva.findMany({
-        where: (reserva, { eq, ne, and }) => and(eq(reserva.habitacionId, idRoom), ne(reserva.estado, 'cancelado')),
+        where: (reserva, { eq, ne, and }) => and(eq(reserva.habitacionId, idRoom), ne(reserva.estado, 'cancelado'), ne(reserva.estado, 'tomado')),
         with: {
             clienteReservante: {
                 columns: {

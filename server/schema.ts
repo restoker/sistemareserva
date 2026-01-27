@@ -16,7 +16,7 @@ export const RoleEnum = pgEnum("roles", ["saler", "admin", "superadmin", 'recepc
 export const EstadoHabitacionEnum = pgEnum("estado", ["ocupado", "libre", "mantenimiento", "reservado", "limpieza"]);
 export const tipoHuespedEnum = pgEnum("tipo_huesped", ["natural", "empresa"]);
 export const tipoPagoEnum = pgEnum("tipo_pago", ["efectivo", "tarjeta", "deposito", "credito"]);
-export const EstadoReservaEnum = pgEnum("estado_reserva", ["no-confirmado", "confirmado", "confirmado-recojo", "cancelado"]);
+export const EstadoReservaEnum = pgEnum("estado_reserva", ["no-confirmado", "confirmado", "confirmado-recojo", "cancelado", "tomado"]);
 export const EstadoPagoEstadia = pgEnum("estado_pago_estadia", ["pagado", "pendiente"]);
 export const EstadoEstadia = pgEnum("estado_estadia", ["normal", "cancelada"]);//verifica si la estadia sigui el rumbo normal de alquiler o fue cancelada
 
@@ -32,7 +32,6 @@ export const users = pgTable('user', {
     image: text('image'),
     is_active: boolean('is_active').default(true),
     role: RoleEnum('role').default('recepcionista'),
-
 })
 
 export const tipoHabitacion = pgTable('tipo_habitacion', {
@@ -134,7 +133,7 @@ export const huesped = pgTable('huesped', {
     nombreCompleto: text('nombreCompleto').notNull(),
     telefono: text('telefono').notNull().unique(),
     direccion: text('direccion').notNull(),
-    email: text('email').notNull().unique(),
+    email: text('email').unique(),
     saldo: real('saldo').default(0),
     agenciaViaje: text('agenciaViaje'),
     adicional: real('adicional').default(0),

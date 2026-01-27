@@ -1,0 +1,1 @@
+ALTER TABLE "huesped" ALTER COLUMN "email" DROP NOT NULL;

@@ -225,6 +225,20 @@
       "when": 1769118995955,
       "tag": "0031_huge_firedrake",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1769471557500,
+      "tag": "0032_mighty_whistler",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1769527274882,
+      "tag": "0033_romantic_yellow_claw",
+      "breakpoints": true
     }
   ]
 }

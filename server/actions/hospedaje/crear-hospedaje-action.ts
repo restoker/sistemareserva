@@ -2,7 +2,7 @@
 
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { clienteReservante, estadia, habitacion, huesped } from "@/server/schema";
+import { clienteReservante, estadia, habitacion, huesped, reserva } from "@/server/schema";
 import { hospedajeSchema } from "@/types/hospedaje-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
@@ -10,10 +10,10 @@ import { revalidatePath } from "next/cache";
 
 export const crearHospedajeAction = actionClient
     .inputSchema(hospedajeSchema)
-    .action(async ({ clientInput: { adelanto, tipoPagoId, id, total, numHuespedes, dataRange, fechaEntrada, fechaSalida, habitacionId, precioHabitacion, duracion, estadia: tipoEstadia, huespedes, fechaEntradaNormlz, fechaSalidaNormlz, clienteReservanteId } }) => {
+    .action(async ({ clientInput: { adelanto, tipoPagoId, id, total, numHuespedes, dataRange, fechaEntrada, fechaSalida, habitacionId, precioHabitacion, duracion, estadia: tipoEstadia, huespedes, fechaEntradaNormlz, fechaSalidaNormlz, clienteReservanteId, fromReserva, reservaId } }) => {
         // console.log({ adelanto, tipoPagoId, id, total, numHuespedes, dataRange, fechaEntrada, fechaSalida, habitacionId, precioHabitacion, duracion, estadia: tipoEstadia, huespedes, fechaEntradaNormlz, fechaSalidaNormlz, clienteReservanteId });
         // return { ok: true, msg: 'Todo bien' };
-        console.log(id);
+        // console.log(id);
         try {
             if (total === 0) return { ok: false, msg: 'No se pudo realizar la operación' };
             const session = await auth();
@@ -63,7 +63,7 @@ export const crearHospedajeAction = actionClient
                             nombreCompleto: huesp.nombreCompleto,
                             tipoDocumentoId: huesp.tipoDocumentoId,
                             telefono: huesp.telefono,
-                            email: huesp.email ?? '',
+                            ...(huesp.email && { email: huesp.email }),
                             direccion: huesp.direccion ?? '',
                             pais: huesp.pais,
                             numeroDocumento: huesp.numeroDocumento,
@@ -136,6 +136,15 @@ export const crearHospedajeAction = actionClient
                 //     estado: 'ocupado',
                 // }).where(eq(habitacion.id, habitacionId));
                 // });
+                if (fromReserva) {
+                    const reservaExist = await db.query.reserva.findFirst({
+                        where: (reserva, { eq }) => eq(reserva.id, reservaId!),
+                    });
+                    if (!reservaExist) return { ok: false, msg: 'La reserva no existe' };
+                    await db.update(reserva).set({
+                        estado: 'tomado',
+                    }).where(eq(reserva.id, reservaId!));
+                }
                 await db.update(habitacion).set({
                     estado: 'ocupado',
                 }).where(eq(habitacion.id, habitacionId));

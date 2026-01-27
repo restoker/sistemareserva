@@ -7,7 +7,7 @@ import db from '@/server';
 
 const TablaReservas = async ({ rooms }: { rooms: Habitacion[] }) => {
     const reservas = await db.query.reserva.findMany({
-        where: (reserva, { ne }) => ne(reserva.estado, 'cancelado'),
+        where: (reserva, { ne, and }) => and(ne(reserva.estado, 'cancelado'), ne(reserva.estado, 'tomado')),
         with: {
             habitacion: {
                 columns: {
@@ -22,7 +22,6 @@ const TablaReservas = async ({ rooms }: { rooms: Habitacion[] }) => {
             }
         }
     });
-
 
     return (
         <div className='overflow-hidden'>

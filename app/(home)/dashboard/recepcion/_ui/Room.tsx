@@ -37,7 +37,6 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom }: { room: Habitacion; r
         }
     }, [])
 
-
     const renderButton = (typo: string, isReservadaHoy?: boolean) => {
         switch (typo) {
             case 'libre':

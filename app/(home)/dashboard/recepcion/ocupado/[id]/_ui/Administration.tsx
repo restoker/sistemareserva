@@ -4,44 +4,11 @@ import Image from "next/image";
 import DejarAdelantoForm from "./DejarAdelantoForm";
 import { Habitacion, Hospedaje } from "@/interfaces";
 
-const clients = [
-    // {
-    //     id: 1,
-    //     name: 'Dejar adelanto',
-    //     imageUrl: 'https://cdn.cosmos.so/fc39d0ea-3814-41d5-af7c-d56ee4ce5bb5?format=jpeg',
-    //     // lastInvoice: { date: 'December 13, 2022', dateTime: '2022-12-13', amount: '$2,000.00', status: 'Overdue' },
-    // },
-    {
-        id: 2,
-        name: 'Cambiar habitación',
-        imageUrl: 'https://cdn.cosmos.so/25441cfc-46e2-466a-ad15-9c5e47ccac6b.mp4',
-        lastInvoice: { date: 'January 22, 2023', dateTime: '2023-01-22', amount: '$14,000.00', status: 'Paid' },
-    },
-    {
-        id: 3,
-        name: 'Pre-cuenta',
-        imageUrl: 'https://cdn.cosmos.so/f978478f-547e-402b-860e-d6a3124fa92a?format=jpeg',
-        // lastInvoice: { date: 'January 23, 2023', dateTime: '2023-01-23', amount: '$7,600.00', status: 'Paid' },
-    },
-    {
-        id: 4,
-        name: 'Tarjeta de registro',
-        imageUrl: 'https://cdn.cosmos.so/d7abe429-82d1-4386-a762-0d9487f19f16?format=jpeg',
-        // lastInvoice: { date: 'January 23, 2023', dateTime: '2023-01-23', amount: '$7,600.00', status: 'Paid' },
-    },
-    {
-        id: 5,
-        name: 'Anular registro',
-        imageUrl: 'https://cdn.cosmos.so/376b1572-c61f-43ab-b816-a61f8a822e06.mp4',
-        // lastInvoice: { date: 'January 23, 2023', dateTime: '2023-01-23', amount: '$7,600.00', status: 'Paid' },
-    },
-]
-
 const Administration = ({ room, hospedaje }: { room: Habitacion, hospedaje: Hospedaje }) => {
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
     return (
         <>
-            <DejarAdelantoForm isOpen={isOpen} onOpen={onOpen} onOpenChange={onOpenChange} />
+            <DejarAdelantoForm hospedaje={hospedaje} isOpen={isOpen} onOpen={onOpen} onOpenChange={onOpenChange} />
             <main>
                 <div className="relative isolate overflow-hidden">
                     {/* Stats */}

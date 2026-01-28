@@ -1,24 +1,44 @@
 'use server';
 
 import db from "@/server";
+import { auth } from "@/server/auth";
+import { estadia } from "@/server/schema";
 import { adelantoFormSchema } from "@/types/adelanto-form-schema";
 import { actionClient } from "@/types/safe-action";
+import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 
 export const adelantoRoomAction = actionClient
     .inputSchema(adelantoFormSchema)
     .action(async ({ parsedInput: { id, cantidad } }) => {
+        // return { ok: true, msg: 'Todo bien 😎' };
+
         try {
+            const session = await auth();
+            if (!session) return { ok: false, msg: 'No tiene autorización para esta operación' };
+            const userId = session.user.id;
             // verificar si la estadia existe
             const estadiaExiste = await db.query.estadia.findFirst({
                 where: (estadia, { eq }) => eq(estadia.id, id),
             });
 
-            if (!estadiaExiste) return {
-                ok: false,
-                msg: 'La habitacion no existe',
-            };
+            if (!estadiaExiste) return { ok: false, msg: 'La habitacion no existe' };
 
+            const adelantoActual = estadiaExiste.adelanto || 0;
+            const nuevoAdelanto = Number(adelantoActual) + Number(cantidad);
 
+            if (cantidad > (estadiaExiste.pago - estadiaExiste.adelanto!)) {
+                return { ok: false, msg: 'No se puede registrar un adelanto mayor al pago restante' }
+            }
+
+            // const pago = estadiaExiste.pago;
+            // const nuevoPago = Number(pago) - Number(cantidad);
+            await db.update(estadia).set({
+                adelanto: nuevoAdelanto,
+                // pago: nuevoPago,
+            }).where(eq(estadia.id, id));
+            revalidatePath('/dashboard/recepcion/ocupado/');
+            return { ok: true, msg: 'Adelanto registrado correctamente' }
         } catch (e) {
             return {
                 ok: false,

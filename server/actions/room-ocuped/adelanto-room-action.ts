@@ -30,7 +30,6 @@ export const adelantoRoomAction = actionClient
             if (cantidad > (estadiaExiste.pago - estadiaExiste.adelanto!)) {
                 return { ok: false, msg: 'No se puede registrar un adelanto mayor al pago restante' }
             }
-
             // const pago = estadiaExiste.pago;
             // const nuevoPago = Number(pago) - Number(cantidad);
             await db.update(estadia).set({

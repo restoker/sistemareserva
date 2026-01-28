@@ -25,7 +25,7 @@ export default async function HabitacionPage({ params }: { params: Promise<{ id:
         }
     });
     const hospedaje = await db.query.estadia.findFirst({
-        where: (estadia, { eq }) => eq(estadia.habitacionId, id)
+        where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, id), eq(estadia.estadia, 'normal'))
     })
 
 

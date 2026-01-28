@@ -8,15 +8,16 @@ export const adelantoRoomAction = actionClient
     .inputSchema(adelantoFormSchema)
     .action(async ({ parsedInput: { id, cantidad } }) => {
         try {
-            // verificar si la habitacion existe
-            const roomExiste = await db.query.habitacion.findFirst({
-                where: (habitacion, { eq }) => eq(habitacion.id, id),
+            // verificar si la estadia existe
+            const estadiaExiste = await db.query.estadia.findFirst({
+                where: (estadia, { eq }) => eq(estadia.id, id),
             });
 
-            if (!roomExiste) return {
+            if (!estadiaExiste) return {
                 ok: false,
                 msg: 'La habitacion no existe',
             };
+
 
         } catch (e) {
             return {

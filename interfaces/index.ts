@@ -7,3 +7,4 @@ export * from "./tipo-pago";
 export * from "./reservas";
 export * from "./create-pdf";
 export * from './paises';
+export * from './hospedaje';

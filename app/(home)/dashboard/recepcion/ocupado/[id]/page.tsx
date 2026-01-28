@@ -1,19 +1,44 @@
 import db from "@/server";
 import Dashboard from "../../../_ui/Dashboard";
 import Administration from "./_ui/Administration";
+import { notFound } from "next/navigation";
 
 
 export default async function HabitacionPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
     const room = await db.query.habitacion.findFirst({
         where: (habitacion, { eq }) => eq(habitacion.id, id),
+        with: {
+            tipoHabitacion: {
+                columns: {
+                    imagen: true,
+                    nombre: true,
+                }
+            },
+            amenitiesHabitacion: {
+                columns: {
+                    id: true,
+                    amenitiesId: true,
+                    habitacionId: true,
+                }
+            }
+        }
     });
+    const hospedaje = await db.query.estadia.findFirst({
+        where: (estadia, { eq }) => eq(estadia.habitacionId, id)
+    })
+
+
+    if (!room) {
+        notFound();
+    }
+
     // console.log(id);
     return (
         <Dashboard>
             <h1 className="text-white text-4xl font-bold mt-5">Administrar habitación "{room?.numero}"</h1>
             {/* <h1 className="text-white">{id}</h1> */}
-            <Administration />
+            <Administration room={room} hospedaje={hospedaje!} />
         </Dashboard>
     )
 }

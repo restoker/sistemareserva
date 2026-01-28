@@ -2,6 +2,7 @@
 import { cn, useDisclosure } from "@heroui/react";
 import Image from "next/image";
 import DejarAdelantoForm from "./DejarAdelantoForm";
+import { Habitacion, Hospedaje } from "@/interfaces";
 
 const clients = [
     // {
@@ -36,7 +37,7 @@ const clients = [
     },
 ]
 
-const Administration = () => {
+const Administration = ({ room, hospedaje }: { room: Habitacion, hospedaje: Hospedaje }) => {
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
     return (
         <>
@@ -70,60 +71,88 @@ const Administration = () => {
                                     onClick={() => onOpenChange()}
                                 >
                                     <div className="flex items-center gap-x-4 border-b border-gray-900/5 bg-gray-50 p-6 dark:border-white/10 dark:bg-gray-400/50 relative group">
-                                        {/* {client.imageUrl.includes('.mp4')
-                                            ?
-                                            <video
-                                                autoPlay
-                                                muted
-                                                loop
-                                                src={client.imageUrl}
-                                                className="absolute top-0 left-0 w-full h-full flex-none rounded-lg object-cover ring-1 ring-gray-900/10 dark:ring-white/10 object-center z-0 group-hover:scale-110 transition-transform duration-300 group-hover:-translate-y-1"
-                                            ></video>
-                                            : */}
                                         <Image
                                             width={0}
                                             height={0}
                                             sizes="100vw"
                                             alt={'dejar adelanto'}
                                             src={'https://cdn.cosmos.so/fc39d0ea-3814-41d5-af7c-d56ee4ce5bb5?format=jpeg'}
-                                            className="absolute top-0 left-0 w-full h-full flex-none rounded-lg bg-white object-cover ring-1 ring-gray-900/10 dark:bg-gray-700 dark:ring-white/10 group-hover:scale-110 transition-transform duration-300 group-hover:-translate-y-1"
+                                            className="absolute top-0 left-0 w-full h-full flex-none rounded-lg bg-white object-cover ring-1 ring-gray-900/10 dark:bg-gray-700 dark:ring-white/10 group-hover:scale-110 transition-transform duration-300 group-hover:blur-xs"
                                         />
-                                        {/* } */}
                                         <div className="text-xl font-bold text-white z-10 bg-black/60 backdrop-blur-md rounded-xl p-2 group-hover:-translate-y-1 transition-transform duration-300">Dejar adelanto</div>
                                     </div>
                                 </li>
 
-                                {clients.map((client) => (
-                                    <li
-                                        key={client.id}
-                                        className={
-                                            cn("overflow-hidden rounded-xl outline outline-gray-200 dark:-outline-offset-1 dark:outline-white/50 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-400/50", client.id === 5 && "bg-red-500 dark:bg-red-400 hover:dark:bg-red-500")
-                                        }
-                                    >
-                                        <div className="flex items-center gap-x-4 border-b border-gray-900/5 bg-gray-50 p-6 dark:border-white/10 dark:bg-gray-400/50 relative group">
-                                            {client.imageUrl.includes('.mp4')
-                                                ?
-                                                <video
-                                                    autoPlay
-                                                    muted
-                                                    loop
-                                                    src={client.imageUrl}
-                                                    className="absolute top-0 left-0 w-full h-full flex-none rounded-lg object-cover ring-1 ring-gray-900/10 dark:ring-white/10 object-center z-0 group-hover:scale-110 transition-transform duration-300 group-hover:-translate-y-1"
-                                                ></video>
-                                                :
-                                                <Image
-                                                    width={0}
-                                                    height={0}
-                                                    sizes="100vw"
-                                                    alt={client.name}
-                                                    src={client.imageUrl}
-                                                    className="absolute top-0 left-0 w-full h-full flex-none rounded-lg bg-white object-cover ring-1 ring-gray-900/10 dark:bg-gray-700 dark:ring-white/10 group-hover:scale-110 transition-transform duration-300 group-hover:-translate-y-1"
-                                                />
-                                            }
-                                            <div className="text-xl font-bold text-white z-10 bg-black/60 backdrop-blur-md rounded-xl p-2 group-hover:-translate-y-1 transition-transform duration-300">{client.name}</div>
-                                        </div>
-                                    </li>
-                                ))}
+                                <li
+                                    className={
+                                        cn("overflow-hidden rounded-xl outline outline-gray-200 dark:-outline-offset-1 dark:outline-white/50 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-400/50")
+                                    }
+                                >
+                                    <div className="flex items-center gap-x-4 border-b border-gray-900/5 bg-gray-50 p-6 dark:border-white/10 dark:bg-gray-400/50 relative group">
+                                        <video
+                                            autoPlay
+                                            muted
+                                            loop
+                                            src={'https://cdn.cosmos.so/25441cfc-46e2-466a-ad15-9c5e47ccac6b.mp4'}
+                                            className="absolute top-0 left-0 w-full h-full flex-none rounded-lg object-cover ring-1 ring-gray-900/10 dark:ring-white/10 object-center z-0 group-hover:scale-110 transition-transform duration-300 group-hover:-translate-y-1 group-hover:blur-xs"
+                                        ></video>
+                                        <div className="text-xl font-bold text-white z-10 bg-black/60 backdrop-blur-md rounded-xl p-2 group-hover:-translate-y-1 transition-transform duration-300">Cambiar de habitación</div>
+                                    </div>
+                                </li>
+
+                                <li
+                                    className={
+                                        cn("overflow-hidden rounded-xl outline outline-gray-200 dark:-outline-offset-1 dark:outline-white/50 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-400/50")
+                                    }
+                                >
+                                    <div className="flex items-center gap-x-4 border-b border-gray-900/5 bg-gray-50 p-6 dark:border-white/10 dark:bg-gray-400/50 relative group">
+                                        <Image
+                                            width={0}
+                                            height={0}
+                                            sizes="100vw"
+                                            alt={'pre-cuenta'}
+                                            src={'https://cdn.cosmos.so/f978478f-547e-402b-860e-d6a3124fa92a?format=jpeg'}
+                                            className="absolute top-0 left-0 w-full h-full flex-none rounded-lg bg-white object-cover ring-1 ring-gray-900/10 dark:bg-gray-700 dark:ring-white/10 group-hover:scale-110 transition-transform duration-300"
+                                        />
+                                        <div className="text-xl font-bold text-white z-10 bg-black/60 backdrop-blur-md rounded-xl p-2 group-hover:-translate-y-1 transition-transform duration-300">Pre cuenta</div>
+                                    </div>
+                                </li>
+
+                                <li
+                                    className={
+                                        cn("overflow-hidden rounded-xl outline outline-gray-200 dark:-outline-offset-1 dark:outline-white/50 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-400/50")
+                                    }
+                                >
+                                    <div className="flex items-center gap-x-4 border-b border-gray-900/5 bg-gray-50 p-6 dark:border-white/10 dark:bg-gray-400/50 relative group">
+                                        <Image
+                                            width={0}
+                                            height={0}
+                                            sizes="100vw"
+                                            alt={'tarjeta'}
+                                            src={'https://cdn.cosmos.so/2e6b3496-c0c0-448d-919f-dcc72dd5a271?format=jpeg'}
+                                            className="absolute top-0 left-0 w-full h-full flex-none rounded-lg bg-white object-cover ring-1 ring-gray-900/10 dark:bg-gray-700 dark:ring-white/10 group-hover:scale-110 transition-transform duration-300 group-hover:blur-xs"
+                                        />
+                                        <div className="text-xl font-bold text-white z-10 bg-black/60 backdrop-blur-md rounded-xl p-2 group-hover:-translate-y-1 transition-transform duration-300">Tarjeta de registro</div>
+                                    </div>
+                                </li>
+
+                                <li
+                                    className={
+                                        cn("overflow-hidden rounded-xl outline outline-gray-200 dark:-outline-offset-1 dark:outline-white/50 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-400/50")
+                                    }
+                                >
+                                    <div className="flex items-center gap-x-4 border-b border-gray-900/5 bg-gray-50 p-6 dark:border-white/10 dark:bg-gray-400/50 relative group">
+                                        <video
+                                            autoPlay
+                                            muted
+                                            loop
+                                            src={'https://cdn.cosmos.so/d01dd433-0536-41b8-9527-6d0ffa88d420.mp4'}
+                                            className="absolute top-0 left-0 w-full h-full flex-none rounded-lg object-cover ring-1 ring-gray-900/10 dark:ring-white/10 object-center z-0 group-hover:scale-110 transition-transform duration-300 group-hover:-translate-y-1 group-hover:blur-xs"
+                                        ></video>
+                                        <div className="text-xl font-bold text-red-500 z-10 bg-black/60 backdrop-blur-md rounded-xl p-2 group-hover:-translate-y-1 transition-transform duration-300">Eliminar Hospedaje</div>
+                                    </div>
+                                </li>
+
                             </ul>
                         </div>
                     </div>

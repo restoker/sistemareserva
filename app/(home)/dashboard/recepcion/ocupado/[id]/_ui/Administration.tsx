@@ -3,12 +3,16 @@ import { cn, useDisclosure } from "@heroui/react";
 import Image from "next/image";
 import DejarAdelantoForm from "./DejarAdelantoForm";
 import { Habitacion, Hospedaje } from "@/interfaces";
+import { useState } from "react";
+import ModalDeleteEstadia from "./ModalDeleteEstadia";
 
 const Administration = ({ room, hospedaje }: { room: Habitacion, hospedaje: Hospedaje }) => {
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
+    const [open, setOpen] = useState(false)
     return (
         <>
             <DejarAdelantoForm hospedaje={hospedaje} isOpen={isOpen} onOpen={onOpen} onOpenChange={onOpenChange} />
+            <ModalDeleteEstadia open={open} setOpen={setOpen} hospedaje={hospedaje} room={room} />
             <main>
                 <div className="relative isolate overflow-hidden">
                     {/* Stats */}
@@ -107,6 +111,7 @@ const Administration = ({ room, hospedaje }: { room: Habitacion, hospedaje: Hosp
                                     className={
                                         cn("overflow-hidden rounded-xl outline outline-gray-200 dark:-outline-offset-1 dark:outline-white/50 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-400/50")
                                     }
+                                    onClick={() => setOpen(true)}
                                 >
                                     <div className="flex items-center gap-x-4 border-b border-gray-900/5 bg-gray-50 p-6 dark:border-white/10 dark:bg-gray-400/50 relative group">
                                         <video

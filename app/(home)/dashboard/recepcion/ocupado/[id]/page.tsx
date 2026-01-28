@@ -1,7 +1,7 @@
 import db from "@/server";
 import Dashboard from "../../../_ui/Dashboard";
 import Administration from "./_ui/Administration";
-import { notFound } from "next/navigation";
+import { notFound, redirect, RedirectType } from "next/navigation";
 
 
 export default async function HabitacionPage({ params }: { params: Promise<{ id: string }> }) {
@@ -24,15 +24,19 @@ export default async function HabitacionPage({ params }: { params: Promise<{ id:
             }
         }
     });
+
     const hospedaje = await db.query.estadia.findFirst({
         where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, id), eq(estadia.estadia, 'normal'))
     })
 
-
-    if (!room) {
-        notFound();
+    if (!hospedaje) {
+        redirect('/dashboard/recepcion');
     }
 
+    if (!room) {
+        // notFound();
+        redirect('/dashboard/recepcion');
+    }
     // console.log(id);
     return (
         <Dashboard>

@@ -5,6 +5,7 @@ import { auth } from "@/server/auth";
 import { estadia, habitacion } from "@/server/schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 export const deleteHospedajeAction = actionClient
@@ -38,6 +39,7 @@ export const deleteHospedajeAction = actionClient
                 estado: 'libre',
             }).where(eq(habitacion.id, habitacionId));
             // TODO: Implement delete hospedaje logic
+            revalidatePath('/dashboard/recepcion');
             return { ok: true, msg: 'Hospedaje eliminado correctamente' };
         } catch (e) {
             return { ok: false, msg: 'El hospedaje fue cancelado' }

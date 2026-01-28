@@ -15,7 +15,7 @@ import { Hospedaje } from "@/interfaces";
 const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje }: { isOpen: boolean; onOpen: () => void; onOpenChange: () => void; hospedaje: Hospedaje }) => {
     // const { isOpen, onOpen, onOpenChange } = useDisclosure();
     // const { id } = useParams<{ id: string }>();
-    const [loading, setLoading] = useState(false);
+    // const [loading, setLoading] = useState(false);
     const form = useForm<z.infer<typeof adelantoFormSchema>>({
         mode: 'onSubmit',
         resolver: zodResolver(adelantoFormSchema),
@@ -25,10 +25,7 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje }: { isOpen
         }
     });
 
-    const { execute } = useAction(adelantoRoomAction, {
-        onExecute: () => {
-            setLoading(true);
-        },
+    const { execute, status } = useAction(adelantoRoomAction, {
         onSuccess: ({ data }) => {
             if (data) {
                 if (data.ok) {
@@ -55,9 +52,6 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje }: { isOpen
                 color: "danger",
             });
         },
-        onSettled: () => {
-            setLoading(false);
-        }
     })
 
     const onSubmit = (data: z.infer<typeof adelantoFormSchema>) => {
@@ -75,7 +69,7 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje }: { isOpen
 
     return (
         <form>
-            {loading && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
+            {status === 'executing' && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
                 <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white"></div>
             </div>}
             <Modal isDismissable={false} backdrop="blur" isOpen={isOpen} placement="top-center" onOpenChange={onOpenChange}>

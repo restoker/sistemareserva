@@ -3,6 +3,7 @@
 import formatPrice from "@/lib/format-price";
 import TablaProducto from "./TablaProducto";
 import TablaHabitacion from "./TablaHabitacion";
+import { Habitacion } from "@/interfaces";
 
 
 const projects = [
@@ -40,7 +41,12 @@ const projects = [
     },
 ]
 
-const TablePreorder = () => {
+const TablePreorder = ({ habitacion }: { habitacion: any }) => {
+
+    // TODO: crear la interfaza o modificar la existente para permitir los extras de la habitacion ocupada
+
+    // TODO: normalizar los datos de la habitacion: nombre, fecha, estado, precio/unidad, precio, cantidad, resumen
+
 
     return (
         <div>
@@ -50,7 +56,6 @@ const TablePreorder = () => {
                 </h2>
             </div>
             <TablaHabitacion />
-
             <TablaProducto />
         </div>
     )

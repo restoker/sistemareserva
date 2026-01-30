@@ -286,6 +286,9 @@ export const habitacionesRelations = relations(habitacion, ({ one, many }) => ({
     huesped: many(huesped, {
         relationName: 'huesped_habitacion',
     }),
+    adicionales: many(adicional, {
+        relationName: 'adicional_habitacion',
+    }),
     // adiciones: many(adicional),
 }));
 
@@ -335,3 +338,11 @@ export const huespedRelations = relations(huesped, ({ one }) => ({
     }),
 }))
 
+
+export const adicionalesRelations = relations(adicional, ({ one }) => ({
+    habitacion: one(habitacion, {
+        fields: [adicional.habitacionId],
+        references: [habitacion.id],
+        relationName: 'adicional_habitacion',
+    }),
+}))

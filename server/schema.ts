@@ -215,7 +215,6 @@ export const categoriaProducto = pgTable('categoria_producto', { //bazar(gaseosa
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
     nombre: text('nombre').notNull(),
-    imagen: text('imagen'),
     activo: boolean('activo').default(true),
 });
 
@@ -228,7 +227,8 @@ export const producto = pgTable('producto', {
     isMarket: boolean('isMarket').default(false),
     isBar: boolean('isBar').default(false),
     nombre: text('nombre').notNull(),
-    precio: real('precio').notNull(),
+    precioVenta: real('precioVenta').notNull(),
+    precioCompra: real('precioCompra').notNull(),
     stock: integer('stock').notNull(),
     activo: boolean('activo').default(true),
     categoriaId: text('categoriaId').notNull().references(() => categoriaProducto.id),

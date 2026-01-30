@@ -3,7 +3,9 @@ import React from 'react'
 
 const FormNewProduct = () => {
     return (
-        <div>FormNewProduct</div>
+        <div>
+
+        </div>
     )
 }
 

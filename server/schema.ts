@@ -216,7 +216,7 @@ export const categoriaProducto = pgTable('categoria_producto', { //bazar(gaseosa
         .$defaultFn(() => crypto.randomUUID()),
     nombre: text('nombre').notNull(),
     imagen: text('imagen'),
-    estado: boolean('estado').default(true),
+    activo: boolean('activo').default(true),
 });
 
 export const producto = pgTable('producto', {
@@ -230,7 +230,7 @@ export const producto = pgTable('producto', {
     nombre: text('nombre').notNull(),
     precio: real('precio').notNull(),
     stock: integer('stock').notNull(),
-    estado: boolean('estado').default(true),
+    activo: boolean('activo').default(true),
     categoriaId: text('categoriaId').notNull().references(() => categoriaProducto.id),
 });
 
@@ -338,11 +338,24 @@ export const huespedRelations = relations(huesped, ({ one }) => ({
     }),
 }))
 
-
 export const adicionalesRelations = relations(adicional, ({ one }) => ({
     habitacion: one(habitacion, {
         fields: [adicional.habitacionId],
         references: [habitacion.id],
         relationName: 'adicional_habitacion',
+    }),
+}));
+
+export const categoriaProductoRelations = relations(categoriaProducto, ({ one, many }) => ({
+    productos: many(producto, {
+        relationName: 'producto_categoria',
+    }),
+}));
+
+export const productosRelation = relations(producto, ({ one }) => ({
+    categoria: one(categoriaProducto, {
+        fields: [producto.categoriaId],
+        references: [categoriaProducto.id],
+        relationName: 'producto_categoria',
     }),
 }))

@@ -40,9 +40,9 @@ const ModalDeleteEstadia = ({ open, setOpen, hospedaje, room }: { open: boolean,
 
     return (
         <>
-            {status === 'executing' && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
+            {status === 'executing' ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
                 <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white"></div>
-            </div>}
+            </div> : null}
             <Dialog open={open} onClose={setOpen} className="relative z-10">
                 <DialogBackdrop
                     transition
@@ -74,7 +74,7 @@ const ModalDeleteEstadia = ({ open, setOpen, hospedaje, room }: { open: boolean,
                                     </DialogTitle>
                                     <div className="mt-2">
                                         <p className="text-sm text-gray-500 dark:text-gray-400">
-                                            Un hospedaje cancelado, no se podra recuperar, si desea continuar precione "Eliminar hospedaje" o "Cancelar" para volver.
+                                            Un hospedaje cancelado, no se podra recuperar, si desea continuar presione "Eliminar hospedaje" o "Cancelar" para volver.
                                         </p>
                                     </div>
                                 </div>

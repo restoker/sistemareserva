@@ -5,10 +5,12 @@ import DejarAdelantoForm from "./DejarAdelantoForm";
 import { Habitacion, Hospedaje } from "@/interfaces";
 import { useState } from "react";
 import ModalDeleteEstadia from "./ModalDeleteEstadia";
+import { useRouter } from "next/navigation";
 
 const Administration = ({ room, hospedaje }: { room: Habitacion, hospedaje: Hospedaje }) => {
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
     const [open, setOpen] = useState(false)
+    const router = useRouter();
     return (
         <>
             <DejarAdelantoForm hospedaje={hospedaje} isOpen={isOpen} onOpen={onOpen} onOpenChange={onOpenChange} />
@@ -76,7 +78,10 @@ const Administration = ({ room, hospedaje }: { room: Habitacion, hospedaje: Hosp
                                         cn("overflow-hidden rounded-xl outline outline-gray-200 dark:-outline-offset-1 dark:outline-white/50 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-400/50")
                                     }
                                 >
-                                    <div className="flex items-center gap-x-4 border-b border-gray-900/5 bg-gray-50 p-6 dark:border-white/10 dark:bg-gray-400/50 relative group">
+                                    <div
+                                        className="flex items-center gap-x-4 border-b border-gray-900/5 bg-gray-50 p-6 dark:border-white/10 dark:bg-gray-400/50 relative group"
+                                        onClick={() => router.push(`/dashboard/recepcion/ocupado/${room.id}/checkout`)}
+                                    >
                                         <Image
                                             width={0}
                                             height={0}

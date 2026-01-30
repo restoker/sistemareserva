@@ -239,12 +239,14 @@ export const adicional = pgTable('adicional', {
     cantidad: integer('cantidad').notNull(),
     precio: real('precio').notNull(),
     isActive: boolean('isActive').default(true),
+    isPaid: boolean('isPaid').default(false),
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     productoId: text('productoId').notNull().references(() => producto.id),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
     primaryKey({ columns: [table.productoId, table.habitacionId] })
-]);
+]
+);
 
 export const tipoVoleta = pgTable('tipoVoleta', {
     id: serial("id")

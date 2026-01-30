@@ -1,0 +1,258 @@
+import formatPrice from '@/lib/format-price';
+import React from 'react'
+
+import { useLayoutEffect, useRef, useState } from 'react';
+
+interface Person {
+    name: string;
+    title: string;
+    email: string;
+    role: string;
+}
+
+const people: Person[] = [
+    {
+        name: 'Lindsay Walton',
+        title: 'Front-end Developer',
+        email: 'lindsay.walton@example.com',
+        role: 'Member',
+    },
+    // More people...
+]
+
+const TablaHabitacion = () => {
+    const checkbox = useRef<HTMLInputElement>(null);
+    const [checked, setChecked] = useState(false);
+    const [indeterminate, setIndeterminate] = useState(false);
+    const [selectedPeople, setSelectedPeople] = useState<Person[]>([]);
+
+    useLayoutEffect(() => {
+        const isIndeterminate = selectedPeople.length > 0 && selectedPeople.length < people.length;
+        setChecked(selectedPeople.length === people.length);
+        setIndeterminate(isIndeterminate);
+        if (checkbox.current) {
+            checkbox.current.indeterminate = isIndeterminate;
+        }
+    }, [selectedPeople])
+
+    function toggleAll() {
+        setSelectedPeople(checked || indeterminate ? [] : people);
+        setChecked(!checked && !indeterminate);
+        setIndeterminate(false);
+    }
+    return (
+        <>
+            <div className="px-4 sm:px-6 lg:px-8 mt-10">
+                <div className="sm:flex sm:items-center">
+                    <div className="sm:flex-auto">
+                        <h1 className="text-base font-semibold text-gray-900 dark:text-white">Cuenta reservan</h1>
+                        <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">
+                            A list of all the users in your account including their name, title, email and role.
+                        </p>
+                    </div>
+                    <div className="mt-4 sm:mt-0 sm:ml-16 sm:flex-none">
+                        <button
+                            type="button"
+                            className="block rounded-md bg-lime-600 px-3 py-1.5 text-center text-sm/6 font-semibold text-zinc-950 shadow-xs hover:bg-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 dark:bg-lime-500 dark:hover:bg-lime-400 dark:focus-visible:outline-lime-500"
+                        >
+                            Imprimir
+                        </button>
+                    </div>
+                </div>
+                <div className="mt-8 flow-root">
+                    <div className="-mx-4 -my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
+                        <div className="inline-block min-w-full py-2 align-middle sm:px-6 lg:px-8">
+                            <div className="group/table relative">
+                                <div className="absolute top-0 left-14 z-10 hidden h-12 items-center space-x-3 bg-white group-has-checked/table:flex sm:left-12 dark:bg-gray-900">
+                                    <button
+                                        type="button"
+                                        className="inline-flex items-center rounded-sm bg-white px-2 py-1 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-white dark:bg-white/10 dark:text-white dark:inset-ring-white/10 dark:hover:bg-white/15 dark:disabled:hover:bg-white/10"
+                                    >
+                                        Enviar abajo
+                                    </button>
+
+                                </div>
+                                <table className="relative min-w-full table-fixed divide-y divide-gray-300 dark:divide-white/15">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" className="relative px-7 sm:w-12 sm:px-6">
+                                                <div className="group absolute top-1/2 left-4 -mt-2 grid size-4 grid-cols-1">
+                                                    <input
+                                                        type="checkbox"
+                                                        className="col-start-1 row-start-1 appearance-none rounded-sm border border-gray-300 bg-white checked:border-lime-600 checked:bg-lime-600 indeterminate:border-lime-600 indeterminate:bg-lime-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 disabled:border-gray-300 disabled:bg-gray-100 disabled:checked:bg-gray-100 dark:border-white/20 dark:bg-gray-800/50 dark:checked:border-lime-500 dark:checked:bg-lime-500 dark:indeterminate:border-lime-500 dark:indeterminate:bg-lime-500 dark:focus-visible:outline-lime-500 dark:disabled:border-white/10 dark:disabled:bg-gray-800 dark:disabled:checked:bg-gray-800 forced-colors:appearance-auto"
+                                                        ref={checkbox}
+                                                        checked={checked}
+                                                        onChange={toggleAll}
+                                                    />
+                                                    <svg
+                                                        className="pointer-events-none col-start-1 row-start-1 size-3.5 self-center justify-self-center stroke-white group-has-disabled:stroke-gray-950/25 dark:group-has-disabled:stroke-white/25"
+                                                        viewBox="0 0 14 14"
+                                                        fill="none"
+                                                    >
+                                                        <path
+                                                            className="opacity-0 group-has-checked:opacity-100"
+                                                            d="M3 8L6 11L11 3.5"
+                                                            strokeWidth="2"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                        />
+                                                        <path
+                                                            className="opacity-0 group-has-indeterminate:opacity-100"
+                                                            d="M3 7H11"
+                                                            strokeWidth="2"
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                        />
+                                                    </svg>
+                                                </div>
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className="min-w-48 py-3.5 pr-3 text-left text-sm font-semibold text-gray-900 dark:text-white"
+                                            >
+                                                Nombre
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900 dark:text-white"
+                                            >
+                                                Fecha
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900 dark:text-white"
+                                            >
+                                                Estado
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900 dark:text-white"
+                                            >
+                                                Precio
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900 dark:text-white"
+                                            >
+                                                Precio
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900 dark:text-white"
+                                            >
+                                                Cantidad
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className="px-3 py-3.5 text-sm font-semibold text-gray-900 dark:text-white text-right"
+                                            >
+                                                Resumen
+                                            </th>
+                                            {/* <th scope="col" className="py-3.5 pr-4 pl-3 sm:pr-3">
+                                                <span className="sr-only">Edit</span>
+                                            </th> */}
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-200 bg-white dark:divide-white/10 dark:bg-gray-900">
+                                        {people.map((person) => (
+                                            <tr key={person.email} className="group has-checked:bg-gray-50 dark:has-checked:bg-gray-800/50">
+                                                <td className="relative px-7 sm:w-12 sm:px-6">
+                                                    <div className="absolute inset-y-0 left-0 hidden w-0.5 bg-lime-600 group-has-checked:block dark:bg-lime-500" />
+
+                                                    <div className="absolute top-1/2 left-4 -mt-2 grid size-4 grid-cols-1">
+                                                        <input
+                                                            type="checkbox"
+                                                            className="col-start-1 row-start-1 appearance-none rounded-sm border border-gray-300 bg-white checked:border-lime-600 checked:bg-lime-600 indeterminate:border-lime-600 indeterminate:bg-lime-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 disabled:border-gray-300 disabled:bg-gray-100 disabled:checked:bg-gray-100 dark:border-white/20 dark:bg-gray-800/50 dark:checked:border-lime-500 dark:checked:bg-lime-500 dark:indeterminate:border-lime-500 dark:indeterminate:bg-lime-500 dark:focus-visible:outline-lime-500 dark:disabled:border-white/10 dark:disabled:bg-gray-800 dark:disabled:checked:bg-gray-800 forced-colors:appearance-auto"
+                                                            value={person.email}
+                                                            checked={selectedPeople.includes(person)}
+                                                            onChange={(e) =>
+                                                                setSelectedPeople(
+                                                                    e.target.checked
+                                                                        ? [...selectedPeople, person]
+                                                                        : selectedPeople.filter((p) => p !== person),
+                                                                )
+                                                            }
+                                                        />
+                                                        <svg
+                                                            className="pointer-events-none col-start-1 row-start-1 size-3.5 self-center justify-self-center stroke-white group-has-disabled:stroke-gray-950/25 dark:group-has-disabled:stroke-white/25"
+                                                            viewBox="0 0 14 14"
+                                                            fill="none"
+                                                        >
+                                                            <path
+                                                                className="opacity-0 group-has-checked:opacity-100"
+                                                                d="M3 8L6 11L11 3.5"
+                                                                strokeWidth="2"
+                                                                strokeLinecap="round"
+                                                                strokeLinejoin="round"
+                                                            />
+                                                            <path
+                                                                className="opacity-0 group-has-indeterminate:opacity-100"
+                                                                d="M3 7H11"
+                                                                strokeWidth="2"
+                                                                strokeLinecap="round"
+                                                                strokeLinejoin="round"
+                                                            />
+                                                        </svg>
+                                                    </div>
+                                                </td>
+                                                <td className="py-4 pr-3 text-sm font-medium whitespace-nowrap text-gray-900 group-has-checked:text-lime-600 dark:text-white dark:group-has-checked:text-lime-400">
+                                                    {person.name}
+                                                </td>
+                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
+                                                    {person.title}
+                                                </td>
+                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
+                                                    {person.email}
+                                                </td>
+                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
+                                                    {person.role}
+                                                </td>
+                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
+                                                    {person.role}
+                                                </td>
+                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
+                                                    {person.role}
+                                                </td>
+                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400 text-right">
+                                                    {person.role}
+                                                </td>
+                                                {/* <td className="py-4 pr-4 pl-3 text-right text-sm font-medium whitespace-nowrap sm:pr-3">
+                                                    <a
+                                                        href="#"
+                                                        className="text-lime-600 hover:text-lime-900 dark:text-lime-400 dark:hover:text-lime-300"
+                                                    >
+                                                        Edit<span className="sr-only">, {person.name}</span>
+                                                    </a>
+                                                </td> */}
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                    <tfoot>
+                                        <tr>
+                                            <th
+                                                scope="row"
+                                                colSpan={7}
+                                                className="hidden pt-6 pl-4 text-right text-sm font-normal text-gray-500 sm:table-cell sm:pl-0 dark:text-gray-300"
+                                            >
+                                                Subtotal
+                                            </th>
+                                            <th
+                                                scope="row"
+                                                className="pt-6 pr-3 pl-4 text-left text-sm font-normal text-gray-300 sm:hidden dark:text-gray-400"
+                                            >
+                                                Subtotal
+                                            </th>
+                                            <td colSpan={2} className="pt-6 pr-4 pl-3 text-right text-sm text-gray-500 sm:pr-2 dark:text-gray-300">{formatPrice(8800)}</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </>
+    )
+}
+
+export default TablaHabitacion

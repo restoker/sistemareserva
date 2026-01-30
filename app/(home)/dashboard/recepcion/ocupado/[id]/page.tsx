@@ -30,12 +30,12 @@ export default async function HabitacionPage({ params }: { params: Promise<{ id:
     })
 
     if (!hospedaje) {
-        redirect('/dashboard/recepcion');
+        redirect('/dashboard/recepcion', RedirectType.replace);
     }
 
     if (!room) {
         // notFound();
-        redirect('/dashboard/recepcion');
+        redirect('/dashboard/recepcion', RedirectType.replace);
     }
     // console.log(id);
     return (

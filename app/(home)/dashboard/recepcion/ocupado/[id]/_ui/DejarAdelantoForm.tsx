@@ -69,9 +69,9 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje }: { isOpen
 
     return (
         <form>
-            {status === 'executing' && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
+            {status === 'executing' ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
                 <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white"></div>
-            </div>}
+            </div> : null}
             <Modal isDismissable={false} backdrop="blur" isOpen={isOpen} placement="top-center" onOpenChange={onOpenChange}>
                 <ModalContent>
                     {(onClose) => (

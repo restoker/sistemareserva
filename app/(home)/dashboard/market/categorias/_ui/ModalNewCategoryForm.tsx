@@ -1,5 +1,7 @@
 'use client';
 
+import z from "zod";
+import { agregarCategoriaSchema } from "@/types/agregar-categoria-schema";
 import { ClipboardDocumentCheckIcon } from "@heroicons/react/24/outline";
 import {
     Modal,
@@ -9,38 +11,105 @@ import {
     ModalFooter,
     Button,
     Input,
+    addToast,
 } from "@heroui/react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useAction } from "next-safe-action/hooks";
+import { agregarCategoriaProductAction } from "@/server/actions/productos/agregar-categoria-action";
 
 const ModalNewCategoryForm = ({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (isOpen: boolean) => void }) => {
 
+    const form = useForm<z.infer<typeof agregarCategoriaSchema>>({
+        mode: "all",
+        resolver: zodResolver(agregarCategoriaSchema),
+        defaultValues: {
+            nombre: "",
+        }
+    });
+
+    const { execute, status } = useAction(agregarCategoriaProductAction, {
+        onSuccess: () => {
+            addToast({
+                title: "Categoria agregada",
+                description: "Categoria agregada correctamente",
+                color: "success",
+            });
+            onOpenChange(false);
+            form.reset();
+        },
+        onError: () => {
+            addToast({
+                title: "Error",
+                description: "Error al agregar la categoria",
+                color: "danger",
+            });
+        }
+    })
+
+    const onSubmit = (data: z.infer<typeof agregarCategoriaSchema>) => {
+        execute(data)
+    };
+
     return (
-        <Modal backdrop="blur" isOpen={isOpen} placement="top-center" onOpenChange={onOpenChange}>
-            <ModalContent>
-                {(onClose) => (
-                    <>
-                        <ModalHeader className="flex flex-col gap-1">Agregar categoria</ModalHeader>
-                        <ModalBody>
-                            <Input
-                                endContent={
-                                    <ClipboardDocumentCheckIcon className="text-2xl text-default-400 pointer-events-none shrink-0 size-8" />
-                                }
-                                label="Nombre"
-                                placeholder="Nombre de la categoria"
-                                variant="bordered"
-                            />
-                        </ModalBody>
-                        <ModalFooter>
-                            <Button color="danger" variant="flat" onPress={onClose}>
-                                Cancelar
-                            </Button>
-                            <Button color="primary" onPress={onClose}>
-                                Crear categoria
-                            </Button>
-                        </ModalFooter>
-                    </>
-                )}
-            </ModalContent>
-        </Modal>
+        <>
+            {
+                status === 'executing'
+                    ?
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
+                        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white"></div>
+                    </div>
+                    :
+                    null
+            }
+            <Modal isDismissable={false} backdrop="blur" isOpen={isOpen} placement="top-center" onOpenChange={onOpenChange}>
+                <ModalContent>
+                    {(onClose) => (
+                        <>
+                            <ModalHeader className="flex flex-col gap-1">Agregar categoria</ModalHeader>
+                            <form onSubmit={form.handleSubmit(onSubmit)}>
+                                <ModalBody>
+                                    <Controller
+                                        control={form.control}
+                                        name="nombre"
+                                        render={({ field: { onChange, value } }) => {
+                                            return (
+                                                <Input
+                                                    value={value}
+                                                    onChange={onChange}
+                                                    endContent={
+                                                        <ClipboardDocumentCheckIcon className="text-2xl text-default-400 pointer-events-none shrink-0 size-8" />
+                                                    }
+                                                    label="Nombre"
+                                                    placeholder="Nombre de la categoria"
+                                                    variant="bordered"
+                                                />
+                                            )
+                                        }}
+                                    />
+                                    {form.formState.errors.nombre && (
+                                        <p className="text-red-500 text-xs mt-1">
+                                            {form.formState.errors.nombre.message}
+                                        </p>
+                                    )}
+                                </ModalBody>
+                                <ModalFooter>
+                                    <Button color="danger" variant="flat" onPress={onClose}>
+                                        Cancelar
+                                    </Button>
+                                    <button
+                                        type="submit"
+                                        className="bg-lime-400 text-zinc-950 px-4 py-2 rounded-lg cursor-pointer hover:bg-lime-500 transition-colors"
+                                    >
+                                        Crear categoria
+                                    </button>
+                                </ModalFooter>
+                            </form>
+                        </>
+                    )}
+                </ModalContent>
+            </Modal>
+        </>
     )
 }
 

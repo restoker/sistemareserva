@@ -22,6 +22,8 @@ import {
     useDisclosure,
 } from "@heroui/react";
 import ModalNewCategoryForm from "./ModalNewCategoryForm";
+import { CategoriaProducto } from "@/interfaces";
+import { success } from "zod";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -153,16 +155,15 @@ export const users = [
 ];
 
 const statusColorMap: Record<string, ChipProps["color"]> = {
-    active: "success",
-    paused: "danger",
-    vacation: "warning",
+    success: "success",
+    danger: "danger",
 };
 
 const INITIAL_VISIBLE_COLUMNS = ["id", "nombre", "estado", "actions"];
 
 type User = (typeof users)[0];
 
-const TableCategories = ({ categorias }: { categorias: any }) => {
+const TableCategories = ({ categorias }: { categorias: CategoriaProducto[] }) => {
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
@@ -186,20 +187,20 @@ const TableCategories = ({ categorias }: { categorias: any }) => {
     }, [visibleColumns]);
 
     const filteredItems = React.useMemo(() => {
-        let filteredUsers = [...users];
+        let filteredUsers = [...categorias];
 
         if (hasSearchFilter) {
-            filteredUsers = filteredUsers.filter((user) =>
-                user.nombre.toLowerCase().includes(filterValue.toLowerCase()),
+            filteredUsers = filteredUsers.filter((categoria) =>
+                categoria.nombre.toLowerCase().includes(filterValue.toLowerCase()),
             );
         }
-        if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
-            filteredUsers = filteredUsers.filter((user) =>
-                Array.from(statusFilter).includes(user.estado),
-            );
-        }
+        // if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
+        //   filteredUsers = filteredUsers.filter((categoria) =>
+        //     Array.from(statusFilter).includes(categoria.activo),
+        //);
+        //}
         return filteredUsers;
-    }, [users, filterValue, statusFilter]);
+    }, [users, filterValue]);
 
     const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
 
@@ -211,17 +212,17 @@ const TableCategories = ({ categorias }: { categorias: any }) => {
     }, [page, filteredItems, rowsPerPage]);
 
     const sortedItems = React.useMemo(() => {
-        return [...items].sort((a: User, b: User) => {
-            const first = a[sortDescriptor.column as keyof User] as number;
-            const second = b[sortDescriptor.column as keyof User] as number;
+        return [...items].sort((a: CategoriaProducto, b: CategoriaProducto) => {
+            const first = a[sortDescriptor.column as keyof CategoriaProducto] as string;
+            const second = b[sortDescriptor.column as keyof CategoriaProducto] as string;
             const cmp = first < second ? -1 : first > second ? 1 : 0;
 
             return sortDescriptor.direction === "descending" ? -cmp : cmp;
         });
     }, [sortDescriptor, items]);
 
-    const renderCell = React.useCallback((user: User, columnKey: React.Key) => {
-        const cellValue = user[columnKey as keyof User];
+    const renderCell = React.useCallback((user: CategoriaProducto, columnKey: React.Key) => {
+        const cellValue = user[columnKey as keyof CategoriaProducto];
 
         switch (columnKey) {
             case "id":
@@ -240,10 +241,11 @@ const TableCategories = ({ categorias }: { categorias: any }) => {
                     </div>
                 );
 
-            case "estado":
+            case "activo":
                 return (
-                    <Chip className="capitalize" color={statusColorMap[user.estado]} size="sm" variant="flat">
-                        {cellValue}
+                    <Chip className="capitalize text-white" color={statusColorMap[user.activo ? "success" : "danger"]} size="sm" variant="flat">
+                        {/*{cellValue}*/}
+                        {user.activo ? "Activo" : "Inactivo"}
                     </Chip>
                 );
 
@@ -367,7 +369,7 @@ const TableCategories = ({ categorias }: { categorias: any }) => {
                     </div>
                 </div>
                 <div className="flex justify-between items-center">
-                    <span className="text-default-400 text-small">Total {users.length} categoria(s)</span>
+                    <span className="text-default-400 text-small">Total {categorias.length} categoria(s)</span>
                     <label className="flex items-center text-small text-white">
                         Filas por pagina:
                         <select

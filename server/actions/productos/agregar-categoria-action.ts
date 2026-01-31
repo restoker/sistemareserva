@@ -4,9 +4,10 @@ import db from "@/server";
 import { categoriaProducto } from "@/server/schema";
 import { agregarCategoriaSchema } from "@/types/agregar-categoria-schema";
 import { actionClient } from "@/types/safe-action";
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
-export const agregarProducto = actionClient
+export const agregarCategoriaProductAction = actionClient
     .inputSchema(agregarCategoriaSchema)
     .action(async ({ parsedInput: { nombre, activo, id } }) => {
         try {
@@ -16,6 +17,15 @@ export const agregarProducto = actionClient
                 });
 
                 if (!categoriaExiste) return { ok: false, msg: 'Categoria no existe' };
+
+                await db.update(categoriaProducto).set({
+                    nombre,
+                    activo,
+                }).where(eq(categoriaProducto.id, id));
+
+                revalidatePath('/dashboard/market/categorias');
+
+                return { ok: true, msg: 'Categoria actualizada correctamente' };
             }
             //verificar si el nombre de la categoria existe
             const categoriaExiste = await db.query.categoriaProducto.findFirst({
@@ -26,11 +36,10 @@ export const agregarProducto = actionClient
 
             await db.insert(categoriaProducto).values({
                 nombre,
-                activo,
+                activo: true,
             });
 
             revalidatePath('/dashboard/market/categorias');
-
             return { ok: true, msg: 'Categoria agregada correctamente' };
         } catch (e) {
             return { ok: false, msg: 'Error al agregar la categoria' }

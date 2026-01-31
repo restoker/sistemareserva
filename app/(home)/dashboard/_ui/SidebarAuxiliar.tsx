@@ -35,7 +35,7 @@ const navigation = [
             { name: 'Venta a crédito', href: '#' },
             { name: 'Productos', href: '/dashboard/market/products' },
             { name: 'Reporte por producto', href: '#' },
-            { name: 'Categorías', href: '#' },
+            { name: 'Categorías', href: '/dashboard/market/categorias' },
             { name: 'Proveedor producto', href: '#' },
         ],
     },

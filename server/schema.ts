@@ -150,7 +150,6 @@ export const tipoPago = pgTable('tipoPago', {
     nombre: text('nombre').notNull(),
     estado: boolean('estado').default(true),
 });
-
 // export const recojo = pgTable('recojo', {
 //     id: text("id")
 //         .primaryKey()
@@ -159,7 +158,6 @@ export const tipoPago = pgTable('tipoPago', {
 //     estado: boolean('estado').default(true),
 //     precio: 
 // })
-
 export const reserva = pgTable('reserva', {
     id: text("id")
         .primaryKey()
@@ -214,7 +212,7 @@ export const categoriaProducto = pgTable('categoria_producto', { //bazar(gaseosa
     id: text("id")
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
-    nombre: text('nombre').notNull(),
+    nombre: text('nombre').notNull().unique(),
     activo: boolean('activo').default(true),
 });
 
@@ -226,7 +224,7 @@ export const producto = pgTable('producto', {
     isRestaurante: boolean('isRestaurante').default(false),
     isMarket: boolean('isMarket').default(false),
     isBar: boolean('isBar').default(false),
-    nombre: text('nombre').notNull(),
+    nombre: text('nombre').notNull().unique(),
     precioVenta: real('precioVenta').notNull(),
     precioCompra: real('precioCompra').notNull(),
     stock: integer('stock').notNull(),
@@ -245,16 +243,15 @@ export const adicional = pgTable('adicional', {
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
     primaryKey({ columns: [table.productoId, table.habitacionId] })
-]
-);
+]);
 
 export const tipoVoleta = pgTable('tipoVoleta', {
-    id: serial("id")
-        .primaryKey(),
+    id: serial("id").primaryKey(),
     nombre: text('nombre').notNull(),
     estado: boolean('estado').default(true),
     serie: text('series').notNull(),
     numero: text('numero').notNull(),
+    correlative: integer('correlative').notNull(),
 });
 
 export const amenitiesRelations = relations(amenities, ({ many }) => ({

@@ -1,0 +1,2 @@
+ALTER TABLE "categoria_producto" ADD CONSTRAINT "categoria_producto_nombre_unique" UNIQUE("nombre");--> statement-breakpoint
+ALTER TABLE "producto" ADD CONSTRAINT "producto_nombre_unique" UNIQUE("nombre");

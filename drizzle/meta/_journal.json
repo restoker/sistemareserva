@@ -267,6 +267,13 @@
       "when": 1769812553280,
       "tag": "0037_skinny_firestar",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1769816664638,
+      "tag": "0038_chilly_longshot",
+      "breakpoints": true
     }
   ]
 }

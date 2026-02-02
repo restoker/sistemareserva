@@ -50,8 +50,7 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpe
                 color: "success",
             });
             form.reset();
-            onOpenChange(false);
-            // router.refresh();
+            // onOpenChange(false);
         },
         onError: () => {
             addToast({
@@ -64,7 +63,7 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpe
 
     const onSubmit = (data: z.infer<typeof nuevoProveedorSchema>) => {
         console.log(data);
-        // execute(data)
+        execute(data)
     };
 
     return (
@@ -85,32 +84,7 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpe
                             <ModalHeader className="flex flex-col gap-1">Agregar proveedor</ModalHeader>
                             <form onSubmit={form.handleSubmit(onSubmit)}>
                                 <ModalBody>
-                                    <Controller
-                                        control={form.control}
-                                        name="tipoDocumentoId"
-                                        render={({ field: { onChange, value } }) => {
-                                            return (
-                                                <Select
-                                                    className="w-full border-2 rounded-2xl border-zinc-900/5"
-                                                    defaultSelectedKeys={["cat"]}
-                                                    label="Tipo de documento"
-                                                    placeholder="Seleccione un tipo de documento"
-                                                    startContent={<DocumentIcon className="size-5" />}
-                                                    onSelectionChange={onChange}
-                                                    value={value}
-                                                >
-                                                    {tipoDocumentos.map((doc) => (
-                                                        <SelectItem key={doc.id}>{doc.nombre}</SelectItem>
-                                                    ))}
-                                                </Select>
-                                            );
-                                        }}
-                                    />
-                                    {form.formState.errors.tipoDocumentoId && (
-                                        <p className="text-red-500 text-xs mt-1">
-                                            {form.formState.errors.tipoDocumentoId.message}
-                                        </p>
-                                    )}
+
                                     <Controller
                                         control={form.control}
                                         name="nombre"
@@ -126,7 +100,7 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpe
                                                         <ClipboardDocumentCheckIcon className="text-2xl text-default-400 pointer-events-none shrink-0 size-8" />
                                                     }
                                                     label="Nombre"
-                                                    placeholder="Nombre de la categoria"
+                                                    placeholder="Nombre del proveedor"
                                                     variant="bordered"
                                                 />
                                             )
@@ -135,6 +109,34 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpe
                                     {form.formState.errors.nombre && (
                                         <p className="text-red-500 text-xs mt-1">
                                             {form.formState.errors.nombre.message}
+                                        </p>
+                                    )}
+
+                                    <Controller
+                                        control={form.control}
+                                        name="tipoDocumentoId"
+                                        render={({ field: { onChange, value } }) => {
+                                            return (
+                                                <Select
+                                                    className="w-full border-2 rounded-2xl border-zinc-900/5"
+                                                    label="Tipo de documento"
+                                                    placeholder="Seleccione un tipo de documento"
+                                                    startContent={<DocumentIcon className="size-5" />}
+                                                    onChange={(e) => {
+                                                        onChange(e.target.value)
+                                                    }}
+                                                    value={value}
+                                                >
+                                                    {tipoDocumentos.map((doc) => (
+                                                        <SelectItem key={doc.id}>{doc.nombre}</SelectItem>
+                                                    ))}
+                                                </Select>
+                                            );
+                                        }}
+                                    />
+                                    {form.formState.errors.tipoDocumentoId && (
+                                        <p className="text-red-500 text-xs mt-1">
+                                            {form.formState.errors.tipoDocumentoId.message}
                                         </p>
                                     )}
 

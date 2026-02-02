@@ -22,7 +22,8 @@ import {
 } from "@heroui/react";
 import ModalNewCategoryForm from "./ModalNewCategoryForm";
 import { CategoriaProducto } from "@/interfaces";
-import { useRouter } from "next/navigation";
+import ModalDeleteCategoria from "./ModalDeleteCategoria";
+import { categoryStore } from "@/store/categoryStore";
 // import { success } from "zod";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
@@ -164,7 +165,7 @@ const INITIAL_VISIBLE_COLUMNS = ["id", "nombre", "estado", "actions"];
 // type User = (typeof users)[0];
 
 const TableCategories = ({ categorias }: { categorias: CategoriaProducto[] }) => {
-    const router = useRouter();
+    const { handleCategoryId, handleOpen } = categoryStore()
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
@@ -261,7 +262,12 @@ const TableCategories = ({ categorias }: { categorias: CategoriaProducto[] }) =>
                         <DropdownMenu>
                             {/* <DropdownItem key="view">View</DropdownItem> */}
                             <DropdownItem key="edit">Editar</DropdownItem>
-                            <DropdownItem key="delete">Eliminar</DropdownItem>
+                            <DropdownItem key="delete" onPress={() => {
+                                handleCategoryId(user.id)
+                                handleOpen(true);
+                            }}>
+                                Eliminar
+                            </DropdownItem>
                         </DropdownMenu>
                     </Dropdown>
                 );
@@ -426,6 +432,7 @@ const TableCategories = ({ categorias }: { categorias: CategoriaProducto[] }) =>
 
     return (
         <>
+            <ModalDeleteCategoria />
             <ModalNewCategoryForm isOpen={isOpen} onOpenChange={onOpenChange} />
             <Table
                 isHeaderSticky

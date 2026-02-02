@@ -19,26 +19,22 @@ export const agregarCategoriaProductAction = actionClient
                 if (!categoriaExiste) return { ok: false, msg: 'Categoria no existe' };
 
                 await db.update(categoriaProducto).set({
-                    nombre,
+                    nombre: nombre.toLowerCase(),
                     activo,
                 }).where(eq(categoriaProducto.id, id));
 
                 revalidatePath('/dashboard/market/categorias');
-
                 return { ok: true, msg: 'Categoria actualizada correctamente' };
             }
             //verificar si el nombre de la categoria existe
             const categoriaExiste = await db.query.categoriaProducto.findFirst({
                 where: (categoriaProducto, { eq }) => eq(categoriaProducto.nombre, nombre.toLowerCase()),
             });
-
             if (categoriaExiste) return { ok: false, msg: 'El nombre de la categoria ya existe' };
-
             await db.insert(categoriaProducto).values({
-                nombre,
+                nombre: nombre.toLowerCase(),
                 activo: true,
             });
-
             revalidatePath('/dashboard/market/categorias');
             return { ok: true, msg: 'Categoria agregada correctamente' };
         } catch (e) {

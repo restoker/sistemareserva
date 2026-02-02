@@ -255,9 +255,9 @@ export const tipoVoleta = pgTable('tipoVoleta', {
 });
 
 export const amenitiesRelations = relations(amenities, ({ many }) => ({
-    habitaciones: many(habitacion, {
-        relationName: 'habitacion_amenities',
-    }),
+    // habitaciones: many(habitacion, {
+    //     relationName: 'habitacion_amenities',
+    // }),
     amenitiesHabitacion: many(amenitiesHabitacion, {
         relationName: 'amenities_habitacion_amenitie_relacion',
     }),

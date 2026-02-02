@@ -11,7 +11,6 @@ import {
     DropdownMenu,
     DropdownItem,
     Chip,
-    User,
     Pagination,
     Table,
     TableHeader,
@@ -23,7 +22,8 @@ import {
 } from "@heroui/react";
 import ModalNewCategoryForm from "./ModalNewCategoryForm";
 import { CategoriaProducto } from "@/interfaces";
-import { success } from "zod";
+import { useRouter } from "next/navigation";
+// import { success } from "zod";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -161,9 +161,10 @@ const statusColorMap: Record<string, ChipProps["color"]> = {
 
 const INITIAL_VISIBLE_COLUMNS = ["id", "nombre", "estado", "actions"];
 
-type User = (typeof users)[0];
+// type User = (typeof users)[0];
 
 const TableCategories = ({ categorias }: { categorias: CategoriaProducto[] }) => {
+    const router = useRouter();
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
@@ -227,7 +228,7 @@ const TableCategories = ({ categorias }: { categorias: CategoriaProducto[] }) =>
         switch (columnKey) {
             case "id":
                 return (
-                    <div className="flex flex-col">
+                    <div className="flex flex-col max-w-md">
                         <p className="text-bold text-small capitalize text-white">{cellValue}</p>
                         {/*<p className="text-bold text-tiny capitalize text-default-400">{user.id}</p>*/}
                     </div>
@@ -454,7 +455,7 @@ const TableCategories = ({ categorias }: { categorias: CategoriaProducto[] }) =>
                         </TableColumn>
                     )}
                 </TableHeader>
-                <TableBody className="text-white" emptyContent={"No users found"} items={sortedItems}>
+                <TableBody className="text-white" emptyContent={"No tiene agregada ninguna categoria 🥲"} items={sortedItems}>
                     {(item) => (
                         <TableRow key={item.id}>
                             {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}

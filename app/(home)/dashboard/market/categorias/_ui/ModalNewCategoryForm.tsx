@@ -17,9 +17,10 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAction } from "next-safe-action/hooks";
 import { agregarCategoriaProductAction } from "@/server/actions/productos/agregar-categoria-action";
+// import { useRouter } from "next/navigation";
 
 const ModalNewCategoryForm = ({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (isOpen: boolean) => void }) => {
-
+    // const router = useRouter()
     const form = useForm<z.infer<typeof agregarCategoriaSchema>>({
         mode: "all",
         resolver: zodResolver(agregarCategoriaSchema),
@@ -35,8 +36,9 @@ const ModalNewCategoryForm = ({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
                 description: "Categoria agregada correctamente",
                 color: "success",
             });
-            onOpenChange(false);
             form.reset();
+            onOpenChange(false);
+            // router.refresh();
         },
         onError: () => {
             addToast({

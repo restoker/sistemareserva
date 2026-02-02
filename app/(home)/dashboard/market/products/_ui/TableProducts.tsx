@@ -130,13 +130,13 @@ export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgPro
 
 export const columns = [
     { name: "ID", uid: "id", sortable: true },
-    { name: "NAME", uid: "name", sortable: true },
-    { name: "AGE", uid: "age", sortable: true },
-    { name: "ROLE", uid: "role", sortable: true },
-    { name: "TEAM", uid: "team" },
+    { name: "NOMBRE", uid: "nombre", sortable: true },
+    { name: "PRECIO COSTO", uid: "precio costo", sortable: true },
+    { name: "PRECIO VENTA", uid: "precio venta", sortable: true },
+    { name: "STOCK", uid: "stock", sortable: true },
     { name: "EMAIL", uid: "email" },
     { name: "STATUS", uid: "status", sortable: true },
-    { name: "ACTIONS", uid: "actions" },
+    { name: "ACCIONES", uid: "acciones" },
 ];
 
 export const statusOptions = [
@@ -174,11 +174,11 @@ const statusColorMap: Record<string, ChipProps["color"]> = {
     vacation: "warning",
 };
 
-const INITIAL_VISIBLE_COLUMNS = ["name", "role", "status", "actions"];
+const INITIAL_VISIBLE_COLUMNS = ["nombre", "categoria", "precio compra", "precio venta", "stock", "status", "acciones"];
 
 type User = (typeof users)[0];
 
-const TableProducts = () => {
+const TableProducts = ({ products }: { products: any }) => {
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
     const [visibleColumns, setVisibleColumns] = React.useState<Selection>(
@@ -241,7 +241,7 @@ const TableProducts = () => {
         const cellValue = user[columnKey as keyof User];
 
         switch (columnKey) {
-            case "name":
+            case "nombre":
                 return (
                     <User
                         avatarProps={{ radius: "lg", src: user.avatar }}
@@ -251,7 +251,7 @@ const TableProducts = () => {
                         {user.email}
                     </User>
                 );
-            case "role":
+            case "precio":
                 return (
                     <div className="flex flex-col">
                         <p className="text-bold text-small capitalize">{cellValue}</p>
@@ -264,18 +264,18 @@ const TableProducts = () => {
                         {cellValue}
                     </Chip>
                 );
-            case "actions":
+            case "acciones":
                 return (
                     <Dropdown>
                         <DropdownTrigger>
                             <Button isIconOnly size="sm" variant="light">
-                                <VerticalDotsIcon className="text-default-300" />
+                                <VerticalDotsIcon className="text-white" />
                             </Button>
                         </DropdownTrigger>
                         <DropdownMenu>
-                            <DropdownItem key="view">View</DropdownItem>
-                            <DropdownItem key="edit">Edit</DropdownItem>
-                            <DropdownItem key="delete">Delete</DropdownItem>
+                            <DropdownItem key="view">Ver</DropdownItem>
+                            <DropdownItem key="edit">Editar</DropdownItem>
+                            <DropdownItem key="delete">Eliminar</DropdownItem>
                         </DropdownMenu>
                     </Dropdown>
                 );
@@ -322,7 +322,7 @@ const TableProducts = () => {
                     <Input
                         isClearable
                         className="w-full sm:max-w-[44%]"
-                        placeholder="Search by name..."
+                        placeholder="Buscar por nombre..."
                         startContent={<SearchIcon />}
                         value={filterValue}
                         onClear={() => onClear()}
@@ -372,21 +372,21 @@ const TableProducts = () => {
                             </DropdownMenu>
                         </Dropdown>
                         <Button color="primary" endContent={<PlusIcon />}>
-                            Add New
+                            Agregar producto
                         </Button>
                     </div>
                 </div>
                 <div className="flex justify-between items-center">
-                    <span className="text-default-400 text-small">Total {users.length} users</span>
+                    <span className="text-default-400 text-small">Total {users.length} productos</span>
                     <label className="flex items-center text-default-400 text-small">
-                        Rows per page:
+                        Filas por pagina:
                         <select
                             className="bg-transparent outline-solid outline-transparent text-default-400 text-small"
                             onChange={onRowsPerPageChange}
                         >
-                            <option value="5">5</option>
                             <option value="10">10</option>
                             <option value="15">15</option>
+                            <option value="20">20</option>
                         </select>
                     </label>
                 </div>
@@ -407,8 +407,8 @@ const TableProducts = () => {
             <div className="py-2 px-2 flex justify-between items-center">
                 <span className="w-[30%] text-small text-default-400">
                     {selectedKeys === "all"
-                        ? "All items selected"
-                        : `${selectedKeys.size} of ${filteredItems.length} selected`}
+                        ? "Todos los productos seleccionados"
+                        : `${selectedKeys.size} de ${filteredItems.length} productos seleccionados`}
                 </span>
                 <Pagination
                     isCompact
@@ -421,10 +421,10 @@ const TableProducts = () => {
                 />
                 <div className="hidden sm:flex w-[30%] justify-end gap-2">
                     <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onPreviousPage}>
-                        Previous
+                        Anterior
                     </Button>
                     <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onNextPage}>
-                        Next
+                        Siguiente
                     </Button>
                 </div>
             </div>
@@ -460,7 +460,7 @@ const TableProducts = () => {
                         </TableColumn>
                     )}
                 </TableHeader>
-                <TableBody emptyContent={"No users found"} items={sortedItems}>
+                <TableBody emptyContent={"No se encontraron productos"} items={sortedItems}>
                     {(item) => (
                         <TableRow key={item.id}>
                             {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}

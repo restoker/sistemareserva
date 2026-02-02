@@ -274,6 +274,27 @@
       "when": 1769816664638,
       "tag": "0038_chilly_longshot",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1770065025855,
+      "tag": "0039_brainy_rick_jones",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1770069885722,
+      "tag": "0040_old_leopardon",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1770071634229,
+      "tag": "0041_fat_zemo",
+      "breakpoints": true
     }
   ]
 }

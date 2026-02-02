@@ -1,0 +1,1 @@
+ALTER TABLE "proveedores" RENAME COLUMN "nombreCompleto" TO "nombre";

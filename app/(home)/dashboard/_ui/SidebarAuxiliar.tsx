@@ -36,7 +36,7 @@ const navigation = [
             { name: 'Productos', href: '/dashboard/market/products' },
             { name: 'Reporte por producto', href: '#' },
             { name: 'Categorías', href: '/dashboard/market/categorias' },
-            { name: 'Proveedor producto', href: '#' },
+            // { name: 'Proveedor producto', href: '#' },
         ],
     },
     {
@@ -47,7 +47,7 @@ const navigation = [
             { name: 'Kardex', href: '#' },
             { name: 'Reabastecer', href: '#' },
             { name: 'Compras a crédito', href: '#' },
-            { name: 'Proveedores', href: '#' },
+            { name: 'Proveedores', href: '/dashboard/inventario/proveedor' },
             { name: 'Compra por fecha', href: '#' },
             { name: 'Reporte proveedor', href: '#' },
         ],

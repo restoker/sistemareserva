@@ -224,6 +224,7 @@ export const producto = pgTable('producto', {
     isRestaurante: boolean('isRestaurante').default(false),
     isMarket: boolean('isMarket').default(false),
     isBar: boolean('isBar').default(false),
+    isLavanderia: boolean('isBar').default(false),
     nombre: text('nombre').notNull().unique(),
     precioVenta: real('precioVenta').notNull(),
     precioCompra: real('precioCompra').notNull(),
@@ -231,6 +232,20 @@ export const producto = pgTable('producto', {
     activo: boolean('activo').default(true),
     categoriaId: text('categoriaId').notNull().references(() => categoriaProducto.id),
 });
+
+export const proveedores = pgTable('proveedores', {
+    id: text("id")
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID()),
+    numeroDocumento: text('numeroDocumento').unique(),
+    nombre: text('nombre').notNull(),
+    direccion: text('direccion'),
+    razonSocial: text('razonSocial'),
+    telefono: text('telefono'),
+    email: text('email'),
+    activo: boolean('activo').default(true),
+    tipoDocumentoId: text('tipoDocumento').notNull().references(() => tipoDocumento.id),
+})
 
 export const adicional = pgTable('adicional', {
     observacion: text('observacion').notNull(),

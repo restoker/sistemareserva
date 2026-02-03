@@ -1,7 +1,6 @@
 'use client';
 
 import z from "zod";
-import { agregarCategoriaSchema } from "@/types/agregar-categoria-schema";
 import { ClipboardDocumentCheckIcon, DocumentIcon } from "@heroicons/react/24/outline";
 import {
     Modal,
@@ -21,10 +20,17 @@ import { useAction } from "next-safe-action/hooks";
 import { nuevoProveedorSchema } from "@/types/crear-provedor-schema";
 import { TipoDocumento } from "@/interfaces";
 import { agregarProveedorAction } from "@/server/actions/inventario/agregar-proveedor-action";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { getProveedorAction } from "@/server/actions/inventario/get-proveedor-action";
 // import { useRouter } from "next/navigation";
 
 const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpen: boolean; onOpenChange: (isOpen: boolean) => void, tipoDocumentos: TipoDocumento[] }) => {
-    // const router = useRouter()
+    const [chargetProduct, setChargetProduct] = useState(false);
+
+    const params = useSearchParams();
+    const editMode = params.get('id');
+    const router = useRouter()
 
     const form = useForm<z.infer<typeof nuevoProveedorSchema>>({
         mode: "all",
@@ -60,6 +66,40 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpe
         }
     })
 
+    const checkProduct = async () => {
+        if (editMode) {
+            setChargetProduct(true);
+            const { ok, data: proveedor, msg } = await getProveedorAction(editMode);
+            setChargetProduct(false);
+            if (!ok) {
+                addToast({
+                    title: "Error",
+                    description: msg,
+                    color: "danger",
+                });
+                router.push('/dashboard/products');
+                return;
+            }
+            if (proveedor) {
+                form.setValue('nombre', proveedor.nombre);
+                form.setValue('direccion', proveedor.direccion ?? '');
+                form.setValue('numeroDocumento', proveedor.numeroDocumento ?? '');
+                form.setValue('tipoDocumentoId', proveedor.tipoDocumentoId ?? '');
+                form.setValue('telefono', proveedor.telefono ?? '');
+                form.setValue('email', proveedor.email ?? '');
+                form.setValue('razonSocial', proveedor.razonSocial ?? '');
+                form.setValue('id', editMode);
+            }
+        }
+    }
+
+    useEffect(() => {
+        if (!editMode) return;
+        if (editMode) {
+            checkProduct();
+        }
+    }, [editMode]);
+
     const onSubmit = (data: z.infer<typeof nuevoProveedorSchema>) => {
         // console.log(data);
         execute(data)
@@ -68,7 +108,7 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpe
     return (
         <>
             {
-                status === 'executing'
+                status === 'executing' || chargetProduct
                     ?
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
                         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white"></div>

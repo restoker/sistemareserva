@@ -25,6 +25,7 @@ import { Proveedores, TipoDocumento } from "@/interfaces";
 import ModalNewProveedorForm from "./ModalNewProveedorForm";
 import { proveedorStore } from "@/store/proveedorStore";
 import ModalDeleteProveedor from "./ModalDeleteProveedor";
+import { useRouter } from "next/navigation";
 // import ModalDeleteCategoria from "./ModalDeleteCategoria";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
@@ -169,7 +170,7 @@ const INITIAL_VISIBLE_COLUMNS = ["nombre", "estado", "tipoDocumento", "numeroDoc
 // type User = (typeof users)[0];
 
 const TableProveedores = ({ proveedores, tipoDocumentos }: { proveedores: Proveedores[], tipoDocumentos: TipoDocumento[] }) => {
-    console.log(proveedores);
+    const router = useRouter()
     const { handleProveedorId, handleOpen } = proveedorStore()
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
     const [filterValue, setFilterValue] = React.useState("");
@@ -290,7 +291,15 @@ const TableProveedores = ({ proveedores, tipoDocumentos }: { proveedores: Provee
                         </DropdownTrigger>
                         <DropdownMenu>
                             {/* <DropdownItem key="view">View</DropdownItem> */}
-                            <DropdownItem key="edit">Editar</DropdownItem>
+                            <DropdownItem
+                                key="edit"
+                                onPress={() => {
+                                    router.push(`/dashboard/inventario/proveedor?id=${user.id}`);
+                                    onOpenChange();
+                                }}
+                            >
+                                Editar
+                            </DropdownItem>
                             <DropdownItem key="delete" onPress={() => {
                                 handleProveedorId(user.id)
                                 handleOpen(true);
@@ -463,7 +472,11 @@ const TableProveedores = ({ proveedores, tipoDocumentos }: { proveedores: Provee
     return (
         <>
             <ModalDeleteProveedor />
-            <ModalNewProveedorForm isOpen={isOpen} onOpenChange={onOpenChange} tipoDocumentos={tipoDocumentos} />
+            <ModalNewProveedorForm
+                isOpen={isOpen}
+                onOpenChange={onOpenChange}
+                tipoDocumentos={tipoDocumentos}
+            />
             <Table
                 isHeaderSticky
                 aria-label="Ejemplo de tabla con celdas personalizadas, paginación y ordenamiento"

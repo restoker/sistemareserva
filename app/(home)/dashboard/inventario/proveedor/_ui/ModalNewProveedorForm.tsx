@@ -62,7 +62,7 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpe
     })
 
     const onSubmit = (data: z.infer<typeof nuevoProveedorSchema>) => {
-        console.log(data);
+        // console.log(data);
         execute(data)
     };
 
@@ -134,11 +134,11 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpe
                                             );
                                         }}
                                     />
-                                    {form.formState.errors.tipoDocumentoId && (
+                                    {/* {form.formState.errors.tipoDocumentoId && (
                                         <p className="text-red-500 text-xs mt-1">
                                             {form.formState.errors.tipoDocumentoId.message}
                                         </p>
-                                    )}
+                                    )} */}
 
                                     <Controller
                                         control={form.control}

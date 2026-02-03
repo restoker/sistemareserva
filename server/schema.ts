@@ -244,7 +244,7 @@ export const proveedores = pgTable('proveedores', {
     telefono: text('telefono'),
     email: text('email'),
     activo: boolean('activo').default(true),
-    tipoDocumentoId: text('tipoDocumento').notNull().references(() => tipoDocumento.id),
+    tipoDocumentoId: text('tipoDocumento').references(() => tipoDocumento.id),
 })
 
 export const adicional = pgTable('adicional', {

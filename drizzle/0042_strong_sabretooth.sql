@@ -1,0 +1,1 @@
+ALTER TABLE "proveedores" ALTER COLUMN "tipoDocumento" DROP NOT NULL;

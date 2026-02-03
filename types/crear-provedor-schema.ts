@@ -4,7 +4,7 @@ export const nuevoProveedorSchema = z.object({
     id: z.string().optional(),
     nombre: z.string().min(3, 'El nombre debe tener al menos 3 caracteres'),
     numeroDocumento: z.string().optional(),
-    tipoDocumentoId: z.string().min(3, 'El tipo de documento es obligatorio'),
+    tipoDocumentoId: z.string().optional(),
     direccion: z.string().optional(),
     razonSocial: z.string().optional(),
     telefono: z.string().optional(),

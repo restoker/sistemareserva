@@ -18,7 +18,6 @@ import {
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAction } from "next-safe-action/hooks";
-import { agregarCategoriaProductAction } from "@/server/actions/productos/agregar-categoria-action";
 import { nuevoProveedorSchema } from "@/types/crear-provedor-schema";
 import { TipoDocumento } from "@/interfaces";
 import { agregarProveedorAction } from "@/server/actions/inventario/agregar-proveedor-action";
@@ -243,14 +242,14 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpe
 
                                 </ModalBody>
                                 <ModalFooter>
-                                    <Button color="danger" variant="flat" onPress={onClose}>
+                                    <Button className="bg-red-400 text-white" variant="flat" onPress={onClose}>
                                         Cancelar
                                     </Button>
                                     <button
                                         type="submit"
                                         className="bg-lime-400 text-zinc-950 px-4 py-2 rounded-lg cursor-pointer hover:bg-lime-500 transition-colors"
                                     >
-                                        Crear categoria
+                                        Crear proveedor
                                     </button>
                                 </ModalFooter>
                             </form>

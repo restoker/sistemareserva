@@ -19,12 +19,13 @@ import {
     TableRow,
     TableCell,
     useDisclosure,
+    cn,
 } from "@heroui/react";
-// import ModalNewCategoryForm from "./ModalNewCategoryForm";
 import { Proveedores, TipoDocumento } from "@/interfaces";
 import ModalNewProveedorForm from "./ModalNewProveedorForm";
+import { proveedorStore } from "@/store/proveedorStore";
+import ModalDeleteProveedor from "./ModalDeleteProveedor";
 // import ModalDeleteCategoria from "./ModalDeleteCategoria";
-// import { success } from "zod";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -135,9 +136,12 @@ export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgPro
 };
 
 export const columns = [
-    { name: "ID", uid: "id" },
     { name: "NOMBRE", uid: "nombre", sortable: true },
     { name: "ESTADO", uid: "estado", sortable: true },
+    // { name: "TIPO DOCUMENTO", uid: "tipoDocumento" },
+    { name: "NUMERO DOCUMENTO", uid: "numeroDocumento" },
+    { name: "TELEFONO", uid: "telefono" },
+    { name: "DIRECCION", uid: "direccion" },
     { name: "ACCIONES", uid: "acciones" },
 ];
 
@@ -160,12 +164,13 @@ const statusColorMap: Record<string, ChipProps["color"]> = {
     danger: "danger",
 };
 
-const INITIAL_VISIBLE_COLUMNS = ["id", "nombre", "estado", "acciones"];
+const INITIAL_VISIBLE_COLUMNS = ["nombre", "estado", "tipoDocumento", "numeroDocumento", "telefono", "direccion", "acciones"];
 
 // type User = (typeof users)[0];
 
 const TableProveedores = ({ proveedores, tipoDocumentos }: { proveedores: Proveedores[], tipoDocumentos: TipoDocumento[] }) => {
-    // const { handleCategoryId, handleOpen } = categoryStore()
+    console.log(proveedores);
+    const { handleProveedorId, handleOpen } = proveedorStore()
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
@@ -227,7 +232,7 @@ const TableProveedores = ({ proveedores, tipoDocumentos }: { proveedores: Provee
         const cellValue = user[columnKey as keyof Proveedores];
 
         switch (columnKey) {
-            case "id":
+            case "nombre":
                 return (
                     <div className="flex flex-col max-w-md">
                         <p className="text-bold text-small capitalize text-white">{cellValue}</p>
@@ -235,7 +240,31 @@ const TableProveedores = ({ proveedores, tipoDocumentos }: { proveedores: Provee
                     </div>
                 );
 
-            case "nombre":
+            case "numeroDocumento":
+                return (
+                    <div className="flex flex-col">
+                        <p className="text-bold text-small capitalize text-white">{cellValue}</p>
+                        {/*<p className="text-bold text-tiny capitalize text-default-400">{user.nombre}</p>*/}
+                    </div>
+                );
+
+            case "estado":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize text-white">{cellValue}</p> */}
+                        <p className={cn("text-bold text-small capitalize text-white", user.activo ? "text-green-500 bg-lime-50/10 rounded-4xl px-2 py-1 w-fit" : "text-red-500 bg-red-400/50 rounded-4xl px-2 py-1")}>{user.activo ? "Activo" : "Inactivo"}</p>
+                    </div>
+                );
+
+            case "telefono":
+                return (
+                    <div className="flex flex-col">
+                        <p className="text-bold text-small capitalize text-white">{cellValue}</p>
+                        {/*<p className="text-bold text-tiny capitalize text-default-400">{user.nombre}</p>*/}
+                    </div>
+                );
+
+            case "direccion":
                 return (
                     <div className="flex flex-col">
                         <p className="text-bold text-small capitalize text-white">{cellValue}</p>
@@ -263,8 +292,8 @@ const TableProveedores = ({ proveedores, tipoDocumentos }: { proveedores: Provee
                             {/* <DropdownItem key="view">View</DropdownItem> */}
                             <DropdownItem key="edit">Editar</DropdownItem>
                             <DropdownItem key="delete" onPress={() => {
-                                // handleCategoryId(user.id)
-                                // handleOpen(true);
+                                handleProveedorId(user.id)
+                                handleOpen(true);
                             }}>
                                 Eliminar
                             </DropdownItem>
@@ -433,11 +462,11 @@ const TableProveedores = ({ proveedores, tipoDocumentos }: { proveedores: Provee
 
     return (
         <>
-            {/* <ModalDeleteCategoria /> */}
+            <ModalDeleteProveedor />
             <ModalNewProveedorForm isOpen={isOpen} onOpenChange={onOpenChange} tipoDocumentos={tipoDocumentos} />
             <Table
                 isHeaderSticky
-                aria-label="Example table with custom cells, pagination and sorting"
+                aria-label="Ejemplo de tabla con celdas personalizadas, paginación y ordenamiento"
                 bottomContent={bottomContent}
                 bottomContentPlacement="outside"
                 classNames={{

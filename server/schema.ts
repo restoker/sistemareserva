@@ -18,6 +18,7 @@ export const tipoHuespedEnum = pgEnum("tipo_huesped", ["natural", "empresa"]);
 export const tipoPagoEnum = pgEnum("tipo_pago", ["efectivo", "tarjeta", "deposito", "credito"]);
 export const EstadoReservaEnum = pgEnum("estado_reserva", ["no-confirmado", "confirmado", "confirmado-recojo", "cancelado", "tomado"]);
 export const EstadoPagoEstadia = pgEnum("estado_pago_estadia", ["pagado", "pendiente"]);
+export const lugarVentaEnum = pgEnum("lugar_venta", ["botica", "restaurante", "bar", "lavanderia", "market"]);
 export const EstadoEstadia = pgEnum("estado_estadia", ["normal", "cancelada"]);//verifica si la estadia sigui el rumbo normal de alquiler o fue cancelada
 
 export const users = pgTable('user', {
@@ -220,17 +221,18 @@ export const producto = pgTable('producto', {
     id: text("id")
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
-    isBotica: boolean('isBotica').default(false),
-    isRestaurante: boolean('isRestaurante').default(false),
-    isMarket: boolean('isMarket').default(false),
-    isBar: boolean('isBar').default(false),
-    isLavanderia: boolean('isBar').default(false),
+    lugarVenta: lugarVentaEnum('lugarVenta').notNull(),
     nombre: text('nombre').notNull().unique(),
     precioVenta: real('precioVenta').notNull(),
     precioCompra: real('precioCompra').notNull(),
     stock: integer('stock').notNull(),
     activo: boolean('activo').default(true),
+    imagen: text('imagen'),
+    proveedorId: text('proveedorId').notNull().references(() => proveedores.id),
     categoriaId: text('categoriaId').notNull().references(() => categoriaProducto.id),
+    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
+    createdByUserId: text('createdByUserId').references(() => users.id),
+    modifiedByUserId: text('modifiedByUserId').references(() => users.id),
 });
 
 export const proveedores = pgTable('proveedores', {
@@ -264,7 +266,7 @@ export const tipoVoleta = pgTable('tipoVoleta', {
     id: serial("id").primaryKey(),
     nombre: text('nombre').notNull(),
     estado: boolean('estado').default(true),
-    serie: text('series').notNull(),
+    serie: text('series').notNull(), //si es ticker la serie es: T001, si es boleta B001, si es factura F001, liquidacion de compra es E001.
     numero: text('numero').notNull(),
     correlative: integer('correlative').notNull(),
 });

@@ -18,7 +18,11 @@ import {
     TableBody,
     TableRow,
     TableCell,
+    useDisclosure,
 } from "@heroui/react";
+import { CategoriaProducto, Proveedores } from "@/interfaces";
+import ModalFormNewProduct from "./ModalFormNewProduct";
+import { useRouter } from "next/navigation";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -178,7 +182,9 @@ const INITIAL_VISIBLE_COLUMNS = ["nombre", "categoria", "precio compra", "precio
 
 type User = (typeof users)[0];
 
-const TableProducts = ({ products }: { products: any }) => {
+const TableProducts = ({ products, proveedores, categorias }: { products: any, proveedores: Proveedores[], categorias: CategoriaProducto[] }) => {
+    // const { isOpen, onOpen, onOpenChange } = useDisclosure();
+    const router = useRouter();
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
     const [visibleColumns, setVisibleColumns] = React.useState<Selection>(
@@ -371,7 +377,11 @@ const TableProducts = ({ products }: { products: any }) => {
                                 ))}
                             </DropdownMenu>
                         </Dropdown>
-                        <Button color="primary" endContent={<PlusIcon />}>
+                        <Button
+                            color="primary"
+                            endContent={<PlusIcon />}
+                            onPress={() => router.push('/dashboard/market/products/new')}
+                        >
                             Agregar producto
                         </Button>
                     </div>
@@ -433,6 +443,7 @@ const TableProducts = ({ products }: { products: any }) => {
 
     return (
         <>
+            {/* <ModalFormNewProduct isOpen={isOpen} onOpenChange={onOpenChange} /> */}
             <Table
                 isHeaderSticky
                 aria-label="Example table with custom cells, pagination and sorting"

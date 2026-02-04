@@ -4,12 +4,23 @@ import TableProducts from "./_ui/TableProducts";
 
 export default async function ListaProductosPage() {
     const products = await db.query.producto.findMany();
-    console.log(products);
+    const proveedores = await db.query.proveedores.findMany({
+        where: (proveedores, { eq }) => eq(proveedores.activo, true),
+    });
+    const categorias = await db.query.categoriaProducto.findMany({
+        where: (categoriaProducto, { eq }) => eq(categoriaProducto.activo, true),
+    });
+    // console.log(proveedores);
+    // console.log(categorias);
     return (
         <Dashboard>
             <h1 className="text-white">Lista de productos</h1>
             {/* <TableMarket /> */}
-            <TableProducts products={products} />
+            <TableProducts
+                products={products}
+                proveedores={proveedores}
+                categorias={categorias}
+            />
         </Dashboard>
     )
 }

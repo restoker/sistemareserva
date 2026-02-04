@@ -1,6 +1,6 @@
 'use client';
 
-import React from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import type { SVGProps } from "react";
 import type { Selection, ChipProps, SortDescriptor } from "@heroui/react";
 import {
@@ -27,7 +27,6 @@ import { proveedorStore } from "@/store/proveedorStore";
 import ModalDeleteProveedor from "./ModalDeleteProveedor";
 import { useRouter } from "next/navigation";
 // import ModalDeleteCategoria from "./ModalDeleteCategoria";
-
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
 };
@@ -166,35 +165,33 @@ const statusColorMap: Record<string, ChipProps["color"]> = {
 };
 
 const INITIAL_VISIBLE_COLUMNS = ["nombre", "estado", "tipoDocumento", "numeroDocumento", "telefono", "direccion", "acciones"];
-
 // type User = (typeof users)[0];
-
 const TableProveedores = ({ proveedores, tipoDocumentos }: { proveedores: Proveedores[], tipoDocumentos: TipoDocumento[] }) => {
     const router = useRouter()
     const { handleProveedorId, handleOpen } = proveedorStore()
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
-    const [filterValue, setFilterValue] = React.useState("");
-    const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
-    const [visibleColumns, setVisibleColumns] = React.useState<Selection>(
+    const [filterValue, setFilterValue] = useState("");
+    const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
+    const [visibleColumns, setVisibleColumns] = useState<Selection>(
         new Set(INITIAL_VISIBLE_COLUMNS),
     );
-    const [statusFilter, setStatusFilter] = React.useState<Selection>("all");
-    const [rowsPerPage, setRowsPerPage] = React.useState(5);
-    const [sortDescriptor, setSortDescriptor] = React.useState<SortDescriptor>({
+    const [statusFilter, setStatusFilter] = useState<Selection>("all");
+    const [rowsPerPage, setRowsPerPage] = useState(5);
+    const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
         column: "age",
         direction: "ascending",
     });
 
-    const [page, setPage] = React.useState(1);
+    const [page, setPage] = useState(1);
 
     const hasSearchFilter = Boolean(filterValue);
 
-    const headerColumns = React.useMemo(() => {
+    const headerColumns = useMemo(() => {
         if (visibleColumns === "all") return columns;
         return columns.filter((column) => Array.from(visibleColumns).includes(column.uid));
     }, [visibleColumns]);
 
-    const filteredItems = React.useMemo(() => {
+    const filteredItems = useMemo(() => {
         let filteredUsers = [...proveedores];
 
         if (hasSearchFilter) {
@@ -212,14 +209,14 @@ const TableProveedores = ({ proveedores, tipoDocumentos }: { proveedores: Provee
 
     const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
 
-    const items = React.useMemo(() => {
+    const items = useMemo(() => {
         const start = (page - 1) * rowsPerPage;
         const end = start + rowsPerPage;
 
         return filteredItems.slice(start, end);
     }, [page, filteredItems, rowsPerPage]);
 
-    const sortedItems = React.useMemo(() => {
+    const sortedItems = useMemo(() => {
         return [...items].sort((a: Proveedores, b: Proveedores) => {
             const first = a[sortDescriptor.column as keyof Proveedores] as string;
             const second = b[sortDescriptor.column as keyof Proveedores] as string;
@@ -229,7 +226,7 @@ const TableProveedores = ({ proveedores, tipoDocumentos }: { proveedores: Provee
         });
     }, [sortDescriptor, items]);
 
-    const renderCell = React.useCallback((user: Proveedores, columnKey: React.Key) => {
+    const renderCell = useCallback((user: Proveedores, columnKey: React.Key) => {
         const cellValue = user[columnKey as keyof Proveedores];
 
         switch (columnKey) {
@@ -249,13 +246,13 @@ const TableProveedores = ({ proveedores, tipoDocumentos }: { proveedores: Provee
                     </div>
                 );
 
-            case "estado":
-                return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize text-white">{cellValue}</p> */}
-                        <p className={cn("text-bold text-small capitalize text-white", user.activo ? "text-green-500 bg-lime-50/10 rounded-4xl px-2 py-1 w-fit" : "text-red-500 bg-red-400/50 rounded-4xl px-2 py-1")}>{user.activo ? "Activo" : "Inactivo"}</p>
-                    </div>
-                );
+            // case "estado":
+            //     return (
+            //         <div className="flex flex-col">
+            //             {/* <p className="text-bold text-small capitalize text-white">{cellValue}</p> */}
+            //             <p className={cn("text-bold text-small capitalize text-white", user.activo ? "text-green-500 bg-lime-50/10 rounded-4xl px-2 py-1 w-fit" : "text-red-500 bg-red-400/50 rounded-4xl px-2 py-1")}>{user.activo ? "Activo" : "Inactivo"}</p>
+            //         </div>
+            //     );
 
             case "telefono":
                 return (
@@ -273,7 +270,7 @@ const TableProveedores = ({ proveedores, tipoDocumentos }: { proveedores: Provee
                     </div>
                 );
 
-            case "activo":
+            case "estado":
                 return (
                     <Chip className="capitalize text-white" color={statusColorMap[user.activo ? "success" : "danger"]} size="sm" variant="flat">
                         {/*{cellValue}*/}
@@ -446,7 +443,7 @@ const TableProveedores = ({ proveedores, tipoDocumentos }: { proveedores: Provee
                 <span className="w-[30%] text-small text-white/70">
                     {selectedKeys === "all"
                         ? "All items selected"
-                        : `${selectedKeys.size} of ${filteredItems.length} selected`}
+                        : `${selectedKeys.size} of ${filteredItems.length} seleccionados`}
                 </span>
                 <Pagination
                     isCompact

@@ -1,15 +1,18 @@
 'use client';
 
-import { useState } from 'react'
-import { CategoriaProducto, Proveedores } from '@/interfaces';
+import { useEffect, useState } from 'react'
+import { CategoriaProducto, Lugar, Proveedores } from '@/interfaces';
 import { crearProductoSchema } from '@/types/crear-producto-schema';
 import { GifIcon, PhotoIcon } from '@heroicons/react/24/outline';
-import { Input, NumberInput, Select, SelectItem } from '@heroui/react';
+import { addToast, Autocomplete, AutocompleteItem, Input, NumberInput, Select, SelectItem } from '@heroui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import clsx from 'clsx';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Controller, useForm } from 'react-hook-form';
 import z from 'zod';
+import { useAction } from 'next-safe-action/hooks';
+import { crearProductoAction } from '@/server/actions/productos/crear-producto-action';
+import { getProductAction } from '@/server/actions/productos/get-product-action';
 
 export const lugarVenta = [
     { key: "botica", label: "Botica" },
@@ -20,7 +23,7 @@ export const lugarVenta = [
 ];
 
 
-const FormNewProduct = ({ proveedores, categorias }: { proveedores: Proveedores[], categorias: CategoriaProducto[] }) => {
+const FormNewProduct = ({ proveedores, categorias, lugares }: { proveedores: Proveedores[], categorias: CategoriaProducto[], lugares: Lugar[] }) => {
     const searchParams = useSearchParams();
     const router = useRouter();
     // const [chargetProduct, setChargetProduct] = useState(false);
@@ -33,7 +36,7 @@ const FormNewProduct = ({ proveedores, categorias }: { proveedores: Proveedores[
         resolver: zodResolver(crearProductoSchema),
         defaultValues: {
             id: '',
-            lugarVenta: undefined,
+            lugarVentaId: '',
             nombre: '',
             precioCompra: 0,
             precioVenta: 0,
@@ -45,13 +48,90 @@ const FormNewProduct = ({ proveedores, categorias }: { proveedores: Proveedores[
         }
     });
 
-    const onSubmit = (data: z.input<typeof crearProductoSchema>) => {
-        // execute(data);
-        console.log(data);
+    const { execute, status } = useAction(crearProductoAction, {
+        onSuccess: ({ data }) => {
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: 'Producto creado correctamente',
+                        description: data.msg,
+                        color: 'success',
+                    });
+                    form.reset();
+                    setImage(null);
+                    router.push('/dashboard/market/products');
+                }
+
+                if (!data.ok) {
+                    addToast({
+                        title: 'Error al crear el producto',
+                        description: data.msg,
+                        color: 'danger',
+                    });
+                }
+            }
+        },
+        onError: () => {
+            addToast({
+                title: 'Error al crear el producto',
+                description: 'Error al crear el producto',
+                color: 'danger',
+            })
+        }
+    });
+
+    const checkProduct = async () => {
+        if (editMode) {
+            setLoadingCategoria(true);
+            const { ok, data: producto, msg } = await getProductAction(editMode);
+            // console.log(habitacion);
+            setLoadingCategoria(false);
+            if (!ok) {
+                addToast({
+                    title: 'Error',
+                    description: msg,
+                    timeout: 2000,
+                    shouldShowTimeoutProgress: true,
+                    variant: 'bordered',
+                    color: 'danger',
+                });
+                router.push('/dashboard/market/products');
+                return;
+            }
+            if (producto) {
+                form.setValue('nombre', producto.nombre);
+                form.setValue('lugarVentaId', producto.lugarVentaId);
+                form.setValue('categoriaId', producto.categoriaId);
+                // form.setValue('descripcion', product.descripcion ?? '');
+                form.setValue('precioVenta', producto.precioVenta);
+                form.setValue('precioCompra', producto.precioCompra);
+                form.setValue('stock', producto.stock);
+                form.setValue('proveedorId', producto.proveedorId);
+                form.setValue('id', editMode);
+                // setGroupSelected(habitacion.amenities);
+            }
+        }
     }
 
+    useEffect(() => {
+        if (!editMode) return;
+        if (editMode) {
+            checkProduct();
+        }
+    }, [editMode])
+
+
+    const onSubmit = (data: z.input<typeof crearProductoSchema>) => {
+        execute(data);
+        // console.log(data);
+    }
     return (
         <>
+            {status === 'executing' || loadingCategoria ? (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+                </div>
+            ) : null}
             <form className='mx-auto max-w-2xl' onSubmit={form.handleSubmit(onSubmit)}>
                 <div className="space-y-12 mt-10">
                     <div className="border-b border-white/10 pb-12">
@@ -70,8 +150,10 @@ const FormNewProduct = ({ proveedores, categorias }: { proveedores: Proveedores[
                                     <Controller
                                         name='nombre'
                                         control={form.control}
-                                        render={({ field }) => (
+                                        render={({ field: { value, onChange } }) => (
                                             <Input
+                                                value={value}
+                                                onChange={onChange}
                                                 endContent={
                                                     <GifIcon className="size-6 text-2xl text-default-400 pointer-events-none shrink-0" />
                                                 }
@@ -101,8 +183,9 @@ const FormNewProduct = ({ proveedores, categorias }: { proveedores: Proveedores[
                                                     inputWrapper: "border-2 border-gray-400/30 rounded-lg focus-within:!border-gray-400/50",
                                                 }}
                                                 isRequired
+                                                isWheelDisabled
                                                 value={value}
-                                                onChange={onChange}
+                                                onChange={(value) => onChange(Number(value))}
                                                 name='precioCompra'
                                                 className="w-full"
                                                 label="Precio compra"
@@ -130,8 +213,9 @@ const FormNewProduct = ({ proveedores, categorias }: { proveedores: Proveedores[
                                                     inputWrapper: "border-2 border-gray-400/30 rounded-lg focus-within:!border-gray-400/50",
                                                 }}
                                                 isRequired
+                                                isWheelDisabled
                                                 value={value}
-                                                onChange={onChange}
+                                                onChange={(value) => onChange(Number(value))}
                                                 name='precioVenta'
                                                 className="w-full"
                                                 label="Precio venta"
@@ -159,8 +243,9 @@ const FormNewProduct = ({ proveedores, categorias }: { proveedores: Proveedores[
                                                     inputWrapper: "border-2 border-gray-400/30 rounded-lg focus-within:!border-gray-400/50",
                                                 }}
                                                 isRequired
+                                                isWheelDisabled
                                                 value={value}
-                                                onChange={onChange}
+                                                onChange={(value) => onChange(Number(value))}
                                                 className="w-full"
                                                 label="Stock"
                                                 placeholder="Ingrese el stock"
@@ -179,12 +264,12 @@ const FormNewProduct = ({ proveedores, categorias }: { proveedores: Proveedores[
                                     {/* <div className="shrink-0 text-base text-gray-400 select-none sm:text-sm/6">workcation.com/</div> */}
                                     <Controller
                                         control={form.control}
-                                        name='lugarVenta'
+                                        name='lugarVentaId'
                                         render={({ field: { value, onChange } }) => {
                                             return (
                                                 <Select
                                                     isRequired
-                                                    name='lugarVenta'
+                                                    name='lugarVentaId'
                                                     value={value}
                                                     onChange={onChange}
                                                     className="w-full text-white"
@@ -194,8 +279,8 @@ const FormNewProduct = ({ proveedores, categorias }: { proveedores: Proveedores[
                                                         mainWrapper: "border-2 border-gray-400/30 rounded-lg focus-within:!border-gray-400/50",
                                                     }}
                                                 >
-                                                    {lugarVenta.map((place) => (
-                                                        <SelectItem key={place.key}>{place.label}</SelectItem>
+                                                    {lugares.map((place) => (
+                                                        <SelectItem key={place.id}>{place.nombre}</SelectItem>
                                                     ))}
                                                 </Select>
                                             )
@@ -246,21 +331,38 @@ const FormNewProduct = ({ proveedores, categorias }: { proveedores: Proveedores[
                                         name='categoriaId'
                                         render={({ field: { value, onChange } }) => {
                                             return (
-                                                <Select
-                                                    isRequired
-                                                    className="w-full text-white"
-                                                    name='categoriaId'
-                                                    value={value}
-                                                    onChange={onChange}
-                                                    items={categorias}
-                                                    label="Categoria"
-                                                    placeholder="Seleccione la categoria"
-                                                    classNames={{
-                                                        mainWrapper: "border-2 border-gray-400/30 rounded-lg focus-within:!border-gray-400/50",
-                                                    }}
-                                                >
-                                                    {(categoria) => <SelectItem key={categoria.id}>{categoria.nombre}</SelectItem>}
-                                                </Select>
+                                                // <Select
+                                                //     isRequired
+                                                //     className="w-full text-white"
+                                                //     name='categoriaId'
+                                                //     value={value}
+                                                //     onChange={onChange}
+                                                //     items={categorias}
+                                                //     label="Categoria"
+                                                //     placeholder="Seleccione la categoria"
+                                                //     classNames={{
+                                                //         mainWrapper: "border-2 border-gray-400/30 rounded-lg focus-within:!border-gray-400/50",
+                                                //     }}
+                                                // >
+                                                //     {(categoria) => <SelectItem key={categoria.id}>{categoria.nombre}</SelectItem>}
+                                                // </Select>
+
+                                                <div className='grid grid-cols-1 relative'>
+                                                    <label className='absolute top-4 z-10 left-2 -translate-y-4 scale-82 transform text-gray-100 duration-300 peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2 peer-placeholder-shown:scale-100 peer-focus:top-2 peer-focus:-translate-y-2 peer-focus:scale-75 text-sm' htmlFor="categoriaId">Categoria</label>
+                                                    <select
+                                                        className="col-start-1 row-start-1 w-full appearance-none rounded-lg py-4 pr-8 pl-3 text-base text-zinc-50 outline-1 -outline-offset-1 outline-white/10 *:bg-gray-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-950/40 sm:text-sm/6 bg-gray-50/5 hover:bg-gray-100/5 border-1 border-zinc-950/20"
+                                                        name='categoriaId'
+                                                        value={value}
+                                                        onChange={onChange}
+                                                        aria-placeholder="Seleccione la categoria"
+                                                        required
+                                                    >
+                                                        <option value="">Seleccione la categoria</option>
+                                                        {categorias.map((categoria) => (
+                                                            <option key={categoria.id} value={categoria.id}>{categoria.nombre}</option>
+                                                        ))}
+                                                    </select>
+                                                </div>
                                             )
                                         }}
                                     />
@@ -349,10 +451,10 @@ const FormNewProduct = ({ proveedores, categorias }: { proveedores: Proveedores[
                         Cancel
                     </button>
                     <button
-                        // disabled={status === 'executing'}
+                        disabled={status === 'executing'}
                         type="submit"
                         className={clsx('rounded-md bg-lime-500 px-3 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500',
-                            // { 'cursor-not-allowed opacity-50': status === 'executing', }
+                            { 'cursor-not-allowed opacity-50': status === 'executing', }
                         )}
                     >
                         {editMode ? 'Editar' : 'Crear'}

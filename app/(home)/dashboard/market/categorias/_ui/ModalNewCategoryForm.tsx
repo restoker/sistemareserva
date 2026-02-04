@@ -17,10 +17,17 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAction } from "next-safe-action/hooks";
 import { agregarCategoriaProductAction } from "@/server/actions/productos/agregar-categoria-action";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { getCategoriaAction } from "@/server/actions/productos/get-categoria-action";
 // import { useRouter } from "next/navigation";
 
 const ModalNewCategoryForm = ({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (isOpen: boolean) => void }) => {
     // const router = useRouter()
+    const [loading, setLoading] = useState(false);
+    const searchParams = useSearchParams();
+    const editMode = searchParams.get('id');
+    const router = useRouter();
     const form = useForm<z.infer<typeof agregarCategoriaSchema>>({
         mode: "all",
         resolver: zodResolver(agregarCategoriaSchema),
@@ -49,6 +56,41 @@ const ModalNewCategoryForm = ({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
         }
     })
 
+    const checkCategoria = async () => {
+        if (editMode) {
+            setLoading(true);
+            const { ok, data: categoria, msg } = await getCategoriaAction(editMode);
+            // console.log(habitacion);
+            setLoading(false);
+            if (!ok) {
+                addToast({
+                    title: 'Error',
+                    description: msg,
+                    timeout: 2000,
+                    shouldShowTimeoutProgress: true,
+                    variant: 'bordered',
+                    color: 'danger',
+                });
+                router.push('/dashboard/habitacion');
+                return;
+            }
+
+            if (categoria) {
+                form.setValue('nombre', categoria.nombre);
+                form.setValue('activo', categoria.activo!);
+                form.setValue('id', editMode);
+                // setGroupSelected(habitacion.amenities);
+            }
+        }
+    }
+
+    useEffect(() => {
+        if (!editMode) return;
+        if (editMode) {
+            checkCategoria();
+        }
+    }, [editMode])
+
     const onSubmit = (data: z.infer<typeof agregarCategoriaSchema>) => {
         execute(data)
     };
@@ -56,7 +98,7 @@ const ModalNewCategoryForm = ({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
     return (
         <>
             {
-                status === 'executing'
+                status === 'executing' || loading
                     ?
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
                         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white"></div>

@@ -27,8 +27,8 @@ export interface AmenitiesHabitacion {
 
 const FormNewHabitacion = ({ nivel, categorias, amenities }: { nivel: number, categorias: CategoriaHabitacion[], amenities: AmenitiesHabitacion[] }) => {
     const searchParams = useSearchParams();
-    const router = useRouter();
     const editMode = searchParams.get('id');
+    const router = useRouter();
 
     const [loading, setLoading] = useState(false);
     const [groupSelected, setGroupSelected] = useState<string[]>([]);

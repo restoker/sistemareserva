@@ -10,3 +10,5 @@ export * from './paises';
 export * from './hospedaje';
 export * from './categoria-producto';
 export * from './proveedores';
+export * from './productos';
+export * from './lugar';

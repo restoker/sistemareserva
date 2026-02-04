@@ -10,14 +10,17 @@ export default async function NewProductPage() {
     const categorias = await db.query.categoriaProducto.findMany({
         where: (categoriaProducto, { eq }) => eq(categoriaProducto.activo, true),
     });
-    console.log(proveedores);
-    console.log(categorias);
-
+    // console.log(proveedores);
+    // console.log(categorias);
+    const lugares = await db.query.lugarVenta.findMany({
+        where: (lugarVenta, { eq }) => eq(lugarVenta.activo, true),
+    });
     return (
         <Dashboard>
             <FormNewProduct
                 proveedores={proveedores}
                 categorias={categorias}
+                lugares={lugares}
             />
         </Dashboard>
     )

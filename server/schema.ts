@@ -217,23 +217,32 @@ export const categoriaProducto = pgTable('categoria_producto', { //bazar(gaseosa
     activo: boolean('activo').default(true),
 });
 
+export const lugarVenta = pgTable('lugarVenta', {
+    id: text("id")
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID()),
+    nombre: text('nombre').notNull().unique(),
+    activo: boolean('activo').default(true),
+});
+
 export const producto = pgTable('producto', {
     id: text("id")
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
-    lugarVenta: lugarVentaEnum('lugarVenta').notNull(),
     nombre: text('nombre').notNull().unique(),
     precioVenta: real('precioVenta').notNull(),
     precioCompra: real('precioCompra').notNull(),
     stock: integer('stock').notNull(),
     activo: boolean('activo').default(true),
     imagen: text('imagen'),
+    lugarVentaId: text('lugarVentaId').notNull().references(() => lugarVenta.id),
     proveedorId: text('proveedorId').notNull().references(() => proveedores.id),
     categoriaId: text('categoriaId').notNull().references(() => categoriaProducto.id),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
     createdByUserId: text('createdByUserId').references(() => users.id),
     modifiedByUserId: text('modifiedByUserId').references(() => users.id),
 });
+
 
 export const proveedores = pgTable('proveedores', {
     id: text("id")
@@ -366,10 +375,21 @@ export const categoriaProductoRelations = relations(categoriaProducto, ({ one, m
     }),
 }));
 
+export const lugarVentaRelations = relations(lugarVenta, ({ one, many }) => ({
+    productos: many(producto, {
+        relationName: 'producto_lugarVenta',
+    }),
+}))
+
 export const productosRelation = relations(producto, ({ one }) => ({
     categoria: one(categoriaProducto, {
         fields: [producto.categoriaId],
         references: [categoriaProducto.id],
         relationName: 'producto_categoria',
+    }),
+    lugarVenta: one(lugarVenta, {
+        fields: [producto.lugarVentaId],
+        references: [lugarVenta.id],
+        relationName: 'producto_lugarVenta',
     }),
 }))

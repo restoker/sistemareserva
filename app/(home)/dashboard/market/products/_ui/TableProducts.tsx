@@ -1,6 +1,6 @@
 'use client';
 import React from "react";
-import type { SVGProps } from "react";
+import type { Key, SVGProps } from "react";
 import type { Selection, ChipProps, SortDescriptor } from "@heroui/react";
 import {
     Input,
@@ -20,7 +20,7 @@ import {
     TableCell,
     useDisclosure,
 } from "@heroui/react";
-import { CategoriaProducto, Proveedores } from "@/interfaces";
+import { CategoriaProducto, Producto, Proveedores } from "@/interfaces";
 import ModalFormNewProduct from "./ModalFormNewProduct";
 import { useRouter } from "next/navigation";
 
@@ -133,13 +133,14 @@ export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgPro
 };
 
 export const columns = [
-    { name: "ID", uid: "id", sortable: true },
+    { name: "ID", uid: "id" },
+    { name: "IMAGEN", uid: "imagen" },
     { name: "NOMBRE", uid: "nombre", sortable: true },
-    { name: "PRECIO COSTO", uid: "precio costo", sortable: true },
-    { name: "PRECIO VENTA", uid: "precio venta", sortable: true },
-    { name: "STOCK", uid: "stock", sortable: true },
-    { name: "EMAIL", uid: "email" },
-    { name: "STATUS", uid: "status", sortable: true },
+    { name: "PRECIO COSTO", uid: "precio costo" },
+    { name: "PRECIO VENTA", uid: "precio venta" },
+    { name: "LUGAR VENTA", uid: "lugar venta" },
+    { name: "STOCK", uid: "stock" },
+    { name: "STATUS", uid: "status" },
     { name: "ACCIONES", uid: "acciones" },
 ];
 
@@ -160,16 +161,6 @@ export const users = [
         avatar: "https://i.pravatar.cc/150?u=a042581f4e29026024d",
         email: "tony.reichert@example.com",
     },
-    {
-        id: 2,
-        name: "Zoey Lang",
-        role: "Tech Lead",
-        team: "Development",
-        status: "paused",
-        age: "25",
-        avatar: "https://i.pravatar.cc/150?u=a042581f4e29026704d",
-        email: "zoey.lang@example.com",
-    },
 ];
 
 const statusColorMap: Record<string, ChipProps["color"]> = {
@@ -178,11 +169,11 @@ const statusColorMap: Record<string, ChipProps["color"]> = {
     vacation: "warning",
 };
 
-const INITIAL_VISIBLE_COLUMNS = ["nombre", "categoria", "precio compra", "precio venta", "stock", "status", "acciones"];
+const INITIAL_VISIBLE_COLUMNS = ["imagen", "nombre", "precio costo", "precio venta", "stock", "status", "lugar venta", "acciones"];
 
 type User = (typeof users)[0];
 
-const TableProducts = ({ products, proveedores, categorias }: { products: any, proveedores: Proveedores[], categorias: CategoriaProducto[] }) => {
+const TableProducts = ({ products, proveedores, categorias }: { products: Producto[], proveedores: Proveedores[], categorias: CategoriaProducto[] }) => {
     // const { isOpen, onOpen, onOpenChange } = useDisclosure();
     const router = useRouter();
     const [filterValue, setFilterValue] = React.useState("");
@@ -208,18 +199,18 @@ const TableProducts = ({ products, proveedores, categorias }: { products: any, p
     }, [visibleColumns]);
 
     const filteredItems = React.useMemo(() => {
-        let filteredUsers = [...users];
+        let filteredUsers = [...products];
 
         if (hasSearchFilter) {
             filteredUsers = filteredUsers.filter((user) =>
-                user.name.toLowerCase().includes(filterValue.toLowerCase()),
+                user.nombre.toLowerCase().includes(filterValue.toLowerCase()),
             );
         }
-        if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
-            filteredUsers = filteredUsers.filter((user) =>
-                Array.from(statusFilter).includes(user.status),
-            );
-        }
+        // if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
+        //     filteredUsers = filteredUsers.filter((user) =>
+        //         Array.from(statusFilter).includes(user.lugarVentaId),
+        //     );
+        // }
 
         return filteredUsers;
     }, [users, filterValue, statusFilter]);
@@ -234,42 +225,75 @@ const TableProducts = ({ products, proveedores, categorias }: { products: any, p
     }, [page, filteredItems, rowsPerPage]);
 
     const sortedItems = React.useMemo(() => {
-        return [...items].sort((a: User, b: User) => {
-            const first = a[sortDescriptor.column as keyof User] as number;
-            const second = b[sortDescriptor.column as keyof User] as number;
+        return [...items].sort((a: Producto, b: Producto) => {
+            const first = a[sortDescriptor.column as keyof Producto] as number;
+            const second = b[sortDescriptor.column as keyof Producto] as number;
             const cmp = first < second ? -1 : first > second ? 1 : 0;
 
             return sortDescriptor.direction === "descending" ? -cmp : cmp;
         });
     }, [sortDescriptor, items]);
 
-    const renderCell = React.useCallback((user: User, columnKey: React.Key) => {
-        const cellValue = user[columnKey as keyof User];
-
+    const renderCell = React.useCallback((user: Producto, columnKey: Key) => {
+        const cellValue = user[columnKey as keyof Producto];
         switch (columnKey) {
-            case "nombre":
+            case "imagen":
                 return (
                     <User
-                        avatarProps={{ radius: "lg", src: user.avatar }}
-                        description={user.email}
-                        name={cellValue}
-                    >
-                        {user.email}
-                    </User>
+                        className='text-white object-cover'
+                        classNames={{ description: 'text-gray-200' }}
+                        avatarProps={{ radius: "lg", src: user.imagen || '/img/product.webp' }}
+                        description={user.nombre}
+                        name={user.nombre}
+                    />
                 );
-            case "precio":
+
+            case "precio costo":
                 return (
                     <div className="flex flex-col">
-                        <p className="text-bold text-small capitalize">{cellValue}</p>
-                        <p className="text-bold text-tiny capitalize text-default-400">{user.team}</p>
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-white">{user.precioCompra}</p>
                     </div>
                 );
+            case "nombre":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-white">{user.nombre}</p>
+                    </div>
+                );
+
+            case "precio venta":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-white">{user.precioVenta}</p>
+                    </div>
+                );
+
+            case "lugar venta":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-white">{user.lugarVentaId}</p>
+                    </div>
+                );
+
+            case "stock":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-white">{user.stock}</p>
+                    </div>
+                );
+
             case "status":
                 return (
-                    <Chip className="capitalize" color={statusColorMap[user.status]} size="sm" variant="flat">
-                        {cellValue}
+                    <Chip className="capitalize" color={statusColorMap[user.activo ? "active" : "inactive"]} size="sm" variant="flat">
+                        {user.activo ? "Activo" : "Inactivo"}
                     </Chip>
                 );
+
             case "acciones":
                 return (
                     <Dropdown>
@@ -279,12 +303,13 @@ const TableProducts = ({ products, proveedores, categorias }: { products: any, p
                             </Button>
                         </DropdownTrigger>
                         <DropdownMenu>
-                            <DropdownItem key="view">Ver</DropdownItem>
+                            {/* <DropdownItem key="view">Ver</DropdownItem> */}
                             <DropdownItem key="edit">Editar</DropdownItem>
                             <DropdownItem key="delete">Eliminar</DropdownItem>
                         </DropdownMenu>
                     </Dropdown>
                 );
+
             default:
                 return cellValue;
         }
@@ -474,7 +499,7 @@ const TableProducts = ({ products, proveedores, categorias }: { products: any, p
                 <TableBody emptyContent={"No se encontraron productos"} items={sortedItems}>
                     {(item) => (
                         <TableRow key={item.id}>
-                            {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
+                            {(columnKey) => <TableCell>{renderCell(item, columnKey) as React.ReactNode}</TableCell>}
                         </TableRow>
                     )}
                 </TableBody>

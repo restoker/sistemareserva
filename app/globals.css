@@ -18,6 +18,11 @@
   --color-foreground: var(--foreground);
 }
 
+/* html[style*="overflow: hidden"][style*="scrollbar-gutter: stable"] {
+  overflow: auto !important;
+  scrollbar-gutter: auto !important;
+} */
+
 /* .PhoneInput {
   border: 2px solid var(--color-gray-400);
 } */

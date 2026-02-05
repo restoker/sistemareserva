@@ -19,8 +19,8 @@ export const agregarCategoriaProductAction = actionClient
                 if (!categoriaExiste) return { ok: false, msg: 'Categoria no existe' };
 
                 await db.update(categoriaProducto).set({
-                    nombre: nombre.toLowerCase(),
-                    activo,
+                    ...(nombre && { nombre: nombre.toLowerCase() }),
+                    ...(activo && { activo }),
                 }).where(eq(categoriaProducto.id, id));
 
                 revalidatePath('/dashboard/market/categorias');

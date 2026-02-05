@@ -17,37 +17,51 @@ import {
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAction } from "next-safe-action/hooks";
-import { agregarCategoriaProductAction } from "@/server/actions/productos/agregar-categoria-action";
+// import { agregarCategoriaProductAction } from "@/server/actions/productos/agregar-categoria-action";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { getCategoriaAction } from "@/server/actions/productos/get-categoria-action";
+// import { getCategoriaAction } from "@/server/actions/productos/get-categoria-action";
 import { crearLugarAction } from "@/server/actions/lugarventa/crear-lugar-action";
 import { getLugarAction } from "@/server/actions/lugarventa/get-lugar-action";
 // import { useRouter } from "next/navigation";
 
-const ModalNewLugarForm = ({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (isOpen: boolean) => void }) => {
+const ModalNewLugarForm = ({ isOpen, onOpenChange, onClose }: { isOpen: boolean; onOpenChange: (isOpen: boolean) => void; onClose: () => void }) => {
     // const router = useRouter()
     const [loading, setLoading] = useState(false);
     const searchParams = useSearchParams();
     const editMode = searchParams.get('id');
     const router = useRouter();
+
     const form = useForm<z.infer<typeof agregarCategoriaSchema>>({
         mode: "all",
         resolver: zodResolver(agregarCategoriaSchema),
         defaultValues: {
             nombre: "",
+            id: '',
         }
     });
 
     const { execute, status } = useAction(crearLugarAction, {
-        onSuccess: () => {
-            addToast({
-                title: "Lugar de venta agregado",
-                description: "Lugar de venta agregado correctamente",
-                color: "success",
-            });
-            form.reset();
-            onOpenChange(false);
+        onSuccess: ({ data }) => {
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: "Success",
+                        description: data.msg,
+                        color: "success",
+                    });
+                    form.reset();
+                    onClose();
+                    if (editMode) router.push('/dashboard/market/lugar');
+                }
+                else {
+                    addToast({
+                        title: "Error",
+                        description: data.msg,
+                        color: "danger",
+                    });
+                }
+            }
             // router.refresh();
         },
         onError: () => {
@@ -88,7 +102,10 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange }: { isOpen: boolean; onOpenCh
     }
 
     useEffect(() => {
-        if (!editMode) return;
+        if (!editMode) {
+            form.reset();
+            return;
+        };
         if (editMode) {
             checkCategoria();
         }
@@ -125,7 +142,9 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange }: { isOpen: boolean; onOpenCh
                                                     value={value}
                                                     onChange={onChange}
                                                     endContent={
-                                                        <ClipboardDocumentCheckIcon className="text-2xl text-default-400 pointer-events-none shrink-0 size-8" />
+                                                        <ClipboardDocumentCheckIcon
+                                                            className="text-2xl text-default-400 pointer-events-none shrink-0 size-8"
+                                                        />
                                                     }
                                                     label="Nombre"
                                                     placeholder="Nombre del lugar de venta"
@@ -157,14 +176,20 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange }: { isOpen: boolean; onOpenCh
                                     />
                                 </ModalBody>
                                 <ModalFooter>
-                                    <Button color="danger" variant="flat" onPress={onClose}>
+                                    <Button color="danger" variant="flat" onPress={() => {
+                                        if (editMode) {
+                                            form.reset();
+                                            router.push('/dashboard/market/lugar');
+                                        }
+                                        onClose();
+                                    }}>
                                         Cancelar
                                     </Button>
                                     <button
                                         type="submit"
                                         className="bg-lime-400 text-zinc-950 px-4 py-2 rounded-lg cursor-pointer hover:bg-lime-500 transition-colors"
                                     >
-                                        Crear lugar de venta
+                                        {editMode ? 'Actualizar' : 'Crear lugar de venta'}
                                     </button>
                                 </ModalFooter>
                             </form>

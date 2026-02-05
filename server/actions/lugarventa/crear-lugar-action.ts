@@ -5,6 +5,7 @@ import { crearLugarSchema } from "@/types/crear-lugar-schema";
 import db from "@/server";
 import { lugarVenta } from "@/server/schema";
 import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 
 export const crearLugarAction = actionClient
     .inputSchema(crearLugarSchema)
@@ -22,6 +23,7 @@ export const crearLugarAction = actionClient
                     ...(nombre && { nombre: nombre.toLowerCase() }),
                     ...(activo && { activo }),
                 }).where(eq(lugarVenta.id, id));
+                revalidatePath('/dashboard/market/lugar');
                 return { ok: true, msg: 'Lugar de venta actualizado correctamente' };
             }
 
@@ -35,6 +37,8 @@ export const crearLugarAction = actionClient
                 nombre: nombre.toLowerCase(),
                 activo: true,
             });
+
+            revalidatePath('/dashboard/market/lugar');
 
             return { ok: true, msg: 'Lugar de venta creado correctamente' };
 

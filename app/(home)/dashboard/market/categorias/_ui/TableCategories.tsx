@@ -24,6 +24,7 @@ import ModalNewCategoryForm from "./ModalNewCategoryForm";
 import { CategoriaProducto } from "@/interfaces";
 import ModalDeleteCategoria from "./ModalDeleteCategoria";
 import { categoryStore } from "@/store/categoryStore";
+import { useRouter } from "next/navigation";
 // import { success } from "zod";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
@@ -161,12 +162,11 @@ const statusColorMap: Record<string, ChipProps["color"]> = {
 };
 
 const INITIAL_VISIBLE_COLUMNS = ["id", "nombre", "estado", "actions"];
-
 // type User = (typeof users)[0];
-
 const TableCategories = ({ categorias }: { categorias: CategoriaProducto[] }) => {
-    const { handleCategoryId, handleOpen } = categoryStore()
-    const { isOpen, onOpen, onOpenChange } = useDisclosure();
+    const { handleCategoryId, handleOpen } = categoryStore();
+    const router = useRouter();
+    const { isOpen, onOpen, onOpenChange, onClose } = useDisclosure();
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
     const [visibleColumns, setVisibleColumns] = React.useState<Selection>(
@@ -261,7 +261,15 @@ const TableCategories = ({ categorias }: { categorias: CategoriaProducto[] }) =>
                         </DropdownTrigger>
                         <DropdownMenu>
                             {/* <DropdownItem key="view">View</DropdownItem> */}
-                            <DropdownItem key="edit">Editar</DropdownItem>
+                            <DropdownItem
+                                key="edit"
+                                onPress={() => {
+                                    router.push(`/dashboard/market/categorias/?id=${user.id}`);
+                                    onOpen();
+                                }}
+                            >
+                                Editar
+                            </DropdownItem>
                             <DropdownItem key="delete" onPress={() => {
                                 handleCategoryId(user.id)
                                 handleOpen(true);
@@ -433,7 +441,7 @@ const TableCategories = ({ categorias }: { categorias: CategoriaProducto[] }) =>
     return (
         <>
             <ModalDeleteCategoria />
-            <ModalNewCategoryForm isOpen={isOpen} onOpenChange={onOpenChange} />
+            <ModalNewCategoryForm isOpen={isOpen} onOpenChange={onOpenChange} onClose={onClose} />
             <Table
                 isHeaderSticky
                 aria-label="Example table with custom cells, pagination and sorting"

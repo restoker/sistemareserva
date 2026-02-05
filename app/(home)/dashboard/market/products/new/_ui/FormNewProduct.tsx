@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { CategoriaProducto, Lugar, Proveedores } from '@/interfaces';
 import { crearProductoSchema } from '@/types/crear-producto-schema';
 import { GifIcon, PhotoIcon } from '@heroicons/react/24/outline';
-import { addToast, Autocomplete, AutocompleteItem, Input, NumberInput, Select, SelectItem } from '@heroui/react';
+import { addToast, Input, NumberInput, Select, SelectItem } from '@heroui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import clsx from 'clsx';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -13,14 +13,6 @@ import z from 'zod';
 import { useAction } from 'next-safe-action/hooks';
 import { crearProductoAction } from '@/server/actions/productos/crear-producto-action';
 import { getProductAction } from '@/server/actions/productos/get-product-action';
-
-export const lugarVenta = [
-    { key: "botica", label: "Botica" },
-    { key: "restaurante", label: "Restaurante" },
-    { key: "bar", label: "Bar" },
-    { key: "lavanderia", label: "Lavanderia" },
-    { key: "market", label: "Market" },
-];
 
 
 const FormNewProduct = ({ proveedores, categorias, lugares }: { proveedores: Proveedores[], categorias: CategoriaProducto[], lugares: Lugar[] }) => {
@@ -103,10 +95,10 @@ const FormNewProduct = ({ proveedores, categorias, lugares }: { proveedores: Pro
                 form.setValue('lugarVentaId', producto.lugarVentaId);
                 form.setValue('categoriaId', producto.categoriaId);
                 // form.setValue('descripcion', product.descripcion ?? '');
+                form.setValue('proveedorId', producto.proveedorId, { shouldValidate: true });
                 form.setValue('precioVenta', producto.precioVenta);
                 form.setValue('precioCompra', producto.precioCompra);
                 form.setValue('stock', producto.stock);
-                form.setValue('proveedorId', producto.proveedorId);
                 form.setValue('id', editMode);
                 // setGroupSelected(habitacion.amenities);
             }
@@ -119,7 +111,6 @@ const FormNewProduct = ({ proveedores, categorias, lugares }: { proveedores: Pro
             checkProduct();
         }
     }, [editMode])
-
 
     const onSubmit = (data: z.input<typeof crearProductoSchema>) => {
         execute(data);
@@ -272,6 +263,8 @@ const FormNewProduct = ({ proveedores, categorias, lugares }: { proveedores: Pro
                                                     name='lugarVentaId'
                                                     value={value}
                                                     onChange={onChange}
+                                                    selectedKeys={[value]}
+                                                    defaultSelectedKeys={[value]}
                                                     className="w-full text-white"
                                                     label="Lugar de venta"
                                                     placeholder="Seleccione el lugar de venta"
@@ -304,6 +297,8 @@ const FormNewProduct = ({ proveedores, categorias, lugares }: { proveedores: Pro
                                                     className="w-full text-white"
                                                     name='proveedorId'
                                                     value={value}
+                                                    selectedKeys={[value]}
+                                                    defaultSelectedKeys={[value]}
                                                     onChange={onChange}
                                                     items={proveedores}
                                                     label="Proveedor"

@@ -23,6 +23,10 @@ import {
 import { CategoriaProducto, Producto, Proveedores } from "@/interfaces";
 import ModalFormNewProduct from "./ModalFormNewProduct";
 import { useRouter } from "next/navigation";
+import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import formatPrice from "@/lib/format-price";
+import { productoStore } from "@/store/productoStore";
+import ModalDeleteProduct from "./ModalDeleteProducto";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -173,8 +177,9 @@ const INITIAL_VISIBLE_COLUMNS = ["imagen", "nombre", "precio costo", "precio ven
 
 type User = (typeof users)[0];
 
-const TableProducts = ({ products, proveedores, categorias }: { products: Producto[], proveedores: Proveedores[], categorias: CategoriaProducto[] }) => {
+const TableProducts = ({ products }: { products: Producto[] }) => {
     // const { isOpen, onOpen, onOpenChange } = useDisclosure();
+    const { handleProductId, handleOpen } = productoStore();
     const router = useRouter();
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
@@ -239,20 +244,21 @@ const TableProducts = ({ products, proveedores, categorias }: { products: Produc
         switch (columnKey) {
             case "imagen":
                 return (
-                    <User
-                        className='text-white object-cover'
-                        classNames={{ description: 'text-gray-200' }}
-                        avatarProps={{ radius: "lg", src: user.imagen || '/img/product.webp' }}
-                        description={user.nombre}
-                        name={user.nombre}
-                    />
+                    //<User
+                    //    className='text-white object-fill'
+                    //    classNames={{ description: 'text-gray-200' }}
+                    //    avatarProps={{ radius: "md", src: user.imagen || '/img/product.webp' }}
+                    //    description={user.nombre}
+                    //    name={user.nombre}
+                    // />
+                    <img src={user.imagen || '/img/product.webp'} alt={user.nombre} className='object-contain size-16' />
                 );
 
             case "precio costo":
                 return (
                     <div className="flex flex-col">
                         {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-white">{user.precioCompra}</p>
+                        <p className="text-bold text-tiny capitalize text-white">{formatPrice(user.precioCompra)}</p>
                     </div>
                 );
             case "nombre":
@@ -267,7 +273,7 @@ const TableProducts = ({ products, proveedores, categorias }: { products: Produc
                 return (
                     <div className="flex flex-col">
                         {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-white">{user.precioVenta}</p>
+                        <p className="text-bold text-tiny capitalize text-white">{formatPrice(user.precioVenta)}</p>
                     </div>
                 );
 
@@ -275,7 +281,7 @@ const TableProducts = ({ products, proveedores, categorias }: { products: Produc
                 return (
                     <div className="flex flex-col">
                         {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-white">{user.lugarVentaId}</p>
+                        <p className="text-bold text-tiny capitalize text-white">{user.lugarVenta?.nombre}</p>
                     </div>
                 );
 
@@ -304,8 +310,21 @@ const TableProducts = ({ products, proveedores, categorias }: { products: Produc
                         </DropdownTrigger>
                         <DropdownMenu>
                             {/* <DropdownItem key="view">Ver</DropdownItem> */}
-                            <DropdownItem key="edit">Editar</DropdownItem>
-                            <DropdownItem key="delete">Eliminar</DropdownItem>
+                            <DropdownItem
+                                key="edit"
+                                onPress={() => router.push(`/dashboard/market/products/new?id=${user.id}`)}
+                            >
+                                Editar
+                            </DropdownItem>
+                            <DropdownItem
+                                key="delete"
+                                onPress={() => {
+                                    handleProductId(user.id)
+                                    handleOpen(true);
+                                }}
+                            >
+                                Eliminar
+                            </DropdownItem>
                         </DropdownMenu>
                     </Dropdown>
                 );
@@ -352,9 +371,9 @@ const TableProducts = ({ products, proveedores, categorias }: { products: Produc
                 <div className="flex justify-between gap-3 items-end">
                     <Input
                         isClearable
-                        className="w-full sm:max-w-[44%]"
+                        className="w-full sm:max-w-[44%] border border-white rounded-lg"
                         placeholder="Buscar por nombre..."
-                        startContent={<SearchIcon />}
+                        startContent={<MagnifyingGlassIcon className="size-6 text-white" />}
                         value={filterValue}
                         onClear={() => onClear()}
                         onValueChange={onSearchChange}
@@ -469,6 +488,7 @@ const TableProducts = ({ products, proveedores, categorias }: { products: Produc
     return (
         <>
             {/* <ModalFormNewProduct isOpen={isOpen} onOpenChange={onOpenChange} /> */}
+            <ModalDeleteProduct />
             <Table
                 isHeaderSticky
                 aria-label="Example table with custom cells, pagination and sorting"

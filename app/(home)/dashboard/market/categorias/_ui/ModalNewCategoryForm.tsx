@@ -22,7 +22,7 @@ import { useEffect, useState } from "react";
 import { getCategoriaAction } from "@/server/actions/productos/get-categoria-action";
 // import { useRouter } from "next/navigation";
 
-const ModalNewCategoryForm = ({ isOpen, onOpenChange }: { isOpen: boolean; onOpenChange: (isOpen: boolean) => void }) => {
+const ModalNewCategoryForm = ({ isOpen, onOpenChange, onClose }: { isOpen: boolean; onOpenChange: (isOpen: boolean) => void; onClose: () => void }) => {
     // const router = useRouter()
     const [loading, setLoading] = useState(false);
     const searchParams = useSearchParams();
@@ -33,18 +33,31 @@ const ModalNewCategoryForm = ({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
         resolver: zodResolver(agregarCategoriaSchema),
         defaultValues: {
             nombre: "",
+            id: '',
         }
     });
 
     const { execute, status } = useAction(agregarCategoriaProductAction, {
-        onSuccess: () => {
-            addToast({
-                title: "Categoria agregada",
-                description: "Categoria agregada correctamente",
-                color: "success",
-            });
-            form.reset();
-            onOpenChange(false);
+        onSuccess: ({ data }) => {
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: "Categoria agregada",
+                        description: data.msg,
+                        color: "success",
+                    });
+                    form.reset();
+                    onClose();
+                }
+
+                if (!data.ok) {
+                    addToast({
+                        title: "Error",
+                        description: data.msg,
+                        color: "danger",
+                    });
+                }
+            }
             // router.refresh();
         },
         onError: () => {
@@ -85,7 +98,10 @@ const ModalNewCategoryForm = ({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
     }
 
     useEffect(() => {
-        if (!editMode) return;
+        if (!editMode) {
+            form.reset();
+            return;
+        };
         if (editMode) {
             checkCategoria();
         }
@@ -110,7 +126,7 @@ const ModalNewCategoryForm = ({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
                 <ModalContent>
                     {(onClose) => (
                         <>
-                            <ModalHeader className="flex flex-col gap-1">Agregar categoria</ModalHeader>
+                            <ModalHeader className="flex flex-col gap-1">{editMode ? 'Actualizar categoria' : 'Agregar categoria '}</ModalHeader>
                             <form onSubmit={form.handleSubmit(onSubmit)}>
                                 <ModalBody>
                                     <Controller
@@ -138,14 +154,20 @@ const ModalNewCategoryForm = ({ isOpen, onOpenChange }: { isOpen: boolean; onOpe
                                     )}
                                 </ModalBody>
                                 <ModalFooter>
-                                    <Button color="danger" variant="flat" onPress={onClose}>
+                                    <Button color="danger" variant="flat" onPress={() => {
+                                        if (editMode) {
+                                            form.reset();
+                                            router.push('/dashboard/market/categorias');
+                                        }
+                                        onClose();
+                                    }}>
                                         Cancelar
                                     </Button>
                                     <button
                                         type="submit"
                                         className="bg-lime-400 text-zinc-950 px-4 py-2 rounded-lg cursor-pointer hover:bg-lime-500 transition-colors"
                                     >
-                                        Crear categoria
+                                        {editMode ? 'Actualizar categoria' : 'Crear categoria'}
                                     </button>
                                 </ModalFooter>
                             </form>

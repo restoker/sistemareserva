@@ -12,4 +12,7 @@ export interface Producto {
     proveedorId: string,
     stock: number,
     createdAt: Date | null,
+    lugarVenta?: {
+        nombre: string,
+    },
 }

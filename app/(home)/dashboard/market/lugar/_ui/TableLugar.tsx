@@ -19,6 +19,7 @@ import {
     TableRow,
     TableCell,
     useDisclosure,
+    cn,
 } from "@heroui/react";
 // import ModalNewCategoryForm from "./ModalNewCategoryForm";
 // import { CategoriaProducto, Lugar } from "@/interfaces";
@@ -26,6 +27,7 @@ import {
 import { categoryStore } from "@/store/categoryStore";
 import ModalNewLugarForm from "./ModalNewLugarForm";
 import { Lugar } from "@/interfaces";
+import { useRouter } from "next/navigation";
 // import { success } from "zod";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
@@ -139,7 +141,7 @@ export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgPro
 export const columns = [
     { name: "ID", uid: "id" },
     { name: "NOMBRE", uid: "nombre" },
-    { name: "ESTADO", uid: "estado", sortable: true },
+    { name: "ESTADO", uid: "activo", sortable: true },
     { name: "ACTIONS", uid: "actions" },
 ];
 
@@ -161,13 +163,14 @@ const statusColorMap: Record<string, ChipProps["color"]> = {
     danger: "danger",
 };
 
-const INITIAL_VISIBLE_COLUMNS = ["id", "nombre", "estado", "actions"];
+const INITIAL_VISIBLE_COLUMNS = ["id", "nombre", "activo", "actions"];
 
 // type User = (typeof users)[0];
 
 const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
     const { handleCategoryId, handleOpen } = categoryStore();
-    const { isOpen, onOpen, onOpenChange } = useDisclosure();
+    const { isOpen, onOpen, onOpenChange, onClose } = useDisclosure();
+    const router = useRouter();
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
     const [visibleColumns, setVisibleColumns] = React.useState<Selection>(
@@ -246,9 +249,18 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
 
             case "activo":
                 return (
-                    <Chip className="capitalize text-white" color={statusColorMap[user.activo ? "success" : "danger"]} size="sm" variant="flat">
-                        {/*{cellValue}*/}
-                        {user.activo ? "Activo" : "Inactivo"}
+                    <Chip
+                        className={
+                            cn(`${user.activo ? "bg-lime-400/60" : "bg-red-400/60"}`, 'text-white')
+                        }
+                        color={statusColorMap[user.activo ? "success" : "danger"]}
+                        size="sm"
+                        variant="flat"
+                    >
+                        <span className="text-white">
+                            {/*{cellValue}*/}
+                            {user.activo ? "Activo" : "Inactivo"}
+                        </span>
                     </Chip>
                 );
 
@@ -262,7 +274,15 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
                         </DropdownTrigger>
                         <DropdownMenu>
                             {/* <DropdownItem key="view">View</DropdownItem> */}
-                            <DropdownItem key="edit">Editar</DropdownItem>
+                            <DropdownItem
+                                key="edit"
+                                onPress={() => {
+                                    router.push(`/dashboard/market/lugar?id=${user.id}`);
+                                    onOpen();
+                                }}
+                            >
+                                Editar
+                            </DropdownItem>
                             <DropdownItem key="delete" onPress={() => {
                                 handleCategoryId(user.id)
                                 handleOpen(true);
@@ -434,7 +454,7 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
     return (
         <>
             {/* <ModalDeleteCategoria /> */}
-            <ModalNewLugarForm isOpen={isOpen} onOpenChange={onOpenChange} />
+            <ModalNewLugarForm isOpen={isOpen} onOpenChange={onOpenChange} onClose={onClose} />
             {/* <ModalNewCategoryForm isOpen={isOpen} onOpenChange={onOpenChange} /> */}
             <Table
                 isHeaderSticky

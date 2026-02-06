@@ -184,9 +184,7 @@ const Store = ({ productos }: { productos: Producto[] }) => {
                                     </button>
                                     {/* Logo */}
                                     <div className="ml-4 flex lg:ml-0">
-                                        <div
-                                        // onClick={goToShop}
-                                        >
+                                        <div>
                                             <span className="sr-only">Your Company</span>
                                             <img
                                                 className="h-8 w-auto"
@@ -217,9 +215,6 @@ const Store = ({ productos }: { productos: Producto[] }) => {
                                                     <span className="sr-only">, change currency</span>
                                                 </a>
                                             </div> */}
-
-
-                                        {/* user profile section */}
 
                                         <div className="ml-4 flow-root lg:ml-6 mt-2">
                                             <Menu as="div" className="relative inline-block text-left z-50">
@@ -333,10 +328,10 @@ const Store = ({ productos }: { productos: Producto[] }) => {
                         </Dialog>
                     </Transition>
                     <main className="w-full">
-                        <div className="relative z-20 flex items-baseline justify-between pt-2 pb-6 border-b border-gray-200">
-                            <h1 className="text-3xl font-extrabold tracking-tight text-gray-100">Shop: </h1>
-                            <div className="flex items-center">
-                                <Menu as="div" className="relative inline-block text-left">
+                        {/* <div className="relative z-20 flex items-baseline justify-between pt-2 pb-6 border-b border-gray-200"> */}
+                        {/* <h1 className="text-3xl font-extrabold tracking-tight text-gray-100">Shop: </h1> */}
+                        {/* <div className="flex items-center"> */}
+                        {/* <Menu as="div" className="relative inline-block text-left">
                                     <div>
                                         <MenuButton className="group inline-flex justify-center text-sm font-medium text-gray-100 hover:text-gray-200">
                                             Ordenar Por
@@ -376,21 +371,21 @@ const Store = ({ productos }: { productos: Producto[] }) => {
                                             </div>
                                         </MenuItems>
                                     </Transition>
-                                </Menu>
-                                {/* <button type="button" className="p-2 -m-2 ml-5 sm:ml-7 text-gray-400 hover:text-gray-500">
+                                </Menu> */}
+                        {/* <button type="button" className="p-2 -m-2 ml-5 sm:ml-7 text-gray-400 hover:text-gray-500">
                                 <span className="sr-only">View grid</span>
                                 <SwatchIcon className="w-5 h-5" aria-hidden="true" />
                             </button> */}
-                                <button
+                        {/* <button
                                     type="button"
                                     className="p-2 -m-2 ml-4 sm:ml-6 text-gray-400 hover:text-gray-500"
                                     onClick={() => setMobileFiltersOpen(true)}
                                 >
                                     <span className="sr-only">Filters</span>
                                     <SwatchIcon className="w-5 h-5" aria-hidden="true" />
-                                </button>
-                            </div>
-                        </div>
+                                </button> */}
+                        {/* </div> */}
+                        {/* </div> */}
                         <div className="max-w-7xl mx-auto pt-8 pb-24 px-4 sm:px-5 lg:px-8">
                             <div className="max-w-2xl mx-auto lg:max-w-none">
                                 <h1 className="sr-only">Checkout</h1>

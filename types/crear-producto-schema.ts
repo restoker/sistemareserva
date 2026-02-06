@@ -1,6 +1,6 @@
 import z from "zod";
 
-const MAX_FILE_SIZE = 4 * 1024 * 1024; // 5MB
+const MAX_FILE_SIZE = 1 * 1024 * 1024; // 1MB
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export const crearProductoSchema = z.object({
@@ -29,5 +29,5 @@ export const crearProductoSchema = z.object({
                 }
             }
             return true;
-        }, 'La imagen debe ser un archivo .jpg, .png, .webp y no debe superar los 4MB.'),
+        }, 'La imagen debe ser un archivo .jpg, .png, .webp y no debe superar el tamaño de 1MB.'),
 })

@@ -10,7 +10,6 @@ import {
     DropdownMenu,
     DropdownItem,
     Chip,
-    User,
     Pagination,
     Table,
     TableHeader,
@@ -18,10 +17,9 @@ import {
     TableBody,
     TableRow,
     TableCell,
-    useDisclosure,
 } from "@heroui/react";
-import { CategoriaProducto, Producto, Proveedores } from "@/interfaces";
-import ModalFormNewProduct from "./ModalFormNewProduct";
+import { Producto } from "@/interfaces";
+// import ModalFormNewProduct from "./ModalFormNewProduct";
 import { useRouter } from "next/navigation";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import formatPrice from "@/lib/format-price";
@@ -431,16 +429,16 @@ const TableProducts = ({ products }: { products: Producto[] }) => {
                     </div>
                 </div>
                 <div className="flex justify-between items-center">
-                    <span className="text-default-400 text-small">Total {users.length} productos</span>
-                    <label className="flex items-center text-default-400 text-small">
+                    <span className="text-gray-200 text-small">Total {products.length} productos</span>
+                    <label className="flex items-center text-gray-200 text-small">
                         Filas por pagina:
                         <select
-                            className="bg-transparent outline-solid outline-transparent text-default-400 text-small"
+                            className="bg-transparent outline-solid outline-transparent text-gray-200 text-small"
                             onChange={onRowsPerPageChange}
                         >
+                            <option value="5">5</option>
                             <option value="10">10</option>
                             <option value="15">15</option>
-                            <option value="20">20</option>
                         </select>
                     </label>
                 </div>

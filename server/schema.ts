@@ -243,7 +243,6 @@ export const producto = pgTable('producto', {
     modifiedByUserId: text('modifiedByUserId').references(() => users.id),
 });
 
-
 export const proveedores = pgTable('proveedores', {
     id: text("id")
         .primaryKey()
@@ -271,7 +270,7 @@ export const adicional = pgTable('adicional', {
     primaryKey({ columns: [table.productoId, table.habitacionId] })
 ]);
 
-export const tipoVoleta = pgTable('tipoVoleta', {
+export const tipoComprobantePago = pgTable('tipoComprobantePago', {
     id: serial("id").primaryKey(),
     nombre: text('nombre').notNull(),
     estado: boolean('estado').default(true),
@@ -279,7 +278,19 @@ export const tipoVoleta = pgTable('tipoVoleta', {
     numero: text('numero').notNull(),
     correlative: integer('correlative').notNull(),
 });
+// export const tipoClienteVenta = pgTable('tipoClienteVenta', {
+//     id: text("id")
+//         .primaryKey()
+//         .$defaultFn(() => crypto.randomUUID()),
+//     nombre: text('nombre').notNull(),
+// })
 
+// export const tipoProcesoVenta = pgTable('tipoProcesoVenta', {
+//     id: text("id")
+//         .primaryKey()
+//         .$defaultFn(() => crypto.randomUUID()),
+//     nombre: text('nombre').notNull(),
+// })
 export const amenitiesRelations = relations(amenities, ({ many }) => ({
     // habitaciones: many(habitacion, {
     //     relationName: 'habitacion_amenities',

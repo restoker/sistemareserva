@@ -86,7 +86,7 @@ const ModalDeleteCategoria = () => {
                                         </DialogTitle>
                                         <div className="mt-2">
                                             <p className="text-sm text-gray-500 dark:text-gray-400">
-                                                Desea eliminar la categoria, una categoria eliminada, supondra tambien la eliminacion de los prodcutos relacionados con esta, si desea continuar la eliminación presione cancelar, de lo contrario presione cancelar.
+                                                Desea eliminar la categoria, una categoria eliminada, supondra tambien la eliminacion de los prodcutos relacionados con esta, si desea continuar la eliminación presione eliminar, de lo contrario presione cancelar.
                                             </p>
                                         </div>
                                     </div>

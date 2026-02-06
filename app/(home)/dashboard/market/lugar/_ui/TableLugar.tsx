@@ -28,6 +28,8 @@ import { categoryStore } from "@/store/categoryStore";
 import ModalNewLugarForm from "./ModalNewLugarForm";
 import { Lugar } from "@/interfaces";
 import { useRouter } from "next/navigation";
+import ModalDeleteLugar from "./ModalDeleteLugar";
+import { lugarStore } from "@/store/lugarStore";
 // import { success } from "zod";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
@@ -168,7 +170,7 @@ const INITIAL_VISIBLE_COLUMNS = ["id", "nombre", "activo", "actions"];
 // type User = (typeof users)[0];
 
 const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
-    const { handleCategoryId, handleOpen } = categoryStore();
+    const { handleLugarId, handleOpen } = lugarStore();
     const { isOpen, onOpen, onOpenChange, onClose } = useDisclosure();
     const router = useRouter();
     const [filterValue, setFilterValue] = React.useState("");
@@ -284,7 +286,7 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
                                 Editar
                             </DropdownItem>
                             <DropdownItem key="delete" onPress={() => {
-                                handleCategoryId(user.id)
+                                handleLugarId(user.id)
                                 handleOpen(true);
                             }}>
                                 Eliminar
@@ -453,7 +455,7 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
 
     return (
         <>
-            {/* <ModalDeleteCategoria /> */}
+            <ModalDeleteLugar />
             <ModalNewLugarForm isOpen={isOpen} onOpenChange={onOpenChange} onClose={onClose} />
             {/* <ModalNewCategoryForm isOpen={isOpen} onOpenChange={onOpenChange} /> */}
             <Table

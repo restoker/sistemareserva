@@ -1,6 +1,7 @@
 'use client';
 
 import { Lugar } from "@/interfaces"
+import { useRouter } from "next/navigation";
 const products = [
     {
         id: 1,
@@ -66,6 +67,7 @@ const products = [
 ]
 
 const PlacesDashboard = ({ lugares }: { lugares: Lugar[] }) => {
+    const router = useRouter();
     return (
         <div className="bg-zinc-800">
             <h2 className="font-bold text-gray-100 text-4xl mt-10 mx-auto">Seleccione dónde desea vender</h2>
@@ -74,7 +76,7 @@ const PlacesDashboard = ({ lugares }: { lugares: Lugar[] }) => {
                     {lugares.map((product, i) => (
                         <div
                             key={product.id} className="group relative bg-zinc-700/40 rounded-2xl cursor-pointer border-1 border-white/20"
-                            onClick={() => console.log('on click')}
+                            onClick={() => router.push(`/dashboard/market/venta/${product.id}`)}
                         >
                             <div className="relative">
                                 {products[i].imageSrc

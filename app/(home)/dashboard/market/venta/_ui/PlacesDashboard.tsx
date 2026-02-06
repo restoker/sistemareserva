@@ -1,7 +1,6 @@
 'use client';
 
 import { Lugar } from "@/interfaces"
-import { useRef } from "react";
 const products = [
     {
         id: 1,
@@ -73,7 +72,10 @@ const PlacesDashboard = ({ lugares }: { lugares: Lugar[] }) => {
             <div className="mx-auto max-w-2xl px-4 py-5 sm:px-6 lg:max-w-7xl lg:px-8">
                 <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 sm:gap-y-10 lg:grid-cols-4">
                     {lugares.map((product, i) => (
-                        <div key={product.id} className="group relative bg-zinc-700/40 rounded-2xl cursor-pointer">
+                        <div
+                            key={product.id} className="group relative bg-zinc-700/40 rounded-2xl cursor-pointer border-1 border-white/20"
+                            onClick={() => console.log('on click')}
+                        >
                             <div className="relative">
                                 {products[i].imageSrc
                                     ? <img

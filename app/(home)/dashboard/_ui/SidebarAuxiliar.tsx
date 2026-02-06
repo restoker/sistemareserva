@@ -30,7 +30,7 @@ const navigation = [
         current: false,
         href: "/dashboard/punto_de_venta",
         children: [
-            { name: 'Vender', href: '#' },
+            { name: 'Vender', href: '/dashboard/market/venta' },
             { name: 'Lista de venta', href: '#' },
             { name: 'Venta a crédito', href: '#' },
             { name: 'Lugar de venta', href: '/dashboard/market/lugar' },

@@ -28,7 +28,9 @@ export const eliminarProductoAction = actionClient
 
             // await db.delete(producto).where(eq(producto.id, id));
             await db.update(producto).set({ activo: false }).where(eq(producto.id, id));
+
             revalidatePath('/dashboard/market/products');
+
             return { ok: true, msg: 'Producto eliminado correctamente' };
 
             // TODO: Implementar lógica para eliminar producto

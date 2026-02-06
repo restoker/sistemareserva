@@ -4,17 +4,17 @@ import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/re
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { useAction } from 'next-safe-action/hooks'
 import { addToast } from '@heroui/react'
-import { productoStore } from "@/store/productoStore";
 import { useRouter } from "next/navigation";
 import { eliminarProductoAction } from "@/server/actions/productos/eliminar-producto-action";
 import { lugarStore } from "@/store/lugarStore";
+import { deleteLugarAction } from "@/server/actions/lugarventa/delete-lugar-action";
 
 const ModalDeleteLugar = () => {
     // const [open, setOpen] = useState(true)
     const { open, handleOpen, clearLugarId, lugarId } = lugarStore();
     const router = useRouter();
 
-    const { execute, status } = useAction(eliminarProductoAction, {
+    const { execute, status } = useAction(deleteLugarAction, {
         onSuccess: ({ data }) => {
             if (data) {
                 if (data.ok) {
@@ -109,7 +109,7 @@ const ModalDeleteLugar = () => {
                                     onClick={() => handleDelete()}
                                     className="mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-xs inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 sm:mt-0 sm:w-auto dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/5 dark:hover:bg-white/20"
                                 >
-                                    Eliminar producto
+                                    Eliminar lugar
                                 </button>
                             </div>
                         </DialogPanel>

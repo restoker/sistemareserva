@@ -253,13 +253,13 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
                 return (
                     <Chip
                         className={
-                            cn(`${user.activo ? "bg-lime-400/60" : "bg-red-400/60"}`, 'text-white')
+                            cn(`${user.activo ? "bg-lime-400/80" : "bg-red-400/60"}`, 'text-white')
                         }
                         color={statusColorMap[user.activo ? "success" : "danger"]}
                         size="sm"
                         variant="flat"
                     >
-                        <span className="text-white">
+                        <span className="text-white font-bold">
                             {/*{cellValue}*/}
                             {user.activo ? "Activo" : "Inactivo"}
                         </span>

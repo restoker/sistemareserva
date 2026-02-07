@@ -2,21 +2,14 @@
 
 import {
     Description,
-    Dialog,
-    DialogPanel,
-    Disclosure,
-    DisclosureButton,
-    DisclosurePanel,
-    Label,
     Menu,
     MenuButton,
     Radio,
     RadioGroup,
-    Transition,
-    TransitionChild,
+    Label
 } from '@headlessui/react';
-import { Bars3Icon, ChevronDownIcon, UserCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
-import { useEffect, useRef, useState, Fragment } from 'react';
+import { UserCircleIcon } from '@heroicons/react/24/outline';
+import { useEffect, useState, Fragment } from 'react';
 import ListaOrdenes from './ListaOrdenes';
 import { Producto } from '@/interfaces';
 
@@ -67,7 +60,8 @@ export interface ProductoOrder {
     nombre: string,
     precioVenta: number,
     cantidad: number,
-    imagen: string
+    imagen: string,
+    stock: number,
 }
 
 const Store = ({ productos }: { productos: Producto[] }) => {
@@ -95,7 +89,7 @@ const Store = ({ productos }: { productos: Producto[] }) => {
             const existe = orden.find(product => item.id === product.id);
             // console.log(existe);
             if (!existe) {
-                const { precioCompra, activo, createdAt, categoriaId, createdByUserId, lugarVentaId, modifiedByUserId, proveedorId, stock, lugarVenta, ...rest } = item;
+                const { precioCompra, activo, createdAt, categoriaId, createdByUserId, lugarVentaId, modifiedByUserId, proveedorId, lugarVenta, ...rest } = item;
                 const producto = rest as ProductoOrder;
                 producto.cantidad = 1;
                 const nuevaOrden = [...orden, producto];
@@ -140,7 +134,7 @@ const Store = ({ productos }: { productos: Producto[] }) => {
                 // });
             }
         } else {
-            const { precioCompra, activo, createdAt, categoriaId, createdByUserId, lugarVentaId, modifiedByUserId, proveedorId, stock, lugarVenta, ...rest } = item;
+            const { precioCompra, activo, createdAt, categoriaId, createdByUserId, lugarVentaId, modifiedByUserId, proveedorId, lugarVenta, ...rest } = item;
             const producto = rest as ProductoOrder;
             producto.cantidad = 1;
             const nuevaOrden = [...orden, producto];
@@ -310,7 +304,7 @@ const Store = ({ productos }: { productos: Producto[] }) => {
                                                                 //     checked ? addItemOrden(producto) : ;
                                                                 // }}
                                                                 >
-                                                                    <div className="flex flex-col relative w-full h-full">
+                                                                    <div className="flex flex-col relative w-full h-full justify-between">
                                                                         <div className='relative backdrop-blur-lg z-10 rounded-md text-center -top-7'>
                                                                             <Label as="span" className="inline-block text-sm font-medium text-gray-900 rounded-md">
                                                                                 {producto.nombre}

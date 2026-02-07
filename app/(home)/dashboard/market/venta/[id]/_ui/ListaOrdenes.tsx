@@ -59,7 +59,7 @@ const ListaOrdenes = ({ product, i, setOrden, orden }: { product: ProductoOrder,
                     <input type="number" value={product.cantidad} onChange={(e) => handleChangeSelect(e.target.value)}
                         className="rounded-md border border-gray-300 text-base font-medium text-gray-700 text-left shadow-sm focus:outline-none focus:ring-1 focus:ring-lime-500 focus:border-lime-500 sm:text-sm max-w-[50px]"
                         min={1}
-                        // max={50}
+                        max={product.stock}
                         required
                     />
                 </div>

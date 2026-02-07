@@ -2,7 +2,13 @@ import z from "zod";
 
 const MAX_FILE_SIZE = 1 * 1024 * 1024; // 1MB
 const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-
+// NOTA:para el error del body size debes de configurara el next.config.js con el siguiente codigo
+// next.config.js
+// module.exports = {
+//     serverActions: {
+//         bodySizeLimit: '2mb' // Set desired value here
+//     }
+// }
 export const crearProductoSchema = z.object({
     id: z.string().optional(),
     lugarVentaId: z.string(),

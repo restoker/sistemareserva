@@ -40,10 +40,10 @@ const ListaOrdenes = ({ product, i, setOrden, orden }: { product: ProductoOrder,
                     <label htmlFor="quantity" className="sr-only">
                         Quantity
                     </label>
-                    <select
+                    {/* <select
                         id="quantity"
                         name="quantity"
-                        className="rounded-md border border-gray-300 text-base font-medium text-gray-700 text-left shadow-sm focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                        className="rounded-md border border-gray-300 text-base font-medium text-gray-700 text-left shadow-sm focus:outline-none focus:ring-1 focus:ring-lime-500 focus:border-lime-500 sm:text-sm"
                         value={product.cantidad}
                         onChange={(e) => handleChangeSelect(e.target.value)}
                     >
@@ -55,7 +55,13 @@ const ListaOrdenes = ({ product, i, setOrden, orden }: { product: ProductoOrder,
                         <option value={6}>6</option>
                         <option value={7}>7</option>
                         <option value={8}>8</option>
-                    </select>
+                    </select> */}
+                    <input type="number" value={product.cantidad} onChange={(e) => handleChangeSelect(e.target.value)}
+                        className="rounded-md border border-gray-300 text-base font-medium text-gray-700 text-left shadow-sm focus:outline-none focus:ring-1 focus:ring-lime-500 focus:border-lime-500 sm:text-sm max-w-[50px]"
+                        min={1}
+                        // max={50}
+                        required
+                    />
                 </div>
                 <div className="ml-4 shrink-0 flow-root">
                     <button

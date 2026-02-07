@@ -20,7 +20,6 @@ export default async function LugarVentaPage({ params }: { params: Promise<{ id:
     // console.log(productos);
     return (
         <Dashboard>
-            <h1>hola</h1>
             {/* <main>
                 <header className="relative isolate pt-16">
                     <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden">

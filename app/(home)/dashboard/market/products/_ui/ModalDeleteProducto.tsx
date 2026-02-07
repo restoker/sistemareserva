@@ -86,7 +86,7 @@ const ModalDeleteProduct = () => {
                                     </DialogTitle>
                                     <div className="mt-2">
                                         <p className="text-sm text-gray-500 dark:text-gray-400">
-                                            Desea eliminar el producto, un producto eliminado, no podra ser recuperado, si desea continuar la eliminación presione cancelar, de lo contrario presione cancelar.
+                                            Desea eliminar el producto, un producto eliminado, no podra ser recuperado, si desea continuar la eliminación presione 'Eliminar producto', de lo contrario presione 'Cancelar'.
                                         </p>
                                     </div>
                                 </div>

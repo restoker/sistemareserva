@@ -10,12 +10,12 @@ import {
     Label,
     Menu,
     MenuButton,
-    MenuItem,
-    MenuItems,
-    Radio, RadioGroup, Transition, TransitionChild
-
+    Radio,
+    RadioGroup,
+    Transition,
+    TransitionChild,
 } from '@headlessui/react';
-import { Bars3Icon, ChevronDownIcon, SwatchIcon, UserCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { Bars3Icon, ChevronDownIcon, UserCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { useEffect, useRef, useState, Fragment } from 'react';
 import ListaOrdenes from './ListaOrdenes';
 import { Producto } from '@/interfaces';
@@ -58,14 +58,6 @@ const filters = [
     },
 ];
 
-const sortOptions = [
-    { name: 'Most Popular', href: '#', current: true },
-    { name: 'Best Rating', href: '#', current: false },
-    { name: 'Newest', href: '#', current: false },
-    { name: 'Price: Low to High', href: '#', current: false },
-    { name: 'Price: High to Low', href: '#', current: false },
-];
-
 function classNames(...classes: string[]) {
     return classes.filter(Boolean).join(' ')
 }
@@ -80,10 +72,9 @@ export interface ProductoOrder {
 
 const Store = ({ productos }: { productos: Producto[] }) => {
     const [orden, setOrden] = useState<ProductoOrder[]>([]);
-    const radioRef = useRef<HTMLDivElement>(null);
+    // const radioRef = useRef<HTMLDivElement>(null);
 
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-    const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
     const [total, setTotal] = useState<number>(0);
     const [loading, setLoading] = useState<boolean>(false);
     const [showmodalpay, setShowmodalpay] = useState<boolean>(false);
@@ -170,60 +161,37 @@ const Store = ({ productos }: { productos: Producto[] }) => {
             {/* <ModalPayOrder total={total} openmodal={showmodalpay} setOpenmodal={setShowmodalpay} orden={orden} setLoading={setLoading} setOrden={setOrden} /> */}
             <div className="bg-transparent">
                 <div>
-                    <header className="relative bg-zinc-950">
+                    <header className="relative ">
                         <nav aria-label="Top" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                            {/* <h1>Vender</h1> */}
                             <div className="border-b border-gray-200">
                                 <div className="flex h-16 items-center">
-                                    <button
+                                    {/* <button
                                         type="button"
                                         className="rounded-md bg-white p-2 text-gray-400 lg:hidden"
                                         onClick={() => setMobileMenuOpen(true)}
                                     >
                                         <span className="sr-only">Open menu</span>
                                         <Bars3Icon className="h-6 w-6" aria-hidden="true" />
-                                    </button>
+                                    </button> */}
                                     {/* Logo */}
                                     <div className="ml-4 flex lg:ml-0">
                                         <div>
                                             <span className="sr-only">Your Company</span>
                                             <img
                                                 className="h-8 w-auto"
-                                                src="https://tailwindui.com/img/logos/mark.svg?color=green&shade=600"
+                                                src="/img/logo.svg"
                                                 alt=""
                                             />
                                         </div>
                                     </div>
                                     {/* Flyout menus */}
                                     <div className="ml-auto flex items-center">
-                                        {/* <div className="hidden lg:flex lg:flex-1 lg:items-center lg:justify-end lg:space-x-6">
-                                                <a href="#" className="text-sm font-medium text-gray-700 hover:text-gray-800">
-                                                    Sign in
-                                                </a>
-                                                <span className="h-6 w-px bg-gray-200" aria-hidden="true" />
-                                                <a href="#" className="text-sm font-medium text-gray-700 hover:text-gray-800">
-                                                    Create account
-                                                </a>
-                                            </div> */}
-                                        {/* <div className="hidden lg:ml-8 lg:flex">
-                                                <a href="#" className="flex items-center text-gray-700 hover:text-gray-800">
-                                                    <img
-                                                        src="https://tailwindui.com/img/flags/flag-canada.svg"
-                                                        alt=""
-                                                        className="block h-auto w-5 flex-shrink-0"
-                                                    />
-                                                    <span className="ml-3 block text-sm font-medium">CAD</span>
-                                                    <span className="sr-only">, change currency</span>
-                                                </a>
-                                            </div> */}
 
                                         <div className="ml-4 flow-root lg:ml-6 mt-2">
                                             <Menu as="div" className="relative inline-block text-left z-50">
                                                 <div>
                                                     <MenuButton className="group inline-flex justify-center text-sm font-medium text-gray-100 hover:text-gray-200">
-                                                        {/* <ChevronDownIcon
-                                                    className="flex-shrink-0 -mr-1 ml-1 h-5 w-5 text-gray-200 group-hover:text-gray-100"
-                                                    aria-hidden="true"
-                                                /> */}
                                                         <UserCircleIcon
                                                             className="h-6 w-6 shrink-0 text-gray-50 group-hover:text-green-400"
                                                             aria-hidden="true"
@@ -244,92 +212,10 @@ const Store = ({ productos }: { productos: Producto[] }) => {
                 </div>
                 <div className='mx-4'>
                     {/* Mobile filter dialog */}
-                    <Transition show={mobileFiltersOpen} as={Fragment}>
-                        <Dialog as="div" className="relative z-40 lg:hidden" onClose={setMobileFiltersOpen}>
-                            <TransitionChild
-                                as={Fragment}
-                                enter="transition-opacity ease-linear duration-300"
-                                enterFrom="opacity-0"
-                                enterTo="opacity-100"
-                                leave="transition-opacity ease-linear duration-300"
-                                leaveFrom="opacity-100"
-                                leaveTo="opacity-0"
-                            >
-                                <div className="fixed inset-0 bg-black bg-opacity-25" />
-                            </TransitionChild>
-                            <div className="fixed inset-0 z-40 flex">
-                                <TransitionChild
-                                    as={Fragment}
-                                    enter="transition ease-in-out duration-300 transform"
-                                    enterFrom="translate-x-full"
-                                    enterTo="translate-x-0"
-                                    leave="transition ease-in-out duration-300 transform"
-                                    leaveFrom="translate-x-0"
-                                    leaveTo="translate-x-full"
-                                >
-                                    <DialogPanel className="relative ml-auto flex h-full w-full max-w-xs flex-col overflow-y-auto bg-white py-4 pb-6 shadow-xl">
-                                        <div className="flex items-center justify-between px-4">
-                                            <h2 className="text-lg font-medium text-gray-900">Filters</h2>
-                                            <button
-                                                type="button"
-                                                className="-mr-2 flex h-10 w-10 items-center justify-center p-2 text-gray-400 hover:text-gray-500"
-                                                onClick={() => setMobileFiltersOpen(false)}
-                                            >
-                                                <span className="sr-only">Close menu</span>
-                                                <XMarkIcon className="h-6 w-6" aria-hidden="true" />
-                                            </button>
-                                        </div>
-                                        {/* Filters */}
-                                        <form className="mt-4">
-                                            {filters.map((section) => (
-                                                <Disclosure as="div" key={section.name} className=" pb-4 pt-4">
-                                                    {({ open }) => (
-                                                        <fieldset>
-                                                            <legend className="w-full px-2">
-                                                                <DisclosureButton className="flex w-full items-center justify-between p-2 text-gray-400 hover:text-gray-500">
-                                                                    <span className="text-sm font-medium text-gray-900">{section.name}</span>
-                                                                    <span className="ml-6 flex h-7 items-center">
-                                                                        <ChevronDownIcon
-                                                                            className={classNames(open ? '-rotate-180' : 'rotate-0', 'h-5 w-5 transform')}
-                                                                            aria-hidden="true"
-                                                                        />
-                                                                    </span>
-                                                                </DisclosureButton>
-                                                            </legend>
-                                                            <DisclosurePanel className="px-4 pb-2 pt-4">
-                                                                <div className="space-y-6">
-                                                                    {section.options.map((option, optionIdx) => (
-                                                                        <div key={option.value} className="flex items-center">
-                                                                            <input
-                                                                                id={`${section.id}-${optionIdx}-mobile`}
-                                                                                name={`${section.id}[]`}
-                                                                                defaultValue={option.value}
-                                                                                type="checkbox"
-                                                                                className="h-4 w-4 rounded border-gray-300 text-lime-600 focus:ring-lime-500"
-                                                                            />
-                                                                            <label
-                                                                                htmlFor={`${section.id}-${optionIdx}-mobile`}
-                                                                                className="ml-3 text-sm text-gray-500"
-                                                                            >
-                                                                                {option.label}
-                                                                            </label>
-                                                                        </div>
-                                                                    ))}
-                                                                </div>
-                                                            </DisclosurePanel>
-                                                        </fieldset>
-                                                    )}
-                                                </Disclosure>
-                                            ))}
-                                        </form>
-                                    </DialogPanel>
-                                </TransitionChild>
-                            </div>
-                        </Dialog>
-                    </Transition>
+
                     <main className="w-full">
                         {/* <div className="relative z-20 flex items-baseline justify-between pt-2 pb-6 border-b border-gray-200"> */}
-                        {/* <h1 className="text-3xl font-extrabold tracking-tight text-gray-100">Shop: </h1> */}
+                        <h1 className="text-3xl font-extrabold tracking-tight text-gray-100 mx-auto">Punto de venta: </h1>
                         {/* <div className="flex items-center"> */}
                         {/* <Menu as="div" className="relative inline-block text-left">
                                     <div>
@@ -517,16 +403,7 @@ const Store = ({ productos }: { productos: Producto[] }) => {
                                                     >
                                                         Cobrar total
                                                     </button>
-                                                    {/* <button
-                                                            type="button"
-                                                            className="w-full bg-green-500 border border-transparent rounded-md shadow-sm py-3 px-4 text-base font-medium text-white hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-50 focus:ring-green-400 mt-4"
-                                                            onClick={e => {
-                                                                e.preventDefault()
-                                                                limpiarMesa();
-                                                            }}
-                                                        >
-                                                            cancelar
-                                                        </button> */}
+
                                                 </div>
                                             </div>
                                         </form>

@@ -116,6 +116,7 @@ const FormNewProduct = ({ proveedores, categorias, lugares }: { proveedores: Pro
         execute(data);
         // console.log(data);
     }
+
     return (
         <>
             {status === 'executing' || loadingCategoria ? (

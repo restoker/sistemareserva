@@ -1,20 +1,25 @@
-import { getProductosPorPage, totalProducts } from "@/server/actions/productos/get-productos-por-page";
+import { getProductosPorPage } from "@/server/actions/productos/get-productos-por-page";
 import Dashboard from "../../../_ui/Dashboard";
 import Store from "./_ui/Store";
+import { redirect } from "next/navigation";
 // import db from "@/server";
 
 export default async function LugarVentaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> }) {
     const { id } = await params;
+    const { page } = await searchParams;
     const ITEMS_PER_PAGE = 12;
-    const currentPage = Number((await searchParams).page) || 1;
+    const pageValue = page ? parseInt(page) : 1;
+    // const currentPage = Number(page) || 1;
     // const productos = await db.query.producto.findMany({
     //     where: (producto, { eq }) => eq(producto.lugarVentaId, id)
     // });
 
     // Example usage to get the second page with 10 items per page
-    const productos = await getProductosPorPage(currentPage, ITEMS_PER_PAGE, id);
-    const total = await totalProducts(id);
-    console.log(total);
+    const { productos, totalProductos, currentPage, pagination } = await getProductosPorPage(pageValue, ITEMS_PER_PAGE, id);
+    if (productos.length === 0 && Number(page) > 1) {
+        redirect(`/dashboard/market/products`)
+    }
+
     return (
         <Dashboard>
             {/* <main>
@@ -99,7 +104,7 @@ export default async function LugarVentaPage({ params, searchParams }: { params:
 
             </main> */}
 
-            <Store productos={productos} />
+            <Store productos={productos} totalPages={totalProductos} pagination={pagination} />
 
         </Dashboard>
     )

@@ -15,6 +15,7 @@ import { Producto } from '@/interfaces';
 import { addToast } from '@heroui/react';
 import formatPrice from '@/lib/format-price';
 import clsx from 'clsx';
+import Paginacion from './Paginacion';
 
 function classNames(...classes: string[]) {
     return classes.filter(Boolean).join(' ')
@@ -29,7 +30,7 @@ export interface ProductoOrder {
     stock: number,
 }
 
-const Store = ({ productos }: { productos: Producto[] }) => {
+const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; totalPages: number; pagination: number }) => {
     const [orden, setOrden] = useState<ProductoOrder[]>([]);
     // const radioRef = useRef<HTMLDivElement>(null);
 
@@ -277,7 +278,7 @@ const Store = ({ productos }: { productos: Producto[] }) => {
                                                                 >
                                                                     <div className="flex flex-col relative w-full h-full justify-between">
                                                                         <div className='relative backdrop-blur-lg z-10 rounded-md text-center -top-7'>
-                                                                            <Label as="span" className="inline-block text-sm font-medium text-gray-900 rounded-md">
+                                                                            <Label as="span" className="inline-block text-sm font-medium text-gray-900 rounded-md text-ellipsis line-clamp-2">
                                                                                 {producto.nombre}
                                                                             </Label>
                                                                         </div>
@@ -331,6 +332,9 @@ const Store = ({ productos }: { productos: Producto[] }) => {
                                                 ))}
                                             </div>
                                         </RadioGroup>
+
+                                        <Paginacion pagination={pagination} />
+
                                     </div>
                                     {/* Order summary */}
                                     <div className='relative'>

@@ -14,6 +14,8 @@ export const crearProductoSchema = z.object({
     lugarVentaId: z.string(),
     nombre: z.string().trim().min(3, 'El nombre debe ser más descriptivo').max(200, 'El nombre debe tener menos de 200 caracteres'),
     precioVenta: z.number().min(0, 'El precio de venta debe ser mayor a 0'),
+    precioTurista: z.number().min(0, 'El precio turista debe ser mayor a 0'),
+    precioPersonal: z.number().min(0, 'El precio personal debe ser mayor a 0'),
     precioCompra: z.number().min(0, 'El precio de compra debe ser mayor a 0'),
     stock: z.int().min(0, 'El stock debe ser mayor a 0'),
     activo: z.boolean().default(true),

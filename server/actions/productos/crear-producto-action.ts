@@ -12,7 +12,7 @@ cloudinary.config(process.env.CLOUDINARY_URL ?? '');
 
 export const crearProductoAction = actionClient
     .inputSchema(crearProductoSchema)
-    .action(async ({ parsedInput: { id, activo, categoriaId, lugarVentaId, nombre, precioCompra, precioVenta, stock, proveedorId, imagen } }) => {
+    .action(async ({ parsedInput: { id, activo, categoriaId, lugarVentaId, nombre, precioCompra, precioVenta, stock, proveedorId, imagen, precioPersonal, precioTurista } }) => {
         // console.log({ nombre });
         // return { ok: true, msg: 'Producto creado correctamente' };
         try {
@@ -24,13 +24,11 @@ export const crearProductoAction = actionClient
                     where: (producto, { eq }) => eq(producto.id, id),
                 });
                 if (!productoExiste) return { ok: false, msg: 'El producto no existe' };
-
                 // verificar si la categoria existe
                 const categoriaExiste = await db.query.categoriaProducto.findFirst({
                     where: (categoriaProducto, { eq }) => eq(categoriaProducto.id, categoriaId),
                 });
                 if (!categoriaExiste) return { ok: false, msg: 'La categoria no existe' };
-
                 // verificar si el proveedor existe
                 const proveedorExiste = await db.query.proveedores.findFirst({
                     where: (proveedores, { eq }) => eq(proveedores.id, proveedorId),
@@ -57,6 +55,7 @@ export const crearProductoAction = actionClient
             const productoExiste = await db.query.producto.findFirst({
                 where: (producto, { eq }) => eq(producto.nombre, nombre),
             });
+
             if (productoExiste) return { ok: false, msg: 'El producto ya existe' };
 
             // verificar si la categoria existe
@@ -85,6 +84,8 @@ export const crearProductoAction = actionClient
                     proveedorId,
                     lugarVentaId,
                     createdByUserId: userId,
+                    precioPersonal,
+                    precioTurista,
                 });
             } else {
                 const newProduct = await db.insert(producto).values({
@@ -92,6 +93,8 @@ export const crearProductoAction = actionClient
                     nombre: nameSanitizer,
                     precioCompra: precioCompra,
                     precioVenta: precioVenta,
+                    precioPersonal,
+                    precioTurista,
                     stock: stock,
                     categoriaId,
                     proveedorId,
@@ -115,7 +118,7 @@ const uploadImage = async (image: File) => {
         const result = await cloudinary.uploader.upload(`data:image/png;base64,${base64Image}`);
         return result.secure_url;
     } catch (e) {
-        console.log(e);
+        // console.log(e);
         return null;
     }
 }

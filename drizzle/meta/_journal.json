@@ -330,6 +330,13 @@
       "when": 1770416925017,
       "tag": "0046_odd_tattoo",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1770672085435,
+      "tag": "0047_minor_major_mapleleaf",
+      "breakpoints": true
     }
   ]
 }

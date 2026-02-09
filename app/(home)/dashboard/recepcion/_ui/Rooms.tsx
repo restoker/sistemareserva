@@ -3,9 +3,14 @@
 // import React from "react";
 import { cn } from "@heroui/react";
 import Room from "./Room";
-import { Habitacion } from "@/interfaces";
+import { Habitacion, Producto } from "@/interfaces";
 // import PlaceListItem from "./place-list-item";
-const Rooms = ({ rooms, className, reservadasHoy, reservasIdWithRoom }: { rooms: Habitacion[]; className?: string; reservadasHoy?: number[]; reservasIdWithRoom?: { room: number, id: string }[]; }) => {
+const Rooms = ({
+    rooms, className, reservadasHoy, reservasIdWithRoom, productos
+}: {
+    rooms: Habitacion[]; className?: string; reservadasHoy?: number[]; reservasIdWithRoom?: { room: number, id: string }[];
+    productos: Producto[];
+}) => {
     return (
         <div
             className={cn(
@@ -15,7 +20,13 @@ const Rooms = ({ rooms, className, reservadasHoy, reservasIdWithRoom }: { rooms:
         >
             {rooms.map((room) => (
                 // <PlaceListItem key={place.id} {...place} />
-                <Room key={room.id} room={room} reservadasHoy={reservadasHoy} reservasIdWithRoom={reservasIdWithRoom} />
+                <Room
+                    key={room.id}
+                    room={room}
+                    reservadasHoy={reservadasHoy}
+                    reservasIdWithRoom={reservasIdWithRoom}
+                    productos={productos}
+                />
             ))}
         </div>
     )

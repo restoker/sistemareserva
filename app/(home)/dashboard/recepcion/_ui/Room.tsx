@@ -2,17 +2,17 @@
 
 import { Form } from '@heroui/form';
 import { Input } from '@heroui/input';
-import { Button, Card, CardBody, CardFooter, cn, Divider, NumberInput } from '@heroui/react';
+import { Autocomplete, AutocompleteItem, Avatar, Button, Card, CardBody, CardFooter, cn, Divider, NumberInput } from '@heroui/react';
 import { Icon } from '@iconify/react';
-import React, { useEffect } from 'react'
+import React, { FormEvent, useEffect } from 'react'
 // import { PlaceItem } from './place-list-item';
 import Image from 'next/image';
-import { Habitacion } from '@/interfaces';
+import { Habitacion, Producto } from '@/interfaces';
 import { useRouter } from 'next/navigation';
 // import { reservationStore } from '@/store/reservationStore';
 import MaintainButton from './MaintainButton';
 
-const Room = ({ room, reservadasHoy, reservasIdWithRoom }: { room: Habitacion; reservadasHoy?: number[]; reservasIdWithRoom?: { room: number, id: string }[] }) => {
+const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Habitacion; reservadasHoy?: number[]; reservasIdWithRoom?: { room: number, id: string }[]; productos: Producto[] }) => {
 
     // console.log(room);
     const [isOpen, setIsOpen] = React.useState<boolean>(false);
@@ -24,8 +24,9 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom }: { room: Habitacion; r
     const isReservadaHoy = reservadasHoy?.includes(room.numero) && room.estado !== 'ocupado';
     // console.log(isReservadaHoy);
     // TODO: submit para agregar adicionales a la habitacion
-    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
+    const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        console.log(e);
         // console.log("handleSubmit");
     };
 
@@ -120,7 +121,7 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom }: { room: Habitacion; r
                     validationBehavior="native"
                     onSubmit={handleSubmit}
                 >
-                    <Input
+                    {/* <Input
                         autoFocus
                         fullWidth
                         isRequired
@@ -133,7 +134,37 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom }: { room: Habitacion; r
                         label="Nombre del producto"
                         labelPlacement="outside"
                         placeholder="P.e. Coca-Cola"
-                    />
+                    /> */}
+                    <Autocomplete
+                        className="max-w-xs"
+                        defaultItems={productos}
+                        label="Assigned to"
+                        labelPlacement="inside"
+                        placeholder="Select a user"
+                        variant="flat"
+                    >
+                        {(producto) => (
+                            <AutocompleteItem
+                                key={producto.id}
+                                textValue={producto.nombre}
+                            >
+                                <div className="flex gap-2 items-center">
+                                    <Image
+                                        alt={producto.nombre}
+                                        className="shrink-0 size-8 object-contain"
+                                        width={0}
+                                        height={0}
+                                        sizes='100vw'
+                                        src={producto.imagen!}
+                                    />
+                                    <div className="flex flex-col">
+                                        <span className="text-small">{producto.nombre}</span>
+                                        {/* <span className="text-tiny text-default-400">{user.email}</span> */}
+                                    </div>
+                                </div>
+                            </AutocompleteItem>
+                        )}
+                    </Autocomplete>
                     <Divider className="mb-1 mt-1" />
                     <NumberInput
                         isClearable

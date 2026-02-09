@@ -41,6 +41,12 @@ export default async function RecepcionPage() {
         room: reserva.habitacion.numero,
         id: reserva.id
     }));//el numero de las habitaciones q se reservaron hoy
+
+    const productos = await db.query.producto.findMany({
+        where: (producto, { eq }) => eq(producto.activo, true),
+    });
+
+    // console.log(productos);
     return (
         <Dashboard>
             <div className="h-full w-full">
@@ -54,7 +60,12 @@ export default async function RecepcionPage() {
                 <div className="flex gap-x-6">
                     <ResepcionLayout>
                         {/* <ProductsGrid className="grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" /> */}
-                        <Rooms rooms={habitaciones} reservadasHoy={numeroHabitacionesReservadasHoy} reservasIdWithRoom={reservasIdWithRoom} />
+                        <Rooms
+                            productos={productos}
+                            rooms={habitaciones}
+                            reservadasHoy={numeroHabitacionesReservadasHoy}
+                            reservasIdWithRoom={reservasIdWithRoom}
+                        />
                     </ResepcionLayout>
                 </div>
             </div>

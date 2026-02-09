@@ -231,6 +231,9 @@ export const producto = pgTable('producto', {
         .$defaultFn(() => crypto.randomUUID()),
     nombre: text('nombre').notNull().unique(),
     precioVenta: real('precioVenta').notNull(),
+    precioTurista: real('precioTurista').notNull(),
+    precioPersonal: real('precioPersonal').notNull(),
+    // igv: real('igv').notNull(),
     precioCompra: real('precioCompra').notNull(),
     stock: integer('stock').notNull(),
     activo: boolean('activo').default(true),
@@ -265,7 +268,8 @@ export const adicional = pgTable('adicional', {
     isPaid: boolean('isPaid').default(false),
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     productoId: text('productoId').notNull().references(() => producto.id),
-    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
+    createdByUserId: text('createdByUserId').references(() => users.id),
 }, (table) => [
     primaryKey({ columns: [table.productoId, table.habitacionId] })
 ]);

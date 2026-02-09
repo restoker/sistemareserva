@@ -9,6 +9,8 @@ export interface Producto {
     nombre: string,
     precioCompra: number,
     precioVenta: number,
+    precioPersonal: number,
+    precioTurista: number,
     proveedorId: string,
     stock: number,
     createdAt: Date | null,

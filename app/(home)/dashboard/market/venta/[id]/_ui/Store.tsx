@@ -25,13 +25,22 @@ export interface ProductoOrder {
     id: string,
     nombre: string,
     precioVenta: number,
+    precioPersonal: number,
+    precioTurista: number,
     cantidad: number,
     imagen: string,
     stock: number,
 }
 
+const notificationMethods = [
+    { id: 'natural', title: 'Natural' },
+    { id: 'turista', title: 'Turista' },
+    { id: 'personal', title: 'Personal del hotel' },
+]
+
 const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; totalPages: number; pagination: number }) => {
     const [orden, setOrden] = useState<ProductoOrder[]>([]);
+    const [tipoCliente, setTipoCliente] = useState<string>('');
     // const radioRef = useRef<HTMLDivElement>(null);
 
     const [total, setTotal] = useState<number>(0);
@@ -40,13 +49,17 @@ const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; t
 
     // const navigation = useNavigate();
     useEffect(() => {
+        if (tipoCliente === '') return;
         // if (orden.length === 0) return;
         const total = orden.reduce((a: number, b: ProductoOrder) => {
+            if (tipoCliente === 'natural') return a + (Number(b.precioVenta) * Number(b.cantidad))
+            if (tipoCliente === 'turista') return a + (Number(b.precioTurista) * Number(b.cantidad))
+            if (tipoCliente === 'personal') return a + (Number(b.precioPersonal) * Number(b.cantidad))
             return a + (Number(b.precioVenta) * Number(b.cantidad))
         }, 0)
         const totalNumber = Number(total.toFixed(2));
         setTotal(totalNumber);
-    }, [orden])
+    }, [orden, tipoCliente])
 
     const addItemOrden = (item: Producto) => {
         if (orden.length > 0) {
@@ -120,9 +133,12 @@ const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; t
         if (orden.length === 0) return;
         setShowmodalpay(true);
     }
-
+    // console.log(tipoCliente);
+    const handleChangeTipoCliente = (e: React.ChangeEvent<HTMLInputElement>) => {
+        // console.log(e.target.value);
+        setTipoCliente(e.target.value);
+    }
     // TODO: make loading while verify user is admin
-
     return (
         <>
             {/* <ModalPayOrder total={total} openmodal={showmodalpay} setOpenmodal={setShowmodalpay} orden={orden} setLoading={setLoading} setOrden={setOrden} /> */}
@@ -182,6 +198,33 @@ const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; t
                     <main className="w-full">
                         {/* <div className="relative z-20 flex items-baseline justify-between pt-2 pb-6 border-b border-gray-200"> */}
                         <h1 className="text-3xl font-extrabold tracking-tight text-gray-100 mx-auto">Punto de venta: </h1>
+
+                        <fieldset>
+                            <legend className="text-xl font-semibold text-gray-900 dark:text-white text-center">Tipo de cliente</legend>
+                            <p className="mt-1  text-gray-600 dark:text-gray-300 text-center">Antes de comensar la venta debe seleccionar el tipo de cliente</p>
+                            <div className="mt-6 space-y-6 sm:flex sm:items-center sm:space-y-0 sm:space-x-10 sm:justify-center">
+                                {notificationMethods.map((notificationMethod) => (
+                                    <div key={notificationMethod.id} className="flex items-center">
+                                        <input
+                                            value={notificationMethod.id}
+                                            // defaultChecked={notificationMethod.id === 'email'}
+                                            id={notificationMethod.id}
+                                            checked={notificationMethod.id === tipoCliente}
+                                            name="tipoCliente"
+                                            type="radio"
+                                            className="relative size-4 appearance-none rounded-full border border-gray-300 bg-white before:absolute before:inset-1 before:rounded-full before:bg-white not-checked:before:hidden checked:border-lime-600 checked:bg-lime-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 disabled:border-gray-300 disabled:bg-gray-100 disabled:before:bg-gray-400 dark:border-white/80 dark:bg-white/5 dark:checked:border-lime-500 dark:checked:bg-lime-500 dark:focus-visible:outline-lime-500 dark:disabled:border-white/5 dark:disabled:bg-white/10 dark:disabled:before:bg-white/20 forced-colors:appearance-auto forced-colors:before:hidden"
+                                            onChange={handleChangeTipoCliente}
+                                        />
+                                        <label
+                                            htmlFor={notificationMethod.id}
+                                            className="ml-3 block text-sm/6 font-medium text-gray-900 dark:text-white"
+                                        >
+                                            {notificationMethod.title}
+                                        </label>
+                                    </div>
+                                ))}
+                            </div>
+                        </fieldset>
                         {/* <div className="flex items-center"> */}
                         {/* <Menu as="div" className="relative inline-block text-left">
                                     <div>
@@ -291,6 +334,14 @@ const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; t
                                                                                     producto.stock <= 0 && 'opacity-50 cursor-not-allowed'
                                                                                 )}
                                                                                 onClick={(e) => {
+                                                                                    if (tipoCliente === '') {
+                                                                                        addToast({
+                                                                                            title: 'Seleccione el tipo de cliente',
+                                                                                            color: 'warning',
+                                                                                            timeout: 2000,
+                                                                                        });
+                                                                                        return;
+                                                                                    };
                                                                                     e.preventDefault();
                                                                                     e.stopPropagation();
                                                                                     addItemOrden(producto);
@@ -299,7 +350,7 @@ const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; t
                                                                                 añadir
                                                                             </button>
                                                                             <Description as="span" className="block text-center text-lg font-bold text-black z-10 mt-8 backdrop-blur-lg">
-                                                                                {formatPrice(producto.precioVenta)}
+                                                                                {tipoCliente === 'natural' ? formatPrice(producto.precioVenta) : tipoCliente === 'turista' ? formatPrice(producto.precioTurista) : formatPrice(producto.precioPersonal)}
                                                                             </Description>
                                                                         </div>
                                                                         <img
@@ -339,7 +390,7 @@ const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; t
                                     {/* Order summary */}
                                     <div className='relative'>
                                         <form className="mt-10 lg:mt-0">
-                                            <h2 className="text-lg font-medium text-gray-900">Orden: </h2>
+                                            <h2 className="text-lg font-medium dark:text-zinc-100 text-zinc-950">Orden: </h2>
                                             <div className="mt-4 bg-white/80 border border-gray-200 rounded-lg shadow-sm">
                                                 <h3 className="sr-only">Items in your cart</h3>
                                                 <ul className="divide-y divide-gray-200">
@@ -372,7 +423,10 @@ const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; t
                                                         </button>} */}
                                                     <button
                                                         type="button"
-                                                        className="w-full bg-red-500 border border-transparent rounded-md shadow-sm py-3 px-4 text-base font-medium text-white hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-50 focus:ring-red-400 mt-4"
+                                                        className={clsx(
+                                                            "w-full border border-transparent rounded-md shadow-sm py-3 px-4 text-base font-bold text-white mt-4",
+                                                            orden.length === 0 ? 'bg-gray-400 cursor-not-allowed' : 'bg-red-500 hover:bg-red-600 cursor-pointer'
+                                                        )}
                                                         onClick={pagarOrden}
                                                     >
                                                         Cobrar total

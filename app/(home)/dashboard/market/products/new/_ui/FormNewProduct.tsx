@@ -32,6 +32,8 @@ const FormNewProduct = ({ proveedores, categorias, lugares }: { proveedores: Pro
             nombre: '',
             precioCompra: 0,
             precioVenta: 0,
+            precioTurista: 0,
+            precioPersonal: 0,
             stock: 0,
             activo: true,
             proveedorId: '',
@@ -98,6 +100,8 @@ const FormNewProduct = ({ proveedores, categorias, lugares }: { proveedores: Pro
                 form.setValue('proveedorId', producto.proveedorId, { shouldValidate: true });
                 form.setValue('precioVenta', producto.precioVenta);
                 form.setValue('precioCompra', producto.precioCompra);
+                form.setValue('precioTurista', producto.precioTurista);
+                form.setValue('precioPersonal', producto.precioPersonal);
                 form.setValue('stock', producto.stock);
                 form.setValue('id', editMode);
                 // setGroupSelected(habitacion.amenities);
@@ -220,9 +224,60 @@ const FormNewProduct = ({ proveedores, categorias, lugares }: { proveedores: Pro
                             </div>
 
                             <div className="sm:col-span-4">
-                                {/* <label htmlFor="stock" className="block text-sm/6 font-medium text-white">
-                                    Stock
-                                </label> */}
+                                <div className="mt-2 text-white">
+                                    {/* <div className="shrink-0 text-base text-gray-400 select-none sm:text-sm/6">workcation.com/</div> */}
+                                    <Controller
+                                        name='precioTurista'
+                                        control={form.control}
+                                        render={({ field: { value, onChange } }) => (
+                                            <NumberInput
+                                                classNames={{
+                                                    clearButton: 'text-red-400',
+                                                    inputWrapper: "border-2 border-gray-400/30 rounded-lg focus-within:!border-gray-400/50",
+                                                }}
+                                                isRequired
+                                                isWheelDisabled
+                                                value={value}
+                                                onChange={(value) => onChange(Number(value))}
+                                                name='precioTurista'
+                                                className="w-full"
+                                                label="Precio para turista"
+                                                placeholder="Ingrese el precio para turista"
+                                                isClearable
+                                            />
+                                        )}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="sm:col-span-4">
+                                <div className="mt-2 text-white">
+                                    {/* <div className="shrink-0 text-base text-gray-400 select-none sm:text-sm/6">workcation.com/</div> */}
+                                    <Controller
+                                        name='precioPersonal'
+                                        control={form.control}
+                                        render={({ field: { value, onChange } }) => (
+                                            <NumberInput
+                                                classNames={{
+                                                    clearButton: 'text-red-400',
+                                                    inputWrapper: "border-2 border-gray-400/30 rounded-lg focus-within:!border-gray-400/50",
+                                                }}
+                                                isRequired
+                                                isWheelDisabled
+                                                value={value}
+                                                onChange={(value) => onChange(Number(value))}
+                                                name='precioPersonal'
+                                                className="w-full"
+                                                label="Precio para personal"
+                                                placeholder="Ingrese el precio para personal"
+                                                isClearable
+                                            />
+                                        )}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="sm:col-span-4">
                                 <div className="mt-2 text-white">
                                     {/* <div className="shrink-0 text-base text-gray-400 select-none sm:text-sm/6">workcation.com/</div> */}
                                     <Controller

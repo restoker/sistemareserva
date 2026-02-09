@@ -270,6 +270,14 @@ export const adicional = pgTable('adicional', {
     primaryKey({ columns: [table.productoId, table.habitacionId] })
 ]);
 
+export const venta = pgTable('venta', {
+    id: serial("id").primaryKey(),
+    lugarVentaId: text('lugarVentaId').notNull().references(() => lugarVenta.id),
+    tipoComprobantePagoId: integer('tipoComprobantePagoId').notNull().references(() => tipoComprobantePago.id),
+    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
+    createdByUserId: text('createdByUserId').references(() => users.id),
+});
+
 export const tipoComprobantePago = pgTable('tipoComprobantePago', {
     id: serial("id").primaryKey(),
     nombre: text('nombre').notNull(),

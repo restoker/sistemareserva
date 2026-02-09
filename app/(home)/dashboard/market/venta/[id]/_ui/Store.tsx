@@ -8,48 +8,13 @@ import {
     RadioGroup,
     Label
 } from '@headlessui/react';
-import { UserCircleIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 import { useEffect, useState, Fragment } from 'react';
 import ListaOrdenes from './ListaOrdenes';
 import { Producto } from '@/interfaces';
-
-const filters = [
-    {
-        id: 'color',
-        name: 'Color',
-        options: [
-            { value: 'white', label: 'White', checked: false },
-            { value: 'beige', label: 'Beige', checked: false },
-            { value: 'blue', label: 'Blue', checked: true },
-            { value: 'brown', label: 'Brown', checked: false },
-            { value: 'green', label: 'Green', checked: false },
-            { value: 'purple', label: 'Purple', checked: false },
-        ],
-    },
-    {
-        id: 'category',
-        name: 'Category',
-        options: [
-            { value: 'new-arrivals', label: 'New Arrivals', checked: false },
-            { value: 'sale', label: 'Sale', checked: false },
-            { value: 'travel', label: 'Travel', checked: true },
-            { value: 'organization', label: 'Organization', checked: false },
-            { value: 'accessories', label: 'Accessories', checked: false },
-        ],
-    },
-    {
-        id: 'size',
-        name: 'Size',
-        options: [
-            { value: '2l', label: '2L', checked: false },
-            { value: '6l', label: '6L', checked: false },
-            { value: '12l', label: '12L', checked: false },
-            { value: '18l', label: '18L', checked: false },
-            { value: '20l', label: '20L', checked: false },
-            { value: '40l', label: '40L', checked: true },
-        ],
-    },
-];
+import { addToast } from '@heroui/react';
+import formatPrice from '@/lib/format-price';
+import clsx from 'clsx';
 
 function classNames(...classes: string[]) {
     return classes.filter(Boolean).join(' ')
@@ -68,7 +33,6 @@ const Store = ({ productos }: { productos: Producto[] }) => {
     const [orden, setOrden] = useState<ProductoOrder[]>([]);
     // const radioRef = useRef<HTMLDivElement>(null);
 
-    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [total, setTotal] = useState<number>(0);
     const [loading, setLoading] = useState<boolean>(false);
     const [showmodalpay, setShowmodalpay] = useState<boolean>(false);
@@ -106,6 +70,15 @@ const Store = ({ productos }: { productos: Producto[] }) => {
                 // });
             } else {
                 const index = orden.findIndex((product) => item.id === product.id);
+                if (existe.cantidad >= item.stock) {
+                    addToast({
+                        title: 'Error',
+                        description: 'No hay stock disponible',
+                        timeout: 2000,
+                        color: 'danger',
+                    })
+                    return;
+                }
                 // existe.cantidad += 1;
                 const nuevaOrden = [...orden];
                 if (nuevaOrden[index].cantidad + 1 === 9) {
@@ -140,7 +113,6 @@ const Store = ({ productos }: { productos: Producto[] }) => {
             const nuevaOrden = [...orden, producto];
             setOrden(nuevaOrden);
         }
-
     }
 
     const pagarOrden = () => {
@@ -206,7 +178,6 @@ const Store = ({ productos }: { productos: Producto[] }) => {
                 </div>
                 <div className='mx-4'>
                     {/* Mobile filter dialog */}
-
                     <main className="w-full">
                         {/* <div className="relative z-20 flex items-baseline justify-between pt-2 pb-6 border-b border-gray-200"> */}
                         <h1 className="text-3xl font-extrabold tracking-tight text-gray-100 mx-auto">Punto de venta: </h1>
@@ -312,7 +283,12 @@ const Store = ({ productos }: { productos: Producto[] }) => {
                                                                         </div>
                                                                         <div className='flex relative z-10 rounded-md -bottom-7 mt-7 items-center'>
                                                                             <button
-                                                                                className="mt-8 flex-1 items-center text-sm text-gray-100 bg-green-500 rounded-md mr-3 hover:bg-green-600 py-1"
+                                                                                disabled={producto.stock <= 0 ? true : false}
+                                                                                className={clsx(
+                                                                                    producto.stock <= 0 ? 'bg-gray-400 hover:cursor-not-allowed' : 'bg-green-500 hover:bg-green-600',
+                                                                                    'mt-8 flex-1 items-center text-sm text-gray-100 rounded-md mr-3  py-1',
+                                                                                    producto.stock <= 0 && 'opacity-50 cursor-not-allowed'
+                                                                                )}
                                                                                 onClick={(e) => {
                                                                                     e.preventDefault();
                                                                                     e.stopPropagation();
@@ -322,7 +298,7 @@ const Store = ({ productos }: { productos: Producto[] }) => {
                                                                                 añadir
                                                                             </button>
                                                                             <Description as="span" className="block text-center text-lg font-bold text-black z-10 mt-8 backdrop-blur-lg">
-                                                                                .S/ {producto.precioVenta}
+                                                                                {formatPrice(producto.precioVenta)}
                                                                             </Description>
                                                                         </div>
                                                                         <img
@@ -332,15 +308,15 @@ const Store = ({ productos }: { productos: Producto[] }) => {
                                                                         />
                                                                     </div>
                                                                 </div>
-                                                                {/* <CheckCircleIcon
-                                                                        className="h-6 w-6 text-blue-500 absolute top-0 right-0 z-10 cursor-pointer hover:text-blue-600"
-                                                                        aria-hidden="true"
-                                                                        onClick={(e) => {
-                                                                            e.preventDefault();
-                                                                            e.stopPropagation();
-                                                                            addItemOrden(producto);
-                                                                        }}
-                                                                    /> */}
+                                                                <CheckCircleIcon
+                                                                    className="h-6 w-6 text-lime-500 absolute top-0 right-0 z-10 cursor-pointer hover:text-lime-600"
+                                                                    aria-hidden="true"
+                                                                    onClick={(e) => {
+                                                                        e.preventDefault();
+                                                                        e.stopPropagation();
+                                                                        addItemOrden(producto);
+                                                                    }}
+                                                                />
                                                                 <div
                                                                     className={classNames(
                                                                         focus ? 'border' : 'border-2',

@@ -1,11 +1,21 @@
 import React from 'react'
 import { TrashIcon } from '@heroicons/react/24/outline';
 import { ProductoOrder } from './Store';
+import formatPrice from '@/lib/format-price';
+import { addToast } from '@heroui/react';
 
 
 const ListaOrdenes = ({ product, i, setOrden, orden }: { product: ProductoOrder, i: number, setOrden: any, orden: any }) => {
 
     const handleChangeSelect = (value: string) => {
+        if (Number(value) > product.stock) {
+            addToast({
+                title: 'Error',
+                description: `La cantidad ingresada es mayor al stock de ${product.stock} Unidades`,
+                color: 'warning',
+            })
+            return;
+        }
         product.cantidad = Number(value);
         const nuevaOrden = [...orden];
         nuevaOrden[i] = product;
@@ -34,11 +44,11 @@ const ListaOrdenes = ({ product, i, setOrden, orden }: { product: ProductoOrder,
                             {product.nombre}
                         </p>
                     </h4>
-                    <p className="mt-1 text-sm font-medium text-gray-900">.S/ {product.precioVenta}</p>
+                    <p className="mt-1 text-sm font-medium text-gray-900">{formatPrice(product.precioVenta)}</p>
                 </div>
                 <div className="pl-4">
-                    <label htmlFor="quantity" className="sr-only">
-                        Quantity
+                    <label htmlFor="cantidad" className="sr-only">
+                        Cantidad
                     </label>
                     {/* <select
                         id="quantity"
@@ -57,7 +67,7 @@ const ListaOrdenes = ({ product, i, setOrden, orden }: { product: ProductoOrder,
                         <option value={8}>8</option>
                     </select> */}
                     <input type="number" value={product.cantidad} onChange={(e) => handleChangeSelect(e.target.value)}
-                        className="rounded-md border border-gray-300 text-base font-medium text-gray-700 text-left shadow-sm focus:outline-none focus:ring-1 focus:ring-lime-500 focus:border-lime-500 sm:text-sm max-w-[50px]"
+                        className="rounded-md border border-gray-300 text-base font-medium text-gray-700 text-left shadow-sm focus:outline-none focus:ring-1 focus:ring-lime-500 focus:border-lime-500 sm:text-sm max-w-[60px]"
                         min={1}
                         max={product.stock}
                         required

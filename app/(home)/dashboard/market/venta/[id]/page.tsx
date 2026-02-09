@@ -1,23 +1,20 @@
+import { getProductosPorPage, totalProducts } from "@/server/actions/productos/get-productos-por-page";
 import Dashboard from "../../../_ui/Dashboard";
-import {
-    Menu,
-    MenuButton,
-    MenuItem,
-    MenuItems,
-} from '@headlessui/react'
-import {
-    EllipsisVerticalIcon,
-} from '@heroicons/react/20/solid'
-import ProductosTable from "./_ui/ProductosTable";
 import Store from "./_ui/Store";
-import db from "@/server";
+// import db from "@/server";
 
-export default async function LugarVentaPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function LugarVentaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> }) {
     const { id } = await params;
-    const productos = await db.query.producto.findMany({
-        where: (producto, { eq }) => eq(producto.lugarVentaId, id)
-    });
-    // console.log(productos);
+    const ITEMS_PER_PAGE = 12;
+    const currentPage = Number((await searchParams).page) || 1;
+    // const productos = await db.query.producto.findMany({
+    //     where: (producto, { eq }) => eq(producto.lugarVentaId, id)
+    // });
+
+    // Example usage to get the second page with 10 items per page
+    const productos = await getProductosPorPage(currentPage, ITEMS_PER_PAGE, id);
+    const total = await totalProducts(id);
+    console.log(total);
     return (
         <Dashboard>
             {/* <main>

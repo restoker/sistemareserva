@@ -38,4 +38,4 @@ export const crearProductoSchema = z.object({
             }
             return true;
         }, 'La imagen debe ser un archivo .jpg, .png, .webp y no debe superar el tamaño de 1MB.'),
-})
+});

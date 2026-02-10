@@ -5,7 +5,7 @@ import formatPrice from '@/lib/format-price';
 import { addToast } from '@heroui/react';
 
 
-const ListaOrdenes = ({ product, i, setOrden, orden }: { product: ProductoOrder, i: number, setOrden: any, orden: any }) => {
+const ListaOrdenes = ({ product, i, setOrden, orden, tipoCliente }: { product: ProductoOrder, i: number, setOrden: any, orden: any, tipoCliente: 'natural' | 'turista' | 'personal' }) => {
 
     const handleChangeSelect = (value: string) => {
         if (Number(value) > product.stock) {
@@ -13,7 +13,7 @@ const ListaOrdenes = ({ product, i, setOrden, orden }: { product: ProductoOrder,
                 title: 'Error',
                 description: `La cantidad ingresada es mayor al stock de ${product.stock} Unidades`,
                 color: 'warning',
-            })
+            });
             return;
         }
         product.cantidad = Number(value);
@@ -44,28 +44,18 @@ const ListaOrdenes = ({ product, i, setOrden, orden }: { product: ProductoOrder,
                             {product.nombre}
                         </p>
                     </h4>
-                    <p className="mt-1 text-sm font-medium text-gray-900">{formatPrice(product.precioVenta)}</p>
+                    <p className="mt-1 text-sm font-medium text-gray-900">
+                        {/* {formatPrice(product.precioVenta)} */}
+                        {tipoCliente === 'natural' && formatPrice(product.precioVenta)}
+                        {tipoCliente === 'turista' && formatPrice(product.precioTurista)}
+                        {tipoCliente === 'personal' && formatPrice(product.precioPersonal)}
+
+                    </p>
                 </div>
                 <div className="pl-4">
                     <label htmlFor="cantidad" className="sr-only">
                         Cantidad
                     </label>
-                    {/* <select
-                        id="quantity"
-                        name="quantity"
-                        className="rounded-md border border-gray-300 text-base font-medium text-gray-700 text-left shadow-sm focus:outline-none focus:ring-1 focus:ring-lime-500 focus:border-lime-500 sm:text-sm"
-                        value={product.cantidad}
-                        onChange={(e) => handleChangeSelect(e.target.value)}
-                    >
-                        <option value={1}>1</option>
-                        <option value={2}>2</option>
-                        <option value={3}>3</option>
-                        <option value={4}>4</option>
-                        <option value={5}>5</option>
-                        <option value={6}>6</option>
-                        <option value={7}>7</option>
-                        <option value={8}>8</option>
-                    </select> */}
                     <input type="number" value={product.cantidad} onChange={(e) => handleChangeSelect(e.target.value)}
                         className="rounded-md border border-gray-300 text-base font-medium text-gray-700 text-left shadow-sm focus:outline-none focus:ring-1 focus:ring-lime-500 focus:border-lime-500 sm:text-sm max-w-[60px]"
                         min={1}

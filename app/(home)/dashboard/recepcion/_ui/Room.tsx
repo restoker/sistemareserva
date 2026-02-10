@@ -1,9 +1,9 @@
 'use client';
 
 import { Form } from '@heroui/form';
-import { Autocomplete, AutocompleteItem, Button, Card, CardBody, CardFooter, cn, Divider, NumberInput } from '@heroui/react';
+import { addToast, Autocomplete, AutocompleteItem, Button, Card, CardBody, CardFooter, cn, Divider, NumberInput } from '@heroui/react';
 import { Icon } from '@iconify/react';
-import React, { FormEvent, useEffect } from 'react'
+import React, { FormEvent, useEffect, useState } from 'react'
 // import { PlaceItem } from './place-list-item';
 import Image from 'next/image';
 import { Habitacion, Producto } from '@/interfaces';
@@ -15,42 +15,72 @@ import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import z from 'zod';
 import { crearExtraSchema } from '@/types/crear-extra-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useAction } from 'next-safe-action/hooks';
+import { crearExtraAction } from '@/server/actions/hospedaje/crear-extra-action';
 
 
 const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Habitacion; reservadasHoy?: number[]; reservasIdWithRoom?: { room: number, id: string }[]; productos: Producto[] }) => {
-
     const tipoCliente = [
         { value: 'local', label: 'Local' },
         { value: 'personal', label: 'Personal' },
         { value: 'turista', label: 'Turista' },
     ]
+    const [loading, setLoading] = useState(false);
     // console.log(room);
     const [isOpen, setIsOpen] = React.useState<boolean>(false);
     // const { setCurrentIdRoom, setRoomNumber, setIndice, setPrecio } = reservationStore();
     const router = useRouter();
-
     const reservaId = reservasIdWithRoom?.find((reserva) => reserva.room === room.numero)?.id;
-
     const isReservadaHoy = reservadasHoy?.includes(room.numero) && room.estado !== 'ocupado';
+
+    const { execute, status } = useAction(crearExtraAction, {
+        onSuccess: ({ data }) => {
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: 'Exito',
+                        description: data.msg,
+                        color: 'success',
+                    });
+                    form.reset();
+                }
+
+                if (!data.ok) {
+                    addToast({
+                        title: 'Error',
+                        description: data.msg,
+                        color: 'danger',
+                    })
+                }
+            }
+        },
+        onError: () => {
+            addToast({
+                title: 'Error',
+                description: 'Error al crear el extra',
+                color: 'danger',
+            })
+        }
+    })
     // console.log(isReservadaHoy);
     const form = useForm<z.infer<typeof crearExtraSchema>>({
         resolver: zodResolver(crearExtraSchema),
         defaultValues: {
             habitacionId: room.id,
             tipoCliente: 'local',
-            precio: 0,
             cantidad: 0,
         }
     })
     // TODO: submit para agregar adicionales a la habitacion
     const onSubmit = (data: z.infer<typeof crearExtraSchema>) => {
-        console.log(data);
+        // console.log(data);
+        execute(data);
     };
 
     // TODO: crear la implementacion de un verificador que permita cambiar el estado de la habitacion, dependiendo en q estado este la habitacion segun la fecha.
     useEffect(() => {
         // verificar estado de la habitacion
-
+        const fechaActual = new Date();
         return () => {
         }
     }, [])
@@ -161,9 +191,9 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
                                 <Autocomplete
                                     className="max-w-xs"
                                     defaultItems={productos}
-                                    label="Assigned to"
+                                    label="Seleccione un producto"
                                     labelPlacement="inside"
-                                    placeholder="Select a user"
+                                    placeholder="Seleccione un producto"
                                     variant="flat"
                                     value={value}
                                     // onChange={onChange}
@@ -221,7 +251,6 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
                         }}
                     />
                     <Divider className="mb-1 mt-1" />
-
                     <>
                         <Controller
                             control={form.control}
@@ -273,7 +302,7 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
         // </>
     );
 
-    console.log(form.formState.errors);
+    // console.log(form.formState.errors);
     // console.log(props);
     return (
         <Card

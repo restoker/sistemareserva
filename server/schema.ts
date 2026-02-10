@@ -286,6 +286,7 @@ export const adicional = pgTable('adicional', {
     productoId: text('productoId').notNull().references(() => producto.id),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
     createdByUserId: text('createdByUserId').references(() => users.id),
+    total: real('total'),
 }, (table) => [
     primaryKey({ columns: [table.productoId, table.habitacionId] })
 ]);

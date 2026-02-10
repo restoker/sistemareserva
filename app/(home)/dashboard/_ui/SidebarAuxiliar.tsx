@@ -96,6 +96,7 @@ const navigation = [
             { name: 'Nivel habitacion', href: '/dashboard/habitacion/nivel-habitacion' },
             { name: 'Tipo venta', href: '/dashboard/habitacion/tipo-venta' },
             { name: 'Bancos', href: '/dashboard/habitacion/bancos' },
+            { name: 'Registrar empresa', href: '/dashboard/configuraciones/empresa' },
         ],
     },
     { name: 'Clientes', href: '#', icon: UserGroupIcon, current: false },

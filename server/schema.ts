@@ -77,6 +77,22 @@ export const habitacion = pgTable('habitacion', {
     // idNivel: text('idNivel').notNull().references(() => nivelHotel.id),
 });
 
+export const empresa = pgTable('empresa', {
+    id: text("id")
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID()),
+    nombre: text('nombre').notNull(),
+    razonSocial: text('razonSocial').notNull(),
+    ruc: text('ruc').unique(),
+    color: text('color'),
+    direccion: text('direccion'),
+    rubro: text('rubro'),
+    logo: text('logo'),
+    email: text('email'),
+    telefono: text('telefono'),
+    isActive: boolean('isActive').default(true),
+})
+
 export const amenitiesHabitacion = pgTable('amenities_habitacion', {
     id: text("id")
         .primaryKey()

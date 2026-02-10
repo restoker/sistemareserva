@@ -1,8 +1,7 @@
 'use client';
 
 import { Form } from '@heroui/form';
-import { Input } from '@heroui/input';
-import { Autocomplete, AutocompleteItem, Avatar, Button, Card, CardBody, CardFooter, cn, Divider, NumberInput } from '@heroui/react';
+import { Autocomplete, AutocompleteItem, Button, Card, CardBody, CardFooter, cn, Divider, NumberInput } from '@heroui/react';
 import { Icon } from '@iconify/react';
 import React, { FormEvent, useEffect } from 'react'
 // import { PlaceItem } from './place-list-item';
@@ -11,9 +10,20 @@ import { Habitacion, Producto } from '@/interfaces';
 import { useRouter } from 'next/navigation';
 // import { reservationStore } from '@/store/reservationStore';
 import MaintainButton from './MaintainButton';
+import { Controller, useForm } from 'react-hook-form';
+import { ChevronDownIcon } from '@heroicons/react/24/outline';
+import z from 'zod';
+import { crearExtraSchema } from '@/types/crear-extra-schema';
+import { zodResolver } from '@hookform/resolvers/zod';
+
 
 const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Habitacion; reservadasHoy?: number[]; reservasIdWithRoom?: { room: number, id: string }[]; productos: Producto[] }) => {
 
+    const tipoCliente = [
+        { value: 'local', label: 'Local' },
+        { value: 'personal', label: 'Personal' },
+        { value: 'turista', label: 'Turista' },
+    ]
     // console.log(room);
     const [isOpen, setIsOpen] = React.useState<boolean>(false);
     // const { setCurrentIdRoom, setRoomNumber, setIndice, setPrecio } = reservationStore();
@@ -23,11 +33,18 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
 
     const isReservadaHoy = reservadasHoy?.includes(room.numero) && room.estado !== 'ocupado';
     // console.log(isReservadaHoy);
+    const form = useForm<z.infer<typeof crearExtraSchema>>({
+        resolver: zodResolver(crearExtraSchema),
+        defaultValues: {
+            habitacionId: room.id,
+            tipoCliente: 'local',
+            precio: 0,
+            cantidad: 0,
+        }
+    })
     // TODO: submit para agregar adicionales a la habitacion
-    const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        console.log(e);
-        // console.log("handleSubmit");
+    const onSubmit = (data: z.infer<typeof crearExtraSchema>) => {
+        console.log(data);
     };
 
     // TODO: crear la implementacion de un verificador que permita cambiar el estado de la habitacion, dependiendo en q estado este la habitacion segun la fecha.
@@ -116,11 +133,12 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
             <div className="flex flex-col gap-2">
                 <h1 className="text-medium font-semibold text-white">N° {room.numero}</h1>
                 <Divider className="mb-1 mt-1" />
-                <Form
+                {/* <Form
+                    {...form}
                     className="w-full"
                     validationBehavior="native"
-                    onSubmit={handleSubmit}
-                >
+                > */}
+                <form className='space-y-5' onSubmit={form.handleSubmit(onSubmit)}>
                     {/* <Input
                         autoFocus
                         fullWidth
@@ -135,56 +153,113 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
                         labelPlacement="outside"
                         placeholder="P.e. Coca-Cola"
                     /> */}
-                    <Autocomplete
-                        className="max-w-xs"
-                        defaultItems={productos}
-                        label="Assigned to"
-                        labelPlacement="inside"
-                        placeholder="Select a user"
-                        variant="flat"
-                    >
-                        {(producto) => (
-                            <AutocompleteItem
-                                key={producto.id}
-                                textValue={producto.nombre}
-                            >
-                                <div className="flex gap-2 items-center">
-                                    <Image
-                                        alt={producto.nombre}
-                                        className="shrink-0 size-8 object-contain"
-                                        width={0}
-                                        height={0}
-                                        sizes='100vw'
-                                        src={producto.imagen!}
-                                    />
-                                    <div className="flex flex-col">
-                                        <span className="text-small">{producto.nombre}</span>
-                                        {/* <span className="text-tiny text-default-400">{user.email}</span> */}
-                                    </div>
-                                </div>
-                            </AutocompleteItem>
-                        )}
-                    </Autocomplete>
-                    <Divider className="mb-1 mt-1" />
-                    <NumberInput
-                        isClearable
-                        isRequired
-                        minValue={1}
-                        label="Cantidad"
-                        labelPlacement='outside'
-                        placeholder='P.e. 2'
-                        classNames={{
-                            inputWrapper: "group-data-[focus-visible=true]:outline-foreground",
-                            label: "dark:text-default-800",
-                            input: "dark:text-default-800",
-                            clearButton: "dark:text-red-400",
-                            errorMessage: "dark:text-red-400",
+                    <Controller
+                        control={form.control}
+                        name='productoId'
+                        render={({ field: { value, onChange } }) => {
+                            return (
+                                <Autocomplete
+                                    className="max-w-xs"
+                                    defaultItems={productos}
+                                    label="Assigned to"
+                                    labelPlacement="inside"
+                                    placeholder="Select a user"
+                                    variant="flat"
+                                    value={value}
+                                    // onChange={onChange}
+                                    onSelectionChange={(value) => onChange(value)}
+                                >
+                                    {(producto) => (
+                                        <AutocompleteItem
+                                            key={producto.id}
+                                            textValue={producto.nombre}
+                                        >
+                                            <div className="flex gap-2 items-center">
+                                                <Image
+                                                    alt={producto.nombre}
+                                                    className="shrink-0 size-8 object-contain"
+                                                    width={0}
+                                                    height={0}
+                                                    sizes='100vw'
+                                                    src={producto.imagen!}
+                                                />
+                                                <div className="flex flex-col">
+                                                    <span className="text-small">{producto.nombre}</span>
+                                                    {/* <span className="text-tiny text-default-400">{user.email}</span> */}
+                                                </div>
+                                            </div>
+                                        </AutocompleteItem>
+                                    )}
+                                </Autocomplete>
+                            )
                         }}
                     />
-                    <Button className="mt-1 w-full" type="submit" variant='solid' color='success'>
-                        Agregar
+                    <Divider className="mb-1 mt-1" />
+                    <Controller
+                        control={form.control}
+                        name='cantidad'
+                        render={({ field: { value, onChange } }) => {
+                            return (
+                                <NumberInput
+                                    value={value}
+                                    onChange={(value) => onChange(Number(value))}
+                                    isClearable
+                                    isRequired
+                                    minValue={1}
+                                    label="Cantidad"
+                                    labelPlacement='outside'
+                                    placeholder='P.e. 2'
+                                    classNames={{
+                                        inputWrapper: "group-data-[focus-visible=true]:outline-foreground",
+                                        label: "dark:text-default-800",
+                                        input: "dark:text-default-800",
+                                        clearButton: "dark:text-red-400",
+                                        errorMessage: "dark:text-red-400",
+                                    }}
+                                />
+                            )
+                        }}
+                    />
+                    <Divider className="mb-1 mt-1" />
+
+                    <>
+                        <Controller
+                            control={form.control}
+                            name='tipoCliente'
+                            render={({ field: { value, onChange } }) => (
+                                <>
+                                    <label htmlFor="tipoCliente" className="block text-xs font-medium text-gray-900 dark:text-white">
+                                        Tipo de cliente
+                                    </label>
+                                    <div className="mt-2 grid grid-cols-1">
+                                        <select
+                                            name="tipoCliente"
+                                            className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-1.5 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:*:bg-gray-800 dark:focus-visible:outline-indigo-500"
+                                            onChange={onChange}
+                                            // onSelect={onChange}
+                                            value={value}
+                                        >
+                                            <option value="" disabled>seleccione el tipo de cliente</option>
+                                            {tipoCliente.map((cliente) => (
+                                                <option key={cliente.value} value={cliente.value}>{cliente.label}</option>
+                                            ))}
+                                        </select>
+                                        <ChevronDownIcon
+                                            aria-hidden="true"
+                                            className="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end text-gray-500 sm:size-4 dark:text-gray-400"
+                                        />
+                                    </div>
+                                </>
+                            )}
+
+                        />
+                    </>
+
+                    <Button className="mt-6 w-full" type="submit" variant='solid' color='success'>
+                        Agregar e imprimir
                     </Button>
-                </Form>
+                </form>
+                {/* </Form> */}
             </div>
         </div>
     ) : (
@@ -197,6 +272,8 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
         //     </Button>
         // </>
     );
+
+    console.log(form.formState.errors);
     // console.log(props);
     return (
         <Card

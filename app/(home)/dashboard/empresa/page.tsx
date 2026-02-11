@@ -1,10 +1,15 @@
 import db from "@/server";
+import Dashboard from "../_ui/Dashboard";
+import FormNewEmpresa from "./_ui/FormNewEmpresa";
 
 export default async function EmpresaPage() {
-    const empresa = await db.query.empresa.findFirst();
+
+    // const empresa = await db.query.empresa.findMany();
+
     return (
-        <div className="flex flex-col gap-y-4">
-            <h1 className="text-white">Empresa</h1>
-        </div>
+        <Dashboard>
+            {/* <h1 className="text-white">Empresa</h1> */}
+            <FormNewEmpresa />
+        </Dashboard>
     );
 }

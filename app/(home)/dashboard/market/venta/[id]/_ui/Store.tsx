@@ -34,8 +34,8 @@ export interface ProductoOrder {
 
 const notificationMethods = [
     { id: 'natural', title: 'Natural' },
-    { id: 'turista', title: 'Turista' },
-    { id: 'personal', title: 'Personal del hotel' },
+    { id: 'turista', title: 'Huesped Hotel' },
+    { id: 'personal', title: 'Personal hotel' },
 ]
 
 const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; totalPages: number; pagination: number }) => {
@@ -133,7 +133,6 @@ const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; t
     }
     // console.log(tipoCliente);
     const handleChangeTipoCliente = (e: React.ChangeEvent<HTMLInputElement>) => {
-        // console.log(e.target.value);
         setTipoCliente(e.target.value);
     }
     // TODO: make loading while verify user is admin
@@ -162,7 +161,7 @@ const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; t
                                             <img
                                                 className="h-8 w-auto"
                                                 src="/img/logo.svg"
-                                                alt=""
+                                                alt={"Logo"}
                                             />
                                         </div>
                                     </div>

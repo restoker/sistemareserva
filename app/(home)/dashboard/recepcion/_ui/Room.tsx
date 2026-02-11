@@ -67,7 +67,7 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
         resolver: zodResolver(crearExtraSchema),
         defaultValues: {
             habitacionId: room.id,
-            tipoCliente: 'local',
+            // tipoCliente: 'local',
             cantidad: 0,
         }
     })
@@ -252,7 +252,7 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
                     />
                     <Divider className="mb-1 mt-1" />
                     <>
-                        <Controller
+                        {/* <Controller
                             control={form.control}
                             name='tipoCliente'
                             render={({ field: { value, onChange } }) => (
@@ -281,7 +281,7 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
                                 </>
                             )}
 
-                        />
+                        /> */}
                     </>
 
                     <Button className="mt-6 w-full" type="submit" variant='solid' color='success'>
@@ -305,58 +305,66 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
     // console.log(form.formState.errors);
     // console.log(props);
     return (
-        <Card
-            key={room.id}
-            className={cn(
-                "relative w-full max-w-[400px] pb-[120px] rounded-2xl cursor-pointer hover:scale-101 hover:transition-transform hover:duration-300",
-                room.estado === "libre" ? "bg-lime-400" : "",
-                room.estado === "ocupado" ? "bg-red-500" : "",
-                room.estado === "mantenimiento" ? "bg-amber-400" : "",
-                isReservadaHoy ? "bg-pink-400" : "",
-                room.estado === "limpieza" ? "bg-cyan-400" : ""
-            )}
-        >
-            {
-                room.estado === "libre" || room.estado === "limpieza" || room.estado === "mantenimiento"
-                    ?
-                    null
-                    :
-                    <Button
-                        className="absolute right-4 top-8 z-10 bg-red-700"
-                        isIconOnly={isOpen}
-                        radius="full"
-                        size="sm"
-                        // disabled={true}
-                        onPress={() => setIsOpen((prev) => !prev)}
-                    >
-                        {isOpen ? <Icon icon="ci:close-sm" width={24} /> : "Extra"}
-                    </Button>
-            }
-            <CardBody className="relative min-h-[300px] bg-linear-gradient-to-br from-content1 to-default-100/50 p-8 before:inset-0 before:h-full before:w-full before:content-['']">
-                <h1 className="text-black absolute top-8 left-8 z-10 font-extrabold bg-white px-2 rounded-2xl">N° {room.numero}</h1>
-                <div className='bg-transparent rounded-2xl overflow-hidden'>
-                    <Image loading='eager' width={0} height={0} sizes='100vw' src="/img/room-nobg.png" alt="habitacion" className='size-full rounded-2xl absolute top-0 left-0' />
+        <div>
+            {/* make a loading */}
+            {status === 'executing' ? (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/50">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
                 </div>
-                {isReservadaHoy || room.estado === 'ocupado' ? null : <div className='absolute bottom-1 right-1 z-0 text-cyan-600 flex items-center bg-zinc-50/5 backdrop-blur-md rounded-2xl'>
-                    <MaintainButton estado={room.estado as 'libre' | 'limpieza' | 'mantenimiento'} idRoom={room.id} />
-                </div>}
-                {room.estado === 'limpieza' ? <div className='absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 text-cyan-600 flex gap-2 items-center bg-zinc-50/5 backdrop-blur-md px-2 py-1 rounded-2xl justify-start'>
-                    <Icon icon="svg-spinners:clock" width={28} height={28} className='' />
-                    limpiando<p className="animate-bounce p-0 m-0 text-xl">...</p>
-                </div> : null}
-            </CardBody>
-            <CardFooter
+            ) : null}
+            <Card
+                key={room.id}
                 className={cn(
-                    "absolute bottom-0 h-[120px] overflow-visible px-6 duration-300 ease-in-out transition-height bg-zinc-950 flex gap-2",
-                    {
-                        "h-full": isOpen,
-                        "border-t-1 border-default-100": !isOpen,
-                    },
+                    "relative w-full max-w-[400px] pb-[120px] rounded-2xl cursor-pointer hover:scale-101 hover:transition-transform hover:duration-300",
+                    room.estado === "libre" ? "bg-lime-400" : "",
+                    room.estado === "ocupado" ? "bg-red-500" : "",
+                    room.estado === "mantenimiento" ? "bg-amber-400" : "",
+                    isReservadaHoy ? "bg-pink-400" : "",
+                    room.estado === "limpieza" ? "bg-cyan-400" : ""
                 )}
             >
-                {content}
-            </CardFooter>
-        </Card>
+                {
+                    room.estado === "libre" || room.estado === "limpieza" || room.estado === "mantenimiento"
+                        ?
+                        null
+                        :
+                        <Button
+                            className="absolute right-4 top-8 z-10 bg-red-700"
+                            isIconOnly={isOpen}
+                            radius="full"
+                            size="sm"
+                            // disabled={true}
+                            onPress={() => setIsOpen((prev) => !prev)}
+                        >
+                            {isOpen ? <Icon icon="ci:close-sm" width={24} /> : "Extra"}
+                        </Button>
+                }
+                <CardBody className="relative min-h-[300px] bg-linear-gradient-to-br from-content1 to-default-100/50 p-8 before:inset-0 before:h-full before:w-full before:content-['']">
+                    <h1 className="text-black absolute top-8 left-8 z-10 font-extrabold bg-white px-2 rounded-2xl">N° {room.numero}</h1>
+                    <div className='bg-transparent rounded-2xl overflow-hidden'>
+                        <Image loading='eager' width={0} height={0} sizes='100vw' src="/img/room-nobg.png" alt="habitacion" className='size-full rounded-2xl absolute top-0 left-0' />
+                    </div>
+                    {isReservadaHoy || room.estado === 'ocupado' ? null : <div className='absolute bottom-1 right-1 z-0 text-cyan-600 flex items-center bg-zinc-50/5 backdrop-blur-md rounded-2xl'>
+                        <MaintainButton estado={room.estado as 'libre' | 'limpieza' | 'mantenimiento'} idRoom={room.id} />
+                    </div>}
+                    {room.estado === 'limpieza' ? <div className='absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 text-cyan-600 flex gap-2 items-center bg-zinc-50/5 backdrop-blur-md px-2 py-1 rounded-2xl justify-start'>
+                        <Icon icon="svg-spinners:clock" width={28} height={28} className='' />
+                        limpiando<p className="animate-bounce p-0 m-0 text-xl">...</p>
+                    </div> : null}
+                </CardBody>
+                <CardFooter
+                    className={cn(
+                        "absolute bottom-0 h-[120px] overflow-visible px-6 duration-300 ease-in-out transition-height bg-zinc-950 flex gap-2",
+                        {
+                            "h-full": isOpen,
+                            "border-t-1 border-default-100": !isOpen,
+                        },
+                    )}
+                >
+                    {content}
+                </CardFooter>
+            </Card>
+        </div>
     );
 }
 

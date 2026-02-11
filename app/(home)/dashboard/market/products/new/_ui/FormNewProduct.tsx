@@ -241,8 +241,8 @@ const FormNewProduct = ({ proveedores, categorias, lugares }: { proveedores: Pro
                                                 onChange={(value) => onChange(Number(value))}
                                                 name='precioTurista'
                                                 className="w-full"
-                                                label="Precio para turista"
-                                                placeholder="Ingrese el precio para turista"
+                                                label="Precio hotel"
+                                                placeholder="Ingrese el precio para hotel"
                                                 isClearable
                                             />
                                         )}

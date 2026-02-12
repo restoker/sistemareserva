@@ -358,6 +358,27 @@
       "when": 1770858275139,
       "tag": "0050_high_silver_fox",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1770922412276,
+      "tag": "0051_aspiring_scorpion",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1770922495621,
+      "tag": "0052_clammy_lockheed",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1770927301483,
+      "tag": "0053_peaceful_pyro",
+      "breakpoints": true
     }
   ]
 }

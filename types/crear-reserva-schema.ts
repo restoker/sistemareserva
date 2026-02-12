@@ -31,7 +31,7 @@ export const crearReservaSchema = z.object({
     }, { message: 'Ingrese un número de teléfono válido de 9 dígitos que empiece con 9' }),
     adelanto: z.number(),
     indice: z.number().optional(),
-    email: z.email().optional(),
+    email: z.email().or(z.literal('')),
     direccion: z.string().optional(),
     observation: z.string().optional(),
     agenciaViaje: z.string().optional(),

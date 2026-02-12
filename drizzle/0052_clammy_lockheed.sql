@@ -1,0 +1,1 @@
+ALTER TABLE "empresa" RENAME COLUMN "lugar" TO "ciudad";

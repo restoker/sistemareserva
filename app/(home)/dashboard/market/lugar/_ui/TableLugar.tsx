@@ -24,7 +24,7 @@ import {
 // import ModalNewCategoryForm from "./ModalNewCategoryForm";
 // import { CategoriaProducto, Lugar } from "@/interfaces";
 // import ModalDeleteCategoria from "./ModalDeleteCategoria";
-import { categoryStore } from "@/store/categoryStore";
+// import { categoryStore } from "@/store/categoryStore";
 import ModalNewLugarForm from "./ModalNewLugarForm";
 import { Lugar } from "@/interfaces";
 import { useRouter } from "next/navigation";

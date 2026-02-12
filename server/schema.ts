@@ -88,6 +88,7 @@ export const empresa = pgTable('empresa', {
     telefono: text('telefono').notNull(),
     ciudad: text('ciudad').notNull(),
     igv: real('igv').notNull(),
+    email: text('email').notNull(),
     usuarioSol: text('usuarioSol'),
     claveSol: text('claveSol'),
     passwordCertificadoDigital: text('passwordCertificadoDigital'),
@@ -95,7 +96,6 @@ export const empresa = pgTable('empresa', {
     color: text('color'),
     rubro: text('rubro'),
     logo: text('logo'),
-    email: text('email'),
     isActive: boolean('isActive').default(true),
 })
 

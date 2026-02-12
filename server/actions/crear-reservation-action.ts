@@ -11,7 +11,6 @@ import { revalidatePath } from "next/cache";
 export const crearReservaAction = actionClient
     .inputSchema(crearReservaSchema)
     .action(async ({ parsedInput: { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation, total, habitacionId, dataRange, id, tipoPagoId, fechaEntrada, fechaSalida, horaRecojoNormlz, cancelado, indice, duracion, precioHabitacion, color } }) => {
-
         // console.log('Creating reservation with data:', { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation });
         // agregar los ingresos a la caja
         // const date = new Date(horaRecojo!.hour, horaRecojo!.minute);
@@ -50,7 +49,7 @@ export const crearReservaAction = actionClient
                     ...(nombreCompleto && { nombreCompleto: nombreCompleto }),
                     ...(telefono && { telefono: telefono.toString() }),
                     ...(direccion && { direccion: direccion }),
-                    ...(email && { email: email }),
+                    ...(email && { email: email.toLowerCase() }),
                 }).where(eq(clienteReservante.id, usuarioExiste.id));
                 //actualizar la reserva
                 await db.update(reserva).set({
@@ -66,7 +65,6 @@ export const crearReservaAction = actionClient
                     ...(adelanto && { adelanto: adelanto }),
                     ...(precioRecojo && { precioRecojo: precioRecojo }),
                 }).where(eq(reserva.id, id));
-
                 return { ok: true, msg: 'Reserva actualizada correctamente' };
             }
 
@@ -85,7 +83,7 @@ export const crearReservaAction = actionClient
                     tipoDocumentoId: tipoDocumentoId,
                     habitualidad: 1,
                     ...(direccion && { direccion }),
-                    ...(email && { email }),
+                    ...(email && { email: email.toLowerCase() }),
                     // habitacionId: habitacionId,
                 }).returning();
                 // TODO: crear la reserva
@@ -108,7 +106,6 @@ export const crearReservaAction = actionClient
                     ...(observation && { observacion: observation }),
                     ...(direccion && { direccion: direccion }),
                 });
-
                 revalidatePath('/dashboard/reservas');
                 return { ok: true, msg: 'Reserva creada correctamente' };
             } else {
@@ -117,7 +114,7 @@ export const crearReservaAction = actionClient
                     ...(telefono && { telefono: telefono.toString() }),
                     habitualidad: 1,
                     ...(direccion && { direccion }),
-                    ...(email && { email }),
+                    ...(email && { email: email.toLowerCase() }),
                 }).where(eq(clienteReservante.id, usuarioExiste.id));
                 // TODO: crear la reserva
 
@@ -141,16 +138,9 @@ export const crearReservaAction = actionClient
                     ...(direccion && { direccion: direccion }),
                 });
                 return { ok: true, msg: 'Reserva creada correctamente' };
-                // const newReserva = await db.insert(reserva).values({
-                // })
             }
-            // const nreReserva = await db.insert(reserva).values({
-            //     fechaEntrada: 
-            // });
-            // return { ok: true, msg: 'Reserva creada correctamente' }
-
         } catch (e) {
-            console.log(e);
+            // console.log(e);
             return { ok: false, msg: 'Error al crear la reserva' }
         }
     });

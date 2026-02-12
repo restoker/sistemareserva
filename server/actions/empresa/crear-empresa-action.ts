@@ -7,6 +7,10 @@ import { crearEmpresaSchema } from "@/types/crear-empresa-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { v2 as cloudinary } from 'cloudinary';
+import { extractPublicId } from 'cloudinary-build-url';
+cloudinary.config(process.env.CLOUDINARY_URL ?? '');
+
 
 export const crearEmpresaAction = actionClient
     .inputSchema(crearEmpresaSchema)
@@ -24,6 +28,17 @@ export const crearEmpresaAction = actionClient
                 const empresaExistente = await db.query.empresa.findFirst({ where: (empresa, { eq }) => eq(empresa.id, id) });
                 if (!empresaExistente) return { ok: false, msg: 'No se pudo actualizar la empresa' };
 
+                let urlImage;
+                let publicIdImage;
+                if (logo) {
+                    if (empresaExistente.logo) {
+                        publicIdImage = extractPublicId(empresaExistente.logo);
+                        await cloudinary.uploader.destroy(publicIdImage);
+                    }
+                    urlImage = await uploadImage(logo);
+                    if (!urlImage) return { ok: false, msg: 'Error al subir la imagen' };
+                }
+
                 await db.update(empresa).set({
                     ...(direccion && { direccion: direccion.toLowerCase() }),
                     ...(ciudad && { ciudad: ciudad.toLowerCase() }),
@@ -35,10 +50,10 @@ export const crearEmpresaAction = actionClient
                     ...(email && { email: email.toLowerCase() }),
                     ...(usuarioSol && { usuarioSol }),
                     ...(claveSol && { claveSol }),
-                    ...(logo && { logo }),
+                    ...(logo && { logo: urlImage }),
                     ...(rubro && { rubro }),
                     ...(color && { color }),
-                    ...(produccion && { produccion }),
+                    ...(produccion && { produccion: produccion.toLowerCase() === 'desarrollo' ? false : true }),
                     ...(isActive && { isActive }),
                     ...(passwordCertificadoDigital && { passwordCertificadoDigital }),
                 }).where(eq(empresa.id, id));
@@ -49,6 +64,11 @@ export const crearEmpresaAction = actionClient
             // verificar si el ruc y la razon social ya existen
             const empresaExistente = await db.query.empresa.findFirst({ where: (empresa, { eq }) => eq(empresa.direccion, direccion) });
             if (empresaExistente) return { ok: false, msg: 'La dirección de la empresa ya existe' };
+            let urlImage;
+            if (logo) {
+                urlImage = await uploadImage(logo);
+                if (!urlImage) return { ok: false, msg: 'Error al subir la imagen' };
+            }
 
             await db.insert(empresa).values({
                 direccion: direccion.toLowerCase(),
@@ -61,16 +81,30 @@ export const crearEmpresaAction = actionClient
                 email: email.toLowerCase(),
                 ...(usuarioSol && { usuarioSol }),
                 ...(claveSol && { claveSol }),
-                ...(logo && { logo }),
+                ...(logo && { logo: urlImage }),
                 ...(rubro && { rubro }),
                 ...(color && { color }),
-                ...(produccion && { produccion }),
+                ...(produccion && { produccion: produccion.toLowerCase() === 'desarrollo' ? false : true }),
                 ...(isActive && { isActive }),
                 ...(passwordCertificadoDigital && { passwordCertificadoDigital }),
-            })
+            });
+
             revalidatePath('/dashboard/empresa');
             return { ok: true, msg: 'Empresa creada correctamente' };
         } catch (e) {
             return { ok: false, msg: 'No se pudo registrar la empresa' };
         }
-    })
+    });
+
+
+const uploadImage = async (image: File) => {
+    try {
+        const buffer = await image.arrayBuffer();
+        const base64Image = Buffer.from(buffer).toString('base64');
+        const result = await cloudinary.uploader.upload(`data:image/png;base64,${base64Image}`);
+        return result.secure_url;
+    } catch (e) {
+        // console.log(e);
+        return null;
+    }
+}

@@ -43,6 +43,7 @@
     "@uiw/react-color-compact": "^2.9.2",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.8.0",
+    "cloudinary-build-url": "^0.2.4",
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "dotenv": "^17.2.3",
@@ -69,6 +70,7 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
+    "@cld-apis/types": "^0.1.6",
     "@iconify/react": "^6.0.2",
     "@react-types/shared": "^3.32.1",
     "@tailwindcss/postcss": "^4",

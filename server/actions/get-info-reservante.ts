@@ -62,3 +62,20 @@ export const getInfoDocumento = async (tipo: string, documento: string) => {
         return { ok: false, msg: 'Revise su conexión a internet' };
     }
 }
+
+
+export const getRucBusiness = async (ruc: string) => {
+    try {
+        const response = await fetch(`https://www.dsgperutech.com/api-customer/v1/ruc/${ruc}`);
+        // {"success":true,"result":{"ruc":"20564517659","name":"SOL DEL CUSCO PERU S.R.L.","address":"AV. TULLUMAYO NRO 872 ","status":"OK"}}
+        const data: InfoRuc = await response.json();
+
+        if (!data.success) {
+            return { ok: false, msg: 'No se encontro el RUC' };
+        }
+
+        return { ok: true, msg: 'data obtenida correctamente', data: data.result };
+    } catch (e) {
+        return { ok: false, msg: 'Revise su conexión a internet' };
+    }
+}

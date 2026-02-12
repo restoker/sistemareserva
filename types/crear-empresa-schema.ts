@@ -1,5 +1,8 @@
 import z from "zod";
 
+const MAX_FILE_SIZE = 1 * 1024 * 1024; // 1MB
+const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
 export const crearEmpresaSchema = z.object({
     id: z.uuid().optional(),
     nombre: z.string().trim().min(3, 'El nombre debe tener al menos 3 caracteres'),
@@ -12,10 +15,28 @@ export const crearEmpresaSchema = z.object({
     usuarioSol: z.string().optional(),
     claveSol: z.string().optional(),
     passwordCertificadoDigital: z.string().optional(),
-    produccion: z.boolean().default(false),
+    produccion: z.enum(['desarrollo', 'producción']).optional().default('desarrollo').refine((value) => {
+        if (!value) return true;
+        if (value.trim() === 'desarrollo' || value.trim() === 'producción') {
+            return true;
+        }
+        return false;
+    }, 'Seleccione una opción'),
     color: z.string().trim().optional(),
     rubro: z.string().trim().optional(),
-    logo: z.string().trim().optional(),
+    logo: z.custom<File | null>().optional()
+        .refine((file) => {
+            if (!file) {
+                return true;
+            }
+            if (file.size > MAX_FILE_SIZE) {
+                return false; // File too large
+            }
+            if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+                return false; // Invalid file type
+            }
+            return true;
+        }, 'La imagen debe ser un archivo .jpg, .png, .webp y no debe superar el tamaño de 1MB.'),
     email: z.email('El email debe ser válido').or(z.literal('')),
     isActive: z.boolean().default(true),
 })

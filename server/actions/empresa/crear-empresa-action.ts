@@ -14,7 +14,7 @@ cloudinary.config(process.env.CLOUDINARY_URL ?? '');
 export const crearEmpresaAction = actionClient
     .inputSchema(crearEmpresaSchema)
     .action(async ({ parsedInput: { id, nombre, ruc, razonSocial, direccion, telefono, igv, ciudad, usuarioSol, claveSol, passwordCertificadoDigital, produccion, color, rubro, logo, email, isActive } }) => {
-        console.log(logo);
+        // console.log(logo);
         try {
             const session = await auth();
             if (!session) return { ok: false, msg: 'No se pudo registrar la empresa' };
@@ -92,7 +92,7 @@ export const crearEmpresaAction = actionClient
             revalidatePath('/dashboard/empresa');
             return { ok: true, msg: 'Empresa creada correctamente' };
         } catch (e) {
-            console.log(e);
+            // console.log(e);
             return { ok: false, msg: 'No se pudo registrar la empresa' };
         }
     });

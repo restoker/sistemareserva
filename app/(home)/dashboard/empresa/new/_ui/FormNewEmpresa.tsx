@@ -3,7 +3,7 @@
 import { PhotoIcon, UserCircleIcon } from '@heroicons/react/24/solid';
 import { ChevronDownIcon } from '@heroicons/react/16/solid';
 import { EyeIcon } from '@heroicons/react/20/solid';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { EyeSlashIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { Controller, useForm } from 'react-hook-form';
 import z from 'zod';
@@ -16,6 +16,7 @@ import { useAction } from 'next-safe-action/hooks';
 import { crearEmpresaAction } from '@/server/actions/empresa/crear-empresa-action';
 import { useSearchParams } from 'next/navigation';
 import { useRouter } from 'next/navigation';
+import { getEmpresaAction } from '@/server/actions/empresa/get-empresa-action';
 const acceptedImageTypes = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/jpg', 'image/svg+xml'];
 
 const FormNewEmpresa = () => {
@@ -28,6 +29,7 @@ const FormNewEmpresa = () => {
 
     const searchId = useSearchParams();
     const editMode = searchId.get('id');
+
     const form = useForm<z.input<typeof crearEmpresaSchema>>({
         resolver: zodResolver(crearEmpresaSchema),
         defaultValues: {
@@ -84,6 +86,59 @@ const FormNewEmpresa = () => {
     // const handleSearchRuc = (ruc: string) => {
     //     console.log(ruc);
     // };
+
+    const checkEmpresa = async () => {
+        if (editMode) {
+            setLoading(true);
+            const { ok, data: empresa, msg } = await getEmpresaAction(editMode);
+            // console.log(habitacion);
+            setLoading(false);
+            if (!ok) {
+                addToast({
+                    title: 'Error',
+                    description: msg,
+                    timeout: 2000,
+                    shouldShowTimeoutProgress: true,
+                    variant: 'bordered',
+                    color: 'danger',
+                });
+                router.push('/dashboard/empresa');
+                return;
+            }
+            if (empresa) {
+                form.setValue('nombre', empresa.nombre);
+                form.setValue('ciudad', empresa.ciudad);
+                form.setValue('ruc', empresa.ruc);
+                // form.setValue('descripcion', product.descripcion ?? '');
+                form.setValue('razonSocial', empresa.razonSocial);
+                form.setValue('direccion', empresa.direccion);
+                form.setValue('telefono', empresa.telefono);
+                form.setValue('igv', empresa.igv);
+                form.setValue('usuarioSol', empresa.usuarioSol || '');
+                form.setValue('claveSol', empresa.claveSol || '');
+                form.setValue('produccion', empresa.produccion ? 'desarrollo' : 'producción');
+                form.setValue('passwordCertificadoDigital', empresa.passwordCertificadoDigital || '');
+                form.setValue('email', empresa.email);
+
+                if (empresa.logo) {
+                    setImage(empresa.logo);
+                }
+                // form.setValue('rubro', empresa.rubro || '');
+                // form.setValue('color', empresa.color || '');
+                form.setValue('id', editMode);
+                // form.setValue('logo', empresa.logo);
+                // setGroupSelected(habitacion.amenities);
+            }
+        }
+    }
+
+    useEffect(() => {
+        if (!editMode) return;
+        if (editMode) {
+            checkEmpresa();
+        }
+    }, [editMode])
+
     const handleSearchRuc = async (numero: string) => {
         setLoading(true);
         const response = await getRucBusiness(numero);
@@ -622,7 +677,7 @@ const FormNewEmpresa = () => {
                     <button
                         type="button"
                         className="text-sm font-semibold text-gray-900 dark:text-white dark:bg-red-500 px-3 py-2 rounded-md"
-                    // onClick={() => form.reset()}
+                        onClick={() => router.back()}
                     >
                         Cancelar
                     </button>

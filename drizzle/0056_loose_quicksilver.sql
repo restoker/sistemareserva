@@ -1,0 +1,1 @@
+ALTER TABLE "empresa" ADD COLUMN "createdAt" timestamp with time zone DEFAULT now();

@@ -1,7 +1,5 @@
 'use client'
 
-import { Bars3Icon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
-import { ChevronDownIcon } from '@heroicons/react/16/solid'
 import GeneralInfo from './GeneralInfo'
 
 const secondaryNavigation = [

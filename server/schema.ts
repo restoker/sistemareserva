@@ -86,9 +86,9 @@ export const empresa = pgTable('empresa', {
     razonSocial: text('razonSocial').notNull(),
     ruc: text('ruc').notNull(),
     telefono: text('telefono').notNull(),
-    ciudad: text('ciudad').notNull(),
-    igv: real('igv').notNull(),
     email: text('email').notNull(),
+    igv: real('igv').notNull(),
+    ciudad: text('ciudad').notNull(),
     usuarioSol: text('usuarioSol'),
     claveSol: text('claveSol'),
     passwordCertificadoDigital: text('passwordCertificadoDigital'),
@@ -97,6 +97,7 @@ export const empresa = pgTable('empresa', {
     rubro: text('rubro'),
     logo: text('logo'),
     isActive: boolean('isActive').default(true),
+    createdAt: timestamp('createdAt', { withTimezone: true }).defaultNow(),
 })
 
 export const amenitiesHabitacion = pgTable('amenities_habitacion', {
@@ -280,7 +281,7 @@ export const proveedores = pgTable('proveedores', {
     email: text('email'),
     activo: boolean('activo').default(true),
     tipoDocumentoId: text('tipoDocumento').references(() => tipoDocumento.id),
-})
+});
 
 export const adicional = pgTable('adicional', {
     observacion: text('observacion').notNull(),

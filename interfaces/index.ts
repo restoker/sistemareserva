@@ -12,3 +12,4 @@ export * from './categoria-producto';
 export * from './proveedores';
 export * from './productos';
 export * from './lugar';
+export * from './empresa';

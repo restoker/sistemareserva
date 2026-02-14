@@ -11,16 +11,16 @@ import { v2 as cloudinary } from 'cloudinary';
 import { extractPublicId } from 'cloudinary-build-url';
 cloudinary.config(process.env.CLOUDINARY_URL ?? '');
 
-
 export const crearEmpresaAction = actionClient
     .inputSchema(crearEmpresaSchema)
     .action(async ({ parsedInput: { id, nombre, ruc, razonSocial, direccion, telefono, igv, ciudad, usuarioSol, claveSol, passwordCertificadoDigital, produccion, color, rubro, logo, email, isActive } }) => {
+        console.log(logo);
         try {
             const session = await auth();
             if (!session) return { ok: false, msg: 'No se pudo registrar la empresa' };
             const user = session?.user;
-
-            if (user?.role !== 'admin') return { ok: false, msg: 'No puede registrar la empresa' };
+            if (user.role !== 'admin' && user.role !== 'superadmin') return { ok: false, msg: 'No puede registrar la empresa' };
+            // if (user?.role !== 'admin'||user?.role !== 'superadmin') return { ok: false, msg: 'No puede registrar la empresa' };
 
             if (id) {
                 //actualizar la empresa
@@ -36,7 +36,7 @@ export const crearEmpresaAction = actionClient
                         await cloudinary.uploader.destroy(publicIdImage);
                     }
                     urlImage = await uploadImage(logo);
-                    if (!urlImage) return { ok: false, msg: 'Error al subir la imagen' };
+                    if (!urlImage) return { ok: false, msg: 'Error al actualizar la imagen' };
                 }
 
                 await db.update(empresa).set({
@@ -92,6 +92,7 @@ export const crearEmpresaAction = actionClient
             revalidatePath('/dashboard/empresa');
             return { ok: true, msg: 'Empresa creada correctamente' };
         } catch (e) {
+            console.log(e);
             return { ok: false, msg: 'No se pudo registrar la empresa' };
         }
     });
@@ -101,7 +102,10 @@ const uploadImage = async (image: File) => {
     try {
         const buffer = await image.arrayBuffer();
         const base64Image = Buffer.from(buffer).toString('base64');
-        const result = await cloudinary.uploader.upload(`data:image/png;base64,${base64Image}`);
+        const result = await cloudinary.uploader.upload(`data:${image.type};base64,${base64Image}`);
+        // const result = await cloudinary.uploader.upload(`data:${image.type};base64,${image}`);
+        console.log(result);
+        // return null;
         return result.secure_url;
     } catch (e) {
         // console.log(e);

@@ -1,7 +1,7 @@
 import z from "zod";
 
 const MAX_FILE_SIZE = 1 * 1024 * 1024; // 1MB
-const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg', 'image/svg+xml'];
 
 export const crearEmpresaSchema = z.object({
     id: z.uuid().optional(),
@@ -24,7 +24,7 @@ export const crearEmpresaSchema = z.object({
     }, 'Seleccione una opción'),
     color: z.string().trim().optional(),
     rubro: z.string().trim().optional(),
-    logo: z.custom<File | null>().optional()
+    logo: z.custom<File | undefined>().optional()
         .refine((file) => {
             if (!file) {
                 return true;

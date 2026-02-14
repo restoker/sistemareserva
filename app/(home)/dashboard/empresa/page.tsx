@@ -6,10 +6,10 @@ import { BuildingOffice2Icon, PlusIcon } from "@heroicons/react/24/outline";
 
 export default async function EmpresaPage() {
 
-    const empresas = await db.query.empresa.findMany();
-
+    const empresas = await db.query.empresa.findMany({
+        where: (empresa, { eq }) => eq(empresa.isActive, true),
+    });
     console.log(empresas);
-
     return (
         <Dashboard>
             {/* <h1 className="text-white">Empresa</h1> */}
@@ -24,7 +24,7 @@ export default async function EmpresaPage() {
                     Nueva empresa
                 </Link>
                 {empresas.length > 0
-                    ? <ListEmpresas />
+                    ? <ListEmpresas empresas={empresas} />
                     : <div className="text-center py-10">
                         <BuildingOffice2Icon aria-hidden="true" className="mx-auto size-12 text-gray-400 dark:text-gray-500" />
                         <h3 className="mt-2 text-sm font-semibold text-gray-900 dark:text-white">No tiene ninguna empresa registrada</h3>

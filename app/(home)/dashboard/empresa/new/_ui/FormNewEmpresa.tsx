@@ -11,6 +11,12 @@ import { crearEmpresaSchema } from '@/types/crear-empresa-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addToast } from '@heroui/react';
 import { getRucBusiness } from '@/server/actions/get-info-reservante';
+import clsx from 'clsx';
+import { useAction } from 'next-safe-action/hooks';
+import { crearEmpresaAction } from '@/server/actions/empresa/crear-empresa-action';
+import { useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+const acceptedImageTypes = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/jpg', 'image/svg+xml'];
 
 const FormNewEmpresa = () => {
     const inputRef = useRef<HTMLInputElement>(null);
@@ -18,7 +24,10 @@ const FormNewEmpresa = () => {
     const [revealPasswordCertificadoDigital, setRevealPasswordCertificadoDigital] = useState(false);
     const [image, setImage] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
+    const router = useRouter();
 
+    const searchId = useSearchParams();
+    const editMode = searchId.get('id');
     const form = useForm<z.input<typeof crearEmpresaSchema>>({
         resolver: zodResolver(crearEmpresaSchema),
         defaultValues: {
@@ -35,16 +44,46 @@ const FormNewEmpresa = () => {
             produccion: 'desarrollo',
             color: '',
             rubro: '',
-            logo: '',
+            logo: undefined,
             email: '',
             isActive: true,
         }
     });
 
+    const { execute, status } = useAction(crearEmpresaAction, {
+        onSuccess: ({ data }) => {
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: 'Exito',
+                        description: data.msg,
+                        color: 'success',
+                    })
+                    form.reset();
+                    setImage(null);
+                    router.push('/dashboard/empresa');
+                } else {
+                    addToast({
+                        title: 'Error',
+                        description: data.msg,
+                        color: 'danger',
+                    })
+                }
+
+            }
+        },
+        onError: ({ error }) => {
+            console.log(error);
+            addToast({
+                title: 'Error',
+                description: 'Error al crear la empresa',
+                color: 'danger',
+            })
+        }
+    });
     // const handleSearchRuc = (ruc: string) => {
     //     console.log(ruc);
     // };
-
     const handleSearchRuc = async (numero: string) => {
         setLoading(true);
         const response = await getRucBusiness(numero);
@@ -70,15 +109,26 @@ const FormNewEmpresa = () => {
     };
 
     const onSubmit = (data: z.input<typeof crearEmpresaSchema>) => {
-        console.log(data);
+        if (image) {
+            // console.log(image.includes('image/svg+xml'));
+            for (const type of acceptedImageTypes) {
+                if (image.includes(type)) {
+                    const blob = new Blob([image], { type });
+                    const file = new File([blob], `${crypto.randomUUID()}.${type.split('/')[1]}`, { type });
+                    data.logo = file;
+                }
+            }
+        }
+        // console.log(data);
+        execute(data);
     };
 
     return (
         <>
             {
-                // status === 'executing' 
-                // || 
-                loading
+                status === 'executing'
+                    ||
+                    loading
                     ?
                     (
                         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -93,7 +143,7 @@ const FormNewEmpresa = () => {
                     <div className="border-gray-900/10 dark:border-white/10">
                         <h2 className="text-lg/7 font-semibold text-gray-900 dark:text-white py-2">Datos de la empresa</h2>
                         <p className="mt-1 text-sm/6 text-gray-600 dark:text-gray-400">
-                            Agrega la información de tu empresa.
+                            Agrega o modifica la información de tu empresa.
                         </p>
                         <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-6">
                             <div className="col-span-full">
@@ -118,7 +168,7 @@ const FormNewEmpresa = () => {
                                         className="rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/5 dark:hover:bg-white/20"
                                         onClick={() => inputRef.current?.click()}
                                     >
-                                        Cambiar
+                                        Subir
                                     </button>
                                 </div>
                             </div>
@@ -151,7 +201,7 @@ const FormNewEmpresa = () => {
                                                     name="logo"
                                                     type="file"
                                                     className="sr-only"
-                                                    accept='image/png, image/jpeg, image/gif, image/webp, image/jpg'
+                                                    accept='image/png, image/jpeg, image/gif, image/webp, image/jpg, image/svg+xml'
                                                     onChange={(e) => {
                                                         const file = e.target.files?.[0];
                                                         if (file) {
@@ -182,6 +232,7 @@ const FormNewEmpresa = () => {
                             Use a permanent address where you can receive mail.
                         </p> */}
                         <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
+
                             <Controller
                                 control={form.control}
                                 name='nombre'
@@ -206,7 +257,6 @@ const FormNewEmpresa = () => {
                                         </div>
                                     )
                                 }}
-
                             />
                             {/* <div className="sm:col-span-3">
                                 <label htmlFor="last-name" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
@@ -313,7 +363,6 @@ const FormNewEmpresa = () => {
                                         </div>
                                     )
                                 }}
-
                             />
 
                             <Controller
@@ -366,7 +415,6 @@ const FormNewEmpresa = () => {
                                         </div>
                                     )
                                 }}
-
                             />
 
                             {/* <div className="sm:col-span-4">
@@ -516,7 +564,6 @@ const FormNewEmpresa = () => {
                                             </div>
                                         )
                                     }}
-
                                 />
 
                                 <Controller
@@ -604,9 +651,12 @@ const FormNewEmpresa = () => {
                     </button>
                     <button
                         type="submit"
-                        className="rounded-md bg-lime-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 dark:bg-lime-500 dark:shadow-none dark:focus-visible:outline-lime-500"
+                        className={clsx(
+                            "rounded-md bg-lime-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 dark:bg-lime-500 dark:shadow-none dark:focus-visible:outline-lime-500 cursor-pointer",
+                            (form.formState.isSubmitting && status === 'executing') ? 'opacity-50 cursor-not-allowed' : ''
+                        )}
                     >
-                        Crear empresa
+                        {editMode ? 'Actualizar empresa' : 'Crear empresa'}
                     </button>
                 </div>
             </form>

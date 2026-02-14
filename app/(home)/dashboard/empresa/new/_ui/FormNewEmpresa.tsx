@@ -119,7 +119,6 @@ const FormNewEmpresa = () => {
                 form.setValue('produccion', empresa.produccion ? 'desarrollo' : 'producción');
                 form.setValue('passwordCertificadoDigital', empresa.passwordCertificadoDigital || '');
                 form.setValue('email', empresa.email);
-
                 if (empresa.logo) {
                     setImage(empresa.logo);
                 }
@@ -201,8 +200,6 @@ const FormNewEmpresa = () => {
                             Agrega o modifica la información de tu empresa.
                         </p>
                         <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-6">
-
-
                             <div className="col-span-full">
                                 <label htmlFor="logo" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
                                     Logo

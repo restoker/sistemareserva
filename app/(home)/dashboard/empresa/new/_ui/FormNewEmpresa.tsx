@@ -19,7 +19,7 @@ import { useRouter } from 'next/navigation';
 const acceptedImageTypes = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/jpg', 'image/svg+xml'];
 
 const FormNewEmpresa = () => {
-    const inputRef = useRef<HTMLInputElement>(null);
+    // const inputRef = useRef<HTMLInputElement>(null);
     const [revealPassword, setRevealPassword] = useState(false);
     const [revealPasswordCertificadoDigital, setRevealPasswordCertificadoDigital] = useState(false);
     const [image, setImage] = useState<string | null>(null);
@@ -109,16 +109,16 @@ const FormNewEmpresa = () => {
     };
 
     const onSubmit = (data: z.input<typeof crearEmpresaSchema>) => {
-        if (image) {
-            // console.log(image.includes('image/svg+xml'));
-            for (const type of acceptedImageTypes) {
-                if (image.includes(type)) {
-                    const blob = new Blob([image], { type });
-                    const file = new File([blob], `${crypto.randomUUID()}.${type.split('/')[1]}`, { type });
-                    data.logo = file;
-                }
-            }
-        }
+        // if (image) {
+        //     // console.log(image.includes('image/svg+xml'));
+        //     for (const type of acceptedImageTypes) {
+        //         if (image.includes(type)) {
+        //             const blob = new Blob([image], { type });
+        //             const file = new File([blob], `${crypto.randomUUID()}.${type.split('/')[1]}`, { type });
+        //             data.logo = file;
+        //         }
+        //     }
+        // }
         // console.log(data);
         execute(data);
     };
@@ -146,42 +146,17 @@ const FormNewEmpresa = () => {
                             Agrega o modifica la información de tu empresa.
                         </p>
                         <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-6">
-                            <div className="col-span-full">
-                                <label htmlFor="photo" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                    Logo
-                                </label>
-                                <div className="mt-2 flex items-center gap-x-3">
-                                    {/* <UserCircleIcon aria-hidden="true" className="size-12 text-gray-300 dark:text-gray-500" /> */}
-                                    <div>
-                                        {image ? <img
-                                            id="cover-photo"
-                                            className="mx-auto size-12 rounded-md"
-                                            src={image}
-                                            alt=""
-                                        /> : <UserCircleIcon
-                                            aria-hidden="true"
-                                            className="mx-auto size-12 text-gray-200 dark:text-gray-600"
-                                        />}
-                                    </div>
-                                    <button
-                                        type="button"
-                                        className="rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/5 dark:hover:bg-white/20"
-                                        onClick={() => inputRef.current?.click()}
-                                    >
-                                        Subir
-                                    </button>
-                                </div>
-                            </div>
 
-                            <div className="col-span-full hidden">
+
+                            <div className="col-span-full">
                                 <label htmlFor="logo" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                    Cover photo
+                                    Logo
                                 </label>
                                 <div className="mt-2 flex justify-center rounded-lg border border-dashed border-gray-900/25 px-6 py-10 dark:border-white/25">
                                     <div className="text-center">
                                         {image ? <img
                                             id="logo"
-                                            className="mx-auto size-12 rounded-md"
+                                            className="mx-auto size-28 rounded-md"
                                             src={image}
                                             alt=""
                                         /> : <PhotoIcon
@@ -197,7 +172,8 @@ const FormNewEmpresa = () => {
                                                 <span>Upload a file</span>
                                                 <input
                                                     {...form.register('logo')}
-                                                    ref={inputRef} id="file-upload"
+                                                    // ref={inputRef}
+                                                    id="file-upload"
                                                     name="logo"
                                                     type="file"
                                                     className="sr-only"
@@ -213,6 +189,7 @@ const FormNewEmpresa = () => {
                                                                 }
                                                             };
                                                             reader.readAsDataURL(file);
+                                                            // form.setValue('logo', file);
                                                         }
                                                     }}
                                                 />
@@ -639,7 +616,7 @@ const FormNewEmpresa = () => {
                             </div>
                         </div>
                     </div>
-                </div>
+                </div >
 
                 <div className="mt-6 flex items-center justify-end gap-x-6">
                     <button
@@ -659,7 +636,7 @@ const FormNewEmpresa = () => {
                         {editMode ? 'Actualizar empresa' : 'Crear empresa'}
                     </button>
                 </div>
-            </form>
+            </form >
         </>
     )
 }

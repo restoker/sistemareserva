@@ -24,16 +24,20 @@ export const crearEmpresaSchema = z.object({
     }, 'Seleccione una opción'),
     color: z.string().trim().optional(),
     rubro: z.string().trim().optional(),
-    logo: z.custom<File | undefined>().optional()
-        .refine((file) => {
-            if (!file) {
+    logo: z.custom<FileList>().optional()
+        .refine((fileList) => {
+            if (!fileList) {
                 return true;
             }
-            if (file.size > MAX_FILE_SIZE) {
-                return false; // File too large
-            }
-            if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-                return false; // Invalid file type
+            // Validate each file in the FileList
+            for (let i = 0; i < fileList.length; i++) {
+                const file = fileList[i];
+                if (file.size > MAX_FILE_SIZE) {
+                    return false; // File too large
+                }
+                if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+                    return false; // Invalid file type
+                }
             }
             return true;
         }, 'La imagen debe ser un archivo .jpg, .png, .webp y no debe superar el tamaño de 1MB.'),

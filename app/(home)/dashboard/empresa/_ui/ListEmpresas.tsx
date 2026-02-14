@@ -50,7 +50,10 @@ const ListEmpresas = ({ empresas }: { empresas: Empresa[] }) => {
                             // client.isActive ? 'grayscale-100' : 'grayscale-0'
                         )}
                     >
-                        <div className="flex items-center gap-x-4 border-b border-gray-900/5 dark:bg-linear-to-r bg-gray-50 p-6 dark:border-white/30 dark:from-lime-400 dark:to-zinc-950/30 dark:group-hover:from-zinc-950/30 dark:group-hover:to-lime-400 transition-colors transform-cpu duration-700 ease-out">
+                        <div className={cn(
+                            'flex items-center gap-x-4 border-b border-gray-900/5 dark:bg-linear-to-r bg-gray-50 p-6  transition-colors transform-cpu duration-700 ease-out',
+                            client.isActive ? 'dark:border-white/30 dark:from-lime-400 dark:to-zinc-950/30 dark:group-hover:from-zinc-950/30 dark:group-hover:to-lime-400' : 'grayscale-100'
+                        )}>
                             <img
                                 alt={client.nombre}
                                 src={client.logo || 'https://cdn.cosmos.so/f6f3fa82-dfce-49f7-b2e5-1d977d94d501?format=jpeg'}

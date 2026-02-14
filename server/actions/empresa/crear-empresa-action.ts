@@ -35,7 +35,7 @@ export const crearEmpresaAction = actionClient
                         publicIdImage = extractPublicId(empresaExistente.logo);
                         await cloudinary.uploader.destroy(publicIdImage);
                     }
-                    urlImage = await uploadImage(logo);
+                    urlImage = await uploadImage(logo[0]);
                     if (!urlImage) return { ok: false, msg: 'Error al actualizar la imagen' };
                 }
 
@@ -66,7 +66,7 @@ export const crearEmpresaAction = actionClient
             if (empresaExistente) return { ok: false, msg: 'La dirección de la empresa ya existe' };
             let urlImage;
             if (logo) {
-                urlImage = await uploadImage(logo);
+                urlImage = await uploadImage(logo[0]);
                 if (!urlImage) return { ok: false, msg: 'Error al subir la imagen' };
             }
 
@@ -102,10 +102,7 @@ const uploadImage = async (image: File) => {
     try {
         const buffer = await image.arrayBuffer();
         const base64Image = Buffer.from(buffer).toString('base64');
-        const result = await cloudinary.uploader.upload(`data:${image.type};base64,${base64Image}`);
-        // const result = await cloudinary.uploader.upload(`data:${image.type};base64,${image}`);
-        console.log(result);
-        // return null;
+        const result = await cloudinary.uploader.upload(`data:image/png;base64,${base64Image}`);
         return result.secure_url;
     } catch (e) {
         // console.log(e);

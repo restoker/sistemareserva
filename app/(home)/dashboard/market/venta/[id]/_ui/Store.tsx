@@ -16,6 +16,7 @@ import { addToast } from '@heroui/react';
 import formatPrice from '@/lib/format-price';
 import clsx from 'clsx';
 import Paginacion from './Paginacion';
+import ModalPayOrder from './ModalPayOrder';
 
 function classNames(...classes: string[]) {
     return classes.filter(Boolean).join(' ')
@@ -41,6 +42,7 @@ const notificationMethods = [
 const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; totalPages: number; pagination: number }) => {
     const [orden, setOrden] = useState<ProductoOrder[]>([]);
     const [tipoCliente, setTipoCliente] = useState<string>('');
+    // const [openmodal, setOpenmodal] = useState<boolean>(false)
     // const radioRef = useRef<HTMLDivElement>(null);
     const [total, setTotal] = useState<number>(0);
     const [loading, setLoading] = useState<boolean>(false);
@@ -138,7 +140,7 @@ const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; t
     // TODO: make loading while verify user is admin
     return (
         <>
-            {/* <ModalPayOrder total={total} openmodal={showmodalpay} setOpenmodal={setShowmodalpay} orden={orden} setLoading={setLoading} setOrden={setOrden} /> */}
+            <ModalPayOrder total={total} openmodal={showmodalpay} setOpenmodal={setShowmodalpay} orden={orden} setLoading={setLoading} setOrden={setOrden} />
             <div className="bg-transparent">
                 <div>
                     <header className="relative ">

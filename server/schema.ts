@@ -22,6 +22,8 @@ export const lugarVentaEnum = pgEnum("lugar_venta", ["botica", "restaurante", "b
 export const EstadoEstadia = pgEnum("estado_estadia", ["normal", "cancelada"]);//verifica si la estadia sigui el rumbo normal de alquiler o fue cancelada
 export const tipoComprobantePagoEnum = pgEnum("tipo_comprobante_pago", ["ticket", "boleta", "factura", "recivo-honorario"]);
 export const motivoEgresoEnum = pgEnum("motivo_egreso", ["compras", "servicios", "remuneracion", "administrativo", "caja-fuerte"]);
+export const estadoIngresoEnum = pgEnum("estado_ingreso", ["activo", "anulado"]);
+export const estadoEgresoEnum = pgEnum("estado_egreso", ["activo", "anulado"]);
 
 export const users = pgTable('user', {
     id: text("id")
@@ -307,6 +309,7 @@ export const ingreso = pgTable('ingreso', {
     monto: real('monto').notNull(),
     descripcion: text('descripcion').notNull(),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
+    estado: estadoIngresoEnum('estado').default('activo'),
     createdByUserId: text('createdByUserId').references(() => users.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
 })
@@ -321,6 +324,7 @@ export const egreso = pgTable('egreso', {
     fecha: timestamp('fecha', { mode: 'date', withTimezone: true }),
     descripcion: text('descripcion').notNull(),
     monto: real('monto').notNull(),
+    estado: estadoEgresoEnum('estado').default('activo'),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
     createdByUserId: text('createdByUserId').references(() => users.id),
 })

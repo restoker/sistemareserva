@@ -59,9 +59,9 @@ const navigation = [
         icon: DocumentCurrencyDollarIcon,
         current: false,
         children: [
-            { name: 'Registar otros ingresos', href: '#' },
-            { name: 'Listar otros ingresos', href: '#' },
-            { name: 'Reporte', href: '#' },
+            { name: 'Registrar otros ingresos', href: '/dashboard/ingresos' },
+            { name: 'Nuevo ingreso', href: '/dashboard/ingresos/nuevo' },
+            { name: 'Reporte', href: '/dashboard/ingresos/reporte' },
         ],
     },
     {
@@ -69,9 +69,9 @@ const navigation = [
         icon: BugAntIcon,
         current: false,
         children: [
-            { name: 'Registar egreso', href: '#' },
-            { name: 'Listar egresos', href: '#' },
-            { name: 'Reporte', href: '#' },
+            { name: 'Registrar egreso', href: '/dashboard/egresos' },
+            { name: 'Nuevo egreso', href: '/dashboard/egresos/nuevo' },
+            { name: 'Reporte', href: '/dashboard/egresos/reporte' },
         ],
     },
     {

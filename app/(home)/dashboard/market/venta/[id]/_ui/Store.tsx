@@ -171,7 +171,7 @@ const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; t
                                     <div className="ml-auto flex items-center">
 
                                         <div className="ml-4 flow-root lg:ml-6 mt-2">
-                                            <Menu as="div" className="relative inline-block text-left z-50">
+                                            <Menu as="div" className="relative inline-block text-left z-20">
                                                 <div>
                                                     <MenuButton className="group inline-flex justify-center text-sm font-medium text-gray-100 hover:text-gray-200">
                                                         <UserCircleIcon

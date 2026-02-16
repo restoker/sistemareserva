@@ -11,7 +11,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
     const [vuelto, setVuelto] = useState<number>(0);
 
     useEffect(() => {
-        // if (pago === 0) return;
+        if (orden.length === 0) return;
         const elVuelto = Number(pago) - Number(total);
         setVuelto(Number(elVuelto.toFixed(2)));
         // eslint-disable-next-line

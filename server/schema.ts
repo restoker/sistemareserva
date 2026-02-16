@@ -20,6 +20,8 @@ export const EstadoReservaEnum = pgEnum("estado_reserva", ["no-confirmado", "con
 export const EstadoPagoEstadia = pgEnum("estado_pago_estadia", ["pagado", "pendiente"]);
 export const lugarVentaEnum = pgEnum("lugar_venta", ["botica", "restaurante", "bar", "lavanderia", "market"]);
 export const EstadoEstadia = pgEnum("estado_estadia", ["normal", "cancelada"]);//verifica si la estadia sigui el rumbo normal de alquiler o fue cancelada
+export const tipoComprobantePagoEnum = pgEnum("tipo_comprobante_pago", ["ticket", "boleta", "factura", "recivo-honorario"]);
+export const motivoEgresoEnum = pgEnum("motivo_egreso", ["compras", "servicios", "remuneracion", "administrativo", "caja-fuerte"]);
 
 export const users = pgTable('user', {
     id: text("id")
@@ -298,6 +300,31 @@ export const adicional = pgTable('adicional', {
     primaryKey({ columns: [table.productoId, table.habitacionId] })
 ]);
 
+export const ingreso = pgTable('ingreso', {
+    id: text("id")
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID()),
+    monto: real('monto').notNull(),
+    descripcion: text('descripcion').notNull(),
+    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
+    createdByUserId: text('createdByUserId').references(() => users.id),
+    tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
+})
+export const egreso = pgTable('egreso', {
+    id: text("id")
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID()),
+    motivo: motivoEgresoEnum('motivo').notNull(),
+    tipoDocumento: tipoComprobantePagoEnum('tipoDocumento'),
+    serie: text('serie'),
+    numero: text('numero'),
+    fecha: timestamp('fecha', { mode: 'date', withTimezone: true }),
+    descripcion: text('descripcion').notNull(),
+    monto: real('monto').notNull(),
+    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
+    createdByUserId: text('createdByUserId').references(() => users.id),
+})
+
 export const venta = pgTable('venta', {
     id: serial("id").primaryKey(),
     lugarVentaId: text('lugarVentaId').notNull().references(() => lugarVenta.id),
@@ -314,7 +341,7 @@ export const tipoComprobantePago = pgTable('tipoComprobantePago', {
     numero: text('numero').notNull(),
     correlative: integer('correlative').notNull(),
 });
-// export const tipoClienteVenta = pgTable('tipoClienteVenta', {
+
 //     id: text("id")
 //         .primaryKey()
 //         .$defaultFn(() => crypto.randomUUID()),

@@ -27,6 +27,7 @@ const NewEgresoForm = () => {
     const form = useForm<z.infer<typeof crearEgresoSchema>>({
         resolver: zodResolver(crearEgresoSchema),
         defaultValues: {
+            id: undefined,
             motivo: undefined,
             tipo: '',
             serie: '',

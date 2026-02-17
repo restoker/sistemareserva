@@ -141,7 +141,12 @@ const NewEgresoForm = () => {
                                             <div className="mt-2">
                                                 <input
                                                     value={value}
-                                                    onChange={onChange}
+                                                    onChange={(e) => {
+                                                        if (form.watch('tipo') === undefined || form.watch('tipo') === '') {
+                                                            return;
+                                                        }
+                                                        onChange(e.target.value);
+                                                    }}
                                                     id="serie"
                                                     name="serie"
                                                     type="text"
@@ -166,7 +171,12 @@ const NewEgresoForm = () => {
                                             <div className="mt-2">
                                                 <input
                                                     value={value}
-                                                    onChange={onChange}
+                                                    onChange={(e) => {
+                                                        if (form.watch('tipo') === undefined || form.watch('tipo') === '') {
+                                                            return;
+                                                        }
+                                                        onChange(e.target.value);
+                                                    }}
                                                     id="numero"
                                                     name="numero"
                                                     type="text"

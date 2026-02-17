@@ -312,7 +312,8 @@ export const ingreso = pgTable('ingreso', {
     estado: estadoIngresoEnum('estado').default('activo'),
     createdByUserId: text('createdByUserId').references(() => users.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
-})
+});
+
 export const egreso = pgTable('egreso', {
     id: text("id")
         .primaryKey()
@@ -327,7 +328,7 @@ export const egreso = pgTable('egreso', {
     estado: estadoEgresoEnum('estado').default('activo'),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
     createdByUserId: text('createdByUserId').references(() => users.id),
-})
+});
 
 export const venta = pgTable('venta', {
     id: serial("id").primaryKey(),

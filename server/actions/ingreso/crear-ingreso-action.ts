@@ -7,7 +7,7 @@ import { crearIngresoSchema } from "@/types/crear-ingreso-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
 
-export const nuevoIngresoAction = actionClient
+export const crearIngresoAction = actionClient
     .inputSchema(crearIngresoSchema)
     .action(async ({ parsedInput: { descripcion, monto, id, tipoPagoId } }) => {
         try {

@@ -5,7 +5,7 @@ export const crearIngresoSchema = z.object({
         if (!value) return true;
         return true;
     }, "El id es requerido"),
-    monto: z.number(),
-    descripcion: z.string().min(1, "La descripción debe tener al menos 1 carácter"),
+    monto: z.number().positive("El monto debe ser mayor a 0"),
+    descripcion: z.string().min(1, "Debe ser mas descriptivo, para que el usuario pueda entender que es el ingreso"),
     tipoPagoId: z.uuid(),
 })

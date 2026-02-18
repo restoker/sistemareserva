@@ -1,46 +1,72 @@
 'use client';
 
 import { TipoPago } from '@/interfaces';
+import { crearIngresoAction } from '@/server/actions/ingreso/crear-ingreso-action';
 import { crearIngresoSchema } from '@/types/crear-ingreso-schema';
 import { ChevronDownIcon, PhotoIcon, UserCircleIcon } from '@heroicons/react/24/outline';
-import { Textarea } from '@heroui/react';
+import { addToast, Textarea } from '@heroui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useAction } from 'next-safe-action/hooks';
 import { Controller, useForm } from 'react-hook-form';
 import z from 'zod';
+import { useRouter } from 'next/navigation';
 
 const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
-
+    const router = useRouter();
     const form = useForm<z.infer<typeof crearIngresoSchema>>({
         resolver: zodResolver(crearIngresoSchema),
         defaultValues: {
-            id: '',
+            id: undefined,
             monto: 0,
             tipoPagoId: '',
         }
+    });
+    const { execute, status } = useAction(crearIngresoAction, {
+        onSuccess: ({ data }) => {
+            if (data.ok) {
+                addToast({
+                    title: 'Exito',
+                    description: data.msg,
+                    color: 'success'
+                })
+                router.push('/dashboard/ingresos');
+            }
+            if (!data.ok) {
+                addToast({
+                    title: 'Error',
+                    description: data.msg,
+                    color: 'danger'
+                })
+            }
+        },
+        onError: () => {
+            addToast({
+                title: 'Error',
+                description: 'Hubo un error al crear el ingreso',
+                color: 'danger'
+            })
+        }
     })
+
+    const onSubmit = (data: z.infer<typeof crearIngresoSchema>) => {
+        // console.log(data);
+        execute(data);
+    };
+
+    console.log(form.formState.errors);
 
     return (
         <div>
-            <form className='max-w-4xl mx-auto'>
+            {status === 'executing' && (
+                <div className="flex items-center justify-center h-screen">
+                    <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-lime-400"></div>
+                </div>
+            )}
+            <form className='max-w-4xl mx-auto' onSubmit={form.handleSubmit(onSubmit)}>
                 <div className="space-y-4">
-
                     <div className="border-b border-gray-900/10 pb-12 dark:border-white/10">
-
                         <div className="mt-5 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
-                            {/* <div className="sm:col-span-3">
-                                <label htmlFor="first-name" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                    First name
-                                </label>
-                                <div className="mt-2">
-                                    <input
-                                        id="first-name"
-                                        name="first-name"
-                                        type="text"
-                                        autoComplete="given-name"
-                                        className="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:focus:outline-lime-500"
-                                    />
-                                </div>
-                            </div> */}
+
                             <Controller
                                 control={form.control}
                                 name='descripcion'
@@ -49,7 +75,7 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
                                         <div className="sm:col-span-4">
                                             <div className="mt-2">
                                                 <Textarea
-                                                    value={value}
+                                                    value={value ?? ''}
                                                     onValueChange={onChange}
                                                     label="Description"
                                                     labelPlacement="outside"
@@ -63,6 +89,9 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
                                                     isClearable
                                                 />
                                             </div>
+                                            {form.formState.errors.descripcion && (
+                                                <p className="mt-2 text-sm text-red-600">{form.formState.errors.descripcion.message}</p>
+                                            )}
                                         </div>
                                     )
                                 }}
@@ -80,7 +109,7 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
                                             <div className="mt-2">
                                                 <input
                                                     value={value}
-                                                    onChange={onChange}
+                                                    onChange={(e) => onChange(Number(e.target.value))}
                                                     id="monto"
                                                     name="monto"
                                                     type="number"
@@ -89,6 +118,9 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
                                                     className="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:focus:outline-lime-500"
                                                 />
                                             </div>
+                                            {form.formState.errors.monto && (
+                                                <p className="mt-2 text-sm text-red-600">{form.formState.errors.monto.message}</p>
+                                            )}
                                         </div>
                                     )
                                 }}
@@ -106,6 +138,8 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
                                             </label>
                                             <div className="mt-2 grid grid-cols-1">
                                                 <select
+                                                    value={value}
+                                                    onChange={onChange}
                                                     id="tipoPagoId"
                                                     name="tipoPagoId"
                                                     autoComplete="country-name"
@@ -123,6 +157,9 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
                                                     className="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end text-gray-500 sm:size-4 dark:text-gray-400"
                                                 />
                                             </div>
+                                            {form.formState.errors.tipoPagoId && (
+                                                <p className="mt-2 text-sm text-red-600">{form.formState.errors.tipoPagoId.message}</p>
+                                            )}
                                         </div>
                                     )
                                 }}

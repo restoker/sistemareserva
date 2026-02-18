@@ -23,6 +23,7 @@ import {
     Pagination,
 } from "@heroui/react";
 import ModalAnularIngreso from "./ModalAnularIngreso";
+import { useRouter } from "next/navigation";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -171,6 +172,7 @@ const INITIAL_VISIBLE_COLUMNS = ["fecha", "monto", "tipo", "estado", "descripcio
 type User = (typeof users)[0];
 
 const TablaIngresos = ({ ingresos }: { ingresos: any[] }) => {
+    const router = useRouter();
     const [openModalAnularIngreso, setOpenModalAnularIngreso] = useState(false);
     const [idIngreso, setIdIngreso] = useState<string | null>(null);
     const [filterValue, setFilterValue] = useState("");
@@ -271,7 +273,7 @@ const TablaIngresos = ({ ingresos }: { ingresos: any[] }) => {
                             <DropdownItem key="edit">Editar</DropdownItem>
                             <DropdownItem
                                 key="delete"
-                                onClick={() => setIdIngreso(cellValue)}
+                            // onClick={() => setIdIngreso(cellValue)}
                             >
                                 Anular
                             </DropdownItem>
@@ -370,7 +372,12 @@ const TablaIngresos = ({ ingresos }: { ingresos: any[] }) => {
                                 ))}
                             </DropdownMenu>
                         </Dropdown>
-                        <Button color="primary" endContent={<PlusIcon />}>
+                        <Button
+                            className="group"
+                            color="success"
+                            endContent={<PlusIcon className="group-hover:rotate-360 transition-all duration-300 group-hover:text-white" />}
+                            onPress={() => router.push('/dashboard/ingresos/new')}
+                        >
                             crear ingreso
                         </Button>
                     </div>

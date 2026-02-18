@@ -1,6 +1,6 @@
 'use client';
 
-import type { ChangeEvent, Key, SVGProps } from "react";
+import type { ChangeEvent, Key, ReactNode, SVGProps } from "react";
 import type { Selection, ChipProps, SortDescriptor } from "@heroui/react";
 
 import { useCallback, useMemo, useState } from "react";
@@ -24,6 +24,7 @@ import {
 } from "@heroui/react";
 import ModalAnularIngreso from "./ModalAnularIngreso";
 import { useRouter } from "next/navigation";
+import { Ingresos, TipoPago } from "@/interfaces";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -135,12 +136,11 @@ export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgPro
 
 export const columns = [
     { name: "ID", uid: "id", sortable: true },
-    { name: "NAME", uid: "name", sortable: true },
-    { name: "AGE", uid: "age", sortable: true },
-    { name: "ROLE", uid: "role", sortable: true },
-    { name: "TEAM", uid: "team" },
-    { name: "EMAIL", uid: "email" },
-    { name: "Estado", uid: "estado", sortable: true },
+    { name: "MONTO", uid: "monto", sortable: true },
+    { name: "DESCRIPCION", uid: "descripcion", sortable: true },
+    { name: "FECHA", uid: "fecha", sortable: true },
+    { name: "TIPO", uid: "tipo", sortable: true },
+    { name: "ESTADO", uid: "estado", sortable: true },
     { name: "ACTIONS", uid: "actions" },
 ];
 
@@ -171,7 +171,7 @@ const INITIAL_VISIBLE_COLUMNS = ["fecha", "monto", "tipo", "estado", "descripcio
 
 type User = (typeof users)[0];
 
-const TablaIngresos = ({ ingresos }: { ingresos: any[] }) => {
+const TablaIngresos = ({ ingresos }: { ingresos: Ingresos[] }) => {
     const router = useRouter();
     const [openModalAnularIngreso, setOpenModalAnularIngreso] = useState(false);
     const [idIngreso, setIdIngreso] = useState<string | null>(null);
@@ -198,16 +198,16 @@ const TablaIngresos = ({ ingresos }: { ingresos: any[] }) => {
     }, [visibleColumns]);
 
     const filteredItems = useMemo(() => {
-        let filteredUsers = [...users];
+        let filteredUsers = [...ingresos];
 
         if (hasSearchFilter) {
             filteredUsers = filteredUsers.filter((user) =>
-                user.name.toLowerCase().includes(filterValue.toLowerCase()),
+                user.descripcion.toLowerCase().includes(filterValue.toLowerCase()),
             );
         }
         if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
             filteredUsers = filteredUsers.filter((user) =>
-                Array.from(statusFilter).includes(user.status),
+                Array.from(statusFilter).includes(user.estado!),
             );
         }
 
@@ -224,40 +224,55 @@ const TablaIngresos = ({ ingresos }: { ingresos: any[] }) => {
     }, [page, filteredItems, rowsPerPage]);
 
     const sortedItems = useMemo(() => {
-        return [...items].sort((a: User, b: User) => {
-            const first = a[sortDescriptor.column as keyof User] as number;
-            const second = b[sortDescriptor.column as keyof User] as number;
+        return [...items].sort((a: Ingresos, b: Ingresos) => {
+            const first = a[sortDescriptor.column as keyof Ingresos] as number;
+            const second = b[sortDescriptor.column as keyof Ingresos] as number;
             const cmp = first < second ? -1 : first > second ? 1 : 0;
 
             return sortDescriptor.direction === "descending" ? -cmp : cmp;
         });
     }, [sortDescriptor, items]);
 
-    const renderCell = useCallback((user: User, columnKey: Key) => {
-        const cellValue = user[columnKey as keyof User];
+    const renderCell = useCallback((user: Ingresos, columnKey: Key) => {
+        const cellValue = user[columnKey as keyof Ingresos];
 
         switch (columnKey) {
-            case "name":
-                return (
-                    <User
-                        avatarProps={{ radius: "lg", src: user.avatar }}
-                        description={user.email}
-                        name={cellValue}
-                    >
-                        {user.email}
-                    </User>
-                );
-            case "role":
+            // case "name":
+            //     return (
+            //         <User
+            //             avatarProps={{ radius: "lg", src: user.avatar }}
+            //             description={user.email}
+            //             name={cellValue}
+            //         >
+            //             {user.email}
+            //         </User>
+            // );
+            case "monto":
                 return (
                     <div className="flex flex-col">
-                        <p className="text-bold text-small capitalize">{cellValue}</p>
-                        <p className="text-bold text-tiny capitalize text-default-400">{user.team}</p>
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-400">{user.monto}</p>
+                    </div>
+                );
+            case "descripcion":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-400">{user.descripcion}</p>
+                    </div>
+                );
+            case "fecha":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-zinc-50">{new Date(user.createdAt!).toLocaleDateString()}</p>
                     </div>
                 );
             case "status":
                 return (
-                    <Chip className="capitalize" color={statusColorMap[user.status]} size="sm" variant="flat">
-                        {cellValue}
+                    <Chip className="capitalize" color={statusColorMap[user.estado!]} size="sm" variant="flat">
+                        {/* {cellValue} */}
+                        {user.estado}
                     </Chip>
                 );
             case "actions":
@@ -470,7 +485,7 @@ const TablaIngresos = ({ ingresos }: { ingresos: any[] }) => {
                 <TableBody emptyContent={"No users found"} items={sortedItems}>
                     {(item) => (
                         <TableRow key={item.id}>
-                            {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
+                            {(columnKey) => <TableCell>{(renderCell(item, columnKey)) as ReactNode}</TableCell>}
                         </TableRow>
                     )}
                 </TableBody>

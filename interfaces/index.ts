@@ -14,3 +14,4 @@ export * from './productos';
 export * from './lugar';
 export * from './empresa';
 export * from './egresos';
+export * from './ingresos';

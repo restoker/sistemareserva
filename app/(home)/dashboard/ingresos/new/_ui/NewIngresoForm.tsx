@@ -53,7 +53,7 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
         execute(data);
     };
 
-    console.log(form.formState.errors);
+    // console.log(form.formState.errors);
 
     return (
         <div>

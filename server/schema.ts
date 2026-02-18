@@ -472,3 +472,11 @@ export const productosRelation = relations(producto, ({ one }) => ({
         relationName: 'producto_lugarVenta',
     }),
 }))
+
+export const ingresosRelation = relations(ingreso, ({ one }) => ({
+    tipoPago: one(tipoPago, {
+        fields: [ingreso.tipoPagoId],
+        references: [tipoPago.id],
+        relationName: 'ingreso_tipoPago',
+    }),
+}))

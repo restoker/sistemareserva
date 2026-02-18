@@ -22,6 +22,7 @@ import {
     User,
     Pagination,
 } from "@heroui/react";
+import ModalAnularIngreso from "./ModalAnularIngreso";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -165,11 +166,13 @@ const statusColorMap: Record<string, ChipProps["color"]> = {
     anulado: "danger",
 };
 
-const INITIAL_VISIBLE_COLUMNS = ["name", "role", "estado", "actions"];
+const INITIAL_VISIBLE_COLUMNS = ["fecha", "monto", "tipo", "estado", "descripcion", "actions"];
 
 type User = (typeof users)[0];
 
-const TablaIngresos = () => {
+const TablaIngresos = ({ ingresos }: { ingresos: any[] }) => {
+    const [openModalAnularIngreso, setOpenModalAnularIngreso] = useState(false);
+    const [idIngreso, setIdIngreso] = useState<string | null>(null);
     const [filterValue, setFilterValue] = useState("");
     const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
     const [visibleColumns, setVisibleColumns] = useState<Selection>(
@@ -266,7 +269,12 @@ const TablaIngresos = () => {
                         <DropdownMenu>
                             {/* <DropdownItem key="view">Ver</DropdownItem> */}
                             <DropdownItem key="edit">Editar</DropdownItem>
-                            <DropdownItem key="delete">Eliminar</DropdownItem>
+                            <DropdownItem
+                                key="delete"
+                                onClick={() => setIdIngreso(cellValue)}
+                            >
+                                Anular
+                            </DropdownItem>
                         </DropdownMenu>
                     </Dropdown>
                 );
@@ -423,41 +431,44 @@ const TablaIngresos = () => {
     }, [selectedKeys, items.length, page, pages, hasSearchFilter]);
 
     return (
-        <Table
-            isHeaderSticky
-            aria-label="Example table with custom cells, pagination and sorting"
-            bottomContent={bottomContent}
-            bottomContentPlacement="outside"
-            classNames={{
-                wrapper: "max-h-[382px]",
-            }}
-            selectedKeys={selectedKeys}
-            selectionMode="multiple"
-            sortDescriptor={sortDescriptor}
-            topContent={topContent}
-            topContentPlacement="outside"
-            onSelectionChange={setSelectedKeys}
-            onSortChange={setSortDescriptor}
-        >
-            <TableHeader columns={headerColumns}>
-                {(column) => (
-                    <TableColumn
-                        key={column.uid}
-                        align={column.uid === "actions" ? "center" : "start"}
-                        allowsSorting={column.sortable}
-                    >
-                        {column.name}
-                    </TableColumn>
-                )}
-            </TableHeader>
-            <TableBody emptyContent={"No users found"} items={sortedItems}>
-                {(item) => (
-                    <TableRow key={item.id}>
-                        {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
-                    </TableRow>
-                )}
-            </TableBody>
-        </Table>
+        <div>
+            <ModalAnularIngreso open={openModalAnularIngreso} setOpen={setOpenModalAnularIngreso} id={idIngreso} />
+            <Table
+                isHeaderSticky
+                aria-label="Example table with custom cells, pagination and sorting"
+                bottomContent={bottomContent}
+                bottomContentPlacement="outside"
+                classNames={{
+                    wrapper: "max-h-[382px]",
+                }}
+                selectedKeys={selectedKeys}
+                selectionMode="multiple"
+                sortDescriptor={sortDescriptor}
+                topContent={topContent}
+                topContentPlacement="outside"
+                onSelectionChange={setSelectedKeys}
+                onSortChange={setSortDescriptor}
+            >
+                <TableHeader columns={headerColumns}>
+                    {(column) => (
+                        <TableColumn
+                            key={column.uid}
+                            align={column.uid === "actions" ? "center" : "start"}
+                            allowsSorting={column.sortable}
+                        >
+                            {column.name}
+                        </TableColumn>
+                    )}
+                </TableHeader>
+                <TableBody emptyContent={"No users found"} items={sortedItems}>
+                    {(item) => (
+                        <TableRow key={item.id}>
+                            {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
+                        </TableRow>
+                    )}
+                </TableBody>
+            </Table>
+        </div>
     );
 }
 

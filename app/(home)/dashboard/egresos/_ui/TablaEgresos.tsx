@@ -1,6 +1,6 @@
 'use client';
 
-import type { ChangeEvent, Key, SVGProps } from "react";
+import type { ChangeEvent, Key, ReactNode, SVGProps } from "react";
 import type { Selection, ChipProps, SortDescriptor } from "@heroui/react";
 import React, { useCallback, useMemo, useState } from "react";
 import {
@@ -21,6 +21,8 @@ import {
     Pagination,
 } from "@heroui/react";
 import { useRouter } from "next/navigation";
+import { Egresos } from "@/interfaces";
+import ModalAnularEgreso from "./ModalAnularEgreso";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -131,13 +133,16 @@ export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgPro
 };
 
 export const columns = [
-    { name: "ID", uid: "id", sortable: true },
-    { name: "NAME", uid: "name", sortable: true },
-    { name: "AGE", uid: "age", sortable: true },
-    { name: "ROLE", uid: "role", sortable: true },
-    { name: "TEAM", uid: "team" },
-    { name: "EMAIL", uid: "email" },
-    { name: "Estado", uid: "estado", sortable: true },
+    { name: "ID", uid: "id" },
+    { name: "MOTIVO", uid: "motivo", sortable: true },
+    { name: "DESCRIPCION", uid: "descripcion" },
+    { name: "MONTO", uid: "monto", sortable: true },
+    { name: "ESTADO", uid: "estado", sortable: true },
+    { name: "CREADO", uid: "creado", sortable: true },
+    { name: "SERIE", uid: "serie" },
+    { name: "NUMERO", uid: "numero" },
+    { name: "TIPO", uid: "tipo" },
+    { name: "FECHA BOLETA", uid: "fecha" },
     { name: "ACTIONS", uid: "actions" },
 ];
 
@@ -164,11 +169,13 @@ const statusColorMap: Record<string, ChipProps["color"]> = {
     anulado: "danger",
 };
 
-const INITIAL_VISIBLE_COLUMNS = ["name", "role", "estado", "actions"];
+const INITIAL_VISIBLE_COLUMNS = ["motivo", "descripcion", "monto", "estado", 'creado', "actions"];
 
-type User = (typeof users)[0];
+// type User = (typeof users)[0]; 
 
-const TablaEgresos = () => {
+const TablaEgresos = ({ egresos }: { egresos: Egresos[] }) => {
+    const [open, setOpen] = useState(false);
+    const [idEgreso, setIdEgreso] = useState<string | null>(null);
     const [filterValue, setFilterValue] = useState("");
     const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
     const [visibleColumns, setVisibleColumns] = useState<Selection>(
@@ -193,16 +200,16 @@ const TablaEgresos = () => {
     }, [visibleColumns]);
 
     const filteredItems = useMemo(() => {
-        let filteredUsers = [...users];
+        let filteredUsers = [...egresos];
 
         if (hasSearchFilter) {
             filteredUsers = filteredUsers.filter((user) =>
-                user.name.toLowerCase().includes(filterValue.toLowerCase()),
+                user.motivo.toLowerCase().includes(filterValue.toLowerCase()),
             );
         }
         if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
             filteredUsers = filteredUsers.filter((user) =>
-                Array.from(statusFilter).includes(user.estado),
+                Array.from(statusFilter).includes(user.estado!),
             );
         }
 
@@ -219,40 +226,72 @@ const TablaEgresos = () => {
     }, [page, filteredItems, rowsPerPage]);
 
     const sortedItems = useMemo(() => {
-        return [...items].sort((a: User, b: User) => {
-            const first = a[sortDescriptor.column as keyof User] as number;
-            const second = b[sortDescriptor.column as keyof User] as number;
+        return [...items].sort((a: Egresos, b: Egresos) => {
+            const first = a[sortDescriptor.column as keyof Egresos] as number;
+            const second = b[sortDescriptor.column as keyof Egresos] as number;
             const cmp = first < second ? -1 : first > second ? 1 : 0;
 
             return sortDescriptor.direction === "descending" ? -cmp : cmp;
         });
     }, [sortDescriptor, items]);
 
-    const renderCell = useCallback((user: User, columnKey: Key) => {
-        const cellValue = user[columnKey as keyof User];
+    const renderCell = useCallback((user: Egresos, columnKey: Key) => {
+        const cellValue = user[columnKey as keyof Egresos];
 
         switch (columnKey) {
-            case "name":
-                return (
-                    <User
-                        avatarProps={{ radius: "lg", src: user.avatar }}
-                        description={user.email}
-                        name={cellValue}
-                    >
-                        {user.email}
-                    </User>
-                );
-            case "role":
+            case "motivo":
                 return (
                     <div className="flex flex-col">
-                        <p className="text-bold text-small capitalize">{cellValue}</p>
-                        <p className="text-bold text-tiny capitalize text-default-400">{user.team}</p>
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-zinc-50">{user.motivo}</p>
+                    </div>
+                );
+            case "descripcion":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-zinc-50">{user.descripcion}</p>
+                    </div>
+                );
+            case "monto":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-zinc-50">{user.monto}</p>
+                    </div>
+                );
+            case "creado":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-zinc-50">{new Date(user.createdAt!).toLocaleDateString()}</p>
+                    </div>
+                );
+            case "serie":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-zinc-50">{user.serie}</p>
+                    </div>
+                );
+            case "numero":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-zinc-50">{user.numero}</p>
+                    </div>
+                );
+            case "fecha":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-zinc-50">{user.fecha ? new Date(user.fecha!).toLocaleDateString() : 'No data'}</p>
                     </div>
                 );
             case "estado":
                 return (
-                    <Chip className="capitalize" color={statusColorMap[user.estado]} size="sm" variant="flat">
-                        {cellValue}
+                    <Chip className="capitalize" color={statusColorMap[user.estado as string]} size="sm" variant="flat">
+                        {user.estado}
                     </Chip>
                 );
             case "actions":
@@ -260,13 +299,21 @@ const TablaEgresos = () => {
                     <Dropdown>
                         <DropdownTrigger>
                             <Button isIconOnly size="sm" variant="light">
-                                <VerticalDotsIcon className="text-default-300" />
+                                <VerticalDotsIcon className="text-default-900" />
                             </Button>
                         </DropdownTrigger>
                         <DropdownMenu>
                             {/* <DropdownItem key="view">View</DropdownItem> */}
                             <DropdownItem key="edit">Editar</DropdownItem>
-                            <DropdownItem key="delete">Eliminar</DropdownItem>
+                            <DropdownItem
+                                key="delete"
+                                onClick={() => {
+                                    setOpen(true);
+                                    setIdEgreso(user.id);
+                                }}
+                            >
+                                Anular
+                            </DropdownItem>
                         </DropdownMenu>
                     </Dropdown>
                 );
@@ -312,12 +359,15 @@ const TablaEgresos = () => {
                 <div className="flex justify-between gap-3 items-end">
                     <Input
                         isClearable
-                        className="w-full sm:max-w-[44%]"
-                        placeholder="Search by name..."
-                        startContent={<SearchIcon />}
+                        className="w-full sm:max-w-[44%] border border-white rounded-xl"
+                        placeholder="Buscar por nombre..."
+                        startContent={<SearchIcon className="text-gray-200" />}
                         value={filterValue}
                         onClear={() => onClear()}
                         onValueChange={onSearchChange}
+                        classNames={{
+                            clearButton: 'text-red-400'
+                        }}
                     />
                     <div className="flex gap-3">
                         <Dropdown>
@@ -409,7 +459,7 @@ const TablaEgresos = () => {
                     isCompact
                     showControls
                     showShadow
-                    color="primary"
+                    color="success"
                     page={page}
                     total={pages}
                     onChange={setPage}
@@ -427,41 +477,48 @@ const TablaEgresos = () => {
     }, [selectedKeys, items.length, page, pages, hasSearchFilter]);
 
     return (
-        <Table
-            isHeaderSticky
-            aria-label="Example table with custom cells, pagination and sorting"
-            bottomContent={bottomContent}
-            bottomContentPlacement="outside"
-            classNames={{
-                wrapper: "max-h-[382px]",
-            }}
-            selectedKeys={selectedKeys}
-            selectionMode="multiple"
-            sortDescriptor={sortDescriptor}
-            topContent={topContent}
-            topContentPlacement="outside"
-            onSelectionChange={setSelectedKeys}
-            onSortChange={setSortDescriptor}
-        >
-            <TableHeader columns={headerColumns}>
-                {(column) => (
-                    <TableColumn
-                        key={column.uid}
-                        align={column.uid === "actions" ? "center" : "start"}
-                        allowsSorting={column.sortable}
-                    >
-                        {column.name}
-                    </TableColumn>
-                )}
-            </TableHeader>
-            <TableBody emptyContent={"No users found"} items={sortedItems}>
-                {(item) => (
-                    <TableRow key={item.id}>
-                        {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
-                    </TableRow>
-                )}
-            </TableBody>
-        </Table>
+        <div>
+            <ModalAnularEgreso open={open} setOpen={setOpen} id={idEgreso} />
+            <Table
+                isHeaderSticky
+                aria-label="Example table with custom cells, pagination and sorting"
+                bottomContent={bottomContent}
+                bottomContentPlacement="outside"
+                classNames={{
+                    wrapper: "max-h-[382px]",
+                }}
+                selectedKeys={selectedKeys}
+                selectionMode="multiple"
+                sortDescriptor={sortDescriptor}
+                topContent={topContent}
+                topContentPlacement="outside"
+                onSelectionChange={setSelectedKeys}
+                onSortChange={setSortDescriptor}
+            >
+                <TableHeader columns={headerColumns}>
+                    {(column) => (
+                        <TableColumn
+                            key={column.uid}
+                            align={column.uid === "actions" ? "center" : "start"}
+                            allowsSorting={column.sortable}
+                        >
+                            {column.name}
+                        </TableColumn>
+                    )}
+                </TableHeader>
+                {egresos.length === 0
+                    ?
+                    <p className="size-full flex items-center justify-center">No hay egresos</p>
+                    :
+                    <TableBody emptyContent={"No users found"} items={sortedItems}>
+                        {(item) => (
+                            <TableRow key={item.id}>
+                                {(columnKey) => <TableCell>{renderCell(item, columnKey) as React.ReactNode}</TableCell>}
+                            </TableRow>
+                        )}
+                    </TableBody>}
+            </Table>
+        </div>
     );
 }
 

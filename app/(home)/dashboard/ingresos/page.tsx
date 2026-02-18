@@ -4,10 +4,12 @@ import TablaIngresos from "./_ui/TablaIngresos";
 
 export default async function IngresosPage() {
     const ingresos = await db.query.ingreso.findMany();
+    // const tipoPagos = await db.query.tipoPago.findMany();
+
     return (
         <Dashboard>
-            <h1 className="text-white">Ingresos page</h1>
-            <TablaIngresos />
+            <h1 className="text-lime-400 text-2xl py-5 font-bold">Ingresos</h1>
+            <TablaIngresos ingresos={ingresos} />
         </Dashboard>
     )
 }

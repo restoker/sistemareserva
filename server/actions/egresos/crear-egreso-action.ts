@@ -10,16 +10,43 @@ export const crearEgresoAction = actionClient
     .inputSchema(crearEgresoSchema)
     .action(async ({ parsedInput: { id, descripcion, fecha, monto, motivo, numero, serie, tipo, fechaBoleta, estado } }) => {
         try {
-            const session = await auth()
-            if (!session) return { ok: false, msg: 'No puede realizar esta operacion :S' }
-            if (id) {
+            const session = await auth();
 
+            if (!session) return { ok: false, msg: 'No puede realizar esta operacion :S' };
+
+            if (id) {
+                // verficar si el egreso existe
+                const egresoExists = await db.query.egreso.findFirst({
+                    where: (egreso, { eq }) => eq(egreso.id, id)
+                });
+
+                if (!egresoExists) return { ok: false, msg: 'El egreso no existe' }
+
+                await db.update(egreso).set({
+                    ...(monto && { monto }),
+                    ...(motivo && { motivo }),
+                    ...(descripcion && { descripcion }),
+                    ...(fecha && { fecha }),
+                    ...(numero && { numero }),
+                    ...(serie && { serie }),
+                    ...(tipo && { tipo }),
+                    // ...(estado && { estado })
+                });
             }
-            const newEgreso = await db.insert(egreso).values({
+
+            await db.insert(egreso).values({
                 monto,
                 motivo,
                 descripcion,
+                ...(fecha && { fecha }),
+                ...(numero && { numero }),
+                ...(serie && { serie }),
+                ...(tipo && { tipo }),
+                createdByUserId: session.user.id,
+
             })
+
+            return { ok: true, msg: 'Egreso creado correctamente' }
 
         } catch (e) {
             return { ok: false, msg: 'Error al crear el egreso' }

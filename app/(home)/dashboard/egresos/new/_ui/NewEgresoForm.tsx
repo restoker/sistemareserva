@@ -1,9 +1,11 @@
 'use client';
 
+import { crearEgresoAction } from '@/server/actions/egresos/crear-egreso-action';
 import { crearEgresoSchema } from '@/types/crear-egreso-schema';
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
-import { DatePicker, Textarea } from '@heroui/react';
+import { addToast, DatePicker, Textarea } from '@heroui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useAction } from 'next-safe-action/hooks';
 import { Controller, useForm } from 'react-hook-form';
 import z from 'zod';
 
@@ -22,7 +24,6 @@ const motivo = {
     "caja-fuerte": "Caja fuerte"
 };
 
-
 const NewEgresoForm = () => {
     const form = useForm<z.infer<typeof crearEgresoSchema>>({
         resolver: zodResolver(crearEgresoSchema),
@@ -39,18 +40,56 @@ const NewEgresoForm = () => {
             fechaBoleta: undefined,
         }
     });
+    const { execute, status } = useAction(crearEgresoAction, {
+        onSuccess: ({ data }) => {
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: "Exito 😎",
+                        description: data.msg,
+                        color: "success",
+                    })
+                }
+                if (!data.ok) {
+                    addToast({
+                        title: "Error 😭",
+                        description: data.msg,
+                        color: "danger",
+                    })
+                }
+            }
+        },
+        onError: () => {
+            addToast({
+                title: "Error 😭",
+                description: "Hubo un error al crear el egreso",
+                color: "danger",
+            })
+        }
+    })
 
     const onSubmit = (data: z.infer<typeof crearEgresoSchema>) => {
         if (data.fechaBoleta) {
             data.fecha = data.fechaBoleta.toDate();
         }
-        console.log(data);
+        execute(data);
     };
-
-    // console.log(form.formState.errors);
 
     return (
         <div className='max-w-3xl mx-auto'>
+            {
+                status === 'executing'
+                    // ||
+                    // loading
+                    ?
+                    (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-lime-500"></div>
+                        </div>
+                    )
+                    :
+                    null
+            }
             <h1 className='text-2xl font-bold mb-4 text-lime-400 py-4'>Nuevo Egreso</h1>
             <form className='w-full' onSubmit={form.handleSubmit(onSubmit)}>
                 <div className="space-y-12">
@@ -259,7 +298,7 @@ const NewEgresoForm = () => {
                                             <Textarea
                                                 label="Description"
                                                 labelPlacement="outside"
-                                                placeholder="Ingrese su descripción"
+                                                placeholder="Describa su gasto"
                                                 variant="bordered"
                                                 required
                                                 isClearable

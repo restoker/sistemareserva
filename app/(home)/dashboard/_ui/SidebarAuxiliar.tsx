@@ -60,7 +60,7 @@ const navigation = [
         current: false,
         children: [
             { name: 'Lista ingresos', href: '/dashboard/ingresos' },
-            { name: 'Nuevo ingreso', href: '/dashboard/ingresos/nuevo' },
+            { name: 'Nuevo ingreso', href: '/dashboard/ingresos/new' },
             { name: 'Reporte', href: '/dashboard/ingresos/reporte' },
         ],
     },
@@ -70,7 +70,7 @@ const navigation = [
         current: false,
         children: [
             { name: 'Lista egresos', href: '/dashboard/egresos' },
-            { name: 'Nuevo egreso', href: '/dashboard/egresos/nuevo' },
+            { name: 'Nuevo egreso', href: '/dashboard/egresos/new' },
             { name: 'Reporte', href: '/dashboard/egresos/reporte' },
         ],
     },

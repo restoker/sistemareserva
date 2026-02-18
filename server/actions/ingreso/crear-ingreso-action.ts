@@ -6,6 +6,7 @@ import { ingreso } from "@/server/schema";
 import { crearIngresoSchema } from "@/types/crear-ingreso-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 
 export const crearIngresoAction = actionClient
     .inputSchema(crearIngresoSchema)
@@ -21,6 +22,7 @@ export const crearIngresoAction = actionClient
                     ...(monto && { monto }),
                     ...(tipoPagoId && { tipoPagoId }),
                 }).where(eq(ingreso.id, id));
+                revalidatePath('/dashboard/ingresos');
                 return { ok: true, msg: "Ingreso actualizado exitosamente" };
             }
 
@@ -30,6 +32,7 @@ export const crearIngresoAction = actionClient
                 tipoPagoId,
                 createdByUserId: userId,
             });
+            revalidatePath('/dashboard/ingresos');
             return { ok: true, msg: "Ingreso creado exitosamente" };
         } catch (e) {
             return { ok: false, msg: "Hubo un error al crear el ingreso" }

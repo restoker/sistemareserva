@@ -135,11 +135,11 @@ export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgPro
 };
 
 export const columns = [
-    { name: "ID", uid: "id", sortable: true },
+    { name: "ID", uid: "id" },
     { name: "MONTO", uid: "monto", sortable: true },
-    { name: "DESCRIPCION", uid: "descripcion", sortable: true },
+    { name: "DESCRIPCION", uid: "descripcion" },
     { name: "FECHA", uid: "fecha", sortable: true },
-    { name: "TIPO", uid: "tipo", sortable: true },
+    { name: "TIPO", uid: "tipo" },
     { name: "ESTADO", uid: "estado", sortable: true },
     { name: "ACTIONS", uid: "actions" },
 ];
@@ -251,14 +251,14 @@ const TablaIngresos = ({ ingresos }: { ingresos: Ingresos[] }) => {
                 return (
                     <div className="flex flex-col">
                         {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-400">{user.monto}</p>
+                        <p className="text-bold text-tiny capitalize text-default-900">{user.monto}</p>
                     </div>
                 );
             case "descripcion":
                 return (
                     <div className="flex flex-col">
                         {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-400">{user.descripcion}</p>
+                        <p className="text-bold text-tiny capitalize text-default-900">{user.descripcion}</p>
                     </div>
                 );
             case "fecha":
@@ -268,7 +268,14 @@ const TablaIngresos = ({ ingresos }: { ingresos: Ingresos[] }) => {
                         <p className="text-bold text-tiny capitalize text-zinc-50">{new Date(user.createdAt!).toLocaleDateString()}</p>
                     </div>
                 );
-            case "status":
+            case "tipo":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-zinc-50">{user.tipoPago.nombre}</p>
+                    </div>
+                );
+            case "estado":
                 return (
                     <Chip className="capitalize" color={statusColorMap[user.estado!]} size="sm" variant="flat">
                         {/* {cellValue} */}
@@ -280,15 +287,20 @@ const TablaIngresos = ({ ingresos }: { ingresos: Ingresos[] }) => {
                     <Dropdown>
                         <DropdownTrigger>
                             <Button isIconOnly size="sm" variant="light">
-                                <VerticalDotsIcon className="text-default-300" />
+                                <VerticalDotsIcon className="text-default-900" />
                             </Button>
                         </DropdownTrigger>
                         <DropdownMenu>
                             {/* <DropdownItem key="view">Ver</DropdownItem> */}
-                            <DropdownItem key="edit">Editar</DropdownItem>
+                            <DropdownItem key="edit">
+                                Editar
+                            </DropdownItem>
                             <DropdownItem
                                 key="delete"
-                            // onClick={() => setIdIngreso(cellValue)}
+                                onClick={() => {
+                                    setIdIngreso(user.id);
+                                    setOpenModalAnularIngreso(true);
+                                }}
                             >
                                 Anular
                             </DropdownItem>
@@ -338,7 +350,7 @@ const TablaIngresos = ({ ingresos }: { ingresos: Ingresos[] }) => {
                     <Input
                         isClearable
                         className="w-full sm:max-w-[44%]"
-                        placeholder="Search by name..."
+                        placeholder="buscar por..."
                         startContent={<SearchIcon />}
                         value={filterValue}
                         onClear={() => onClear()}
@@ -398,7 +410,7 @@ const TablaIngresos = ({ ingresos }: { ingresos: Ingresos[] }) => {
                     </div>
                 </div>
                 <div className="flex justify-between items-center">
-                    <span className="text-default-400 text-small">Total {users.length} users</span>
+                    <span className="text-default-400 text-small">Total: {ingresos.length} ingresos</span>
                     <label className="flex items-center text-default-400 text-small">
                         Filas por pagina:
                         <select
@@ -428,8 +440,8 @@ const TablaIngresos = ({ ingresos }: { ingresos: Ingresos[] }) => {
             <div className="py-2 px-2 flex justify-between items-center">
                 <span className="w-[30%] text-small text-default-400">
                     {selectedKeys === "all"
-                        ? "All items selected"
-                        : `${selectedKeys.size} of ${filteredItems.length} selected`}
+                        ? "Todos los ingresos seleccionados"
+                        : `${selectedKeys.size} de ${filteredItems.length} ingresos seleccionados`}
                 </span>
                 <Pagination
                     isCompact
@@ -482,13 +494,18 @@ const TablaIngresos = ({ ingresos }: { ingresos: Ingresos[] }) => {
                         </TableColumn>
                     )}
                 </TableHeader>
-                <TableBody emptyContent={"No users found"} items={sortedItems}>
-                    {(item) => (
-                        <TableRow key={item.id}>
-                            {(columnKey) => <TableCell>{(renderCell(item, columnKey)) as ReactNode}</TableCell>}
-                        </TableRow>
-                    )}
-                </TableBody>
+                {ingresos.length === 0
+                    ?
+                    <p className="text-center text-lg text-gray-400">No hay ningun ingreso registrado</p>
+                    :
+                    <TableBody emptyContent={"No hay ingresos registrados"} items={sortedItems}>
+                        {(item) => (
+                            <TableRow key={item.id}>
+                                {(columnKey) => <TableCell>{(renderCell(item, columnKey)) as ReactNode}</TableCell>}
+                            </TableRow>
+                        )}
+                    </TableBody>
+                }
             </Table>
         </div>
     );

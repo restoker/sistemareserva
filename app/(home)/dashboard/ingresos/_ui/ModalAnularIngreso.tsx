@@ -5,6 +5,7 @@ import { addToast } from '@heroui/react';
 import { useAction } from 'next-safe-action/hooks';
 
 const ModalAnularIngreso = ({ open, setOpen, id }: { open: boolean; setOpen: (open: boolean) => void, id: string | null }) => {
+    console.log(id);
 
     const { execute, status } = useAction(anularIngresoAction, {
         onSuccess: ({ data }) => {

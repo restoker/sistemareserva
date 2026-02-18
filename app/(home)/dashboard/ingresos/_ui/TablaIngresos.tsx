@@ -169,7 +169,7 @@ const statusColorMap: Record<string, ChipProps["color"]> = {
 
 const INITIAL_VISIBLE_COLUMNS = ["fecha", "monto", "tipo", "estado", "descripcion", "actions"];
 
-type User = (typeof users)[0];
+// type User = (typeof users)[0];
 
 const TablaIngresos = ({ ingresos }: { ingresos: Ingresos[] }) => {
     const router = useRouter();

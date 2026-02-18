@@ -11,7 +11,7 @@ const ModalAnularIngreso = ({ open, setOpen, id }: { open: boolean; setOpen: (op
             if (data) {
                 if (data.ok) {
                     addToast({
-                        title: 'Ingreso anulado',
+                        title: 'Exito',
                         description: data.msg,
                         color: 'success',
                     })
@@ -19,25 +19,36 @@ const ModalAnularIngreso = ({ open, setOpen, id }: { open: boolean; setOpen: (op
             }
         },
         onSettled: () => {
-            setOpen(false)
+            setOpen(false);
         }
     })
 
     const handleAnularIngreso = async (id: string | null) => {
         if (!id) return;
-        console.log(id);
-        // execute({ id });
+        // console.log(id);
+        execute({ id });
     };
 
     return (
         <>
+            {status === 'executing'
+                ?
+                // ||
+                // loading
+                (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-lime-500"></div>
+                    </div>
+                )
+                :
+                null
+            }
             <div>
                 <Dialog open={open} onClose={setOpen} className="relative z-30">
                     <DialogBackdrop
                         transition
-                        className="fixed inset-0 bg-zinc-500/5 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in dark:bg-gray-900/50 backdrop-blur-3xl"
+                        className="fixed inset-0 bg-zinc-500/5 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in dark:bg-gray-900/5 backdrop-blur-3xl"
                     />
-
                     <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
                         <div className="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
                             <DialogPanel

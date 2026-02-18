@@ -243,9 +243,9 @@ const TableCategories = ({ categorias }: { categorias: CategoriaProducto[] }) =>
                     </div>
                 );
 
-            case "activo":
+            case "estado":
                 return (
-                    <Chip className="capitalize text-white" color={statusColorMap[user.activo ? "success" : "danger"]} size="sm" variant="flat">
+                    <Chip className="capitalize" color={statusColorMap[user.activo ? "success" : "danger"]} size="sm" variant="flat">
                         {/*{cellValue}*/}
                         {user.activo ? "Activo" : "Inactivo"}
                     </Chip>

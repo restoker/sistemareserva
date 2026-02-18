@@ -447,7 +447,7 @@ const TablaIngresos = ({ ingresos }: { ingresos: Ingresos[] }) => {
                     isCompact
                     showControls
                     showShadow
-                    color="primary"
+                    color="success"
                     page={page}
                     total={pages}
                     onChange={setPage}

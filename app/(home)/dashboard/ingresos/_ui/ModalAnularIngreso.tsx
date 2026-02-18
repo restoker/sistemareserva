@@ -5,7 +5,6 @@ import { addToast } from '@heroui/react';
 import { useAction } from 'next-safe-action/hooks';
 
 const ModalAnularIngreso = ({ open, setOpen, id }: { open: boolean; setOpen: (open: boolean) => void, id: string | null }) => {
-    console.log(id);
 
     const { execute, status } = useAction(anularIngresoAction, {
         onSuccess: ({ data }) => {
@@ -26,16 +25,17 @@ const ModalAnularIngreso = ({ open, setOpen, id }: { open: boolean; setOpen: (op
 
     const handleAnularIngreso = async (id: string | null) => {
         if (!id) return;
+        console.log(id);
         // execute({ id });
     };
 
     return (
         <>
             <div>
-                <Dialog open={open} onClose={setOpen} className="relative z-10">
+                <Dialog open={open} onClose={setOpen} className="relative z-30">
                     <DialogBackdrop
                         transition
-                        className="fixed inset-0 bg-gray-500/75 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in dark:bg-gray-900/50"
+                        className="fixed inset-0 bg-zinc-500/5 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in dark:bg-gray-900/50 backdrop-blur-3xl"
                     />
 
                     <div className="fixed inset-0 z-10 w-screen overflow-y-auto">

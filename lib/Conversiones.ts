@@ -13,6 +13,7 @@ export function FormatearNumeroDinero(numero: number, currency: string, iso: str
     const numeroconvertido = numero.toLocaleString(esiso, { style: "currency", currency: `${currency}` })
     return numeroconvertido
 }
+
 export const urlToBase64 = async (imageUrl: string) => {
     const response = await fetch(imageUrl)
     const blob = await response.blob()
@@ -25,6 +26,21 @@ export const urlToBase64 = async (imageUrl: string) => {
         reader.readAsDataURL(blob)
     })
 }
+
+export const svgToBase64 = async (svgUrl: string) => {
+    //   convert url svg to base64
+    const response = await fetch(svgUrl)
+    const blob = await response.blob()
+    const reader = new FileReader()
+    return new Promise((resolve, reject) => {
+        reader.onloadend = () => {
+            resolve(reader.result)
+        }
+        reader.onerror = reject;
+        reader.readAsDataURL(blob)
+    })
+}
+
 export function numeroALetras(num: number, nombreMoneda: string) {
     const unidades = ["", "UNO", "DOS", "TRES", "CUATRO", "CINCO", "SEIS", "SIETE", "OCHO", "NUEVE"];
     const decenas = ["", "", "VEINTE", "TREINTA", "CUARENTA", "CINCUENTA", "SESENTA", "SETENTA", "OCHENTA", "NOVENTA"];

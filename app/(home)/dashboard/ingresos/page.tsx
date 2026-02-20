@@ -14,7 +14,6 @@ export default async function IngresosPage() {
         }
     });
 
-    console.log(ingresos);
     return (
         <Dashboard>
             <h1 className="text-lime-400 text-2xl py-5 font-bold">Ingresos</h1>

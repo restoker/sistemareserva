@@ -333,9 +333,19 @@ export const egreso = pgTable('egreso', {
 export const venta = pgTable('venta', {
     id: serial("id").primaryKey(),
     lugarVentaId: text('lugarVentaId').notNull().references(() => lugarVenta.id),
-    tipoComprobantePagoId: integer('tipoComprobantePagoId').notNull().references(() => tipoComprobantePago.id),
+    tipoComprobantePagoId: text('tipoComprobantePagoId').notNull().references(() => tipoComprobantePago.id),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
     createdByUserId: text('createdByUserId').references(() => users.id),
+});
+
+export const productoVenta = pgTable('productoVenta', {
+    id: serial("id").primaryKey(),
+    cantidad: integer('cantidad').notNull(),
+    precio: real('precio').notNull(),
+    productoId: integer('productoId').notNull().references(() => producto.id),
+    ventaId: integer('ventaId').notNull().references(() => venta.id),
+    createdByUserId: text('createdByUserId').references(() => users.id),
+    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
 });
 
 export const tipoComprobantePago = pgTable('tipoComprobantePago', {
@@ -345,6 +355,17 @@ export const tipoComprobantePago = pgTable('tipoComprobantePago', {
     serie: text('series').notNull(), //si es ticker la serie es: T001, si es boleta B001, si es factura F001, liquidacion de compra es E001.
     numero: text('numero').notNull(),
     correlative: integer('correlative').notNull(),
+});
+
+export const caja = pgTable('caja', {
+    id: serial("id").primaryKey(),
+    fechaApertura: timestamp('fecha_apertura', { mode: 'date', withTimezone: true }),
+    fechaCierre: timestamp('fecha_cierre', { mode: 'date', withTimezone: true }),
+    montoApertura: real('monto_apertura'),
+    montoCierre: real('monto_cierre'),
+    estado: integer('estado').default(0),
+    idUsuario: integer('id_usuario'),
+    fechaCreada: timestamp('fecha_creada', { mode: 'date', withTimezone: true }),
 });
 
 //     id: text("id")
@@ -359,6 +380,7 @@ export const tipoComprobantePago = pgTable('tipoComprobantePago', {
 //         .$defaultFn(() => crypto.randomUUID()),
 //     nombre: text('nombre').notNull(),
 // })
+
 export const amenitiesRelations = relations(amenities, ({ many }) => ({
     // habitaciones: many(habitacion, {
     //     relationName: 'habitacion_amenities',
@@ -460,7 +482,7 @@ export const lugarVentaRelations = relations(lugarVenta, ({ one, many }) => ({
     }),
 }))
 
-export const productosRelation = relations(producto, ({ one }) => ({
+export const productosRelation = relations(producto, ({ one, many }) => ({
     categoria: one(categoriaProducto, {
         fields: [producto.categoriaId],
         references: [categoriaProducto.id],
@@ -471,6 +493,9 @@ export const productosRelation = relations(producto, ({ one }) => ({
         references: [lugarVenta.id],
         relationName: 'producto_lugarVenta',
     }),
+    productoVenta: many(productoVenta, {
+        relationName: 'productoVenta_producto',
+    }),
 }))
 
 export const ingresosRelation = relations(ingreso, ({ one }) => ({
@@ -478,5 +503,34 @@ export const ingresosRelation = relations(ingreso, ({ one }) => ({
         fields: [ingreso.tipoPagoId],
         references: [tipoPago.id],
         relationName: 'ingreso_tipoPago',
+    }),
+}))
+
+export const ventaRelation = relations(venta, ({ one, many }) => ({
+    lugarVenta: one(lugarVenta, {
+        fields: [venta.lugarVentaId],
+        references: [lugarVenta.id],
+        relationName: 'venta_lugarVenta',
+    }),
+    tipoComprobantePago: one(tipoComprobantePago, {
+        fields: [venta.tipoComprobantePagoId],
+        references: [tipoComprobantePago.id],
+        relationName: 'venta_tipoComprobantePago',
+    }),
+    productoVenta: many(productoVenta, {
+        relationName: 'productoVenta_venta',
+    }),
+}))
+
+export const productoVentaRelation = relations(productoVenta, ({ one }) => ({
+    venta: one(venta, {
+        fields: [productoVenta.ventaId],
+        references: [venta.id],
+        relationName: 'productoVenta_venta',
+    }),
+    producto: one(producto, {
+        fields: [productoVenta.productoId],
+        references: [producto.id],
+        relationName: 'productoVenta_producto',
     }),
 }))

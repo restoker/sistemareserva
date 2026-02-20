@@ -12,8 +12,61 @@ import { createPdf } from "./createPdf";
 //         dataCliente: cliproItemSelect,
 //         metodosPago: nuevosMetodosPago,
 // }
+// generate a interface of Data
+interface MetodoPago {
+    monto: number;
+    metodo: "Efectivo" | "Tarjeta" | "Transferencia";
+    vuelto: number;
+    tipo: "Efectivo" | "Tarjeta" | "Transferencia";
 
-const TicketVenta = async (output: string, data) => {
+}
+
+export interface DataEmpresa {
+    dataempresa: {
+        logo: string;
+        simbolo_moneda: string;
+        nombre_moneda: string;
+        nombre: string;
+        direccion_fiscal: string;
+        id_fiscal: string;
+        impuesto: number;
+        pie_pagina_ticket: string;
+    };
+    productos: {
+        precio_venta: number;
+        cantidad: number;
+        precio: number;
+        total: number;
+        codigo_barras: string;
+        productos: {
+            codigo_barras: string;
+            nombre: string;
+        }
+    }[];
+    dataventas: {
+        fecha: string;
+        monto_total: number;
+        nro_comprobante: string;
+        sub_total: number;
+        total_impuestos: number;
+    };
+    nombreComprobante: string;
+    nombrecajero: string;
+    dataCliente: {
+        nombres: string;
+        direccion: string;
+        telefono: string;
+        identificador_fiscal: string;
+    };
+    metodosPago: {
+        monto: number;
+        metodo: string;
+        vuelto: number;
+        tipo: string;
+    }[];
+}
+
+const TicketVenta = async (output: string, data: DataEmpresa) => {
     const fechaCompleta = data.dataventas?.fecha;
     const fechaObj = new Date(fechaCompleta);
     const simboloMoneda = data.dataempresa?.simbolo_moneda;
@@ -26,11 +79,13 @@ const TicketVenta = async (output: string, data) => {
         month: "2-digit",
         year: "numeric",
     });
+
     const hora = fechaObj.toLocaleTimeString("es-PE", {
         hour: "2-digit",
         minute: "2-digit",
         second: "2-digit",
     });
+
     const logoempresa = await urlToBase64(
         data.dataempresa?.logo === "-"
             ? "https://i.ibb.co/TxhZ45j7/bride.png"
@@ -45,9 +100,9 @@ const TicketVenta = async (output: string, data) => {
         ],
         [
             { text: "CANT.", style: "tProductsHeader" },
-            { text: "UM", style: "tProductsHeader", alignment: "center" },
-            { text: "PRECIO", style: "tProductsHeader", alignment: "right" },
-            { text: "TOTAL", style: "tProductsHeader", alignment: "right" },
+            { text: "Unid. Med.", style: "tProductsHeader", alignment: "center" },
+            { text: "Prec./Unid.", style: "tProductsHeader", alignment: "right" },
+            { text: "Resumen", style: "tProductsHeader", alignment: "right" },
         ],
         ...data.productos.flatMap((item) => [
             [
@@ -70,12 +125,14 @@ const TicketVenta = async (output: string, data) => {
                 },
                 { text: item.total, style: "tProductsBody", alignment: "right" },
             ],
-        ]),
+        ]
+        ),
     ];
+
     const formasPagoTableBody = [
         [
             {
-                text: "FORMA DE PAGO:",
+                text: "FORMA DE PAGO: " + data.metodosPago.map((item) => item.tipo).join(", "),
                 style: "tTotals",
                 alignment: "right",
                 colSpan: 4,
@@ -85,9 +142,10 @@ const TicketVenta = async (output: string, data) => {
             {},
             {},
         ],
-        ...data.metodosPago?.flatMap((item) =>
+        ...data.metodosPago.flatMap((item) =>
             item.tipo === "Efectivo"
-                ? [
+                ?
+                [
                     [
                         {
                             text: `${item.tipo}: ${simboloMoneda}`,
@@ -105,10 +163,10 @@ const TicketVenta = async (output: string, data) => {
                         {},
                     ],
                     [
-                        { text: " ", colSpan: 2, border: [false, false, false, false] },
+                        { text: `Vuelto: ${simboloMoneda}`, colSpan: 2, style: 'tTotals', border: [false, false, false, false] },
                         {},
                         {
-                            text: `Vuelto: ${simboloMoneda} ${item.vuelto}`,
+                            text: `${item.vuelto}`,
                             style: "tProductsBody",
                             colSpan: 2,
                             alignment: "right",
@@ -117,7 +175,8 @@ const TicketVenta = async (output: string, data) => {
                         {},
                     ],
                 ]
-                : [
+                :
+                [
                     [
                         {
                             text: `${item.tipo}: ${simboloMoneda}`,
@@ -129,6 +188,7 @@ const TicketVenta = async (output: string, data) => {
                         {},
                     ],
                 ]
+
         ),
     ];
 
@@ -160,9 +220,7 @@ const TicketVenta = async (output: string, data) => {
             style: "header",
             margin: [0, 2.25, 0, 0],
         },
-
         //DATOS CEBECERA FACTURAR
-
         {
             margin: [0, 10, 0, 0],
             table: {
@@ -236,10 +294,10 @@ const TicketVenta = async (output: string, data) => {
                 body: productTableBody,
             },
             layout: {
-                hLineWidth: function (i: number, node) {
+                hLineWidth: function (i: number, node: any) {
                     return i == 2 ? 0.5 : 0;
                 },
-                vLineWidth: function (i: number, node) {
+                vLineWidth: function (i: number, node: any) {
                     return 0;
                 },
                 hLineColor: function () {
@@ -266,17 +324,23 @@ const TicketVenta = async (output: string, data) => {
                     ],
                     [
                         {
-                            text: `${data.dataempresa?.impuesto}: ${simboloMoneda}`,
+                            text: `I.G.V: ${simboloMoneda}`,
                             style: "tTotals",
                             colSpan: 2,
                         },
                         {},
                         {
-                            text: data.dataventas?.total_impuestos,
+                            text: `${data.dataventas?.total_impuestos}`,
                             style: "tTotals",
                             colSpan: 2,
                         },
                         {},
+                        // {
+                        //     text: data.dataventas?.total_impuestos,
+                        //     style: "tTotals",
+                        //     colSpan: 2,
+                        // },
+                        // {},
                     ],
                     [
                         { text: `TOTAL: ${simboloMoneda}`, style: "tTotals", colSpan: 2 },
@@ -335,8 +399,8 @@ const TicketVenta = async (output: string, data) => {
                     style: "text",
                 },
                 {
-                    text: "https://codigo369web.com/",
-                    link: "https://codigo369web.com/",
+                    text: "https://intipaccha.com/sistemahotel/",
+                    link: "https://intipaccha.com/sistemahotel/",
                     style: "link",
                 },
             ],
@@ -351,11 +415,11 @@ const TicketVenta = async (output: string, data) => {
             alignment: "center",
         },
         tHeaderLabel: {
-            fontSize: 8,
+            fontSize: 6,
             alignment: "right",
         },
         tHeaderValue: {
-            fontSize: 8,
+            fontSize: 6,
             bold: true,
         },
         tProductsHeader: {

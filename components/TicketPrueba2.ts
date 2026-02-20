@@ -3,11 +3,12 @@ import { createPdf } from './createPdf';
 
 export const ticketPrueba2 = async (output: string, data: any) => {
     const logoEmpresa = await urlToBase64(data.logo);
-    // console.log(logoEmpresa);
+    console.log(logoEmpresa);
     const content = [
         {
             image: logoEmpresa,
-            fit: [141.73, 56.692],
+            // fit: [141.73, 56.692],
+            fit: [192, 72],
             alignment: 'center',
         },
     ];

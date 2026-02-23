@@ -4,11 +4,11 @@ import { useState } from 'react'
 // import { ticketPrueba } from '@/components/TicketPrueba';
 import { Button } from '@heroui/react';
 import dynamic from 'next/dynamic';
-import { ticketPrueba2 } from '@/components/TicketPrueba2';
+// import { ticketPrueba2 } from '@/components/TicketPrueba2';
 import { Empresa } from '@/interfaces';
 import TicketVenta, { DataEmpresa } from '@/components/TicketVenta';
-import { number } from 'zod';
-import { getSession } from 'next-auth/react';
+// import { number } from 'zod';
+// import { getSession } from 'next-auth/react';
 
 const Prueba = ({ empresa, usuario }: { empresa: Empresa[], usuario: string }) => {
     const [base64, setBase64] = useState('');
@@ -35,7 +35,7 @@ const Prueba = ({ empresa, usuario }: { empresa: Empresa[], usuario: string }) =
             dataempresa: {
                 logo: empresa[0].logo || 'https://cdn.cosmos.so/9b3466cc-679c-44c5-a74e-281e3b5c1b5b?format=jpeg',
                 simbolo_moneda: '.S/',
-                nombre_moneda: 'Sol',
+                nombre_moneda: 'Soles',
                 nombre: empresa[0].nombre || 'Empresa',
                 direccion_fiscal: empresa[0].direccion || 'Direccion fiscal',
                 id_fiscal: empresa[0].ruc || 'Id fiscal',
@@ -44,8 +44,8 @@ const Prueba = ({ empresa, usuario }: { empresa: Empresa[], usuario: string }) =
             },
             dataventas: {
                 fecha: new Date().toISOString(),
-                monto_total: 100,
-                nro_comprobante: 'T001-001',
+                monto_total: 20,
+                nro_comprobante: 'T001-0000001',
                 sub_total: parseFloat((100 / 1.18).toFixed(2)),
                 total_impuestos: parseFloat((100 - (100 / 1.18)).toFixed(2)),
             },

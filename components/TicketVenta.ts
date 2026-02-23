@@ -37,7 +37,7 @@ export interface DataEmpresa {
         cantidad: number;
         precio: number;
         total: number;
-        codigo_barras: string;
+        codigo_barras?: string;
         productos: {
             codigo_barras: string;
             nombre: string;
@@ -74,6 +74,7 @@ const TicketVenta = async (output: string, data: DataEmpresa) => {
         data.dataventas?.monto_total,
         data.dataempresa?.nombre_moneda
     );
+
     const fecha = fechaObj.toLocaleDateString("es-PE", {
         day: "2-digit",
         month: "2-digit",
@@ -92,32 +93,32 @@ const TicketVenta = async (output: string, data: DataEmpresa) => {
             : data.dataempresa?.logo
     );
     const productTableBody = [
-        [
-            { text: "CÓDIGO - DESCRIPCIÓN", colSpan: 4, style: "tProductsHeader" },
-            {},
-            {},
-            {},
-        ],
+        // [
+        //     { text: "CÓDIGO - DESCRIPCIÓN", colSpan: 4, style: "tProductsHeader" },
+        //     {},
+        //     {},
+        //     {},
+        // ],
         [
             { text: "CANT.", style: "tProductsHeader" },
             { text: "Unid. Med.", style: "tProductsHeader", alignment: "center" },
-            { text: "Prec./Unid.", style: "tProductsHeader", alignment: "right" },
-            { text: "Resumen", style: "tProductsHeader", alignment: "right" },
+            { text: "Prec/Und.", style: "tProductsHeader", alignment: "right" },
+            { text: "Subtotal", style: "tProductsHeader", alignment: "right" },
         ],
         ...data.productos.flatMap((item) => [
-            [
-                {
-                    text: `${item.productos?.codigo_barras} - ${item.productos.nombre}`,
-                    style: "tProductsBody",
-                    colSpan: 4,
-                },
-                {},
-                {},
-                {},
-            ],
+            // [
+            //     {
+            //         text: `${item.productos?.codigo_barras} - ${item.productos.nombre}`,
+            //         style: "tProductsBody",
+            //         colSpan: 4,
+            //     },
+            //     {},
+            //     {},
+            //     {},
+            // ],
             [
                 { text: item.cantidad, style: "tProductsBody", alignment: "center" },
-                { text: "unidad", style: "tProductsBody", alignment: "center" },
+                { text: "Aqui va el nombre del producto", style: "tProductsBody", alignment: "center" },
                 {
                     text: item.precio_venta,
                     style: "tProductsBody",
@@ -196,7 +197,7 @@ const TicketVenta = async (output: string, data: DataEmpresa) => {
         //DATA EMPRESA
         {
             image: logoempresa, //logo
-            fit: [141.73, 56.692],
+            fit: [141.73, 76.692],
             alignment: "center",
         },
         {
@@ -289,21 +290,26 @@ const TicketVenta = async (output: string, data: DataEmpresa) => {
         {
             margin: [0, 10, 0, 0],
             table: {
-                widths: ["20%", "20%", "30%", "30%"],
+                widths: ["10%", "50%", "20%", "20%"],
                 headerRows: 2,
                 body: productTableBody,
             },
             layout: {
-                hLineWidth: function (i: number, node: any) {
-                    return i == 2 ? 0.5 : 0;
-                },
-                vLineWidth: function (i: number, node: any) {
-                    return 0;
-                },
-                hLineColor: function () {
-                    return "#a9a9a9";
-                },
+                fillColor: function (rowIndex: number, node: any, columnIndex: number) {
+                    return (rowIndex % 2 === 0) ? '#CCCCCC' : null;
+                }
             },
+            // layout: {
+            //     hLineWidth: function (i: number, node: any) {
+            //         return i == 2 ? 0.5 : 0;
+            //     },
+            //     vLineWidth: function (i: number, node: any) {
+            //         return 0;
+            //     },
+            //     hLineColor: function () {
+            //         return "#a9a9a9";
+            //     },
+            // },
         },
         //TOTALES
         {

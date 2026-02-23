@@ -31,7 +31,7 @@ const navigation = [
         href: "/dashboard/punto_de_venta",
         children: [
             { name: 'Vender', href: '/dashboard/market/venta' },
-            { name: 'Lista de venta', href: '#' },
+            { name: 'Lista de venta', href: '/dashboard/market' },
             { name: 'Venta a crédito', href: '#' },
             { name: 'Lugar de venta', href: '/dashboard/market/lugar' },
             { name: 'Productos', href: '/dashboard/market/products' },
@@ -61,7 +61,7 @@ const navigation = [
         children: [
             { name: 'Lista ingresos', href: '/dashboard/ingresos' },
             { name: 'Nuevo ingreso', href: '/dashboard/ingresos/new' },
-            { name: 'Reporte', href: '/dashboard/ingresos/reporte' },
+            { name: 'Reporte', href: '/dashboard/ingresos/reportes' },
         ],
     },
     {

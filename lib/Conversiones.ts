@@ -54,7 +54,6 @@ export function numeroALetras(num: number, nombreMoneda: string) {
     const n = parseInt(entero, 10);
 
     let texto = "";
-
     if (n === 0) texto = "CERO";
     else if (n < 10) texto = unidades[n];
     else if (n < 21) texto = especiales[n];

@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 export const getIngresosByRangeDateAction = async ({ fechaInicial, fechaFinal }: { fechaInicial: Date, fechaFinal: Date }) => {
     try {
         const ingresosByDate = await db.query.ingreso.findMany({
-            where: (ingreso, { eq, and, lte, gte }) => and(
+            where: (ingreso, { and, lte, gte }) => and(
                 lte(ingreso.createdAt, fechaFinal),
                 gte(ingreso.createdAt, fechaInicial)
             ),

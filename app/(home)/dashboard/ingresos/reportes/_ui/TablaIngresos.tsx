@@ -1,5 +1,5 @@
 import type { ChangeEvent, ReactNode, SVGProps } from "react";
-import type { Selection, ChipProps, SortDescriptor } from "@heroui/react";
+import type { Selection, SortDescriptor } from "@heroui/react";
 
 import React, { useCallback, useMemo, useState } from "react";
 import {
@@ -9,14 +9,12 @@ import {
     TableBody,
     TableRow,
     TableCell,
-    Input,
     Button,
     DropdownTrigger,
     Dropdown,
     DropdownMenu,
     DropdownItem,
     Chip,
-    User,
     Pagination,
 } from "@heroui/react";
 // import { Ingresos } from "@/interfaces";
@@ -160,10 +158,10 @@ export const users = [
     },
 ];
 
-const statusColorMap: Record<string, ChipProps["color"]> = {
-    activo: "success",
-    anulado: "danger",
-};
+// const statusColorMap: Record<string, ChipProps["color"]> = {
+//     activo: "success",
+//     anulado: "danger",
+// };
 
 const INITIAL_VISIBLE_COLUMNS = ["descripcion", "monto", "estado", "fecha", "responsable", "actions"];
 
@@ -209,14 +207,14 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
 
     const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
 
-    const items = React.useMemo(() => {
+    const items = useMemo(() => {
         const start = (page - 1) * rowsPerPage;
         const end = start + rowsPerPage;
 
         return filteredItems.slice(start, end);
     }, [page, filteredItems, rowsPerPage]);
 
-    const sortedItems = React.useMemo(() => {
+    const sortedItems = useMemo(() => {
         return [...items].sort((a: IngresosResponse, b: IngresosResponse) => {
             const first = a[sortDescriptor.column as keyof IngresosResponse] as number;
             const second = b[sortDescriptor.column as keyof IngresosResponse] as number;
@@ -226,7 +224,7 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
         });
     }, [sortDescriptor, items]);
 
-    const renderCell = React.useCallback((ingreso: IngresosResponse, columnKey: React.Key) => {
+    const renderCell = useCallback((ingreso: IngresosResponse, columnKey: React.Key) => {
         const cellValue = ingreso[columnKey as keyof IngresosResponse];
 
         switch (columnKey) {
@@ -311,10 +309,10 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
         }
     }, []);
 
-    const onClear = useCallback(() => {
-        setFilterValue("");
-        setPage(1);
-    }, []);
+    // const onClear = useCallback(() => {
+    //     setFilterValue("");
+    //     setPage(1);
+    // }, []);
 
     const topContent = useMemo(() => {
         return (
@@ -386,7 +384,7 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
                 <div className="flex justify-between items-center">
                     <span className="text-default-400 text-small">Total {ingresosData.length} ingresos</span>
                     <label className="flex items-center text-default-400 text-small">
-                        Rows per page:
+                        Filas por pagina:
                         <select
                             className="bg-transparent outline-solid outline-transparent text-default-400 text-small"
                             onChange={onRowsPerPageChange}
@@ -409,7 +407,7 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
         hasSearchFilter,
     ]);
 
-    const bottomContent = React.useMemo(() => {
+    const bottomContent = useMemo(() => {
         return (
             <div className="py-2 px-2 flex justify-between items-center">
                 <span className="w-[30%] text-small text-default-400">

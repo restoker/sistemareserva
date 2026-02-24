@@ -509,6 +509,14 @@ export const ingresosRelation = relations(ingreso, ({ one }) => ({
         references: [users.id],
         relationName: 'ingreso_createdByUser',
     })
+}));
+
+export const egresosRelation = relations(egreso, ({ one }) => ({
+    createdByUser: one(users, {
+        fields: [egreso.createdByUserId],
+        references: [users.id],
+        relationName: 'egreso_createdByUser',
+    })
 }))
 
 export const ventaRelation = relations(venta, ({ one, many }) => ({

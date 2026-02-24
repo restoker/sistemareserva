@@ -506,17 +506,18 @@ const TablaEgresos = ({ egresos }: { egresos: Egresos[] }) => {
                         </TableColumn>
                     )}
                 </TableHeader>
-                {egresos.length === 0
+                {/* {egresos.length === 0
                     ?
                     <p className="size-full flex items-center justify-center">No hay egresos</p>
-                    :
-                    <TableBody emptyContent={"No users found"} items={sortedItems}>
-                        {(item) => (
-                            <TableRow key={item.id}>
-                                {(columnKey) => <TableCell>{renderCell(item, columnKey) as React.ReactNode}</TableCell>}
-                            </TableRow>
-                        )}
-                    </TableBody>}
+                    : */}
+                <TableBody emptyContent={"No users found"} items={sortedItems}>
+                    {(item) => (
+                        <TableRow key={item.id}>
+                            {(columnKey) => <TableCell>{renderCell(item, columnKey) as React.ReactNode}</TableCell>}
+                        </TableRow>
+                    )}
+                </TableBody>
+                {/* // } */}
             </Table>
         </div>
     );

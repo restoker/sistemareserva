@@ -71,7 +71,7 @@ const navigation = [
         children: [
             { name: 'Lista egresos', href: '/dashboard/egresos' },
             { name: 'Nuevo egreso', href: '/dashboard/egresos/new' },
-            { name: 'Reporte', href: '/dashboard/egresos/reporte' },
+            { name: 'Reporte', href: '/dashboard/egresos/reportes' },
         ],
     },
     {

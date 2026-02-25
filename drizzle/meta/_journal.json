@@ -414,6 +414,34 @@
       "when": 1771279293774,
       "tag": "0058_dry_miek",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1772046605447,
+      "tag": "0059_lame_zodiak",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1772046703699,
+      "tag": "0060_lonely_vargas",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1772046798950,
+      "tag": "0061_jazzy_mauler",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1772046867855,
+      "tag": "0062_colorful_layla_miller",
+      "breakpoints": true
     }
   ]
 }

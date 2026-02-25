@@ -31,6 +31,7 @@ export const crearIngresoAction = actionClient
                 monto,
                 tipoPagoId,
                 createdByUserId: userId,
+                otros: true,
             });
             revalidatePath('/dashboard/ingresos');
             return { ok: true, msg: "Ingreso creado exitosamente" };

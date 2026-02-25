@@ -23,13 +23,11 @@ export interface IngresosResponse {
         name: string;
     }
 }
-
 // interface Response {
 //     ok: boolean;
 //     msg: string;
 //     data: IngresosResponse[];
 // }
-
 const FilterForDate = () => {
     const [ingresosbyDate, setIngresosbyDate] = useState<IngresosResponse[] | null>(null);
     const form = useForm<z.infer<typeof filterIngresosFechaSchema>>({

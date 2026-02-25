@@ -310,6 +310,7 @@ export const ingreso = pgTable('ingreso', {
     descripcion: text('descripcion').notNull(),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
     estado: estadoIngresoEnum('estado').default('activo'),
+    otros: boolean('otros').default(false),
     createdByUserId: text('createdByUserId').references(() => users.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
 });
@@ -333,7 +334,7 @@ export const egreso = pgTable('egreso', {
 export const venta = pgTable('venta', {
     id: serial("id").primaryKey(),
     lugarVentaId: text('lugarVentaId').notNull().references(() => lugarVenta.id),
-    tipoComprobantePagoId: text('tipoComprobantePagoId').notNull().references(() => tipoComprobantePago.id),
+    tipoComprobantePagoId: integer('tipoComprobantePagoId').notNull().references(() => tipoComprobantePago.id),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
     createdByUserId: text('createdByUserId').references(() => users.id),
 });
@@ -342,7 +343,7 @@ export const productoVenta = pgTable('productoVenta', {
     id: serial("id").primaryKey(),
     cantidad: integer('cantidad').notNull(),
     precio: real('precio').notNull(),
-    productoId: integer('productoId').notNull().references(() => producto.id),
+    productoId: text('productoId').notNull().references(() => producto.id),
     ventaId: integer('ventaId').notNull().references(() => venta.id),
     createdByUserId: text('createdByUserId').references(() => users.id),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),

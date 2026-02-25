@@ -14,6 +14,7 @@ import { Hospedaje, TipoPago } from "@/interfaces";
 // import { crearIngresoSchema } from "@/types/crear-ingreso-schema";
 
 const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago }: { isOpen: boolean; onOpen: () => void; onOpenChange: () => void; hospedaje: Hospedaje; tiposPago: TipoPago[] }) => {
+    console.log(tiposPago);
     // const { isOpen, onOpen, onOpenChange } = useDisclosure();
     // const { id } = useParams<{ id: string }>();
     // const [loading, setLoading] = useState(false);
@@ -105,7 +106,6 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago 
                                                     label="Adelanto"
                                                     placeholder="Ingrese el adelanto"
                                                     variant="bordered"
-                                                    minValue={1}
                                                     isDisabled={false}
                                                     isClearable
                                                 />
@@ -130,6 +130,8 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago 
                                                     label="Tipo de pago"
                                                     value={value}
                                                     onChange={onChange}
+                                                    disabledKeys={["7d8b60ff-c651-4cec-8ebf-6615155e98f9"]}
+                                                    variant="bordered"
                                                 >
                                                     {tiposPago.map((pago) => (
                                                         <SelectItem key={pago.id}>{pago.nombre}</SelectItem>
@@ -148,6 +150,7 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago 
                                             name="descripcion"
                                             render={({ field: { onChange, value } }) => (
                                                 <Textarea
+                                                    variant="bordered"
                                                     name="descripcion"
                                                     className="w-full"
                                                     label="Descripción"

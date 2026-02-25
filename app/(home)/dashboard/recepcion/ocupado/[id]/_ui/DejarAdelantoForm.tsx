@@ -38,6 +38,8 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago 
                         description: data.msg,
                         color: "success",
                     });
+                    form.reset();
+                    onOpenChange();
                 } else {
                     // TODO: mostrar mensaje de error
                     addToast({

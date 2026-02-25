@@ -31,22 +31,23 @@ export const adelantoRoomAction = actionClient
             }
             // const pago = estadiaExiste.pago;
             // const nuevoPago = Number(pago) - Number(cantidad);
-            await db.update(estadia).set({
-                adelanto: nuevoAdelanto,
-                // pago: nuevoPago,
-            }).where(eq(estadia.id, id));
-
-            // crear ingreso
-
-            await db.insert(ingreso).values({
-                monto,
-                descripcion,
-                tipoPagoId,
-                createdAt: new Date(),
-                createdByUserId: userId,
+            db.transaction(async (tx) => {
+                await tx.update(estadia).set({
+                    adelanto: nuevoAdelanto,
+                    // pago: nuevoPago,
+                }).where(eq(estadia.id, id));
+                // crear ingreso
+                await tx.insert(ingreso).values({
+                    monto,
+                    descripcion,
+                    tipoPagoId,
+                    // createdAt: new Date(),
+                    createdByUserId: userId,
+                });
             })
 
             revalidatePath('/dashboard/recepcion/ocupado/');
+            revalidatePath(`/dashboard/ingresos`);
             return { ok: true, msg: 'Adelanto registrado correctamente' }
         } catch (e) {
             return {

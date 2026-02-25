@@ -82,7 +82,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                     className="fixed z-20 inset-0 overflow-y-auto"
                     onClose={() => setOpenmodal(true)}
                 >
-                    <div className="flex text-center md:block md:px-2 lg:px-4 overflow-y-auto backdrop-filter backdrop-blur-lg" style={{ fontSize: 0 }}>
+                    <div className="flex text-center md:block md:px-2 lg:px-4 overflow-y-auto" style={{ fontSize: 0 }}>
                         {/* {data} */}
                         {/* {loading && <Loading />} */}
                         <TransitionChild
@@ -95,7 +95,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                             leaveTo="opacity-0"
                         >
                             <DialogPanel
-                                className="hidden fixed inset-0 bg-gray-500/20 transition-opacity md:block backdrop-blur-lg"
+                                className="hidden fixed inset-0 bg-zinc-950/5 transition-opacity md:block backdrop-blur-2xl"
                                 onClick={() => setOpenmodal(false)}
                             />
                         </TransitionChild>

@@ -33,11 +33,13 @@ const ListaOrdenes = ({ product, i, setOrden, orden, tipoCliente }: { product: P
     return (
         <li key={product.id} className="flex py-2 px-4">
             <div className="flex justify-between w-full items-center">
-                <img
-                    src={product.imagen}
-                    alt={product.nombre}
-                    className="w-16 rounded-md"
-                />
+                <div className='relative w-10 h-10'>
+                    <img
+                        src={product.imagen}
+                        alt={product.nombre}
+                        className="absolute aspect-square object-contain object-center rounded-md"
+                    />
+                </div>
                 <div className='flex flex-col justify-between flex-1 pl-2'>
                     <h4 className="text-sm ">
                         <p className="font-medium text-gray-700 hover:text-gray-800">
@@ -49,7 +51,6 @@ const ListaOrdenes = ({ product, i, setOrden, orden, tipoCliente }: { product: P
                         {tipoCliente === 'natural' && formatPrice(product.precioVenta)}
                         {tipoCliente === 'turista' && formatPrice(product.precioTurista)}
                         {tipoCliente === 'personal' && formatPrice(product.precioPersonal)}
-
                     </p>
                 </div>
                 <div className="pl-4">

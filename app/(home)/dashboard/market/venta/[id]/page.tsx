@@ -2,6 +2,7 @@ import { getProductosPorPage } from "@/server/actions/productos/get-productos-po
 import Dashboard from "../../../_ui/Dashboard";
 import Store from "./_ui/Store";
 import { redirect } from "next/navigation";
+import db from "@/server";
 // import db from "@/server";
 
 export default async function LugarVentaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> }) {
@@ -19,6 +20,8 @@ export default async function LugarVentaPage({ params, searchParams }: { params:
     if (productos.length === 0 && Number(page) > 1) {
         redirect(`/dashboard/market/products`)
     }
+
+    const tiposDePago = await db.query.tipoPago.findMany();
 
     return (
         <Dashboard>

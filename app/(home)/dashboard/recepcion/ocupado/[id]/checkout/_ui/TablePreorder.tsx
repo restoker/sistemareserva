@@ -3,7 +3,7 @@
 import formatPrice from "@/lib/format-price";
 import TablaProducto from "./TablaProducto";
 import TablaHabitacion from "./TablaHabitacion";
-import { Habitacion } from "@/interfaces";
+import { Adicional, Habitacion, Hospedaje } from "@/interfaces";
 
 
 const projects = [
@@ -41,12 +41,41 @@ const projects = [
     },
 ]
 
-const TablePreorder = ({ habitacion }: { habitacion: any }) => {
-
+const TablePreorder = ({ habitacion, extrasHabitacion, estadia }: { habitacion: Habitacion, extrasHabitacion: Adicional[], estadia: Hospedaje }) => {
+    console.log(estadia);
     // TODO: crear la interfaza o modificar la existente para permitir los extras de la habitacion ocupada
 
     // TODO: normalizar los datos de la habitacion: nombre, fecha, estado, precio/unidad, precio, cantidad, resumen
+    function getDaysBetweenDates(date1: Date, date2: Date) {
+        // The number of milliseconds in one day
+        const ONE_DAY_MS = 1000 * 60 * 60 * 24; // 86,400,000 milliseconds
 
+        // Reset time components to midnight to consistently calculate full days,
+        // which helps to ignore the time of day and timezone shifts (like DST).
+        const start = new Date(date1);
+        start.setHours(0, 0, 0, 0);
+        const end = new Date(date2);
+        end.setHours(0, 0, 0, 0);
+
+        // Calculate the difference in milliseconds (Math.abs ensures a positive result)
+        const differenceMs = Math.abs(end.getTime() - start.getTime());
+
+        // Convert back to days and round the result
+        // Using Math.round() helps mitigate off-by-one errors during DST changes
+        return Math.round(differenceMs / ONE_DAY_MS);
+    }
+
+    const habitacionNormalizada = {
+        nombre: `${habitacion.nombre}`,
+        fecha: `${new Date(estadia.fechaEntrada).toLocaleString()}`,
+        estado: estadia.estadoPago,
+        precioUnidad: habitacion.precio,
+        precio: estadia.precioAcordado,
+        cantidad: getDaysBetweenDates(new Date(estadia.fechaEntrada), new Date(estadia.fechaSalida)),
+        resumen: estadia.pago,
+    }
+
+    console.log(habitacionNormalizada);
 
     return (
         <div>

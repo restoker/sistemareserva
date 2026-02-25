@@ -45,9 +45,9 @@ const TablaHabitacion = () => {
             <div className="px-4 sm:px-6 lg:px-8 mt-10">
                 <div className="sm:flex sm:items-center">
                     <div className="sm:flex-auto">
-                        <h1 className="text-base font-semibold text-gray-900 dark:text-white">Cuenta reservan</h1>
+                        <h1 className="text-base font-semibold text-gray-900 dark:text-white">Cuenta reserva</h1>
                         <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">
-                            A list of all the users in your account including their name, title, email and role.
+                            Una lista del costo por noche de la habitacion ocupada.
                         </p>
                     </div>
                     <div className="mt-4 sm:mt-0 sm:ml-16 sm:flex-none">

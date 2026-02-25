@@ -25,6 +25,8 @@ export default async function HabitacionPage({ params }: { params: Promise<{ id:
         }
     });
 
+    const tiposPago = await db.query.tipoPago.findMany();
+
     const hospedaje = await db.query.estadia.findFirst({
         where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, id), eq(estadia.estadia, 'normal'))
     })
@@ -42,7 +44,7 @@ export default async function HabitacionPage({ params }: { params: Promise<{ id:
         <Dashboard>
             <h1 className="text-white text-4xl font-bold mt-5">Administrar habitación "{room?.numero}"</h1>
             {/* <h1 className="text-white">{id}</h1> */}
-            <Administration room={room} hospedaje={hospedaje!} />
+            <Administration room={room} hospedaje={hospedaje!} tiposPago={tiposPago} />
         </Dashboard>
     )
 }

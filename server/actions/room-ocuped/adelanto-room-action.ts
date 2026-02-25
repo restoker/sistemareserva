@@ -2,7 +2,7 @@
 
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { estadia } from "@/server/schema";
+import { estadia, ingreso } from "@/server/schema";
 import { adelantoFormSchema } from "@/types/adelanto-form-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
@@ -10,9 +10,8 @@ import { revalidatePath } from "next/cache";
 
 export const adelantoRoomAction = actionClient
     .inputSchema(adelantoFormSchema)
-    .action(async ({ parsedInput: { id, cantidad } }) => {
+    .action(async ({ parsedInput: { id, monto, tipoPagoId, descripcion } }) => {
         // return { ok: true, msg: 'Todo bien 😎' };
-
         try {
             const session = await auth();
             if (!session) return { ok: false, msg: 'No tiene autorización para esta operación' };
@@ -25,9 +24,9 @@ export const adelantoRoomAction = actionClient
             if (!estadiaExiste) return { ok: false, msg: 'La habitacion no existe' };
 
             const adelantoActual = estadiaExiste.adelanto || 0;
-            const nuevoAdelanto = Number(adelantoActual) + Number(cantidad);
+            const nuevoAdelanto = Number(adelantoActual) + Number(monto);
 
-            if (cantidad > (estadiaExiste.pago - estadiaExiste.adelanto!)) {
+            if (monto > (estadiaExiste.pago - estadiaExiste.adelanto!)) {
                 return { ok: false, msg: 'No se puede registrar un adelanto mayor al pago restante' }
             }
             // const pago = estadiaExiste.pago;
@@ -36,6 +35,17 @@ export const adelantoRoomAction = actionClient
                 adelanto: nuevoAdelanto,
                 // pago: nuevoPago,
             }).where(eq(estadia.id, id));
+
+            // crear ingreso
+
+            await db.insert(ingreso).values({
+                monto,
+                descripcion,
+                tipoPagoId,
+                createdAt: new Date(),
+                createdByUserId: userId,
+            })
+
             revalidatePath('/dashboard/recepcion/ocupado/');
             return { ok: true, msg: 'Adelanto registrado correctamente' }
         } catch (e) {

@@ -36,7 +36,7 @@ const FilterForDate = () => {
         resolver: zodResolver(filterIngresosFechaSchema),
         defaultValues: {
             fechaInicial: now('America/Lima').add({ days: -1 }),
-            fechaFinal: now('America/Lima').add({ days: 1 }),
+            fechaFinal: now('America/Lima'),
         },
     });
 

@@ -14,7 +14,6 @@ import { Hospedaje, TipoPago } from "@/interfaces";
 // import { crearIngresoSchema } from "@/types/crear-ingreso-schema";
 
 const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago }: { isOpen: boolean; onOpen: () => void; onOpenChange: () => void; hospedaje: Hospedaje; tiposPago: TipoPago[] }) => {
-    console.log(tiposPago);
     // const { isOpen, onOpen, onOpenChange } = useDisclosure();
     // const { id } = useParams<{ id: string }>();
     // const [loading, setLoading] = useState(false);

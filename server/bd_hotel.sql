@@ -1958,7 +1958,7 @@ CREATE TABLE `reserva` (
 
 CREATE TABLE `reservaweb` (
   `id` int(11) NOT NULL,
-  `fecha_ingreso` datetime DEFAULT NULL,
+  `fecha_ ` datetime DEFAULT NULL,
   `fecha_salida` datetime DEFAULT NULL,
   `id_habitacion` int(11) NOT NULL,
   `clave_transaccion` varchar(250) DEFAULT NULL,

@@ -78,7 +78,7 @@ export const habitacion = pgTable('habitacion', {
     imagenes: text('imagenes').array(),
     idTipo: text('idTipo').notNull().references(() => tipoHabitacion.id),
     // amenitie: text('amenitie').notNull().references(() => amenities.id, { onDelete: 'cascade' }),
-    // idNivel: text('idNivel').notNull().references(() => nivelHotel.id),
+    // idNivel: text('idNivel').notNull().references(() => niveltel.id),
 });
 
 export const empresa = pgTable('empresa', {
@@ -461,6 +461,17 @@ export const huespedRelations = relations(huesped, ({ one }) => ({
         references: [habitacion.id],
         relationName: 'huesped_habitacion',
     }),
+    tipoDocumento: one(tipoDocumento, {
+        fields: [huesped.tipoDocumentoId],
+        references: [tipoDocumento.id],
+        relationName: 'huesped_tipoDocumento',
+    }),
+}))
+
+export const tipoDocumentoRelation = relations(tipoDocumento, ({ many }) => ({
+    huespedes: many(huesped, {
+        relationName: 'huesped_tipoDocumento',
+    }),
 }))
 
 export const adicionalesRelations = relations(adicional, ({ one }) => ({
@@ -469,6 +480,14 @@ export const adicionalesRelations = relations(adicional, ({ one }) => ({
         references: [habitacion.id],
         relationName: 'adicional_habitacion',
     }),
+    producto: one(producto, {
+        fields: [adicional.productoId],
+        references: [producto.id],
+        relationName: 'adicional_producto',
+    }),
+    // adicionales: many(adicional, {
+    //     relationName: 'adicional_habitacion',
+    // }),
 }));
 
 export const categoriaProductoRelations = relations(categoriaProducto, ({ one, many }) => ({
@@ -496,6 +515,9 @@ export const productosRelation = relations(producto, ({ one, many }) => ({
     }),
     productoVenta: many(productoVenta, {
         relationName: 'productoVenta_producto',
+    }),
+    adicional: many(adicional, {
+        relationName: 'adicional_producto',
     }),
 }))
 

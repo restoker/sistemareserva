@@ -23,6 +23,14 @@ export default async function LugarVentaPage({ params, searchParams }: { params:
 
     const tiposDePago = await db.query.tipoPago.findMany();
 
+    const habitacionesOcupadas = await db.query.habitacion.findMany({
+        where: (habitacion, { eq }) => eq(habitacion.estado, 'ocupado'),
+        with: {
+            amenitiesHabitacion: true,
+            tipoHabitacion: true,
+        }
+    });
+    // console.log(habitacionesOcupadas);
     return (
         <Dashboard>
             {/* <main>
@@ -107,7 +115,7 @@ export default async function LugarVentaPage({ params, searchParams }: { params:
 
             </main> */}
 
-            <Store productos={productos} totalPages={totalProductos} pagination={pagination} />
+            <Store productos={productos} totalPages={totalProductos} pagination={pagination} habitacionesOcuapdas={habitacionesOcupadas} />
 
         </Dashboard>
     )

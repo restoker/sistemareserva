@@ -16,3 +16,5 @@ export * from './empresa';
 export * from './egresos';
 export * from './ingresos';
 export * from './adicional';
+export * from './cliente-reservante';
+export * from './huesped';

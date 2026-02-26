@@ -99,7 +99,7 @@ const navigation = [
             { name: 'Registrar empresa', href: '/dashboard/empresa' },
         ],
     },
-    { name: 'Clientes', href: '#', icon: UserGroupIcon, current: false },
+    { name: 'Clientes', href: '/dashboard/clientes', icon: UserGroupIcon, current: false },
     { name: 'Reportes', href: '#', icon: RectangleStackIcon, current: false },
     { name: 'Administración', href: '#', icon: ChartPieIcon, current: false },
 ]

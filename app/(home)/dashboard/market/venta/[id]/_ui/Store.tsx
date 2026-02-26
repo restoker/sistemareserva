@@ -11,8 +11,8 @@ import {
 import { CheckCircleIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 import { useEffect, useState, Fragment } from 'react';
 import ListaOrdenes from './ListaOrdenes';
-import { Producto } from '@/interfaces';
-import { addToast } from '@heroui/react';
+import { Habitacion, Producto } from '@/interfaces';
+import { addToast, Select, SelectItem } from '@heroui/react';
 import formatPrice from '@/lib/format-price';
 import clsx from 'clsx';
 import Paginacion from './Paginacion';
@@ -33,13 +33,13 @@ export interface ProductoOrder {
     stock: number,
 }
 
-const notificationMethods = [
+const tipoClientes = [
     { id: 'natural', title: 'Natural' },
     { id: 'turista', title: 'Huesped Hotel' },
     { id: 'personal', title: 'Personal hotel' },
 ]
 
-const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; totalPages: number; pagination: number }) => {
+const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas }: { productos: Producto[]; totalPages: number; pagination: number, habitacionesOcuapdas: Habitacion[] }) => {
     const [orden, setOrden] = useState<ProductoOrder[]>([]);
     const [tipoCliente, setTipoCliente] = useState<string>('');
     // const [openmodal, setOpenmodal] = useState<boolean>(false)
@@ -57,7 +57,9 @@ const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; t
             if (tipoCliente === 'personal') return a + (Number(b.precioPersonal) * Number(b.cantidad))
             return a + (Number(b.precioVenta) * Number(b.cantidad))
         }, 0)
+
         const totalNumber = Number(total.toFixed(2));
+
         setTotal(totalNumber);
     }, [orden, tipoCliente])
 
@@ -201,29 +203,47 @@ const Store = ({ productos, totalPages, pagination }: { productos: Producto[]; t
                         <fieldset>
                             <legend className="text-xl font-semibold text-gray-900 dark:text-white text-center">Tipo de cliente</legend>
                             <p className="mt-1  text-gray-600 dark:text-gray-300 text-center">Antes de comensar la venta debe seleccionar el tipo de cliente</p>
+
                             <div className="mt-6 space-y-6 sm:flex sm:items-center sm:space-y-0 sm:space-x-10 sm:justify-center">
-                                {notificationMethods.map((notificationMethod) => (
-                                    <div key={notificationMethod.id} className="flex items-center">
+                                {tipoClientes.map((cliente) => (
+                                    <div key={cliente.id} className="flex items-center">
                                         <input
-                                            value={notificationMethod.id}
-                                            // defaultChecked={notificationMethod.id === 'email'}
-                                            id={notificationMethod.id}
-                                            checked={notificationMethod.id === tipoCliente}
+                                            value={cliente.id}
+                                            // defaultChecked={cliente.id === 'email'}
+                                            id={cliente.id}
+                                            checked={cliente.id === tipoCliente}
                                             name="tipoCliente"
                                             type="radio"
                                             className="relative size-4 appearance-none rounded-full border border-gray-300 bg-white before:absolute before:inset-1 before:rounded-full before:bg-white not-checked:before:hidden checked:border-lime-600 checked:bg-lime-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 disabled:border-gray-300 disabled:bg-gray-100 disabled:before:bg-gray-400 dark:border-white/80 dark:bg-white/5 dark:checked:border-lime-500 dark:checked:bg-lime-500 dark:focus-visible:outline-lime-500 dark:disabled:border-white/5 dark:disabled:bg-white/10 dark:disabled:before:bg-white/20 forced-colors:appearance-auto forced-colors:before:hidden"
                                             onChange={handleChangeTipoCliente}
                                         />
                                         <label
-                                            htmlFor={notificationMethod.id}
+                                            htmlFor={cliente.id}
                                             className="ml-3 block text-sm/6 font-medium text-gray-900 dark:text-white"
                                         >
-                                            {notificationMethod.title}
+                                            {cliente.title}
                                         </label>
                                     </div>
                                 ))}
                             </div>
                         </fieldset>
+                        <div className='text-center mt-10'>
+                            {tipoCliente === 'turista' &&
+                                <Select
+                                    className="max-w-xs"
+                                    label="Habitación"
+                                    placeholder="Seleccione la habitación del huesped"
+                                    variant='bordered'
+                                    classNames={{
+                                        label: '!text-gray-400'
+                                    }}
+                                >
+                                    {habitacionesOcuapdas.map((habitacion) => (
+                                        <SelectItem key={habitacion.id}>{habitacion.nombre}</SelectItem>
+                                    ))}
+                                </Select>
+                            }
+                        </div>
                         {/* <div className="flex items-center"> */}
                         {/* <Menu as="div" className="relative inline-block text-left">
                                     <div>

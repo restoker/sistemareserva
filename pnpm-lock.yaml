@@ -149,6 +149,9 @@ importers:
       react-phone-number-input:
         specifier: ^3.4.14
         version: 3.4.14(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+      react-thermal-printer:
+        specifier: ^0.22.0
+        version: 0.22.0(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
       recharts:
         specifier: ^3.5.0
         version: 3.5.0(@types/react@19.2.7)(eslint@9.39.1(jiti@2.6.1))(react-dom@19.2.0(react@19.2.0))(react-is@19.2.3)(react@19.2.0)(redux@5.0.1)
@@ -2279,6 +2282,12 @@ packages:
       react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
       react-dom: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
 
+  '@react-thermal-printer/image@0.14.0':
+    resolution: {integrity: sha512-OHTLCeUZ1xbu7SQtvQLC13R+GHSfs9jM3OdYGRyxGa6C+tn+TvqlfAtEKa+CnoRiN5jkfswy1rFATS6HjgTzMQ==}
+
+  '@react-thermal-printer/printer@0.19.0':
+    resolution: {integrity: sha512-7o757AlzhHUBxX+GBrXcyad5Uhx2+zhcDKSDNNxbtrn9TkxX3KyedYLkmzXflgIcfANcyB2cYuyRxVhecHeN1g==}
+
   '@react-types/accordion@3.0.0-alpha.26':
     resolution: {integrity: sha512-OXf/kXcD2vFlEnkcZy/GG+a/1xO9BN7Uh3/5/Ceuj9z2E/WwD55YwU3GFM5zzkZ4+DMkdowHnZX37XnmbyD3Mg==}
     peerDependencies:
@@ -3556,6 +3565,9 @@ packages:
   flatted@3.3.3:
     resolution: {integrity: sha512-GX+ysw4PBCz0PzosHDepZGANEuFCMLrnRTiEy9McGjmkCQYwRq4A/X786G/fjM/+OjsWSU1ZrY5qyARZmO/uwg==}
 
+  floyd-steinberg@1.0.6:
+    resolution: {integrity: sha512-gzlre+taSQzEY+nCusbHJFQ3zHXBkRAX4fe3szssPY/N/t1ClBX9hnHZM4o8ZvpdqLLUPEavuZ/Noj71ZaA8+A==}
+
   follow-redirects@1.15.11:
     resolution: {integrity: sha512-deG2P0JfjrTxl50XGCDyfI97ZGVCxIpfKYmfyrQ54n5FO/0gfIES8C/Psl6kWVDolizcaaxZJnTS0QSMxvnsBQ==}
     engines: {node: '>=4.0'}
@@ -4461,6 +4473,13 @@ packages:
     engines: {node: '>=10'}
     peerDependencies:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+
+  react-thermal-printer@0.22.0:
+    resolution: {integrity: sha512-zrhIzYArRoLkpA7tb9/AQ9NYO1XfmI18zqQCLHtgE7xpuIqyG2WutKgZ6956JX53AiQiIXwuxxTVxFHgowm0Xg==}
+    engines: {ndoe: '>= 16'}
+    peerDependencies:
+      react: ^18 || ^19
+      react-dom: ^18 || ^19
 
   react@19.2.0:
     resolution: {integrity: sha512-tmbWg6W31tQLeB5cdIBOicJDJRR2KzXsV7uSK9iNfLWQ5bIZfxuPEHp7M8wiHyHnn0DD1i7w3Zmin0FtkrwoCQ==}
@@ -8185,6 +8204,14 @@ snapshots:
       react: 19.2.0
       react-dom: 19.2.0(react@19.2.0)
 
+  '@react-thermal-printer/image@0.14.0':
+    dependencies:
+      floyd-steinberg: 1.0.6
+
+  '@react-thermal-printer/printer@0.19.0':
+    dependencies:
+      '@react-thermal-printer/image': 0.14.0
+
   '@react-types/accordion@3.0.0-alpha.26(react@19.2.0)':
     dependencies:
       '@react-types/shared': 3.32.1(react@19.2.0)
@@ -9551,6 +9578,8 @@ snapshots:
 
   flatted@3.3.3: {}
 
+  floyd-steinberg@1.0.6: {}
+
   follow-redirects@1.15.11: {}
 
   for-each@0.3.5:
@@ -10382,6 +10411,13 @@ snapshots:
       use-latest: 1.3.0(@types/react@19.2.7)(react@19.2.0)
     transitivePeerDependencies:
       - '@types/react'
+
+  react-thermal-printer@0.22.0(react-dom@19.2.0(react@19.2.0))(react@19.2.0):
+    dependencies:
+      '@react-thermal-printer/image': 0.14.0
+      '@react-thermal-printer/printer': 0.19.0
+      react: 19.2.0
+      react-dom: 19.2.0(react@19.2.0)
 
   react@19.2.0: {}
 

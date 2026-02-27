@@ -150,14 +150,14 @@ export const statusOptions = [
     { name: "Inactivo", uid: "inactive" }
 ];
 
-export const users = [
-    {
-        id: 1,
-        nombre: "Tony Reichert",
-        estado: "active",
-    },
+// export const users = [
+//     {
+//         id: 1,
+//         nombre: "Tony Reichert",
+//         estado: "active",
+//     },
 
-];
+// ];
 
 const statusColorMap: Record<string, ChipProps["color"]> = {
     success: "success",
@@ -205,7 +205,7 @@ const TableProveedores = ({ proveedores, tipoDocumentos }: { proveedores: Provee
         //);
         //}
         return filteredUsers;
-    }, [users, filterValue]);
+    }, [proveedores, filterValue]);
 
     const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
 

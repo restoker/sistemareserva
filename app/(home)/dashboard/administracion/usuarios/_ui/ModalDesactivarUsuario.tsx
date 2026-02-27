@@ -21,6 +21,7 @@ const ModalDesactivarUsuario = ({ open, setOpen, id, setcurrentUserId }: { open:
                         description: `${data.msg}`,
                         color: 'success',
                     });
+                    setcurrentUserId('');
                     setOpen(false);
                     router.push('/dashboard/administracion/usuarios');
                 } else {
@@ -64,11 +65,11 @@ const ModalDesactivarUsuario = ({ open, setOpen, id, setcurrentUserId }: { open:
                     setcurrentUserId('');
                     setOpen(false);
                 }}
-                className="relative z-10"
+                className="relative z-30"
             >
                 <DialogBackdrop
                     transition
-                    className="fixed inset-0 bg-gray-500/75 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in dark:bg-gray-900/50"
+                    className="fixed inset-0 bg-gray-500/5 backdrop-blur-2xl transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in dark:bg-gray-900/50"
                 />
 
                 <div className="fixed inset-0 z-10 w-screen overflow-y-auto">

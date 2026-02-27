@@ -31,7 +31,7 @@ export const users = pgTable('user', {
         .$defaultFn(() => crypto.randomUUID()),
     name: text('name').notNull(),
     lastname: text('lastname').notNull(),
-    username: text('username').notNull(),
+    username: text('username').notNull().unique(),
     email: text('email').notNull(),
     password: text('password').notNull(),
     image: text('image'),

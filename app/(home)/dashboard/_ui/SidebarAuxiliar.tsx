@@ -101,7 +101,14 @@ const navigation = [
     },
     { name: 'Clientes', href: '/dashboard/clientes', icon: UserGroupIcon, current: false },
     { name: 'Reportes', href: '#', icon: RectangleStackIcon, current: false },
-    { name: 'Administración', href: '#', icon: ChartPieIcon, current: false },
+    {
+        name: 'Administración',
+        icon: ChartPieIcon,
+        current: false,
+        children: [
+            { name: 'Usuarios', href: '/dashboard/administracion/usuarios' },
+        ],
+    },
 ]
 
 function classNames(...classes: string[]) {

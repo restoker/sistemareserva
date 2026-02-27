@@ -18,3 +18,4 @@ export * from './ingresos';
 export * from './adicional';
 export * from './cliente-reservante';
 export * from './huesped';
+export * from './usuarios';

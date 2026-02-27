@@ -1,0 +1,48 @@
+'use server';
+
+import { actionClient } from "@/types/safe-action";
+import { createUserSchema } from "@/types/create-user-schema";
+import db from "@/server";
+import { users } from "@/server/schema";
+import { revalidatePath } from "next/cache";
+import { eq } from "drizzle-orm";
+
+export const crearUsuarioAction = actionClient
+    .inputSchema(createUserSchema)
+    .action(async ({ parsedInput: { id, name, lastname, username, email, password, role, imagen, isActive } }) => {
+        try {
+            if (id) {
+                // actualizar usuario
+                await db.update(users).set({
+                    ...(email && { email: email.toLowerCase() }),
+                    ...(name && { name: name.toLowerCase() }),
+                    ...(lastname && { lastname: lastname.toLowerCase() }),
+                    ...(username && { username: username.toLowerCase() }),
+                    ...(password && { password }),
+                    ...(role && { role: role as "saler" | "admin" | "superadmin" | "recepcionista" }),
+                    ...(imagen && { imagen }),
+                    ...(isActive !== undefined && { isActive }),
+                }).where(eq(users.id, id));
+                revalidatePath('/dashboard/administracion/usuarios');
+                return { ok: true, mag: 'El usuario fue actualizado correctamente' };
+            }
+            // verificar si el usuario existe
+            const usuario = await db.query.users.findFirst({
+                where: (users, { eq }) => eq(users.username, username)
+            });
+            if (usuario) return { ok: false, msg: 'El nombre de usuario ya existe' };
+            await db.insert(users).values({
+                name: name.toLowerCase(),
+                lastname: lastname.toLowerCase(),
+                username: username.toLowerCase(),
+                email: email.toLowerCase(),
+                password,
+                role: role as "saler" | "admin" | "superadmin" | "recepcionista",
+                ...(imagen && { imagen }),
+            });
+            revalidatePath('/dashboard/administracion/usuarios');
+            return { ok: true, msg: 'Usuario creado correctamente' };
+        } catch (e) {
+            return { ok: false, msg: 'No se pudo crear el usuario' };
+        }
+    })

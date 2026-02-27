@@ -6,6 +6,7 @@ import db from "@/server";
 import { users } from "@/server/schema";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
+import * as bcryptjs from "bcryptjs";
 
 export const crearUsuarioAction = actionClient
     .inputSchema(createUserSchema)
@@ -31,12 +32,14 @@ export const crearUsuarioAction = actionClient
                 where: (users, { eq }) => eq(users.username, username)
             });
             if (usuario) return { ok: false, msg: 'El nombre de usuario ya existe' };
+            const salt = await bcryptjs.genSalt(10);
+            const hashPassword = await bcryptjs.hash(password, salt);
             await db.insert(users).values({
                 name: name.toLowerCase(),
                 lastname: lastname.toLowerCase(),
                 username: username.toLowerCase(),
                 email: email.toLowerCase(),
-                password,
+                password: hashPassword,
                 role: role as "saler" | "admin" | "superadmin" | "recepcionista",
                 ...(imagen && { imagen }),
             });

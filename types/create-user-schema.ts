@@ -7,7 +7,16 @@ export const createUserSchema = z.object({
     username: z.string().trim().min(1, "El nombre de usuario debe ser mas descriptivo"),
     email: z.string().trim().min(1, "El email es requerido"),
     password: z.string().trim().min(4, "La contraseña debe tener al menos 4 caracteres"),
-    role: z.string().min(1, "El rol es requerido"),
+    newPassword: z.string().optional().refine((value) => {
+        if (!value) return true;
+        if (value) {
+            if (value.length >= 4) {
+                return true;
+            }
+        }
+        return false;
+    }, "La contraseña debe tener al menos 4 caracteres"),
+    role: z.enum(['admin', 'superadmin', 'recepcionista', 'saler']),
     imagen: z.string().optional(),
     isActive: z.boolean().optional(),
 })

@@ -1,18 +1,18 @@
 'use client';
 
-import { useState } from 'react'
+// import { useState } from 'react'
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
 import { ExclamationTriangleIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { useAction } from 'next-safe-action/hooks';
-import { crearUsuarioAction } from '@/server/actions/usuario/crear-usuario-action';
+// import { crearUsuarioAction } from '@/server/actions/usuario/crear-usuario-action';
 import { addToast } from '@heroui/react';
 import { useRouter } from 'next/navigation';
-import { desactivarUsuarioAction } from '@/server/actions/usuario/desactivar-usuario-action';
+import { estadoUsuarioAction } from '@/server/actions/usuario/desactivar-usuario-action';
 
 const ModalDesactivarUsuario = ({ open, setOpen, id, setcurrentUserId }: { open: boolean, setOpen: (open: boolean) => void, id: string, setcurrentUserId: (id: string) => void }) => {
     const router = useRouter();
 
-    const { execute, status } = useAction(desactivarUsuarioAction, {
+    const { execute, status } = useAction(estadoUsuarioAction, {
         onSuccess: ({ data }) => {
             if (data) {
                 if (data.ok) {
@@ -45,7 +45,7 @@ const ModalDesactivarUsuario = ({ open, setOpen, id, setcurrentUserId }: { open:
     const handleDeleteUser = () => {
         if (id.trim().length === 0 || id === '') return;
         // console.log(id);
-        execute({ id: id })
+        execute({ id: id, active: false })
     }
 
     return (
@@ -98,7 +98,7 @@ const ModalDesactivarUsuario = ({ open, setOpen, id, setcurrentUserId }: { open:
                                     </DialogTitle>
                                     <div className="mt-2">
                                         <p className="text-sm text-gray-500 dark:text-gray-400">
-                                            ¿Estás seguro de que quieres desactivar al usuario?
+                                            ¿Estás seguro de que quieres desactivar al usuario? el usuario ya no podara ingresar al sistema
                                         </p>
                                     </div>
                                 </div>

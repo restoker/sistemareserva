@@ -1,4 +1,5 @@
 'use client';
+import { Usuario } from '@/interfaces';
 /*
   This example requires some changes to your config:
   
@@ -37,7 +38,9 @@ const profile = {
     },
 }
 
-const InfoUser = () => {
+const InfoUser = ({ user }: { user: Usuario }) => {
+    console.log(user);
+
     return (
         <>
             <div className="flex h-full">
@@ -55,20 +58,20 @@ const InfoUser = () => {
                             <article>
                                 <div>
                                     <div>
-                                        <img className="h-32 w-full object-cover lg:h-48" src={profile.coverImageUrl} alt="" />
+                                        <img className="h-32 w-full object-cover lg:h-48" src={'https://cdn.cosmos.so/37acdc66-6465-46f6-8432-2e12176f6113?format=jpeg'} alt="" />
                                     </div>
                                     <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
                                         <div className="-mt-12 sm:-mt-16 sm:flex sm:items-end sm:space-x-5">
                                             <div className="flex">
                                                 <img
-                                                    className="h-24 w-24 rounded-full ring-4 ring-white sm:h-32 sm:w-32"
-                                                    src={profile.imageUrl}
+                                                    className="h-24 w-24 rounded-full ring-4 ring-lime-400 sm:h-32 sm:w-32"
+                                                    src={user.image ?? 'https://images.unsplash.com/photo-1772371272174-392cf9cfabae?q=80&w=1480&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'}
                                                     alt=""
                                                 />
                                             </div>
-                                            <div className="mt-6 sm:flex sm:min-w-0 sm:flex-1 sm:items-center sm:justify-end sm:space-x-6 sm:pb-1">
+                                            {/* <div className="mt-6 sm:flex sm:min-w-0 sm:flex-1 sm:items-center sm:justify-end sm:space-x-6 sm:pb-1">
                                                 <div className="mt-6 min-w-0 flex-1 sm:hidden 2xl:block">
-                                                    <h1 className="truncate text-2xl font-bold dark:text-gray-50">{profile.name}</h1>
+                                                    <h1 className="truncate text-2xl font-bold dark:text-gray-50">{user.name} {user.lastname}</h1>
                                                 </div>
                                                 <div className="justify-stretch mt-6 flex flex-col space-y-3 sm:flex-row sm:space-y-0 sm:space-x-4">
                                                     <button
@@ -86,10 +89,10 @@ const InfoUser = () => {
                                                         <span>Call</span>
                                                     </button>
                                                 </div>
-                                            </div>
+                                            </div> */}
                                         </div>
                                         <div className="mt-6 hidden min-w-0 flex-1 sm:block 2xl:hidden">
-                                            <h1 className="truncate text-2xl font-bold text-gray-50">{profile.name}</h1>
+                                            <h1 className="truncate text-2xl font-bold text-gray-50">{user.name} {user.lastname}</h1>
                                         </div>
                                     </div>
                                 </div>
@@ -122,12 +125,20 @@ const InfoUser = () => {
                                 {/* Description list */}
                                 <div className="mx-auto mt-6 max-w-5xl px-4 sm:px-6 lg:px-8">
                                     <dl className="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2">
-                                        {Object.keys(profile.fields).map((field) => (
-                                            <div key={field} className="sm:col-span-1">
-                                                <dt className="text-sm font-medium text-gray-50">{field}</dt>
-                                                <dd className="mt-1 text-sm text-gray-200">{profile.fields[field as keyof typeof profile.fields]}</dd>
-                                            </div>
-                                        ))}
+                                        {/* {Object.keys(profile.fields).map((field) => ( */}
+                                        <div className="sm:col-span-1">
+                                            <dt className="text-sm font-medium text-gray-50">Email</dt>
+                                            <dd className="mt-1 text-sm text-gray-200">{user.email}</dd>
+                                        </div>
+                                        <div className="sm:col-span-1">
+                                            <dt className="text-sm font-medium text-gray-50">Username</dt>
+                                            <dd className="mt-1 text-sm text-gray-200">{user.username}</dd>
+                                        </div>
+                                        <div className="sm:col-span-1">
+                                            <dt className="text-sm font-medium text-gray-50">Rol</dt>
+                                            <dd className="mt-1 text-sm text-gray-200">{user.role}</dd>
+                                        </div>
+                                        {/* ))} */}
                                         <div className="sm:col-span-2">
                                             <dt className="text-sm font-bold text-gray-100">About</dt>
                                             <dd

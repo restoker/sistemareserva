@@ -24,6 +24,7 @@ import {
 import { Usuario } from "@/interfaces";
 import { useRouter } from "next/navigation";
 import ModalDesactivarUsuario from "./ModalDesactivarUsuario";
+import ModalActivarUsuario from "./ModalActivarUsuario";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -154,6 +155,7 @@ const INITIAL_VISIBLE_COLUMNS = ["imagen", "nombre", "usuario", "email", "estado
 
 const TablaUsuarios = ({ users }: { users: Usuario[] }) => {
     const [open, setOpen] = useState(false);
+    const [openActivar, setOpenActivar] = useState(false)
     const [currentUserId, setcurrentUserId] = useState('');
     const [filterValue, setFilterValue] = useState("");
     const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
@@ -265,17 +267,35 @@ const TablaUsuarios = ({ users }: { users: Usuario[] }) => {
                             </Button>
                         </DropdownTrigger>
                         <DropdownMenu>
-                            <DropdownItem key="ver">Ver</DropdownItem>
-                            <DropdownItem key="editar">Editar</DropdownItem>
+                            {/* <DropdownItem key="ver">Ver</DropdownItem> */}
                             <DropdownItem
-                                key="eliminar"
+                                key="editar"
                                 onPress={() => {
-                                    setcurrentUserId(user.id);
-                                    setOpen(true);
+                                    router.push(`/dashboard/administracion/usuarios/${user.id}`);
                                 }}
                             >
-                                Desactivar
+                                Editar
                             </DropdownItem>
+                            {user.is_active ?
+                                <DropdownItem
+                                    key="eliminar"
+                                    onPress={() => {
+                                        setcurrentUserId(user.id);
+                                        setOpen(true);
+                                    }}
+                                >
+                                    Desactivar
+                                </DropdownItem>
+                                :
+                                <DropdownItem
+                                    key="eliminar"
+                                    onPress={() => {
+                                        setcurrentUserId(user.id);
+                                        setOpenActivar(true);
+                                    }}
+                                >
+                                    Activar
+                                </DropdownItem>}
                         </DropdownMenu>
                     </Dropdown>
                 );
@@ -442,6 +462,7 @@ const TablaUsuarios = ({ users }: { users: Usuario[] }) => {
 
     return (
         <>
+            <ModalActivarUsuario open={openActivar} setOpen={setOpenActivar} id={currentUserId} setcurrentUserId={setcurrentUserId} />
             <ModalDesactivarUsuario open={open} setOpen={setOpen} id={currentUserId} setcurrentUserId={setcurrentUserId} />
             <Table
                 isHeaderSticky

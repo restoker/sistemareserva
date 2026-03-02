@@ -1,6 +1,7 @@
 'use client';
 
 import { crearUsuarioAction } from "@/server/actions/usuario/crear-usuario-action";
+import { getUserAction } from "@/server/actions/usuario/get-user-action";
 import { createUserSchema } from "@/types/create-user-schema";
 import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
 import { addToast, Button, Input, Select, SelectItem } from "@heroui/react";
@@ -23,6 +24,8 @@ const FormNewUser = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const router = useRouter();
+    // const params = useSearchParams();
+    // const editMode = params.get('id');
 
     const form = useForm<z.infer<typeof createUserSchema>>({
         resolver: zodResolver(createUserSchema),
@@ -32,7 +35,7 @@ const FormNewUser = () => {
             username: "",
             email: "",
             password: "",
-            role: "",
+            role: undefined,
             imagen: '',
         },
     });
@@ -67,7 +70,45 @@ const FormNewUser = () => {
         // onSettled: () => {
         //     setLoading(false);
         // }
-    })
+    });
+
+    // const verificarUsuario = async (id: string) => {
+    //     try {
+    //         const { ok, msg, usuario } = await getUserAction({ id });
+    //         if (!ok) {
+    //             addToast({
+    //                 title: 'Error',
+    //                 description: `${msg}`,
+    //                 color: 'danger',
+    //             })
+    //         }
+    //         if (ok) {
+    //             if (usuario) {
+    //                 form.setValue("email", usuario.email);
+    //                 form.setValue("name", usuario.name);
+    //                 form.setValue("lastname", usuario.lastname);
+    //                 form.setValue("username", usuario.username);
+    //                 form.setValue("password", usuario.password);
+    //                 form.setValue("role", usuario.role as 'admin' | 'superadmin' | 'recepcionista' | 'saler');
+    //                 form.setValue("id", id);
+    //             };
+
+    //         }
+    //     } catch (e) {
+    //         addToast({
+    //             title: 'Error',
+    //             description: 'Error al verificar usuario, intente más tarde',
+    //             color: 'danger',
+    //         })
+    //     }
+    // }
+
+    // useEffect(() => {
+    //     if (!editMode) return;
+    //     if (editMode) {
+    //         verificarUsuario(editMode);
+    //     }
+    // }, [editMode]);
 
     const onSubmit = (data: z.infer<typeof createUserSchema>) => {
         // console.log(data);

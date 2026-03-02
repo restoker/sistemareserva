@@ -494,18 +494,18 @@ const TablaIngresos = ({ ingresos }: { ingresos: Ingresos[] }) => {
                         </TableColumn>
                     )}
                 </TableHeader>
-                {ingresos.length === 0
+                {/* {ingresos.length === 0
                     ?
                     <p className="text-center text-lg text-gray-400">No hay ningun ingreso registrado</p>
-                    :
-                    <TableBody emptyContent={"No hay ingresos registrados"} items={sortedItems}>
-                        {(item) => (
-                            <TableRow key={item.id}>
-                                {(columnKey) => <TableCell>{(renderCell(item, columnKey)) as ReactNode}</TableCell>}
-                            </TableRow>
-                        )}
-                    </TableBody>
-                }
+                    : */}
+                <TableBody emptyContent={"No hay ingresos registrados"} items={sortedItems}>
+                    {(item) => (
+                        <TableRow key={item.id}>
+                            {(columnKey) => <TableCell>{(renderCell(item, columnKey)) as ReactNode}</TableCell>}
+                        </TableRow>
+                    )}
+                </TableBody>
+                {/* } */}
             </Table>
         </div>
     );

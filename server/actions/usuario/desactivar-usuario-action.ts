@@ -7,11 +7,12 @@ import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
 import z from "zod";
 
-export const desactivarUsuarioAction = actionClient
+export const estadoUsuarioAction = actionClient
     .inputSchema(z.object({
         id: z.string(),
+        active: z.boolean(),
     }))
-    .action(async ({ parsedInput: { id } }) => {
+    .action(async ({ parsedInput: { id, active } }) => {
         // console.log(id);
         try {
             const session = await auth();
@@ -23,7 +24,7 @@ export const desactivarUsuarioAction = actionClient
             if (!user) return { ok: false, msg: 'Usuario no encontrado' };
 
             await db.update(users).set({
-                is_active: false,
+                is_active: active,
             }).where(eq(users.id, id));
             return { ok: true, msg: 'Usuario desactivado exitosamente' };
         } catch (e) {

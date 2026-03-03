@@ -17,7 +17,6 @@ import {
     DropdownMenu,
     DropdownItem,
     Chip,
-    User,
     Pagination,
     useDisclosure,
     Modal,
@@ -31,7 +30,7 @@ import { useRouter } from "next/navigation";
 import { Habitacion } from "@/interfaces";
 import Image from "next/image";
 import formatPrice from "@/lib/format-price";
-import { Icon } from "@iconify/react";
+// import { Icon } from "@iconify/react";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { useAction } from "next-safe-action/hooks";
 import { deleteHabitacionAction } from "@/server/actions/delete-habitacion-action";
@@ -261,7 +260,7 @@ const Tabla = ({ habitaciones }: { habitaciones: Habitacion[] }) => {
                         <Dropdown>
                             <DropdownTrigger>
                                 <Button isIconOnly size="sm" variant="light">
-                                    <VerticalDotsIcon className="text-default-300" />
+                                    <VerticalDotsIcon className="text-default-900" />
                                 </Button>
                             </DropdownTrigger>
                             <DropdownMenu>
@@ -328,8 +327,9 @@ const Tabla = ({ habitaciones }: { habitaciones: Habitacion[] }) => {
             <div className="flex flex-col gap-4">
                 <div className="flex justify-between gap-3 items-end">
                     <Input
+                        variant="bordered"
                         isClearable
-                        className="w-full sm:max-w-[44%] border border-white"
+                        className="w-full sm:max-w-[44%]"
                         placeholder="Busca por numero..."
                         startContent={<SearchIcon />}
                         value={filterValue}
@@ -383,7 +383,7 @@ const Tabla = ({ habitaciones }: { habitaciones: Habitacion[] }) => {
                                 ))}
                             </DropdownMenu>
                         </Dropdown>
-                        <Button onPress={() => router.push("/dashboard/habitacion/new")} color="primary" endContent={<PlusIcon />}>
+                        <Button onPress={() => router.push("/dashboard/habitacion/new")} color="success" endContent={<PlusIcon />}>
                             Nueva Habitación
                         </Button>
                     </div>
@@ -426,7 +426,7 @@ const Tabla = ({ habitaciones }: { habitaciones: Habitacion[] }) => {
                     isCompact
                     showControls
                     showShadow
-                    color="primary"
+                    color="success"
                     page={page}
                     total={pages}
                     onChange={setPage}

@@ -1,46 +1,149 @@
 'use client';
-import { Usuario } from '@/interfaces';
-/*
-  This example requires some changes to your config:
-  
-  ```
-  // tailwind.config.js
-  module.exports = {
-    // ...
-    plugins: [
-      // ...
-      require('@tailwindcss/forms'),
-    ],
-  }
-  ```
-*/
-import { ChevronLeftIcon, EnvelopeIcon, PhoneIcon } from '@heroicons/react/20/solid'
 
-const profile = {
-    name: 'Ricardo Cooper',
-    imageUrl:
-        'https://images.unsplash.com/photo-1463453091185-61582044d556?ixlib=rb-=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=8&w=1024&h=1024&q=80',
-    coverImageUrl:
-        'https://images.unsplash.com/photo-1444628838545-ac4016a5418a?ixid=MXwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHw%3D&ixlib=rb-1.2.1&auto=format&fit=crop&w=1950&q=80',
-    about: `
-    <p>Tincidunt quam neque in cursus viverra orci, dapibus nec tristique. Nullam ut sit dolor consectetur urna, dui cras nec sed. Cursus risus congue arcu aenean posuere aliquam.</p>
-    <p>Et vivamus lorem pulvinar nascetur non. Pulvinar a sed platea rhoncus ac mauris amet. Urna, sem pretium sit pretium urna, senectus vitae. Scelerisque fermentum, cursus felis dui suspendisse velit pharetra. Augue et duis cursus maecenas eget quam lectus. Accumsan vitae nascetur pharetra rhoncus praesent dictum risus suspendisse.</p>
-  `,
-    fields: {
-        Phone: '(555) 123-4567',
-        Email: 'ricardocooper@example.com',
-        Title: 'Senior Front-End Developer',
-        Team: 'Product Development',
-        Location: 'San Francisco',
-        Sits: 'Oasis, 4th floor',
-        Salary: '$145,000',
-        Birthday: 'June 8, 1990',
-    },
-}
+import { Usuario } from '@/interfaces';
+import { updateUsersAction } from '@/server/actions/usuario/update-user-action';
+import { updateUserSchema } from '@/types/update-user-schema';
+import { ChevronLeftIcon } from '@heroicons/react/20/solid'
+import { addToast, Button, Input, Select, SelectItem } from '@heroui/react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useAction } from 'next-safe-action/hooks';
+import { useRouter } from 'next/navigation';
+import { SVGProps, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import z from 'zod';
+
+
+export const EyeSlashFilledIcon = (props: SVGProps<SVGSVGElement>) => {
+    return (
+        <svg
+            aria-hidden="true"
+            fill="none"
+            focusable="false"
+            height="1em"
+            role="presentation"
+            viewBox="0 0 24 24"
+            width="1em"
+            {...props}
+        >
+            <path
+                d="M21.2714 9.17834C20.9814 8.71834 20.6714 8.28834 20.3514 7.88834C19.9814 7.41834 19.2814 7.37834 18.8614 7.79834L15.8614 10.7983C16.0814 11.4583 16.1214 12.2183 15.9214 13.0083C15.5714 14.4183 14.4314 15.5583 13.0214 15.9083C12.2314 16.1083 11.4714 16.0683 10.8114 15.8483C10.8114 15.8483 9.38141 17.2783 8.35141 18.3083C7.85141 18.8083 8.01141 19.6883 8.68141 19.9483C9.75141 20.3583 10.8614 20.5683 12.0014 20.5683C13.7814 20.5683 15.5114 20.0483 17.0914 19.0783C18.7014 18.0783 20.1514 16.6083 21.3214 14.7383C22.2714 13.2283 22.2214 10.6883 21.2714 9.17834Z"
+                fill="currentColor"
+            />
+            <path
+                d="M14.0206 9.98062L9.98062 14.0206C9.47062 13.5006 9.14062 12.7806 9.14062 12.0006C9.14062 10.4306 10.4206 9.14062 12.0006 9.14062C12.7806 9.14062 13.5006 9.47062 14.0206 9.98062Z"
+                fill="currentColor"
+            />
+            <path
+                d="M18.25 5.74969L14.86 9.13969C14.13 8.39969 13.12 7.95969 12 7.95969C9.76 7.95969 7.96 9.76969 7.96 11.9997C7.96 13.1197 8.41 14.1297 9.14 14.8597L5.76 18.2497H5.75C4.64 17.3497 3.62 16.1997 2.75 14.8397C1.75 13.2697 1.75 10.7197 2.75 9.14969C3.91 7.32969 5.33 5.89969 6.91 4.91969C8.49 3.95969 10.22 3.42969 12 3.42969C14.23 3.42969 16.39 4.24969 18.25 5.74969Z"
+                fill="currentColor"
+            />
+            <path
+                d="M14.8581 11.9981C14.8581 13.5681 13.5781 14.8581 11.9981 14.8581C11.9381 14.8581 11.8881 14.8581 11.8281 14.8381L14.8381 11.8281C14.8581 11.8881 14.8581 11.9381 14.8581 11.9981Z"
+                fill="currentColor"
+            />
+            <path
+                d="M21.7689 2.22891C21.4689 1.92891 20.9789 1.92891 20.6789 2.22891L2.22891 20.6889C1.92891 20.9889 1.92891 21.4789 2.22891 21.7789C2.37891 21.9189 2.56891 21.9989 2.76891 21.9989C2.96891 21.9989 3.15891 21.9189 3.30891 21.7689L21.7689 3.30891C22.0789 3.00891 22.0789 2.52891 21.7689 2.22891Z"
+                fill="currentColor"
+            />
+        </svg>
+    );
+};
+
+export const EyeFilledIcon = (props: SVGProps<SVGSVGElement>) => {
+    return (
+        <svg
+            aria-hidden="true"
+            fill="none"
+            focusable="false"
+            height="1em"
+            role="presentation"
+            viewBox="0 0 24 24"
+            width="1em"
+            {...props}
+        >
+            <path
+                d="M21.25 9.14969C18.94 5.51969 15.56 3.42969 12 3.42969C10.22 3.42969 8.49 3.94969 6.91 4.91969C5.33 5.89969 3.91 7.32969 2.75 9.14969C1.75 10.7197 1.75 13.2697 2.75 14.8397C5.06 18.4797 8.44 20.5597 12 20.5597C13.78 20.5597 15.51 20.0397 17.09 19.0697C18.67 18.0897 20.09 16.6597 21.25 14.8397C22.25 13.2797 22.25 10.7197 21.25 9.14969ZM12 16.0397C9.76 16.0397 7.96 14.2297 7.96 11.9997C7.96 9.76969 9.76 7.95969 12 7.95969C14.24 7.95969 16.04 9.76969 16.04 11.9997C16.04 14.2297 14.24 16.0397 12 16.0397Z"
+                fill="currentColor"
+            />
+            <path
+                d="M11.9984 9.14062C10.4284 9.14062 9.14844 10.4206 9.14844 12.0006C9.14844 13.5706 10.4284 14.8506 11.9984 14.8506C13.5684 14.8506 14.8584 13.5706 14.8584 12.0006C14.8584 10.4306 13.5684 9.14062 11.9984 9.14062Z"
+                fill="currentColor"
+            />
+        </svg>
+    );
+};
+
+const roles = [
+    { id: "admin", name: "Admin" },
+    { id: "superadmin", name: "Superadmin" },
+    { id: "recepcionista", name: "Recepcionista" },
+]
 
 const InfoUser = ({ user }: { user: Usuario }) => {
-    console.log(user);
+    const [isVisible, setIsVisible] = useState(false);
+    const toggleVisibility = () => setIsVisible(!isVisible);
+    const router = useRouter();
 
+    const { execute, status } = useAction(updateUsersAction, {
+        onSuccess: ({ data }) => {
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: "Usuario actualizado correctamente",
+                        description: data.msg,
+                        color: "success",
+                    });
+
+                    form.reset();
+                    router.push('/dashboard/administracion/usuarios');
+
+                } else {
+                    addToast({
+                        title: "Error al actualizar el usuario",
+                        description: data.msg,
+                        color: "danger",
+                    });
+                }
+            }
+        },
+        onError: ({ error }) => {
+            addToast({
+                title: "Error al actualizar el usuario",
+                description: "Ocurrió un error al actualizar el usuario",
+                color: "danger",
+            })
+        }
+    })
+
+    const form = useForm<z.infer<typeof updateUserSchema>>({
+        resolver: zodResolver(updateUserSchema),
+        defaultValues: {
+            id: user.id,
+            newPassword: null,
+            name: null,
+            lastname: null,
+            email: null,
+            username: null,
+            rol: null,
+        }
+    });
+
+    const onSubmit = (data: z.infer<typeof updateUserSchema>) => {
+        // console.log(data);
+        const dataTosend = {
+            id: data.id,
+            email: data.email ?? null,
+            name: data.name ?? null,
+            lastname: data.lastname ?? null,
+            username: data.username || null,
+            password: data.newPassword ?? null,
+            role: (data.rol) as "admin" | "superadmin" | "recepcionista" | "saler" ?? null,
+        }
+        // console.log(dataTosend);
+        execute(dataTosend);
+    }
+    // console.log(user);
+    // console.log(form.formState.errors);
     return (
         <>
             <div className="flex h-full">
@@ -69,58 +172,12 @@ const InfoUser = ({ user }: { user: Usuario }) => {
                                                     alt=""
                                                 />
                                             </div>
-                                            {/* <div className="mt-6 sm:flex sm:min-w-0 sm:flex-1 sm:items-center sm:justify-end sm:space-x-6 sm:pb-1">
-                                                <div className="mt-6 min-w-0 flex-1 sm:hidden 2xl:block">
-                                                    <h1 className="truncate text-2xl font-bold dark:text-gray-50">{user.name} {user.lastname}</h1>
-                                                </div>
-                                                <div className="justify-stretch mt-6 flex flex-col space-y-3 sm:flex-row sm:space-y-0 sm:space-x-4">
-                                                    <button
-                                                        type="button"
-                                                        className="inline-flex justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2"
-                                                    >
-                                                        <EnvelopeIcon className="-ml-1 mr-2 h-5 w-5 text-gray-400" aria-hidden="true" />
-                                                        <span>Message</span>
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        className="inline-flex justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:ring-offset-2"
-                                                    >
-                                                        <PhoneIcon className="-ml-1 mr-2 h-5 w-5 text-gray-400" aria-hidden="true" />
-                                                        <span>Call</span>
-                                                    </button>
-                                                </div>
-                                            </div> */}
                                         </div>
                                         <div className="mt-6 hidden min-w-0 flex-1 sm:block 2xl:hidden">
                                             <h1 className="truncate text-2xl font-bold text-gray-50">{user.name} {user.lastname}</h1>
                                         </div>
                                     </div>
                                 </div>
-
-                                {/* Tabs */}
-                                {/* <div className="mt-6 sm:mt-2 2xl:mt-5">
-                                    <div className="border-b border-gray-200">
-                                        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-                                            <nav className="-mb-px flex space-x-8" aria-label="Tabs">
-                                                {tabs.map((tab) => (
-                                                    <a
-                                                        key={tab.name}
-                                                        href={tab.href}
-                                                        className={classNames(
-                                                            tab.current
-                                                                ? 'border-pink-500 text-gray-900'
-                                                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300',
-                                                            'whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm'
-                                                        )}
-                                                        aria-current={tab.current ? 'page' : undefined}
-                                                    >
-                                                        {tab.name}
-                                                    </a>
-                                                ))}
-                                            </nav>
-                                        </div>
-                                    </div>
-                                </div> */}
 
                                 {/* Description list */}
                                 <div className="mx-auto mt-6 max-w-5xl px-4 sm:px-6 lg:px-8">
@@ -139,12 +196,150 @@ const InfoUser = ({ user }: { user: Usuario }) => {
                                             <dd className="mt-1 text-sm text-gray-200">{user.role}</dd>
                                         </div>
                                         {/* ))} */}
-                                        <div className="sm:col-span-2">
-                                            <dt className="text-sm font-bold text-gray-100">About</dt>
+                                        <div className="sm:col-span-2 flex flex-col items-center mt-10">
+                                            {/* <dt className="text-sm font-bold text-gray-100">About</dt>
                                             <dd
                                                 className="mt-1 max-w-prose space-y-5 text-sm text-gray-200"
                                                 dangerouslySetInnerHTML={{ __html: profile.about }}
-                                            />
+                                            /> */}
+                                            <form onSubmit={form.handleSubmit(onSubmit)} className='flex flex-col space-y-5'>
+                                                <h1 className='text-lg font-bold text-gray-50'>Acciones</h1>
+                                                <div>
+                                                    <Controller
+                                                        control={form.control}
+                                                        name='rol'
+                                                        render={({ field: { value, onChange }, fieldState: { error } }) => (
+                                                            <Select
+                                                                name='rol'
+                                                                variant='bordered'
+                                                                className="max-w-lg"
+                                                                label="Asignar nuevo rol"
+                                                                disabledKeys={['superadmin']}
+                                                                value={value!}
+                                                                onChange={onChange}
+                                                                errorMessage={error?.message}
+                                                                isInvalid={!!error}
+                                                            >
+                                                                {roles.map((rol) => (
+                                                                    <SelectItem key={rol.id}>{rol.name}</SelectItem>
+                                                                ))}
+                                                            </Select>
+                                                        )}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <Controller
+                                                        control={form.control}
+                                                        name='newPassword'
+                                                        render={({ field: { value, onChange }, fieldState: { error, isDirty } }) => {
+                                                            return (
+                                                                <Input
+                                                                    value={value ?? ''}
+                                                                    onChange={onChange}
+                                                                    errorMessage={error?.message}
+                                                                    isInvalid={!!error}
+                                                                    name='newPassword'
+                                                                    classNames={{
+                                                                        input: 'text-white',
+                                                                    }}
+                                                                    className="max-w-lg"
+                                                                    endContent={
+                                                                        <button
+                                                                            aria-label="toggle password visibility"
+                                                                            className="focus:outline-solid outline-transparent"
+                                                                            type="button"
+                                                                            onClick={toggleVisibility}
+                                                                        >
+                                                                            {isVisible ? (
+                                                                                <EyeSlashFilledIcon className="text-2xl text-default-400 pointer-events-none" />
+                                                                            ) : (
+                                                                                <EyeFilledIcon className="text-2xl text-default-400 pointer-events-none" />
+                                                                            )}
+                                                                        </button>
+                                                                    }
+                                                                    label="Nuevo password"
+                                                                    placeholder="Nuevo password"
+                                                                    type={isVisible ? "text" : "password"}
+                                                                    variant="bordered"
+                                                                />
+                                                            )
+                                                        }}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <Controller
+                                                        control={form.control}
+                                                        name="username"
+                                                        render={({ field: { value, onChange }, fieldState: { error } }) => {
+                                                            return (
+                                                                <Input
+                                                                    name="username"
+                                                                    label="Usuario"
+                                                                    placeholder="Ingrese su nuevo nombre de usuario"
+                                                                    size={'md'}
+                                                                    className="max-w-lg text-white"
+                                                                    type="text"
+                                                                    variant="bordered"
+                                                                    value={value ?? ''}
+                                                                    onChange={onChange}
+                                                                    isInvalid={!!error}
+                                                                    errorMessage={error?.message}
+                                                                />
+                                                            )
+                                                        }}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <Controller
+                                                        control={form.control}
+                                                        name="name"
+                                                        render={({ field: { value, onChange }, fieldState: { error } }) => {
+                                                            return (
+                                                                <Input
+                                                                    name="name"
+                                                                    label="nombre"
+                                                                    placeholder="Ingrese su nombre"
+                                                                    size={'md'}
+                                                                    className="max-w-lg w-lg text-white"
+                                                                    type="text"
+                                                                    variant="bordered"
+                                                                    value={value ?? ''}
+                                                                    onChange={onChange}
+                                                                    isInvalid={!!error}
+                                                                    errorMessage={error?.message}
+                                                                />
+                                                            )
+                                                        }}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <Controller
+                                                        control={form.control}
+                                                        name="lastname"
+                                                        render={({ field: { value, onChange }, fieldState: { error } }) => {
+                                                            return (
+                                                                <Input
+                                                                    name="lastname"
+                                                                    label="apellidos"
+                                                                    placeholder="Ingrese sus apellidos"
+                                                                    size={'md'}
+                                                                    className="max-w-lg w-lg text-white"
+                                                                    type="text"
+                                                                    variant="bordered"
+                                                                    value={value ?? ''}
+                                                                    onChange={onChange}
+                                                                    isInvalid={!!error}
+                                                                    errorMessage={error?.message}
+                                                                />
+                                                            )
+                                                        }}
+                                                    />
+                                                </div>
+                                                <Button className='max-w-xs mt-4 font-bold' color='success' type="submit" variant="solid">
+                                                    Guardar cambios
+                                                </Button>
+
+                                            </form>
                                         </div>
                                     </dl>
                                 </div>

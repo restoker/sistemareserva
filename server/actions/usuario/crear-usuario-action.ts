@@ -10,16 +10,23 @@ import * as bcryptjs from "bcryptjs";
 
 export const crearUsuarioAction = actionClient
     .inputSchema(createUserSchema)
-    .action(async ({ parsedInput: { id, name, lastname, username, email, password, role, imagen, isActive } }) => {
+    .action(async ({ parsedInput: { id, name, lastname, username, email, password, role, imagen, isActive, newPassword } }) => {
+        console.log({ username });
         try {
             if (id) {
+                let newPassoword;
+
+                if (password) {
+                    const salt = await bcryptjs.genSalt(10);
+                    newPassoword = await bcryptjs.hash(password, salt);
+                }
                 // actualizar usuario
                 await db.update(users).set({
                     ...(email && { email: email.toLowerCase() }),
                     ...(name && { name: name.toLowerCase() }),
                     ...(lastname && { lastname: lastname.toLowerCase() }),
                     ...(username && { username: username.toLowerCase() }),
-                    ...(password && { password }),
+                    ...(password && { password: newPassoword }),
                     ...(role && { role: role as "saler" | "admin" | "superadmin" | "recepcionista" }),
                     ...(imagen && { imagen }),
                     ...(isActive !== undefined && { isActive }),
@@ -31,7 +38,9 @@ export const crearUsuarioAction = actionClient
             const usuario = await db.query.users.findFirst({
                 where: (users, { eq }) => eq(users.username, username)
             });
+
             if (usuario) return { ok: false, msg: 'El nombre de usuario ya existe' };
+
             const salt = await bcryptjs.genSalt(10);
             const hashPassword = await bcryptjs.hash(password, salt);
             await db.insert(users).values({
@@ -46,6 +55,7 @@ export const crearUsuarioAction = actionClient
             revalidatePath('/dashboard/administracion/usuarios');
             return { ok: true, msg: 'Usuario creado correctamente' };
         } catch (e) {
+            console.log(e);
             return { ok: false, msg: 'No se pudo crear el usuario' };
         }
     })

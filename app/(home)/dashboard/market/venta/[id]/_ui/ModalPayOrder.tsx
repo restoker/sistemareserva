@@ -73,7 +73,6 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
 
     }
 
-
     return (
         <>
             <Transition show={openmodal || false} as={Fragment}>
@@ -95,7 +94,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                             leaveTo="opacity-0"
                         >
                             <DialogPanel
-                                className="hidden fixed inset-0 bg-zinc-950/5 transition-opacity md:block backdrop-blur-2xl"
+                                className="hidden fixed inset-0 bg-zinc-950/5 transition-opacity md:block backdrop-blur-2xl overflow-y-auto"
                                 onClick={() => setOpenmodal(false)}
                             />
                         </TransitionChild>
@@ -136,7 +135,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                                 <XMarkIcon className="h-6 w-6" aria-hidden="true" />
                                             </button>
 
-                                            <header className="relative max-w-7xl mx-auto bg-lime-900 py-6 lg:bg-transparent lg:grid lg:grid-cols-2 lg:gap-x-8 lg:px-8">
+                                            <header className="relative max-w-7xl mx-auto bg-zinc-800 py-6 lg:bg-transparent lg:grid lg:grid-cols-2 lg:gap-x-8 lg:px-8 rounded-t-2xl">
                                                 <div className="max-w-2xl mx-auto flex px-4 lg:max-w-lg lg:w-full lg:px-0">
                                                     <div className="sm:mx-auto sm:w-full sm:max-w-md mb-3">
                                                         <h2 className="text-center text-3xl text-transparent bg-linear-to-r from-lime-500 to-[#00C9A0] bg-clip-text font-bold">Pagar Orden</h2>
@@ -149,7 +148,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
 
                                                 <section
                                                     aria-labelledby="summary-heading"
-                                                    className="bg-lime-900 text-lime-300 pt-6 pb-12 md:px-10 lg:max-w-lg lg:w-full lg:mx-auto lg:px-0 lg:pt-0 lg:pb-24 lg:bg-transparent lg:row-start-1 lg:col-start-2"
+                                                    className="bg-zinc-800 text-lime-300 pt-6 pb-12 md:px-10 lg:max-w-lg lg:w-full lg:mx-auto lg:px-0 lg:pt-0 lg:pb-24 lg:bg-transparent lg:row-start-1 lg:col-start-2 rounded-b-2xl"
                                                 >
                                                     <div className="max-w-2xl mx-auto px-4 lg:max-w-none lg:px-0">
                                                         <h2 id="summary-heading" className="sr-only">

@@ -447,7 +447,15 @@ const FormNewProduct = ({ proveedores, categorias, lugares }: { proveedores: Pro
                                 </label>
                                 <div className="mt-2 flex justify-center rounded-lg border border-dashed border-white/25 px-6 py-10">
                                     <div className="text-center">
-                                        <PhotoIcon aria-hidden="true" className="mx-auto size-12 text-gray-600" />
+                                        {image ? <img
+                                            id="logo"
+                                            className="mx-auto size-28 rounded-md object-contain"
+                                            src={image}
+                                            alt=""
+                                        /> : <PhotoIcon
+                                            aria-hidden="true"
+                                            className="mx-auto size-12 text-gray-300 dark:text-gray-600"
+                                        />}
                                         <div className="mt-4 flex text-sm/6 text-gray-400">
                                             <label
                                                 htmlFor="file-upload"
@@ -482,7 +490,7 @@ const FormNewProduct = ({ proveedores, categorias, lugares }: { proveedores: Pro
                                     </div>
                                 </div>
                                 {form.formState.errors.imagen && <p className='text-sm/6 text-red-500'>{form.formState.errors.imagen.message}</p>}
-                                <div className='py-10'>
+                                {/* <div className='py-10'>
                                     <p className='text-sm/6 font-semibold text-white'>Imagen cargada: </p>
                                     {image && <img
                                         id="cover-photo"
@@ -490,7 +498,7 @@ const FormNewProduct = ({ proveedores, categorias, lugares }: { proveedores: Pro
                                         src={image}
                                         alt=""
                                     />}
-                                </div>
+                                </div> */}
                             </div>
                         </div>
                     </div>

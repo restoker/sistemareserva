@@ -33,7 +33,7 @@ const navigation = [
             { name: 'Vender', href: '/dashboard/market/venta' },
             { name: 'Lista de venta', href: '/dashboard/market' },
             { name: 'Venta a crédito', href: '#' },
-            { name: 'Lugar de venta', href: '/dashboard/market/lugar' },
+            { name: 'Lugares de venta', href: '/dashboard/market/lugar' },
             { name: 'Productos', href: '/dashboard/market/products' },
             { name: 'Reporte por producto', href: '#' },
             { name: 'Categorías productos', href: '/dashboard/market/categorias' },

@@ -14,11 +14,10 @@ export default async function LugarVentaPage({ params, searchParams }: { params:
     // const productos = await db.query.producto.findMany({
     //     where: (producto, { eq }) => eq(producto.lugarVentaId, id)
     // });
-
     // Example usage to get the second page with 10 items per page
     const { productos, totalProductos, currentPage, pagination } = await getProductosPorPage(pageValue, ITEMS_PER_PAGE, id);
     if (productos.length === 0 && Number(page) > 1) {
-        redirect(`/dashboard/market/products`)
+        redirect(`/dashboard/market/products`);
     }
 
     const tiposDePago = await db.query.tipoPago.findMany();
@@ -115,7 +114,7 @@ export default async function LugarVentaPage({ params, searchParams }: { params:
 
             </main> */}
 
-            <Store productos={productos} totalPages={totalProductos} pagination={pagination} habitacionesOcuapdas={habitacionesOcupadas} />
+            <Store productos={productos} totalPages={totalProductos} pagination={pagination} habitacionesOcuapdas={habitacionesOcupadas} lugarId={id} />
 
         </Dashboard>
     )

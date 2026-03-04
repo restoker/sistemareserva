@@ -1,4 +1,3 @@
-
 type User = {
     name: string;
     lastname: string;
@@ -13,7 +12,6 @@ interface SeedCountry {
     nombre: string;
     id: string;
 }
-
 // ingrese todos los datos con lower case
 export const initialUserData: User[] = [
     {
@@ -44,7 +42,6 @@ export const initialUserData: User[] = [
         role: "recepcionista",
     },
 ]
-
 
 export const amenitiesData = [
     {
@@ -367,3 +364,26 @@ export const seedTipoDocumento = [
     { nombre: "Pasaporte" },
     { nombre: "Menor de edad" },
 ];
+
+export const seedTipoComprobante = [
+    {
+        nombre: "Boleta",
+        serie: "B001",
+        nombreSunat: "EB01",
+        numero: "000000000",
+        correlative: 0,
+    },
+    {
+        nombre: "Factura",
+        serie: "F001",
+        nombreSunat: "E001",
+        numero: "000000000",
+        correlative: 0,
+    },
+    {
+        nombre: "Ticket",
+        serie: "T001",
+        numero: "000000000",
+        correlative: 0,
+    },
+]

@@ -152,19 +152,6 @@ export const statusOptions = [
     { name: "Vacation", uid: "vacation" },
 ];
 
-export const users = [
-    {
-        id: 1,
-        name: "Tony Reichert",
-        role: "CEO",
-        team: "Management",
-        status: "active",
-        age: "29",
-        avatar: "https://i.pravatar.cc/150?u=a042581f4e29026024d",
-        email: "tony.reichert@example.com",
-    },
-];
-
 const statusColorMap: Record<string, ChipProps["color"]> = {
     active: "success",
     paused: "danger",
@@ -173,7 +160,7 @@ const statusColorMap: Record<string, ChipProps["color"]> = {
 
 const INITIAL_VISIBLE_COLUMNS = ["imagen", "nombre", "precio costo", "precio venta", "stock", "status", "lugar venta", "acciones"];
 
-type User = (typeof users)[0];
+// type User = (typeof users)[0];
 
 const TableProducts = ({ products }: { products: Producto[] }) => {
     // const { isOpen, onOpen, onOpenChange } = useDisclosure();
@@ -216,7 +203,7 @@ const TableProducts = ({ products }: { products: Producto[] }) => {
         // }
 
         return filteredUsers;
-    }, [users, filterValue, statusFilter]);
+    }, [products, filterValue, statusFilter]);
 
     const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
 
@@ -420,7 +407,7 @@ const TableProducts = ({ products }: { products: Producto[] }) => {
                             </DropdownMenu>
                         </Dropdown>
                         <Button
-                            color="primary"
+                            color="success"
                             endContent={<PlusIcon />}
                             onPress={() => router.push('/dashboard/market/products/new')}
                         >
@@ -450,7 +437,7 @@ const TableProducts = ({ products }: { products: Producto[] }) => {
         visibleColumns,
         onSearchChange,
         onRowsPerPageChange,
-        users.length,
+        products.length,
         hasSearchFilter,
     ]);
 
@@ -466,7 +453,7 @@ const TableProducts = ({ products }: { products: Producto[] }) => {
                     isCompact
                     showControls
                     showShadow
-                    color="primary"
+                    color="success"
                     page={page}
                     total={pages}
                     onChange={setPage}

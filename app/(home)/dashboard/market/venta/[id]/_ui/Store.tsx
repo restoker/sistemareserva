@@ -17,6 +17,7 @@ import formatPrice from '@/lib/format-price';
 import clsx from 'clsx';
 import Paginacion from './Paginacion';
 import ModalPayOrder from './ModalPayOrder';
+import { ventaStore } from '@/store/ventaStore';
 
 function classNames(...classes: string[]) {
     return classes.filter(Boolean).join(' ')
@@ -39,7 +40,7 @@ const tipoClientes = [
     { id: 'personal', title: 'Personal hotel' },
 ]
 
-const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas }: { productos: Producto[]; totalPages: number; pagination: number, habitacionesOcuapdas: Habitacion[] }) => {
+const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarId }: { productos: Producto[]; totalPages: number; pagination: number, habitacionesOcuapdas: Habitacion[], lugarId: string }) => {
     const [orden, setOrden] = useState<ProductoOrder[]>([]);
     const [tipoCliente, setTipoCliente] = useState<string>('');
     // const [openmodal, setOpenmodal] = useState<boolean>(false)
@@ -47,6 +48,9 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas }: { pr
     const [total, setTotal] = useState<number>(0);
     const [loading, setLoading] = useState<boolean>(false);
     const [showmodalpay, setShowmodalpay] = useState<boolean>(false);
+
+    const { handleOrden, handleLugarId, handleTipoCliente } = ventaStore()
+
     // const navigation = useNavigate();
     useEffect(() => {
         if (tipoCliente === '') return;
@@ -133,6 +137,13 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas }: { pr
 
     const pagarOrden = () => {
         if (orden.length === 0) return;
+        const orderState = orden.map(item => ({
+            id: item.id,
+            cantidad: item.cantidad,
+        }));
+        handleLugarId(lugarId);
+        handleTipoCliente(tipoCliente);
+        handleOrden(orderState);
         setShowmodalpay(true);
     }
     // console.log(tipoCliente);

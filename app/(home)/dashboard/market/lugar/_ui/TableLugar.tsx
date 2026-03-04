@@ -19,7 +19,6 @@ import {
     TableRow,
     TableCell,
     useDisclosure,
-    cn,
 } from "@heroui/react";
 // import ModalNewCategoryForm from "./ModalNewCategoryForm";
 // import { CategoriaProducto, Lugar } from "@/interfaces";
@@ -152,13 +151,13 @@ export const statusOptions = [
     { name: "Inactivo", uid: "inactive" }
 ];
 
-export const users = [
-    {
-        id: 1,
-        nombre: "Tony Reichert",
-        estado: "active",
-    },
-];
+// export const users = [
+//     {
+//         id: 1,
+//         nombre: "Tony Reichert",
+//         estado: "active",
+//     },
+// ];
 
 const statusColorMap: Record<string, ChipProps["color"]> = {
     success: "success",
@@ -208,7 +207,7 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
         //);
         //}
         return filteredUsers;
-    }, [users, filterValue]);
+    }, [lugares, filterValue]);
 
     const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
 
@@ -252,17 +251,17 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
             case "activo":
                 return (
                     <Chip
-                        className={
-                            cn(`${user.activo ? "bg-lime-400/80" : "bg-red-400/60"}`, 'text-white')
-                        }
+                        // className={
+                        //     cn(`${user.activo ? "bg-lime-400/60" : "bg-red-400/60"}`, 'text-white')
+                        // }
                         color={statusColorMap[user.activo ? "success" : "danger"]}
                         size="sm"
                         variant="flat"
                     >
-                        <span className="text-white font-bold">
-                            {/*{cellValue}*/}
-                            {user.activo ? "Activo" : "Inactivo"}
-                        </span>
+                        {/* <span className="text-white font-bold"> */}
+                        {/*{cellValue}*/}
+                        {user.activo ? "Activo" : "Inactivo"}
+                        {/* </span> */}
                     </Chip>
                 );
 
@@ -347,7 +346,7 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
                         onValueChange={onSearchChange}
                     />
                     <div className="flex gap-3">
-                        <Dropdown>
+                        {/* <Dropdown>
                             <DropdownTrigger className="hidden sm:flex">
                                 <Button endContent={<ChevronDownIcon className="text-small" />} variant="flat">
                                     Status
@@ -367,7 +366,7 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
                                     </DropdownItem>
                                 ))}
                             </DropdownMenu>
-                        </Dropdown>
+                        </Dropdown> */}
                         <Dropdown>
                             <DropdownTrigger className="hidden sm:flex">
                                 <Button endContent={<ChevronDownIcon className="text-small" />} variant="flat">
@@ -390,7 +389,7 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
                             </DropdownMenu>
                         </Dropdown>
                         <Button
-                            color="primary"
+                            color="success"
                             endContent={<PlusIcon />}
                             onPress={onOpen}
                         >
@@ -420,7 +419,7 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
         visibleColumns,
         onSearchChange,
         onRowsPerPageChange,
-        users.length,
+        lugares.length,
         hasSearchFilter,
     ]);
 

@@ -355,9 +355,20 @@ export const tipoComprobantePago = pgTable('tipoComprobantePago', {
     estado: boolean('estado').default(true),
     serie: text('series').notNull(), //si es ticker la serie es: T001, si es boleta B001, si es factura F001, liquidacion de compra es E001.
     numero: text('numero').notNull(),
-    correlative: integer('correlative').notNull(),
     nombreSunat: text('nombre_sunat'),
+    correlative: integer('correlative').notNull(),
 });
+
+export const comprobantePago = pgTable('comprobantePago', {
+    id: serial("id").primaryKey(),
+    numero: text('numero').notNull(),
+    monto: real('monto').notNull(),
+    estado: boolean('estado').default(true),
+    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
+    updateAt: timestamp('updated_at', { mode: 'date', withTimezone: true }).defaultNow(),
+    createdByUserId: text('createdByUserId').references(() => users.id),
+    tipoComprobantePagoId: integer('tipoComprobantePagoId').notNull().references(() => tipoComprobantePago.id),
+})
 
 export const caja = pgTable('caja', {
     id: serial("id").primaryKey(),

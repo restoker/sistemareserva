@@ -11,7 +11,7 @@ import {
 import { CheckCircleIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 import { useEffect, useState, Fragment } from 'react';
 import ListaOrdenes from './ListaOrdenes';
-import { Habitacion, Producto } from '@/interfaces';
+import { Habitacion, Producto, TipoComprobante } from '@/interfaces';
 import { addToast, Select, SelectItem } from '@heroui/react';
 import formatPrice from '@/lib/format-price';
 import clsx from 'clsx';
@@ -40,9 +40,20 @@ const tipoClientes = [
     { id: 'personal', title: 'Personal hotel' },
 ]
 
-const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarId }: { productos: Producto[]; totalPages: number; pagination: number, habitacionesOcuapdas: Habitacion[], lugarId: string }) => {
+interface StoreProps {
+    productos: Producto[];
+    totalPages: number;
+    pagination: number;
+    habitacionesOcuapdas: Habitacion[];
+    lugarId: string;
+    tiposComprobantes: TipoComprobante[];
+}
+
+const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarId, tiposComprobantes }: StoreProps) => {
     const [orden, setOrden] = useState<ProductoOrder[]>([]);
     const [tipoCliente, setTipoCliente] = useState<string>('');
+    const [igv, setIgv] = useState(0);
+    const [montoBase, setMontoBase] = useState(0);
     // const [openmodal, setOpenmodal] = useState<boolean>(false)
     // const radioRef = useRef<HTMLDivElement>(null);
     const [total, setTotal] = useState<number>(0);
@@ -63,7 +74,10 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
         }, 0)
 
         const totalNumber = Number(total.toFixed(2));
-
+        const montoBaseNumber = Number((totalNumber / 1.18).toFixed(2));
+        const newIgv = Number((totalNumber - montoBaseNumber).toFixed(2));
+        setMontoBase(montoBaseNumber);
+        setIgv(newIgv);
         setTotal(totalNumber);
     }, [orden, tipoCliente])
 
@@ -153,7 +167,15 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
     // TODO: make loading while verify user is admin
     return (
         <>
-            <ModalPayOrder total={total} openmodal={showmodalpay} setOpenmodal={setShowmodalpay} orden={orden} setLoading={setLoading} setOrden={setOrden} />
+            <ModalPayOrder
+                tiposComprobantes={tiposComprobantes}
+                total={total}
+                openmodal={showmodalpay}
+                setOpenmodal={setShowmodalpay}
+                orden={orden}
+                setLoading={setLoading}
+                setOrden={setOrden}
+            />
             <div className="bg-transparent">
                 <div>
                     <header className="relative ">
@@ -433,7 +455,11 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                                                 <dl className="border-t border-gray-200 py-6 px-4 space-y-6 sm:px-6">
                                                     <div className="flex items-center justify-between">
                                                         <dt className="text-sm">Subtotal</dt>
-                                                        <dd className="text-sm font-medium text-gray-900">.S/ {total}</dd>
+                                                        <dd className="text-sm font-medium text-gray-900">.S/ {montoBase}</dd>
+                                                    </div>
+                                                    <div className="flex items-center justify-between">
+                                                        <dt className="text-sm">I.G.V</dt>
+                                                        <dd className="text-sm font-medium text-gray-900">.S/ {igv}</dd>
                                                     </div>
                                                     <div className="flex items-center justify-between border-t border-gray-200 pt-6">
                                                         <dt className="text-base font-medium">Total</dt>

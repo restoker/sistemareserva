@@ -4,8 +4,20 @@ import { ProductoOrder } from './Store';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { addToast } from '@heroui/react';
 import formatPrice from '@/lib/format-price';
+import { TipoComprobante } from '@/interfaces';
 
-const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setOrden }: { total: number; openmodal: boolean; setOpenmodal: (open: boolean) => void; orden: ProductoOrder[]; setLoading: (loading: boolean) => void; setOrden: (orden: any[]) => void }) => {
+interface ModalPayOrdenProps {
+    total: number;
+    openmodal: boolean;
+    setOpenmodal: (open: boolean) => void;
+    orden: ProductoOrder[];
+    setLoading: (loading: boolean) => void;
+    setOrden: (orden: any[]) => void;
+    tiposComprobantes: TipoComprobante[];
+}
+
+
+const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setOrden, tiposComprobantes }: ModalPayOrdenProps) => {
 
     const [pago, setPago] = useState(0);
     const [vuelto, setVuelto] = useState<number>(0);

@@ -352,11 +352,11 @@ export const productoVenta = pgTable('productoVenta', {
 export const tipoComprobantePago = pgTable('tipoComprobantePago', {
     id: serial("id").primaryKey(),
     nombre: text('nombre').notNull(),
-    nombreSunat: text('nombreSunat'),
     estado: boolean('estado').default(true),
     serie: text('series').notNull(), //si es ticker la serie es: T001, si es boleta B001, si es factura F001, liquidacion de compra es E001.
     numero: text('numero').notNull(),
-    correlative: integer('correlative').notNull().unique(),
+    correlative: integer('correlative').notNull(),
+    nombreSunat: text('nombre_sunat'),
 });
 
 export const caja = pgTable('caja', {

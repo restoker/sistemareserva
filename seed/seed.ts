@@ -369,14 +369,14 @@ export const seedTipoComprobante = [
     {
         nombre: "Boleta",
         serie: "B001",
-        nombreSunat: "EB01",
+        nombre_sunat: "EB01",
         numero: "000000000",
         correlative: 0,
     },
     {
         nombre: "Factura",
         serie: "F001",
-        nombreSunat: "E001",
+        nombre_sunat: "E001",
         numero: "000000000",
         correlative: 0,
     },
@@ -385,5 +385,6 @@ export const seedTipoComprobante = [
         serie: "T001",
         numero: "000000000",
         correlative: 0,
+        nombre_sunat: null,
     },
 ]

@@ -1,0 +1,1 @@
+ALTER TABLE "tipoComprobantePago" RENAME COLUMN "serie" TO "series";

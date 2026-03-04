@@ -456,6 +456,34 @@
       "when": 1772585646702,
       "tag": "0064_previous_quicksilver",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1772586145178,
+      "tag": "0065_uneven_edwin_jarvis",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1772586434503,
+      "tag": "0066_striped_wrecker",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1772587054207,
+      "tag": "0067_dazzling_master_mold",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1772587546103,
+      "tag": "0068_watery_raza",
+      "breakpoints": true
     }
   ]
 }

@@ -1,10 +1,13 @@
-import { Dialog, DialogBackdrop, DialogPanel, Transition, TransitionChild } from '@headlessui/react';
+import { Dialog, DialogPanel, Transition, TransitionChild } from '@headlessui/react';
 import React, { Fragment, useEffect, useState } from 'react'
 import { ProductoOrder } from './Store';
 import { XMarkIcon } from '@heroicons/react/24/outline';
-import { addToast } from '@heroui/react';
+import { addToast, Select, SelectItem } from '@heroui/react';
 import formatPrice from '@/lib/format-price';
 import { TipoComprobante } from '@/interfaces';
+import { ventaStore } from '@/store/ventaStore';
+import { useAction } from 'next-safe-action/hooks';
+import { comprobanteVentaMarketAction } from '@/server/actions/comprobantes/comprobante-venta-market-action';
 
 interface ModalPayOrdenProps {
     total: number;
@@ -14,13 +17,37 @@ interface ModalPayOrdenProps {
     setLoading: (loading: boolean) => void;
     setOrden: (orden: any[]) => void;
     tiposComprobantes: TipoComprobante[];
+    habitacionId: string | undefined;
 }
 
 
-const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setOrden, tiposComprobantes }: ModalPayOrdenProps) => {
+const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setOrden, tiposComprobantes, habitacionId = '' }: ModalPayOrdenProps) => {
 
     const [pago, setPago] = useState(0);
     const [vuelto, setVuelto] = useState<number>(0);
+    const [tipoComprobanteId, setTipoComprobanteId] = useState<string>('');
+    const { clearLugarId, clearOrder, clearTipoCliente, ordenes, lugarId, tipocliente } = ventaStore();
+
+    const { execute, status } = useAction(comprobanteVentaMarketAction, {
+        onSuccess: ({ data }) => {
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: 'All was fine',
+                        description: data.msg,
+                        color: 'success'
+                    });
+                }
+            }
+        },
+        onError: (error) => {
+            addToast({
+                title: 'Error',
+                description: 'Error al procesar el pago',
+                color: 'danger'
+            })
+        }
+    });
 
     useEffect(() => {
         if (orden.length === 0) return;
@@ -45,6 +72,14 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
             // setLoading(false);
             return;
         } else {
+            execute({
+                order: ordenes,
+                lugarId: lugarId,
+                tipocliente: tipocliente,
+                total: total,
+                habitacionId: habitacionId,
+                tipoComprobanteId: tipoComprobanteId,
+            })
             // const sendData = {
             //     orden,
             //     usuario,
@@ -341,8 +376,25 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
 
                                                             <div className="mt-10">
 
-                                                                <h3 className="text-lg font-medium text-gray-900">imprimir boletas</h3>
+                                                                <h3 className="text-lg font-medium text-gray-900">Seleccione el tipo de comprobante</h3>
 
+                                                                <div>
+                                                                    <Select
+                                                                        size='sm'
+                                                                        variant='bordered'
+                                                                        className="max-w-xs"
+                                                                        items={tiposComprobantes}
+                                                                        label="Favorite Animal"
+                                                                        placeholder="Select an animal"
+                                                                        disabledKeys={['']}
+                                                                        onSelectionChange={(value) => {
+                                                                            if (!value) return;
+                                                                            setTipoComprobanteId(value.currentKey as string);
+                                                                        }}
+                                                                    >
+                                                                        {(comprobante) => <SelectItem key={comprobante.id}>{comprobante.nombre}</SelectItem>}
+                                                                    </Select>
+                                                                </div>
                                                                 <div className="mt-6 grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-3">
                                                                     <div className="sm:col-span-3">
                                                                         <svg

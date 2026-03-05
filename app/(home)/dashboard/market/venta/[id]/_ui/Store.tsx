@@ -54,6 +54,7 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
     const [tipoCliente, setTipoCliente] = useState<string>('');
     const [igv, setIgv] = useState(0);
     const [montoBase, setMontoBase] = useState(0);
+    const [habitacionId, setHabitacionId] = useState<string>('');
     // const [openmodal, setOpenmodal] = useState<boolean>(false)
     // const radioRef = useRef<HTMLDivElement>(null);
     const [total, setTotal] = useState<number>(0);
@@ -175,6 +176,7 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                 orden={orden}
                 setLoading={setLoading}
                 setOrden={setOrden}
+                habitacionId={habitacionId}
             />
             <div className="bg-transparent">
                 <div>
@@ -269,6 +271,9 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                                     variant='bordered'
                                     classNames={{
                                         label: '!text-gray-400'
+                                    }}
+                                    onChange={(value) => {
+                                        setHabitacionId(value.target.value)
                                     }}
                                 >
                                     {habitacionesOcuapdas.map((habitacion) => (

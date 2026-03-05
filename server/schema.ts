@@ -334,7 +334,7 @@ export const egreso = pgTable('egreso', {
 export const venta = pgTable('venta', {
     id: serial("id").primaryKey(),
     lugarVentaId: text('lugarVentaId').notNull().references(() => lugarVenta.id),
-    tipoComprobantePagoId: integer('tipoComprobantePagoId').notNull().references(() => tipoComprobantePago.id),
+    comprobantePagoId: integer('comprobantePagoId').notNull().references(() => comprobantePago.id),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
     createdByUserId: text('createdByUserId').references(() => users.id),
 });
@@ -560,10 +560,10 @@ export const ventaRelation = relations(venta, ({ one, many }) => ({
         references: [lugarVenta.id],
         relationName: 'venta_lugarVenta',
     }),
-    tipoComprobantePago: one(tipoComprobantePago, {
-        fields: [venta.tipoComprobantePagoId],
-        references: [tipoComprobantePago.id],
-        relationName: 'venta_tipoComprobantePago',
+    comprobantePago: one(comprobantePago, {
+        fields: [venta.comprobantePagoId],
+        references: [comprobantePago.id],
+        relationName: 'venta_comprobantePago',
     }),
     productoVenta: many(productoVenta, {
         relationName: 'productoVenta_venta',
@@ -582,3 +582,24 @@ export const productoVentaRelation = relations(productoVenta, ({ one }) => ({
         relationName: 'productoVenta_producto',
     }),
 }))
+
+export const tipoComprobantePagoRelation = relations(tipoComprobantePago, ({ many }) => ({
+    comprobantePago: many(comprobantePago, {
+        relationName: 'comprobantePago_tipoComprobantePago',
+    }),
+}))
+
+export const comprobantePagoRelation = relations(comprobantePago, ({ one }) => ({
+    tipoComprobantePago: one(tipoComprobantePago, {
+        fields: [comprobantePago.tipoComprobantePagoId],
+        references: [tipoComprobantePago.id],
+        relationName: 'comprobantePago_tipoComprobantePago',
+    }),
+    venta: one(venta, {
+        fields: [comprobantePago.id],
+        references: [venta.comprobantePagoId],
+        relationName: 'venta_comprobantePago',
+    }),
+}))
+
+

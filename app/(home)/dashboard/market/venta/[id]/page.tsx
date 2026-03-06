@@ -38,6 +38,7 @@ export default async function LugarVentaPage({ params, searchParams }: { params:
                 <ProductosTable />
             </main> */}
             <Store
+                tiposDePago={tiposDePago}
                 productos={productos}
                 totalPages={totalProductos}
                 pagination={pagination}

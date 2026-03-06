@@ -10,7 +10,7 @@ import { revalidatePath } from "next/cache";
 
 export const comprobanteVentaMarketAction = actionClient
     .inputSchema(ventaMarketSchema)
-    .action(async ({ parsedInput: { id, lugarId, order, tipoComprobanteId, tipocliente, total, habitacionId = '' } }) => {
+    .action(async ({ parsedInput: { id, lugarId, order, tipoComprobanteId, tipocliente, total, habitacionId = '', tipoDePagoId } }) => {
         try {
             // verficiar si el usuario existe
             const session = await auth();
@@ -54,7 +54,6 @@ export const comprobanteVentaMarketAction = actionClient
                 producto.cantidad = product.cantidad;
                 return producto;
             });
-
             //console.log(await Promise.all(productos));
             // calcular el total de ventas
             let realTotal = 0;
@@ -100,6 +99,7 @@ export const comprobanteVentaMarketAction = actionClient
                         comprobantePagoId: nuevoComprobante[0].id,
                         createdAt: new Date(),
                         createdByUserId: userId,
+                        tipoDePagoId: tipoDePagoId,
                     }).returning();
 
                     nuevanVentaCreada = nuevaVenta[0].id;
@@ -158,6 +158,7 @@ export const comprobanteVentaMarketAction = actionClient
                     comprobantePagoId: nuevoComprobante[0].id,
                     createdAt: new Date(),
                     createdByUserId: userId,
+                    tipoDePagoId: tipoDePagoId,
                 }).returning();
 
                 productos.map(async (prod) => {

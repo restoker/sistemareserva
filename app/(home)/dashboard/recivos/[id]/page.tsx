@@ -62,14 +62,16 @@ export default async function RecivoPage({ params }: { params: Promise<{ id: str
             },
         }
     });
-
-    console.log(recivo);
+    if (!recivo) {
+        notFound();
+    }
+    // console.log(recivo);
 
     return (
         <Dashboard>
             <h1>Recivo</h1>
             <p>{id}</p>
-            <TablaRessumenVenta />
+            <TablaRessumenVenta recivo={recivo} />
         </Dashboard>
     )
 }

@@ -334,6 +334,7 @@ export const egreso = pgTable('egreso', {
 
 export const venta = pgTable('venta', {
     id: serial("id").primaryKey(),
+    tipoDePagoId: text('tipoDePago').notNull().references(() => tipoPago.id),
     lugarVentaId: text('lugarVentaId').notNull().references(() => lugarVenta.id),
     comprobantePagoId: integer('comprobantePagoId').notNull().references(() => comprobantePago.id),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
@@ -369,7 +370,7 @@ export const comprobantePago = pgTable('comprobantePago', {
     updateAt: timestamp('updated_at', { mode: 'date', withTimezone: true }).defaultNow(),
     createdByUserId: text('createdByUserId').references(() => users.id),
     tipoComprobantePagoId: integer('tipoComprobantePagoId').notNull().references(() => tipoComprobantePago.id),
-})
+});
 
 export const caja = pgTable('caja', {
     id: serial("id").primaryKey(),

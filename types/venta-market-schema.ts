@@ -10,5 +10,6 @@ export const ventaMarketSchema = z.object({
     })),
     lugarId: z.string(),
     tipocliente: z.string(),
+    tipoDePagoId: z.string(),
     habitacionId: z.string().optional(),
 })

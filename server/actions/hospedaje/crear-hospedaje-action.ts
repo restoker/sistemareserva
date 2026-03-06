@@ -2,7 +2,7 @@
 
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { clienteReservante, estadia, habitacion, huesped, reserva } from "@/server/schema";
+import { clienteReservante, estadia, habitacion, huesped, ingreso, reserva } from "@/server/schema";
 import { hospedajeSchema } from "@/types/hospedaje-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
@@ -51,6 +51,17 @@ export const crearHospedajeAction = actionClient
             } else {
                 //console.log(huespedes);
                 // await db.transaction(async (tx) => {
+
+                if (adelanto > 0) {
+                    // crear ingreso
+                    await db.insert(ingreso).values({
+                        monto: adelanto,
+                        descripcion: `Adelanto de la ${habitacion.nombre}`,
+                        tipoPagoId: tipoPagoId!,
+                        createdByUserId: usuarioId!,
+                    })
+                }
+
                 for await (const [i, huesp] of huespedes.entries()) {
                     // return { ok: true, msg: 'Todo salio bien' };
                     const huespedExist = await db.query.huesped.findFirst({

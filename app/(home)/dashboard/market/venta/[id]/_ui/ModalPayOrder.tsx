@@ -4,7 +4,7 @@ import { ProductoOrder } from './Store';
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { addToast, Select, SelectItem } from '@heroui/react';
 import formatPrice from '@/lib/format-price';
-import { TipoComprobante } from '@/interfaces';
+import { TipoComprobante, TipoPago } from '@/interfaces';
 import { ventaStore } from '@/store/ventaStore';
 import { useAction } from 'next-safe-action/hooks';
 import { comprobanteVentaMarketAction } from '@/server/actions/comprobantes/comprobante-venta-market-action';
@@ -19,13 +19,15 @@ interface ModalPayOrdenProps {
     setOrden: (orden: any[]) => void;
     tiposComprobantes: TipoComprobante[];
     habitacionId: string | undefined;
+    tiposDePago: TipoPago[];
 }
 
 
-const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setOrden, tiposComprobantes, habitacionId = '' }: ModalPayOrdenProps) => {
-
+const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setOrden, tiposComprobantes, habitacionId = '', tiposDePago }: ModalPayOrdenProps) => {
+    console.log(tiposDePago);
     const [pago, setPago] = useState(0);
-    const [vuelto, setVuelto] = useState<number>(0);
+    const [vuelto,
+        setVuelto] = useState<number>(0);
     const [tipoComprobanteId, setTipoComprobanteId] = useState<string>('');
     const { clearLugarId, clearOrder, clearTipoCliente, ordenes, lugarId, tipocliente } = ventaStore();
     const router = useRouter();
@@ -407,8 +409,8 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                                                         variant='bordered'
                                                                         className="max-w-xs"
                                                                         items={tiposComprobantes}
-                                                                        label="Favorite Animal"
-                                                                        placeholder="Select an animal"
+                                                                        label="Tipo de comprobante"
+                                                                        placeholder="Selecciones el comprobante"
                                                                         disabledKeys={['']}
                                                                         onSelectionChange={(value) => {
                                                                             if (!value) return;
@@ -420,7 +422,19 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                                                         {(comprobante) => <SelectItem key={comprobante.id}>{comprobante.nombre}</SelectItem>}
                                                                     </Select>
                                                                 </div>
-                                                                <div className="mt-6 grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-3">
+                                                                <div className='mt-5'>
+                                                                    <Select
+                                                                        size='sm'
+                                                                        variant='bordered'
+                                                                        className='max-w-xs'
+                                                                        items={tiposDePago}
+                                                                        placeholder='Seleccione el metodo de pago'
+                                                                        label="Metodo de pago"
+                                                                    >
+                                                                        {(tipo) => <SelectItem key={tipo.id}>{tipo.nombre}</SelectItem>}
+                                                                    </Select>
+                                                                </div>
+                                                                {/* <div className="mt-6 grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-3">
                                                                     <div className="sm:col-span-3">
                                                                         <svg
                                                                             onClick={async () => {
@@ -437,7 +451,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                                                         </svg>
 
                                                                     </div>
-                                                                </div>
+                                                                </div> */}
                                                             </div>
 
                                                             <div className="mt-10 flex justify-end pt-6 border-t border-gray-200 gap-3">

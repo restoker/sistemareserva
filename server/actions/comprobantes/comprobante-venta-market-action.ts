@@ -2,10 +2,11 @@
 
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { comprobantePago, productoVenta, tipoComprobantePago } from "@/server/schema";
+import { adicional, comprobantePago, productoVenta, tipoComprobantePago, venta } from "@/server/schema";
 import { actionClient } from "@/types/safe-action";
 import { ventaMarketSchema } from "@/types/venta-market-schema";
 import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 
 export const comprobanteVentaMarketAction = actionClient
     .inputSchema(ventaMarketSchema)
@@ -49,11 +50,12 @@ export const comprobanteVentaMarketAction = actionClient
                         precioPersonal: tipocliente === 'personal' ? true : false,
                     }
 
-                }) as { id: string, precio: number, cantidad: number };
-                //producto.cantidad = product.quantity;
+                }) as { id: string, precioTurista: number | undefined, precioVenta: number | undefined, precioPersonal: number | undefined, cantidad: number };
+                producto.cantidad = product.cantidad;
                 return producto;
             });
 
+            //console.log(await Promise.all(productos));
             // calcular el total de ventas
             let realTotal = 0;
             for await (const prod of order) {
@@ -72,8 +74,65 @@ export const comprobanteVentaMarketAction = actionClient
 
             if (realTotal !== total) return { ok: false, mag: 'La data esta corrupta, su cuenta puede ser bloqueada' };
 
+            let nuevanVentaCreada;
             if (habitacion) {
+                await db.transaction(async (tx) => {
+                    tipoComprobanteExiste.correlative = tipoComprobanteExiste.correlative + 1;
 
+                    await tx.update(tipoComprobantePago).set({
+                        correlative: tipoComprobanteExiste.correlative,
+                    }).where(eq(tipoComprobantePago.id, tipoComprobanteExiste.id));
+
+                    const newNumero = String(tipoComprobanteExiste.correlative).padStart(9, '0');
+
+                    const nuevoComprobante = await tx.insert(comprobantePago).values({
+                        numero: newNumero,
+                        monto: realTotal,
+                        estado: true,
+                        createdAt: new Date(),
+                        updateAt: new Date(),
+                        createdByUserId: userId,
+                        tipoComprobantePagoId: tipoComprobanteExiste.id,
+                    }).returning();
+
+                    const nuevaVenta = await tx.insert(venta).values({
+                        lugarVentaId: lugarId,
+                        comprobantePagoId: nuevoComprobante[0].id,
+                        createdAt: new Date(),
+                        createdByUserId: userId,
+                    }).returning();
+
+                    nuevanVentaCreada = nuevaVenta[0].id;
+
+                    /*/ productos.map(async (prod) => {
+                         await tx.insert(productoVenta).values({
+                             cantidad: (await prod).cantidad,
+                             precio: (await prod).precioTurista || (await prod).precioVenta || (await prod).precioPersonal || 0,
+                             productoId: (await prod).id,
+                             createdAt: new Date(),
+                             createdByUserId: userId,
+                             ventaId: nuevaVenta[0].id,
+                         });
+                     }); */
+
+                    productos.map(async (prod) => {
+                        await tx.insert(adicional).values({
+                            observacion: `Cargado a la ${habitacion.nombre}`,
+                            cantidad: (await prod).cantidad,
+                            precio: (await prod).precioTurista || (await prod).precioVenta || (await prod).precioPersonal || 0,
+                            habitacionId: habitacion.id,
+                            createdAt: new Date(),
+                            createdByUserId: userId,
+                            ventaId: nuevaVenta[0].id,
+                            total: (await prod).cantidad * ((await prod).precioTurista || (await prod).precioVenta || (await prod).precioPersonal || 0),
+                            productoId: (await prod).id,
+                        })
+                    });
+
+                });
+
+                revalidatePath('/dashboard/recivos');
+                return { ok: true, msg: 'Se creo la venta correctamente', data: { id: nuevanVentaCreada } }
             }
 
             await db.transaction(async (tx) => {
@@ -81,9 +140,10 @@ export const comprobanteVentaMarketAction = actionClient
                 await tx.update(tipoComprobantePago).set({
                     correlative: tipoComprobanteExiste.correlative,
                 }).where(eq(tipoComprobantePago.id, tipoComprobanteExiste.id));
+
                 const newNumero = String(tipoComprobanteExiste.correlative).padStart(9, '0');
 
-                await tx.insert(comprobantePago).values({
+                const nuevoComprobante = await tx.insert(comprobantePago).values({
                     numero: newNumero,
                     monto: realTotal,
                     estado: true,
@@ -91,23 +151,28 @@ export const comprobanteVentaMarketAction = actionClient
                     updateAt: new Date(),
                     createdByUserId: userId,
                     tipoComprobantePagoId: tipoComprobanteExiste.id,
-                });
+                }).returning();
+
+                const nuevaVenta = await tx.insert(venta).values({
+                    lugarVentaId: lugarId,
+                    comprobantePagoId: nuevoComprobante[0].id,
+                    createdAt: new Date(),
+                    createdByUserId: userId,
+                }).returning();
 
                 productos.map(async (prod) => {
                     await tx.insert(productoVenta).values({
                         cantidad: (await prod).cantidad,
-                        precio: (await prod).precio,
+                        precio: (await prod).precioTurista || (await prod).precioVenta || (await prod).precioPersonal || 0,
                         productoId: (await prod).id,
                         createdAt: new Date(),
                         createdByUserId: userId,
-                        comprobantePagoId: tipoComprobanteExiste.id,
+                        ventaId: nuevaVenta[0].id,
                     });
-                })
-
+                });
             });
 
-
-            return { ok: true, msg: 'Venta creada correctamente' };
+            return { ok: true, msg: 'Venta creada correctamente', data: { id: nuevanVentaCreada } };
         } catch (e) {
             return { ok: false, msg: 'Error al crear la venta' };
         }

@@ -297,6 +297,7 @@ export const adicional = pgTable('adicional', {
     productoId: text('productoId').notNull().references(() => producto.id),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
     createdByUserId: text('createdByUserId').references(() => users.id),
+    ventaId: integer('ventaId').notNull().references(() => venta.id),
     total: real('total'),
 }, (table) => [
     primaryKey({ columns: [table.productoId, table.habitacionId] })
@@ -486,7 +487,7 @@ export const tipoDocumentoRelation = relations(tipoDocumento, ({ many }) => ({
     }),
 }))
 
-export const adicionalesRelations = relations(adicional, ({ one }) => ({
+export const adicionalesRelations = relations(adicional, ({ one, many }) => ({
     habitacion: one(habitacion, {
         fields: [adicional.habitacionId],
         references: [habitacion.id],
@@ -497,6 +498,12 @@ export const adicionalesRelations = relations(adicional, ({ one }) => ({
         references: [producto.id],
         relationName: 'adicional_producto',
     }),
+    venta: one(venta, {
+        fields: [adicional.ventaId],
+        references: [venta.id],
+        relationName: 'adicional_venta',
+    }),
+
     // adicionales: many(adicional, {
     //     relationName: 'adicional_habitacion',
     // }),
@@ -567,6 +574,9 @@ export const ventaRelation = relations(venta, ({ one, many }) => ({
     }),
     productoVenta: many(productoVenta, {
         relationName: 'productoVenta_venta',
+    }),
+    adicional: many(adicional, {
+        relationName: 'adicional_venta',
     }),
 }))
 

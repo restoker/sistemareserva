@@ -1,0 +1,75 @@
+import db from "@/server";
+import { notFound } from "next/navigation";
+import TablaRessumenVenta from "./_ui/TablaRessumenVenta";
+import Dashboard from "../../_ui/Dashboard";
+
+export default async function RecivoPage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = await params;
+
+    if (isNaN(Number(id))) {
+        notFound();
+    }
+
+    const recivo = await db.query.venta.findFirst({
+        where: (venta, { eq }) => eq(venta.id, Number(id)),
+        with: {
+            comprobantePago: {
+                columns: {
+                    numero: true,
+                    monto: true,
+                    tipoComprobantePagoId: true,
+                },
+                with: {
+                    tipoComprobantePago: {
+                        columns: {
+                            serie: true,
+                        }
+                    }
+                }
+            },
+            lugarVenta: {
+                columns: {
+                    nombre: true,
+                }
+            },
+            adicional: {
+                columns: {
+                    cantidad: true,
+                    precio: true,
+                    productoId: true,
+                },
+                with: {
+                    producto: {
+                        columns: {
+                            nombre: true,
+                        }
+                    }
+                }
+            },
+            productoVenta: {
+                columns: {
+                    cantidad: true,
+                    precio: true,
+                    productoId: true,
+                },
+                with: {
+                    producto: {
+                        columns: {
+                            nombre: true,
+                        }
+                    }
+                }
+            },
+        }
+    });
+
+    console.log(recivo);
+
+    return (
+        <Dashboard>
+            <h1>Recivo</h1>
+            <p>{id}</p>
+            <TablaRessumenVenta />
+        </Dashboard>
+    )
+}

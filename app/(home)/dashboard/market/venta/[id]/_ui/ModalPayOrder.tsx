@@ -8,6 +8,7 @@ import { TipoComprobante } from '@/interfaces';
 import { ventaStore } from '@/store/ventaStore';
 import { useAction } from 'next-safe-action/hooks';
 import { comprobanteVentaMarketAction } from '@/server/actions/comprobantes/comprobante-venta-market-action';
+import { useRouter } from 'next/navigation';
 
 interface ModalPayOrdenProps {
     total: number;
@@ -27,16 +28,29 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
     const [vuelto, setVuelto] = useState<number>(0);
     const [tipoComprobanteId, setTipoComprobanteId] = useState<string>('');
     const { clearLugarId, clearOrder, clearTipoCliente, ordenes, lugarId, tipocliente } = ventaStore();
+    const router = useRouter();
 
     const { execute, status } = useAction(comprobanteVentaMarketAction, {
         onSuccess: ({ data }) => {
             if (data) {
                 if (data.ok) {
                     addToast({
-                        title: 'All was fine',
+                        title: 'Exito',
                         description: data.msg,
                         color: 'success'
                     });
+                    setTipoComprobanteId('');
+                    clearLugarId();
+                    clearOrder();
+                    clearTipoCliente();
+                    setOpenmodal(false);
+                    router.push(`/dashboard/recivos/${data.data?.id}`);
+                } else {
+                    addToast({
+                        title: 'Error',
+                        description: data.msg,
+                        color: 'danger'
+                    })
                 }
             }
         },
@@ -61,7 +75,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
     }
 
     const pagarOrden = async () => {
-        // setLoading(true);
+        setLoading(true);
         if (vuelto < 0 || pago <= 0) {
             addToast({
                 title: 'Error',
@@ -69,7 +83,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                 timeout: 2000,
                 color: 'warning',
             });
-            // setLoading(false);
+            setLoading(false);
             return;
         } else {
             execute({
@@ -122,6 +136,15 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
 
     return (
         <>
+            {
+                status === 'executing'
+                    ?
+                    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-lime-400"></div>
+                    </div>
+                    :
+                    null
+            }
             <Transition show={openmodal || false} as={Fragment}>
                 <Dialog
                     as="div"
@@ -391,6 +414,8 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                                                             if (!value) return;
                                                                             setTipoComprobanteId(value.currentKey as string);
                                                                         }}
+                                                                        isInvalid={tipoComprobanteId === ''}
+                                                                        errorMessage="Seleccione un tipo de comprobante"
                                                                     >
                                                                         {(comprobante) => <SelectItem key={comprobante.id}>{comprobante.nombre}</SelectItem>}
                                                                     </Select>

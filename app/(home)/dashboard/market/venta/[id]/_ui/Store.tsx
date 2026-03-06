@@ -68,9 +68,9 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
         if (tipoCliente === '') return;
         // if (orden.length === 0) return;
         const total = orden.reduce((a: number, b: ProductoOrder) => {
-            if (tipoCliente === 'natural') return a + (Number(b.precioVenta) * Number(b.cantidad))
-            if (tipoCliente === 'turista') return a + (Number(b.precioTurista) * Number(b.cantidad))
-            if (tipoCliente === 'personal') return a + (Number(b.precioPersonal) * Number(b.cantidad))
+            if (tipoCliente === 'natural') return a + (Number(b.precioVenta) * Number(b.cantidad));
+            if (tipoCliente === 'turista') return a + (Number(b.precioTurista) * Number(b.cantidad));
+            if (tipoCliente === 'personal') return a + (Number(b.precioPersonal) * Number(b.cantidad));
             return a + (Number(b.precioVenta) * Number(b.cantidad))
         }, 0)
 

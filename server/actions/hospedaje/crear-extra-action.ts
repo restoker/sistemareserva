@@ -2,7 +2,7 @@
 
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { adicional, producto } from "@/server/schema";
+import { adicional, comprobantePago, producto, tipoComprobantePago, venta } from "@/server/schema";
 import { crearExtraSchema } from "@/types/crear-extra-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
@@ -10,10 +10,17 @@ import { revalidatePath } from "next/cache";
 
 export const crearExtraAction = actionClient
     .inputSchema(crearExtraSchema)
-    .action(async ({ parsedInput: { productoId, id, cantidad, habitacionId } }) => {
+    .action(async ({ parsedInput: { productoId, id, cantidad, habitacionId, tipoPagoId, tipoComprobanteId } }) => {
         try {
+
+            // const tipoComprobanteId = 8;
+
             const session = await auth();
             if (!session?.user) return { ok: false, msg: 'No tiene permiso para realizar esta operación' };
+
+            // if(!tipo)
+
+            const userId = session.user.id;
             // verificar si el producto existe
             const productoExiste = await db.query.producto.findFirst({
                 where: (producto, { eq }) => eq(producto.id, productoId!),
@@ -24,6 +31,20 @@ export const crearExtraAction = actionClient
                 where: (habitacion, { eq }) => eq(habitacion.id, habitacionId),
             });
             if (!habitacionExiste) return { ok: false, msg: 'La habitacion no existe' };
+
+            // verficar si el comprobante de pago existe
+            const tipoComprobanteExiste = await db.query.tipoComprobantePago.findFirst({
+                where: (tipoComprobantePago, { eq }) => eq(tipoComprobantePago.id, tipoComprobanteId),
+            });
+
+            if (!tipoComprobanteExiste) return { ok: false, msg: 'El tipo de comprobante de pago no existe' };
+
+            const tipoDePagoExiste = await db.query.tipoPago.findFirst({
+                where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoId),
+            });
+
+            if (!tipoDePagoExiste) return { ok: false, msg: 'El tipo de pago no existe' };
+
             // let precioProducto;
             // switch (tipoCliente) {
             //     case 'local':
@@ -44,6 +65,34 @@ export const crearExtraAction = actionClient
                     return { ok: false, msg: `No hay stock suficiente, su stock es de: ${productoExiste.stock} unidades` };
                 }
 
+                tipoComprobanteExiste.correlative = tipoComprobanteExiste.correlative + 1;
+
+                await tx.update(tipoComprobantePago).set({
+                    correlative: tipoComprobanteExiste.correlative,
+                }).where(eq(tipoComprobantePago.id, tipoComprobanteExiste.id));
+
+                const newNumero = String(tipoComprobanteExiste.correlative).padStart(9, '0');
+
+                const nuevoComprobante = await tx.insert(comprobantePago).values({
+                    numero: newNumero,
+                    monto: totalAPagar,
+                    estado: true,
+                    createdAt: new Date(),
+                    updateAt: new Date(),
+                    createdByUserId: userId,
+                    tipoComprobantePagoId: tipoComprobanteExiste.id,
+                }).returning();
+
+                const nuevaVenta = await tx.insert(venta).values({
+                    lugarVentaId: productoExiste.lugarVentaId,
+                    comprobantePagoId: nuevoComprobante[0].id,
+                    createdAt: new Date(),
+                    createdByUserId: userId,
+                    tipoDePagoId: tipoDePagoExiste.id,
+                }).returning();
+
+                const nuevanVentaCreada = nuevaVenta[0].id;
+
                 await tx.update(producto).set({
                     stock: productoExiste.stock - cantidad,
                 }).where(eq(producto.id, productoExiste.id));
@@ -56,8 +105,9 @@ export const crearExtraAction = actionClient
                     observacion: '',
                     isActive: true,
                     isPaid: false,
-                    createdByUserId: session.user.id,
+                    createdByUserId: userId,
                     total: totalAPagar,
+                    ventaId: nuevanVentaCreada,
                 });
             });
 

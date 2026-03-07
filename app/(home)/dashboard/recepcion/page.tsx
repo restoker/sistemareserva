@@ -46,7 +46,8 @@ export default async function RecepcionPage() {
         where: (producto, { eq }) => eq(producto.activo, true),
     });
 
-    // console.log(productos);
+    const tiposDePago = await db.query.tipoPago.findMany();
+    const comprobantesPago = await db.query.tipoComprobantePago.findMany();
     return (
         <Dashboard>
             <div className="h-full w-full">
@@ -65,6 +66,8 @@ export default async function RecepcionPage() {
                             rooms={habitaciones}
                             reservadasHoy={numeroHabitacionesReservadasHoy}
                             reservasIdWithRoom={reservasIdWithRoom}
+                            tiposDePago={tiposDePago}
+                            comprobantesPago={comprobantesPago}
                         />
                     </ResepcionLayout>
                 </div>

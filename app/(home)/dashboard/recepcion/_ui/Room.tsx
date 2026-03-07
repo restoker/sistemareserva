@@ -1,12 +1,12 @@
 'use client';
 
 import { Form } from '@heroui/form';
-import { addToast, Autocomplete, AutocompleteItem, Button, Card, CardBody, CardFooter, cn, Divider, NumberInput } from '@heroui/react';
+import { addToast, Autocomplete, AutocompleteItem, Button, Card, CardBody, CardFooter, cn, Divider, NumberInput, Select, SelectItem } from '@heroui/react';
 import { Icon } from '@iconify/react';
 import React, { FormEvent, useEffect, useState } from 'react'
 // import { PlaceItem } from './place-list-item';
 import Image from 'next/image';
-import { Habitacion, Producto } from '@/interfaces';
+import { Habitacion, Producto, TipoComprobante, TipoPago } from '@/interfaces';
 import { useRouter } from 'next/navigation';
 // import { reservationStore } from '@/store/reservationStore';
 import MaintainButton from './MaintainButton';
@@ -17,9 +17,10 @@ import { crearExtraSchema } from '@/types/crear-extra-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAction } from 'next-safe-action/hooks';
 import { crearExtraAction } from '@/server/actions/hospedaje/crear-extra-action';
+import { tipoComprobantePago } from '@/server/schema';
 
 
-const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Habitacion; reservadasHoy?: number[]; reservasIdWithRoom?: { room: number, id: string }[]; productos: Producto[] }) => {
+const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos, tiposDePago, comprobantesPago }: { room: Habitacion; reservadasHoy?: number[]; reservasIdWithRoom?: { room: number, id: string }[]; productos: Producto[]; tiposDePago: TipoPago[]; comprobantesPago: TipoComprobante[] }) => {
     const tipoCliente = [
         { value: 'local', label: 'Local' },
         { value: 'personal', label: 'Personal' },
@@ -251,6 +252,45 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
                         }}
                     />
                     <Divider className="mb-1 mt-1" />
+                    <Controller
+                        control={form.control}
+                        name='tipoPagoId'
+                        render={({ field: { value, onChange } }) => {
+                            return (
+                                <Select
+                                    name='tipoPagoId'
+                                    className="max-w-xs"
+                                    items={tiposDePago}
+                                    label="Tipo de pago"
+                                    placeholder="Seleccione un tipo de pago"
+                                    value={value}
+                                    onSelectionChange={onChange}
+                                >
+                                    {(pago) => <SelectItem key={pago.id}>{pago.nombre}</SelectItem>}
+                                </Select>
+                            )
+                        }}
+                    />
+                    <Divider className="mb-1 mt-1" />
+                    <Controller
+                        control={form.control}
+                        name='tipoComprobanteId'
+                        render={({ field: { value, onChange } }) => {
+                            return (
+                                <Select
+                                    name='tipoComprobanteId'
+                                    className="max-w-xs"
+                                    items={comprobantesPago}
+                                    label="Tipo de comprobante"
+                                    placeholder="Seleccione un tipo de comprobante"
+                                    value={value}
+                                    onSelectionChange={onChange}
+                                >
+                                    {(comprobante) => <SelectItem key={comprobante.id}>{comprobante.nombre}</SelectItem>}
+                                </Select>
+                            )
+                        }}
+                    />
                     <>
                         {/* <Controller
                             control={form.control}

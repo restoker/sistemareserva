@@ -2,7 +2,7 @@
 
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { adicional, comprobantePago, productoVenta, tipoComprobantePago, venta } from "@/server/schema";
+import { adicional, comprobantePago, producto, productoVenta, tipoComprobantePago, venta } from "@/server/schema";
 import { actionClient } from "@/types/safe-action";
 import { ventaMarketSchema } from "@/types/venta-market-schema";
 import { eq } from "drizzle-orm";
@@ -48,9 +48,9 @@ export const comprobanteVentaMarketAction = actionClient
                         precioTurista: tipocliente === 'turista' ? true : false,
                         precioVenta: tipocliente === 'natural' ? true : false,
                         precioPersonal: tipocliente === 'personal' ? true : false,
+                        stock: true,
                     }
-
-                }) as { id: string, precioTurista: number | undefined, precioVenta: number | undefined, precioPersonal: number | undefined, cantidad: number };
+                }) as { id: string, precioTurista: number | undefined, precioVenta: number | undefined, precioPersonal: number | undefined, cantidad: number, stock: number };
                 producto.cantidad = product.cantidad;
                 return producto;
             });
@@ -74,6 +74,7 @@ export const comprobanteVentaMarketAction = actionClient
             if (realTotal !== total) return { ok: false, mag: 'La data esta corrupta, su cuenta puede ser bloqueada' };
 
             let nuevanVentaCreada;
+
             if (habitacion) {
                 await db.transaction(async (tx) => {
                     tipoComprobanteExiste.correlative = tipoComprobanteExiste.correlative + 1;
@@ -103,7 +104,6 @@ export const comprobanteVentaMarketAction = actionClient
                     }).returning();
 
                     nuevanVentaCreada = nuevaVenta[0].id;
-
                     /*/ productos.map(async (prod) => {
                          await tx.insert(productoVenta).values({
                              cantidad: (await prod).cantidad,
@@ -114,8 +114,13 @@ export const comprobanteVentaMarketAction = actionClient
                              ventaId: nuevaVenta[0].id,
                          });
                      }); */
-
                     productos.map(async (prod) => {
+                        if ((await prod).stock < (await prod).cantidad) return { ok: false, msg: `No hay stock suficiente, su stock es de: ${(await prod).stock} unidades` };
+
+                        await tx.update(producto).set({
+                            stock: (await prod).stock - (await prod).cantidad,
+                        }).where(eq(producto.id, (await prod).id));
+
                         await tx.insert(adicional).values({
                             observacion: `Cargado a la ${habitacion.nombre}`,
                             cantidad: (await prod).cantidad,
@@ -132,6 +137,7 @@ export const comprobanteVentaMarketAction = actionClient
                 });
 
                 revalidatePath('/dashboard/recivos');
+                revalidatePath('/dashboard/market');
                 return { ok: true, msg: 'Se creo la venta correctamente', data: { id: nuevanVentaCreada } }
             }
 
@@ -162,6 +168,12 @@ export const comprobanteVentaMarketAction = actionClient
                 }).returning();
 
                 productos.map(async (prod) => {
+                    if ((await prod).stock < (await prod).cantidad) return { ok: false, msg: `No hay stock suficiente, su stock es de: ${(await prod).stock} unidades` };
+
+                    await tx.update(producto).set({
+                        stock: (await prod).stock - (await prod).cantidad,
+                    }).where(eq(producto.id, (await prod).id));
+
                     await tx.insert(productoVenta).values({
                         cantidad: (await prod).cantidad,
                         precio: (await prod).precioTurista || (await prod).precioVenta || (await prod).precioPersonal || 0,

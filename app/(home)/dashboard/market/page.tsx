@@ -6,7 +6,6 @@ export default function MarketPage() {
         <Dashboard>
             <h1 className="text-white">Market</h1>
             <TablaListaDeVentas />
-
         </Dashboard>
     )
 }

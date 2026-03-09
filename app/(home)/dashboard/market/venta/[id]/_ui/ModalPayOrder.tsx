@@ -1,14 +1,15 @@
 import { Dialog, DialogPanel, Transition, TransitionChild } from '@headlessui/react';
 import React, { Fragment, useEffect, useState } from 'react'
 import { ProductoOrder } from './Store';
-import { XMarkIcon } from '@heroicons/react/24/outline';
-import { addToast, Select, SelectItem } from '@heroui/react';
+import { MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { addToast, Input, Select, SelectItem } from '@heroui/react';
 import formatPrice from '@/lib/format-price';
-import { TipoComprobante, TipoPago } from '@/interfaces';
+import { TipoComprobante, TipoDocumento, TipoPago } from '@/interfaces';
 import { ventaStore } from '@/store/ventaStore';
 import { useAction } from 'next-safe-action/hooks';
 import { comprobanteVentaMarketAction } from '@/server/actions/comprobantes/comprobante-venta-market-action';
 import { useRouter } from 'next/navigation';
+import { getInfoDocumento } from '@/server/actions/get-info-reservante';
 
 interface ModalPayOrdenProps {
     total: number;
@@ -20,16 +21,21 @@ interface ModalPayOrdenProps {
     tiposComprobantes: TipoComprobante[];
     habitacionId: string | undefined;
     tiposDePago: TipoPago[];
+    tiposDocumentos: TipoDocumento[],
 }
 
 
-const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setOrden, tiposComprobantes, habitacionId = '', tiposDePago }: ModalPayOrdenProps) => {
+const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setOrden, tiposComprobantes, habitacionId = '', tiposDePago, tiposDocumentos }: ModalPayOrdenProps) => {
     // console.log(tiposDePago);
     const [pago, setPago] = useState(0);
     const [vuelto,
         setVuelto] = useState<number>(0);
     const [tipoComprobanteId, setTipoComprobanteId] = useState<string>('');
     const [tipoDePagoId, setTipoDePagoId] = useState<string>('');
+
+    const [cliente, setCliente] = useState('');
+    const [numeroDocumento, setNumeroDocumento] = useState('');
+    const [direccion, setDireccion] = useState('');
     const { clearLugarId, clearOrder, clearTipoCliente, ordenes, lugarId, tipocliente } = ventaStore();
     const router = useRouter();
 
@@ -154,6 +160,23 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
 
     }
 
+    const searchDocument = async (tipo: string, numero: string) => {
+        setLoading(true);
+        const response = await getInfoDocumento(tipo, numero);
+        if (!response) {
+            setLoading(false);
+            return;
+        };
+        setLoading(false);
+        if (response.ok && response.isDNI) {
+            setCliente(`${response.data.nombres} ${response.data.apellidos}`);
+        }
+        if (response.ok && response.isRuc) {
+            setCliente(response.data.name);
+            setDireccion(response.data.address || '');
+        }
+    };
+
     return (
         <>
             {
@@ -168,7 +191,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
             <Transition show={openmodal || false} as={Fragment}>
                 <Dialog
                     as="div"
-                    className="fixed z-20 inset-0 overflow-y-auto"
+                    className="fixed z-20 inset-0 overflow-y-auto min-h-full"
                     onClose={() => setOpenmodal(true)}
                 >
                     <div className="flex text-center md:block md:px-2 lg:px-4 overflow-y-auto" style={{ fontSize: 0 }}>
@@ -225,7 +248,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                                 <XMarkIcon className="h-6 w-6" aria-hidden="true" />
                                             </button>
 
-                                            <header className="relative max-w-7xl mx-auto bg-zinc-800 py-6 lg:bg-transparent lg:grid lg:grid-cols-2 lg:gap-x-8 lg:px-8 rounded-t-2xl">
+                                            <header className="relative max-w-7xl mx-auto bg-zinc-800 py-2 lg:bg-transparent lg:grid lg:grid-cols-2 lg:gap-x-8 lg:px-8 rounded-t-2xl">
                                                 <div className="max-w-2xl mx-auto flex px-4 lg:max-w-lg lg:w-full lg:px-0">
                                                     <div className="sm:mx-auto sm:w-full sm:max-w-md mb-3">
                                                         <h2 className="text-center text-3xl text-transparent bg-linear-to-r from-lime-500 to-[#00C9A0] bg-clip-text font-bold">Pagar Orden</h2>
@@ -285,14 +308,14 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                                     <form>
                                                         <div className="max-w-2xl mx-auto px-4 lg:max-w-none lg:px-0">
 
-                                                            <div className="mt-10">
-                                                                <h3 id="payment-heading" className="text-lg font-medium text-gray-900">
+                                                            <div className="mt-2">
+                                                                {/* <h3 id="payment-heading" className="text-lg font-medium text-gray-900">
                                                                     Payment details
-                                                                </h3>
+                                                                </h3> */}
 
-                                                                <div className="mt-6 grid grid-cols-3 sm:grid-cols-4 gap-y-6 gap-x-4">
-                                                                    <div className="col-span-3 sm:col-span-4">
-                                                                        <label htmlFor="card-number" className="block text-sm font-medium text-gray-700">
+                                                                <div className="mt-6 grid grid-cols-3 sm:grid-cols-4 gap-y-1 gap-x-4">
+                                                                    <div className="col-span-3 sm:col-span-4 mb-4">
+                                                                        <label htmlFor="card-number" className="block text-sm font-bold text-gray-700">
                                                                             Monto recivido
                                                                         </label>
                                                                         <div className="mt-1">
@@ -302,7 +325,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                                                                 name="card-number"
                                                                                 autoComplete="cc-number"
                                                                                 value={pago}
-                                                                                className="block w-full border-gray-300 rounded-md shadow-sm focus:ring-lime-500 focus:border-lime-500 sm:text-sm placeholder-gray-400 px-3 py-2"
+                                                                                className="block w-full border-gray-600 rounded-md shadow-sm focus:ring-lime-500 focus:border-lime-500 sm:text-sm placeholder-gray-400 px-3 py-2"
                                                                                 placeholder='ingrese el monto recivido'
                                                                                 min={0}
                                                                                 onChange={handlePayment}
@@ -418,8 +441,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                                             </div>
 
                                                             <div className="mt-10">
-
-                                                                <h3 className="text-lg font-medium text-gray-900">Seleccione el tipo de comprobante</h3>
+                                                                {/* <h3 className="text-lg font-medium text-gray-900">Seleccione el tipo de comprobante</h3> */}
 
                                                                 <div>
                                                                     <Select
@@ -440,7 +462,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                                                         {(comprobante) => <SelectItem key={comprobante.id}>{comprobante.nombre}</SelectItem>}
                                                                     </Select>
                                                                 </div>
-                                                                <div className='mt-5'>
+                                                                <div className='mt-2'>
                                                                     <Select
                                                                         size='sm'
                                                                         variant='bordered'
@@ -458,6 +480,86 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                                                         {(tipo) => <SelectItem key={tipo.id}>{tipo.nombre}</SelectItem>}
                                                                     </Select>
                                                                 </div>
+                                                                {
+                                                                    tipocliente === 'natural'
+                                                                        ?
+                                                                        <div className='mt-2'>
+                                                                            <Select
+                                                                                size='sm'
+                                                                                variant='bordered'
+                                                                                className='max-w-xs'
+                                                                                items={tiposDocumentos}
+                                                                                placeholder='Tipo de documento'
+                                                                                label="Tipo de documento"
+                                                                                onSelectionChange={(value) => {
+                                                                                    if (!value) return;
+                                                                                    setTipoDePagoId(state => value.currentKey as string);
+                                                                                }}
+                                                                            // isInvalid={tipoDePagoId === ''}
+                                                                            // errorMessage={tipoDePagoId === '' ? 'Seleccione un metodo de pago' : ''}
+                                                                            >
+                                                                                {(tipo) => <SelectItem key={tipo.id}>{tipo.nombre}</SelectItem>}
+                                                                            </Select>
+                                                                        </div>
+                                                                        : null
+                                                                }
+                                                                {tipocliente === 'natural'
+                                                                    ?
+                                                                    <div className='mt-2'>
+                                                                        <Input
+                                                                            endContent={
+                                                                                <div className="flex items-center cursor-pointer">
+                                                                                    <MagnifyingGlassIcon className="text-xl text-default-900 pointer-events-none shrink-0 size-6" />
+                                                                                </div>
+                                                                            }
+                                                                            label="Número de documento"
+                                                                            size='sm'
+                                                                            variant='bordered'
+                                                                            // labelPlacement="outside"
+                                                                            placeholder="Número de documento"
+                                                                        />
+                                                                    </div>
+                                                                    :
+                                                                    null
+                                                                }
+                                                                {tipocliente === 'natural'
+                                                                    ?
+                                                                    <div className='mt-2'>
+                                                                        <Input
+                                                                            endContent={
+                                                                                <div className="flex items-center">
+                                                                                    <MagnifyingGlassIcon className="text-xl text-default-900 pointer-events-none shrink-0 size-6" />
+                                                                                </div>
+                                                                            }
+                                                                            label="Nombre cliente"
+                                                                            size='sm'
+                                                                            variant='bordered'
+                                                                            // labelPlacement="outside"
+                                                                            placeholder="Nombre"
+                                                                        />
+                                                                    </div>
+                                                                    :
+                                                                    null
+                                                                }
+                                                                {tipocliente === 'natural'
+                                                                    ?
+                                                                    <div className='mt-2'>
+                                                                        <Input
+                                                                            endContent={
+                                                                                <div className="flex items-center cursor-pointer">
+                                                                                    <MagnifyingGlassIcon className="text-xl text-default-900 pointer-events-none shrink-0 size-6" />
+                                                                                </div>
+                                                                            }
+                                                                            label="Dirección"
+                                                                            size='sm'
+                                                                            variant='bordered'
+                                                                            // labelPlacement="outside"
+                                                                            placeholder="Dirección"
+                                                                        />
+                                                                    </div>
+                                                                    :
+                                                                    null
+                                                                }
                                                                 {/* <div className="mt-6 grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-3">
                                                                     <div className="sm:col-span-3">
                                                                         <svg
@@ -500,7 +602,6 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                             </main>
                                         </div>
                                         {/* end field */}
-
                                     </div>
                                 </div>
                             </div>

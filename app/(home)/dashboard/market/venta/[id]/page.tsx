@@ -32,6 +32,8 @@ export default async function LugarVentaPage({ params, searchParams }: { params:
 
     const tiposComprobantes = await db.query.tipoComprobantePago.findMany();
 
+    const tiposDocumentos = await db.query.tipoDocumento.findMany();
+
     return (
         <Dashboard>
             {/* <main>
@@ -45,6 +47,7 @@ export default async function LugarVentaPage({ params, searchParams }: { params:
                 habitacionesOcuapdas={habitacionesOcupadas}
                 lugarId={id}
                 tiposComprobantes={tiposComprobantes}
+                tiposDocumentos={tiposDocumentos}
             />
         </Dashboard>
     )

@@ -11,7 +11,7 @@ import {
 import { CheckCircleIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 import { useEffect, useState, Fragment } from 'react';
 import ListaOrdenes from './ListaOrdenes';
-import { Habitacion, Producto, TipoComprobante, TipoPago } from '@/interfaces';
+import { Habitacion, Producto, TipoComprobante, TipoDocumento, TipoPago } from '@/interfaces';
 import { addToast, Select, SelectItem } from '@heroui/react';
 import formatPrice from '@/lib/format-price';
 import clsx from 'clsx';
@@ -48,9 +48,10 @@ interface StoreProps {
     lugarId: string;
     tiposComprobantes: TipoComprobante[];
     tiposDePago: TipoPago[],
+    tiposDocumentos: TipoDocumento[],
 }
 
-const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarId, tiposComprobantes, tiposDePago }: StoreProps) => {
+const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarId, tiposComprobantes, tiposDePago, tiposDocumentos }: StoreProps) => {
     const [orden, setOrden] = useState<ProductoOrder[]>([]);
     const [tipoCliente, setTipoCliente] = useState<string>('');
     const [igv, setIgv] = useState(0);
@@ -179,6 +180,7 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                 setOrden={setOrden}
                 habitacionId={habitacionId}
                 tiposDePago={tiposDePago}
+                tiposDocumentos={tiposDocumentos}
             />
             <div className="bg-transparent">
                 <div>

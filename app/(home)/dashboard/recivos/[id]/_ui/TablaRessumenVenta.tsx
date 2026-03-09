@@ -104,7 +104,7 @@ function classNames(...classes: string[]) {
 }
 
 const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empresa }) => {
-    // console.log(recivo);
+    console.log(empresa);
     const [selected, setSelected] = useState(moods[5]);
     return (
         <>
@@ -129,14 +129,15 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                             <div className="flex items-center gap-x-6">
                                 <img
                                     alt=""
-                                    src="https://tailwindcss.com/plus-assets/img/logos/48x48/tuple.svg"
+                                    src={empresa.logo || "https://tailwindcss.com/plus-assets/img/logos/48x48/tuple.svg"}
                                     className="size-16 flex-none rounded-full bg-gray-100 outline -outline-offset-1 outline-black/5 dark:bg-gray-800 dark:outline-white/10"
                                 />
                                 <h1>
                                     <div className="text-sm/6 text-gray-500 dark:text-gray-400">
                                         {recivo.comprobantePago.tipoComprobantePago.nombre} <span className="text-gray-700 dark:text-gray-300">#{recivo.comprobantePago.tipoComprobantePago.serie}-{recivo.comprobantePago.numero}</span>
                                     </div>
-                                    <div className="mt-1 text-base font-semibold text-gray-900 dark:text-white">Tuple, Inc</div>
+                                    <div className="mt-1 text-base font-semibold text-gray-900 dark:text-white capitalize">{empresa.nombre}</div>
+                                    {/* <div className="mt-1 text-base font-semibold text-gray-900 dark:text-white capitalize">{empresa.direccion}</div> */}
                                 </h1>
                             </div>
                             <div className="flex items-center gap-x-4 sm:gap-x-6">
@@ -148,9 +149,9 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                                 </a>
                                 <a
                                     href="#"
-                                    className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 dark:bg-indigo-500 dark:shadow-none dark:hover:bg-indigo-400 dark:focus-visible:outline-indigo-500"
+                                    className="rounded-md bg-lime-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 dark:bg-lime-500 dark:shadow-none dark:hover:bg-lime-400 dark:focus-visible:outline-indigo-500"
                                 >
-                                    Send
+                                    Imprimir
                                 </a>
                                 <Menu as="div" className="relative sm:hidden">
                                     <MenuButton className="relative block">
@@ -237,32 +238,32 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
 
                         {/* Invoice */}
                         <div className="-mx-4 px-4 py-8 shadow-xs ring-1 ring-gray-900/5 sm:mx-0 sm:rounded-lg sm:px-8 sm:pb-14 lg:col-span-2 lg:row-span-2 lg:row-end-2 xl:px-16 xl:pt-16 xl:pb-20 dark:shadow-none dark:ring-white/10">
-                            <h2 className="text-base font-semibold text-gray-900 dark:text-white">Invoice</h2>
+                            <h2 className="text-base font-semibold text-gray-900 dark:text-white">Comprobante</h2>
                             <dl className="mt-6 grid grid-cols-1 text-sm/6 sm:grid-cols-2">
                                 <div className="sm:pr-4">
-                                    <dt className="inline text-gray-500 dark:text-gray-400">Issued on</dt>{' '}
+                                    <dt className="inline text-gray-500 dark:text-gray-400">Emitido el</dt>{' '}
                                     <dd className="inline text-gray-700 dark:text-gray-300">
-                                        <time dateTime="2023-23-01">January 23, 2023</time>
+                                        <time dateTime="2023-23-01">{recivo.createdAt?.toLocaleDateString('es-PE', { year: 'numeric', month: 'long', day: 'numeric' })}</time>
                                     </dd>
                                 </div>
                                 <div className="mt-2 sm:mt-0 sm:pl-4">
-                                    <dt className="inline text-gray-500 dark:text-gray-400">Due on</dt>{' '}
+                                    <dt className="inline text-gray-500 dark:text-gray-400">Impreso el</dt>{' '}
                                     <dd className="inline text-gray-700 dark:text-gray-300">
-                                        <time dateTime="2023-31-01">January 31, 2023</time>
+                                        <time dateTime="2023-31-01">{new Date()?.toLocaleDateString('es-PE', { year: 'numeric', month: 'long', day: 'numeric' })}</time>
                                     </dd>
                                 </div>
                                 <div className="mt-6 border-t border-gray-900/5 pt-6 sm:pr-4 dark:border-white/10">
-                                    <dt className="font-semibold text-gray-900 dark:text-white">From</dt>
+                                    <dt className="font-semibold text-gray-900 dark:text-white">De</dt>
                                     <dd className="mt-2 text-gray-500 dark:text-gray-400">
-                                        <span className="font-medium text-gray-900 dark:text-white">Acme, Inc.</span>
+                                        <span className="font-medium text-gray-900 dark:text-white capitalize">{empresa.nombre}.</span>
                                         <br />
-                                        7363 Cynthia Pass
+                                        {empresa.direccion}
                                         <br />
-                                        Toronto, ON N3Y 4H8
+                                        {empresa.telefono}
                                     </dd>
                                 </div>
                                 <div className="mt-8 sm:mt-6 sm:border-t sm:border-gray-900/5 sm:pt-6 sm:pl-4 dark:sm:border-white/10">
-                                    <dt className="font-semibold text-gray-900 dark:text-white">To</dt>
+                                    <dt className="font-semibold text-gray-900 dark:text-white">Para</dt>
                                     <dd className="mt-2 text-gray-500 dark:text-gray-400">
                                         <span className="font-medium text-gray-900 dark:text-white">Tuple, Inc</span>
                                         <br />
@@ -364,174 +365,6 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                             </table>
                         </div>
 
-                        <div className="lg:col-start-3">
-                            {/* Activity feed */}
-                            <h2 className="text-sm/6 font-semibold text-gray-900 dark:text-white">Activity</h2>
-                            <ul role="list" className="mt-6 space-y-6">
-                                {activity.map((activityItem, activityItemIdx) => (
-                                    <li key={activityItem.id} className="relative flex gap-x-4">
-                                        <div
-                                            className={classNames(
-                                                activityItemIdx === activity.length - 1 ? 'h-6' : '-bottom-6',
-                                                'absolute top-0 left-0 flex w-6 justify-center',
-                                            )}
-                                        >
-                                            <div className="w-px bg-gray-200 dark:bg-white/10" />
-                                        </div>
-                                        {activityItem.type === 'commented' ? (
-                                            <>
-                                                <img
-                                                    alt=""
-                                                    src={activityItem.person.imageUrl}
-                                                    className="relative mt-3 size-6 flex-none rounded-full bg-gray-100 outline -outline-offset-1 outline-black/5 dark:bg-gray-800 dark:outline-white/10"
-                                                />
-                                                <div className="flex-auto rounded-md p-3 ring-1 ring-gray-200 ring-inset dark:ring-white/10">
-                                                    <div className="flex justify-between gap-x-4">
-                                                        <div className="py-0.5 text-xs/5 text-gray-500 dark:text-gray-400">
-                                                            <span className="font-medium text-gray-900 dark:text-white">
-                                                                {activityItem.person.name}
-                                                            </span>{' '}
-                                                            commented
-                                                        </div>
-                                                        <time
-                                                            dateTime={activityItem.dateTime}
-                                                            className="flex-none py-0.5 text-xs/5 text-gray-500 dark:text-gray-400"
-                                                        >
-                                                            {activityItem.date}
-                                                        </time>
-                                                    </div>
-                                                    <p className="text-sm/6 text-gray-500 dark:text-gray-400">{activityItem.comment}</p>
-                                                </div>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <div className="relative flex size-6 flex-none items-center justify-center bg-white dark:bg-gray-900">
-                                                    {activityItem.type === 'paid' ? (
-                                                        <CheckCircleIcon
-                                                            aria-hidden="true"
-                                                            className="size-6 text-indigo-600 dark:text-indigo-500"
-                                                        />
-                                                    ) : (
-                                                        <div className="size-1.5 rounded-full bg-gray-100 ring-1 ring-gray-300 dark:bg-white/10 dark:ring-white/20" />
-                                                    )}
-                                                </div>
-                                                <p className="flex-auto py-0.5 text-xs/5 text-gray-500 dark:text-gray-400">
-                                                    <span className="font-medium text-gray-900 dark:text-white">{activityItem.person.name}</span>{' '}
-                                                    {activityItem.type} the invoice.
-                                                </p>
-                                                <time
-                                                    dateTime={activityItem.dateTime}
-                                                    className="flex-none py-0.5 text-xs/5 text-gray-500 dark:text-gray-400"
-                                                >
-                                                    {activityItem.date}
-                                                </time>
-                                            </>
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-
-                            {/* New comment form */}
-                            <div className="mt-6 flex gap-x-3">
-                                <img
-                                    alt=""
-                                    src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80"
-                                    className="size-6 flex-none rounded-full bg-gray-100 outline -outline-offset-1 outline-black/5 dark:bg-gray-800 dark:outline-white/10"
-                                />
-                                <form action="#" className="relative flex-auto">
-                                    <div className="overflow-hidden rounded-lg pb-12 outline-1 -outline-offset-1 outline-gray-300 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-indigo-600 dark:bg-white/5 dark:outline-white/10 dark:focus-within:outline-indigo-500">
-                                        <label htmlFor="comment" className="sr-only">
-                                            Add your comment
-                                        </label>
-                                        <textarea
-                                            id="comment"
-                                            name="comment"
-                                            rows={2}
-                                            placeholder="Add your comment..."
-                                            className="block w-full resize-none bg-transparent px-3 py-1.5 text-base text-gray-900 placeholder:text-gray-400 focus:outline-none sm:text-sm/6 dark:text-white dark:placeholder:text-gray-500"
-                                            defaultValue={''}
-                                        />
-                                    </div>
-
-                                    <div className="absolute inset-x-0 bottom-0 flex justify-between py-2 pr-2 pl-3">
-                                        <div className="flex items-center space-x-5">
-                                            <div className="flex items-center">
-                                                <button
-                                                    type="button"
-                                                    className="-m-2.5 flex size-10 items-center justify-center rounded-full text-gray-400 hover:text-gray-500 dark:text-gray-500 dark:hover:text-white"
-                                                >
-                                                    <PaperClipIcon aria-hidden="true" className="size-5" />
-                                                    <span className="sr-only">Attach a file</span>
-                                                </button>
-                                            </div>
-                                            <div className="flex items-center">
-                                                <Listbox value={selected} onChange={setSelected}>
-                                                    <Label className="sr-only">Your mood</Label>
-                                                    <div className="relative">
-                                                        <ListboxButton className="relative -m-2.5 flex size-10 items-center justify-center rounded-full text-gray-400 hover:text-gray-500 dark:text-gray-500 dark:hover:text-white">
-                                                            <span className="flex items-center justify-center">
-                                                                {selected.value === null ? (
-                                                                    <span>
-                                                                        <FaceSmileIcon aria-hidden="true" className="size-5 shrink-0" />
-                                                                        <span className="sr-only">Add your mood</span>
-                                                                    </span>
-                                                                ) : (
-                                                                    <span>
-                                                                        <span
-                                                                            className={classNames(
-                                                                                selected.bgColor,
-                                                                                'flex size-8 items-center justify-center rounded-full',
-                                                                            )}
-                                                                        >
-                                                                            <selected.icon aria-hidden="true" className="size-5 shrink-0 text-white" />
-                                                                        </span>
-                                                                        <span className="sr-only">{selected.name}</span>
-                                                                    </span>
-                                                                )}
-                                                            </span>
-                                                        </ListboxButton>
-
-                                                        <ListboxOptions
-                                                            transition
-                                                            className="absolute bottom-10 z-10 -ml-6 w-60 rounded-lg bg-white py-3 text-base shadow-sm outline-1 outline-black/5 data-leave:transition data-leave:duration-100 data-leave:ease-in data-closed:data-leave:opacity-0 sm:ml-auto sm:w-64 sm:text-sm dark:bg-gray-800 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10"
-                                                        >
-                                                            {moods.map((mood) => (
-                                                                <ListboxOption
-                                                                    key={mood.value}
-                                                                    value={mood}
-                                                                    className="relative cursor-default bg-white px-3 py-2 text-gray-900 select-none data-focus:bg-gray-100 dark:bg-transparent dark:text-white dark:data-focus:bg-white/5"
-                                                                >
-                                                                    <div className="flex items-center">
-                                                                        <div
-                                                                            className={classNames(
-                                                                                mood.bgColor,
-                                                                                'flex size-8 items-center justify-center rounded-full',
-                                                                            )}
-                                                                        >
-                                                                            <mood.icon
-                                                                                aria-hidden="true"
-                                                                                className={classNames(mood.iconColor, 'size-5 shrink-0')}
-                                                                            />
-                                                                        </div>
-                                                                        <span className="ml-3 block truncate font-medium">{mood.name}</span>
-                                                                    </div>
-                                                                </ListboxOption>
-                                                            ))}
-                                                        </ListboxOptions>
-                                                    </div>
-                                                </Listbox>
-                                            </div>
-                                        </div>
-                                        <button
-                                            type="submit"
-                                            className="rounded-md bg-white px-2.5 py-1.5 text-sm font-semibold text-gray-900 shadow-xs inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/5 dark:hover:bg-white/20"
-                                        >
-                                            Comment
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </main>

@@ -334,6 +334,10 @@ export const egreso = pgTable('egreso', {
 
 export const venta = pgTable('venta', {
     id: serial("id").primaryKey(),
+    cliente: text('cliente'),
+    numeroDocument: text('numeroDocumento'),
+    direccion: text('direccion'),
+    tipoDocumento: text('tipoDocumento').references(() => tipoDocumento.id),
     tipoDePagoId: text('tipoDePago').notNull().references(() => tipoPago.id),
     lugarVentaId: text('lugarVentaId').notNull().references(() => lugarVenta.id),
     comprobantePagoId: integer('comprobantePagoId').notNull().references(() => comprobantePago.id),

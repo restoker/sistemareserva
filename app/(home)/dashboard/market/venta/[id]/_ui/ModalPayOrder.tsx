@@ -29,6 +29,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
     const [vuelto,
         setVuelto] = useState<number>(0);
     const [tipoComprobanteId, setTipoComprobanteId] = useState<string>('');
+    const [tipoDePagoId, setTipoDePagoId] = useState<string>('');
     const { clearLugarId, clearOrder, clearTipoCliente, ordenes, lugarId, tipocliente } = ventaStore();
     const router = useRouter();
 
@@ -88,6 +89,22 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
             setLoading(false);
             return;
         } else {
+            if (tipoDePagoId.trim.length === 0 || tipoDePagoId === '') {
+                addToast({
+                    title: 'Error en tipo de pago',
+                    description: 'Debe seleccionar un tipo de pago',
+                    color: 'danger'
+                })
+                return;
+            }
+            if (tipoComprobanteId.trim.length === 0 || tipoComprobanteId === '') {
+                addToast({
+                    title: 'Error en tipo de comprobante',
+                    description: 'Debe seleccionar un tipo de comprobante',
+                    color: 'danger'
+                })
+                return;
+            }
             execute({
                 order: ordenes,
                 lugarId: lugarId,
@@ -95,6 +112,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                 total: total,
                 habitacionId: habitacionId,
                 tipoComprobanteId: tipoComprobanteId,
+                tipoDePagoId: tipoDePagoId,
             })
             // const sendData = {
             //     orden,
@@ -414,10 +432,10 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                                                         disabledKeys={['']}
                                                                         onSelectionChange={(value) => {
                                                                             if (!value) return;
-                                                                            setTipoComprobanteId(value.currentKey as string);
+                                                                            setTipoComprobanteId(state => value.currentKey as string);
                                                                         }}
                                                                         isInvalid={tipoComprobanteId === ''}
-                                                                        errorMessage="Seleccione un tipo de comprobante"
+                                                                        errorMessage={tipoComprobanteId === '' ? 'Seleccione un tipo de comprobante' : ''}
                                                                     >
                                                                         {(comprobante) => <SelectItem key={comprobante.id}>{comprobante.nombre}</SelectItem>}
                                                                     </Select>
@@ -430,6 +448,12 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                                                         items={tiposDePago}
                                                                         placeholder='Seleccione el metodo de pago'
                                                                         label="Metodo de pago"
+                                                                        onSelectionChange={(value) => {
+                                                                            if (!value) return;
+                                                                            setTipoDePagoId(state => value.currentKey as string);
+                                                                        }}
+                                                                        isInvalid={tipoDePagoId === ''}
+                                                                        errorMessage={tipoDePagoId === '' ? 'Seleccione un metodo de pago' : ''}
                                                                     >
                                                                         {(tipo) => <SelectItem key={tipo.id}>{tipo.nombre}</SelectItem>}
                                                                     </Select>

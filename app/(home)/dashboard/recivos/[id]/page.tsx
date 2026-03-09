@@ -23,6 +23,7 @@ export default async function RecivoPage({ params }: { params: Promise<{ id: str
                     tipoComprobantePago: {
                         columns: {
                             serie: true,
+                            nombre: true,
                         }
                     }
                 }
@@ -69,8 +70,7 @@ export default async function RecivoPage({ params }: { params: Promise<{ id: str
 
     return (
         <Dashboard>
-            <h1>Recivo</h1>
-            <p>{id}</p>
+            {/* <h1>Recivo</h1> */}
             <TablaRessumenVenta recivo={recivo} />
         </Dashboard>
     )

@@ -21,6 +21,7 @@ export interface Recivo {
         tipoComprobantePagoId: number;
         tipoComprobantePago: {
             serie: string;
+            nombre: string;
         };
     };
     productoVenta: {

@@ -28,16 +28,10 @@ import {
     UserCircleIcon,
     XMarkIcon as XMarkIconMini,
 } from '@heroicons/react/20/solid'
-import { BellIcon, XMarkIcon as XMarkIconOutline } from '@heroicons/react/24/outline'
 import { CheckCircleIcon } from '@heroicons/react/24/solid'
 import { Recivo } from '@/interfaces'
 
-const navigation = [
-    { name: 'Home', href: '#' },
-    { name: 'Invoices', href: '#' },
-    { name: 'Clients', href: '#' },
-    { name: 'Expenses', href: '#' },
-]
+
 const invoice = {
     subTotal: '$8,800.00',
     tax: '$1,760.00',
@@ -110,8 +104,8 @@ function classNames(...classes: string[]) {
 }
 
 const TablaRessumenVenta = ({ recivo }: { recivo: Recivo }) => {
-    const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-    const [selected, setSelected] = useState(moods[5])
+    console.log(recivo);
+    const [selected, setSelected] = useState(moods[5]);
     return (
         <>
             <main>
@@ -139,7 +133,7 @@ const TablaRessumenVenta = ({ recivo }: { recivo: Recivo }) => {
                                 />
                                 <h1>
                                     <div className="text-sm/6 text-gray-500 dark:text-gray-400">
-                                        Invoice <span className="text-gray-700 dark:text-gray-300">#00011</span>
+                                        Invoice <span className="text-gray-700 dark:text-gray-300">#{recivo.comprobantePago.tipoComprobantePago.serie}-{recivo.comprobantePago.numero}</span>
                                     </div>
                                     <div className="mt-1 text-base font-semibold text-gray-900 dark:text-white">Tuple, Inc</div>
                                 </h1>
@@ -157,7 +151,6 @@ const TablaRessumenVenta = ({ recivo }: { recivo: Recivo }) => {
                                 >
                                     Send
                                 </a>
-
                                 <Menu as="div" className="relative sm:hidden">
                                     <MenuButton className="relative block">
                                         <span className="absolute -inset-3" />

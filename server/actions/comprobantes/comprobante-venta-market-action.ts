@@ -167,6 +167,8 @@ export const comprobanteVentaMarketAction = actionClient
                     tipoDePagoId: tipoDePagoId,
                 }).returning();
 
+                nuevanVentaCreada = nuevaVenta[0].id;
+
                 productos.map(async (prod) => {
                     if ((await prod).stock < (await prod).cantidad) return { ok: false, msg: `No hay stock suficiente, su stock es de: ${(await prod).stock} unidades` };
 

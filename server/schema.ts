@@ -579,6 +579,11 @@ export const ventaRelation = relations(venta, ({ one, many }) => ({
     adicional: many(adicional, {
         relationName: 'adicional_venta',
     }),
+    tipoDePago: one(tipoPago, {
+        fields: [venta.tipoDePagoId],
+        references: [tipoPago.id],
+        relationName: 'venta_tipoPago',
+    }),
 }))
 
 export const productoVentaRelation = relations(productoVenta, ({ one }) => ({
@@ -613,4 +618,15 @@ export const comprobantePagoRelation = relations(comprobantePago, ({ one }) => (
     }),
 }))
 
+
+export const tipoPagoRelation = relations(tipoPago, ({ one, many }) => ({
+    ingresos: many(ingreso, {
+        relationName: 'ingreso_tipoPago',
+    }),
+    venta: one(venta, {
+        fields: [tipoPago.id],
+        references: [venta.tipoDePagoId],
+        relationName: 'venta_tipoPago',
+    }),
+}))
 

@@ -24,7 +24,7 @@ interface ModalPayOrdenProps {
 
 
 const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setOrden, tiposComprobantes, habitacionId = '', tiposDePago }: ModalPayOrdenProps) => {
-    console.log(tiposDePago);
+    // console.log(tiposDePago);
     const [pago, setPago] = useState(0);
     const [vuelto,
         setVuelto] = useState<number>(0);

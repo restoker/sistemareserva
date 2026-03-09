@@ -31,5 +31,8 @@ export interface Recivo {
         producto: {
             nombre: string;
         };
-    }[]
+    }[];
+    tipoDePago: {
+        nombre: string;
+    }
 }

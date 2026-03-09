@@ -61,6 +61,11 @@ export default async function RecivoPage({ params }: { params: Promise<{ id: str
                     }
                 }
             },
+            tipoDePago: {
+                columns: {
+                    nombre: true,
+                }
+            }
         }
     });
     if (!recivo) {

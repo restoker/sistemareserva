@@ -29,7 +29,7 @@ import {
     XMarkIcon as XMarkIconMini,
 } from '@heroicons/react/20/solid'
 import { CheckCircleIcon } from '@heroicons/react/24/solid'
-import { Recivo } from '@/interfaces'
+import { Empresa, Recivo } from '@/interfaces'
 
 
 const invoice = {
@@ -103,8 +103,8 @@ function classNames(...classes: string[]) {
     return classes.filter(Boolean).join(' ')
 }
 
-const TablaRessumenVenta = ({ recivo }: { recivo: Recivo }) => {
-    console.log(recivo);
+const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empresa }) => {
+    // console.log(recivo);
     const [selected, setSelected] = useState(moods[5]);
     return (
         <>
@@ -117,7 +117,8 @@ const TablaRessumenVenta = ({ recivo }: { recivo: Recivo }) => {
                                     clipPath:
                                         'polygon(100% 38.5%, 82.6% 100%, 60.2% 37.7%, 52.4% 32.1%, 47.5% 41.8%, 45.2% 65.6%, 27.5% 23.4%, 0.1% 35.3%, 17.9% 0%, 27.7% 23.4%, 76.2% 2.5%, 74.2% 56%, 100% 38.5%)',
                                 }}
-                                className="aspect-1154/678 w-288.5 bg-linear-to-br from-[#FF80B5] to-[#9089FC]"
+                                className="aspect-1154/678 w-288.5 bg-linear-to-br from-[#80ff88] to-[#89adfc]"
+                            // className="aspect-1154/678 w-288.5 bg-linear-to-br from-[#FF80B5] to-[#9089FC]"
                             />
                         </div>
                         <div className="absolute inset-x-0 bottom-0 h-px bg-gray-900/5 dark:bg-white/5" />
@@ -133,7 +134,7 @@ const TablaRessumenVenta = ({ recivo }: { recivo: Recivo }) => {
                                 />
                                 <h1>
                                     <div className="text-sm/6 text-gray-500 dark:text-gray-400">
-                                        Invoice <span className="text-gray-700 dark:text-gray-300">#{recivo.comprobantePago.tipoComprobantePago.serie}-{recivo.comprobantePago.numero}</span>
+                                        {recivo.comprobantePago.tipoComprobantePago.nombre} <span className="text-gray-700 dark:text-gray-300">#{recivo.comprobantePago.tipoComprobantePago.serie}-{recivo.comprobantePago.numero}</span>
                                     </div>
                                     <div className="mt-1 text-base font-semibold text-gray-900 dark:text-white">Tuple, Inc</div>
                                 </h1>

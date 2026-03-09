@@ -68,15 +68,18 @@ export default async function RecivoPage({ params }: { params: Promise<{ id: str
             }
         }
     });
-    if (!recivo) {
+
+    const empresa = await db.query.empresa.findFirst();
+
+    if (!recivo || !empresa) {
         notFound();
     }
-    // console.log(recivo);
+    console.log(empresa);
 
     return (
         <Dashboard>
             {/* <h1>Recivo</h1> */}
-            <TablaRessumenVenta recivo={recivo} />
+            <TablaRessumenVenta recivo={recivo} empresa={empresa} />
         </Dashboard>
     )
 }

@@ -299,22 +299,22 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                                             Subtotal
                                         </th>
                                         <td className="pt-6 pr-0 pb-0 pl-8 text-right text-gray-900 tabular-nums dark:text-white">
-                                            {invoice.subTotal}
+                                            {formatPrice(recivo.comprobantePago.monto / 1.18)}
                                         </td>
                                     </tr>
                                     <tr>
                                         <th scope="row" className="pt-4 font-normal text-gray-700 sm:hidden dark:text-gray-300">
-                                            Tax
+                                            I.G.V
                                         </th>
                                         <th
                                             scope="row"
                                             colSpan={3}
                                             className="hidden pt-4 text-right font-normal text-gray-700 sm:table-cell dark:text-gray-300"
                                         >
-                                            Tax
+                                            I.G.V
                                         </th>
                                         <td className="pt-4 pr-0 pb-0 pl-8 text-right text-gray-900 tabular-nums dark:text-white">
-                                            {invoice.tax}
+                                            {formatPrice(recivo.comprobantePago.monto - (recivo.comprobantePago.monto / 1.18))}
                                         </td>
                                     </tr>
                                     <tr>
@@ -329,7 +329,7 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                                             Total
                                         </th>
                                         <td className="pt-4 pr-0 pb-0 pl-8 text-right font-semibold text-gray-900 tabular-nums dark:text-white">
-                                            {invoice.total}
+                                            {formatPrice(recivo.comprobantePago.monto)}
                                         </td>
                                     </tr>
                                 </tfoot>

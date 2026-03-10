@@ -20,6 +20,7 @@ import {
 } from "@heroui/react";
 import { Venta } from "@/interfaces";
 import formatPrice from "@/lib/format-price";
+import { useRouter } from "next/navigation";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -128,6 +129,7 @@ export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgPro
 const INITIAL_VISIBLE_COLUMNS = ["cliente", "tipoDePago", "total", "responsable", "fecha emision", "actions"];
 
 const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
+    const router = useRouter();
 
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
@@ -244,7 +246,12 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                             </Button>
                         </DropdownTrigger>
                         <DropdownMenu>
-                            <DropdownItem key="view">Ver</DropdownItem>
+                            <DropdownItem
+                                key="view"
+                                onPress={() => router.push(`/dashboard/recivos/${venta.id}`)}
+                            >
+                                Ver
+                            </DropdownItem>
                             {/* <DropdownItem key="edit">Edit</DropdownItem> */}
                             {/* <DropdownItem key="delete">Edit</DropdownItem> */}
                         </DropdownMenu>

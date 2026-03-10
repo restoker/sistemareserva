@@ -10,7 +10,7 @@ import { revalidatePath } from "next/cache";
 
 export const comprobanteVentaMarketAction = actionClient
     .inputSchema(ventaMarketSchema)
-    .action(async ({ parsedInput: { id, lugarId, order, tipoComprobanteId, tipocliente, total, habitacionId = '', tipoDePagoId } }) => {
+    .action(async ({ parsedInput: { id, lugarId, order, tipoComprobanteId, tipocliente, total, habitacionId = '', tipoDePagoId, cliente, direccion, numeroDocumento, tipoDeDocumentoId } }) => {
         try {
             // verficiar si el usuario existe
             const session = await auth();
@@ -165,6 +165,10 @@ export const comprobanteVentaMarketAction = actionClient
                     createdAt: new Date(),
                     createdByUserId: userId,
                     tipoDePagoId: tipoDePagoId,
+                    ...(cliente && { cliente }),
+                    ...(numeroDocumento && { numeroDocument: numeroDocumento }),
+                    ...(direccion && { direccion }),
+                    ...(tipoDeDocumentoId && { tipoDocumento: tipoDeDocumentoId }),
                 }).returning();
 
                 nuevanVentaCreada = nuevaVenta[0].id;

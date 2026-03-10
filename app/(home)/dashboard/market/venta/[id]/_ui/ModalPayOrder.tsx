@@ -10,6 +10,10 @@ import { useAction } from 'next-safe-action/hooks';
 import { comprobanteVentaMarketAction } from '@/server/actions/comprobantes/comprobante-venta-market-action';
 import { useRouter } from 'next/navigation';
 import { getInfoDocumento } from '@/server/actions/get-info-reservante';
+import { Controller, useForm } from 'react-hook-form';
+import z from 'zod';
+import { pagarOrdenSchema } from '@/types/pagar-orden-schema';
+import { zodResolver } from '@hookform/resolvers/zod';
 
 interface ModalPayOrdenProps {
     total: number;
@@ -28,14 +32,23 @@ interface ModalPayOrdenProps {
 const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setOrden, tiposComprobantes, habitacionId = '', tiposDePago, tiposDocumentos }: ModalPayOrdenProps) => {
     // console.log(tiposDePago);
     const [pago, setPago] = useState(0);
-    const [vuelto,
-        setVuelto] = useState<number>(0);
-    const [tipoComprobanteId, setTipoComprobanteId] = useState<string>('');
-    const [tipoDePagoId, setTipoDePagoId] = useState<string>('');
-
-    const [cliente, setCliente] = useState('');
-    const [numeroDocumento, setNumeroDocumento] = useState('');
-    const [direccion, setDireccion] = useState('');
+    const [vuelto, setVuelto] = useState<number>(0);
+    // const [tipoComprobanteId, setTipoComprobanteId] = useState<string>('');
+    // const [tipoDePagoId, setTipoDePagoId] = useState<string>('');
+    // const [cliente, setCliente] = useState('');
+    // const [numeroDocumento, setNumeroDocumento] = useState('');
+    // const [direccion, setDireccion] = useState('');
+    const form = useForm<z.infer<typeof pagarOrdenSchema>>({
+        resolver: zodResolver(pagarOrdenSchema),
+        defaultValues: {
+            tipoComprobanteId: '',
+            tipoDePagoId: '',
+            tipoDeDocumentoId: '',
+            cliente: '',
+            numeroDocumento: '',
+            direccion: '',
+        }
+    });
     const { clearLugarId, clearOrder, clearTipoCliente, ordenes, lugarId, tipocliente } = ventaStore();
     const router = useRouter();
 
@@ -48,7 +61,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                         description: data.msg,
                         color: 'success'
                     });
-                    setTipoComprobanteId('');
+                    // setTipoComprobanteId('');
                     clearLugarId();
                     clearOrder();
                     clearTipoCliente();
@@ -83,6 +96,49 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
         setPago(Number(e.target.value));
     }
 
+    const onSubmit = (data: z.infer<typeof pagarOrdenSchema>) => {
+        setLoading(true);
+        if (vuelto < 0 || pago <= 0) {
+            addToast({
+                title: 'Error',
+                description: 'No recivio la cantidad suficiente de pago',
+                timeout: 2000,
+                color: 'warning',
+            });
+            setLoading(false);
+            return;
+        } else {
+            // execute({
+            //     order: ordenes,
+            //     lugarId: lugarId,
+            //     tipocliente: tipocliente,
+            //     total: total,
+            //     habitacionId: habitacionId,
+            //     tipoComprobanteId: data.tipoComprobanteId,
+            //     tipoDePagoId: data.tipoDePagoId,
+            //     tipoDeDocumentoId: data.tipoDeDocumentoId,
+            //     cliente: data.cliente,
+            //     direccion: data.direccion,
+            //     numeroDocumento: data.numeroDocumento,
+            // })
+
+            console.log({
+                order: ordenes,
+                lugarId: lugarId,
+                tipocliente: tipocliente,
+                total: total,
+                habitacionId: habitacionId,
+                tipoComprobanteId: data.tipoComprobanteId,
+                tipoDePagoId: data.tipoDePagoId,
+                tipoDeDocumentoId: data.tipoDeDocumentoId,
+                cliente: data.cliente,
+                direccion: data.direccion,
+                numeroDocumento: data.numeroDocumento,
+            });
+
+        }
+    }
+
     const pagarOrden = async () => {
         setLoading(true);
         if (vuelto < 0 || pago <= 0) {
@@ -95,31 +151,31 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
             setLoading(false);
             return;
         } else {
-            if (tipoDePagoId.trim.length === 0 || tipoDePagoId === '') {
-                addToast({
-                    title: 'Error en tipo de pago',
-                    description: 'Debe seleccionar un tipo de pago',
-                    color: 'danger'
-                })
-                return;
-            }
-            if (tipoComprobanteId.trim.length === 0 || tipoComprobanteId === '') {
-                addToast({
-                    title: 'Error en tipo de comprobante',
-                    description: 'Debe seleccionar un tipo de comprobante',
-                    color: 'danger'
-                })
-                return;
-            }
-            execute({
-                order: ordenes,
-                lugarId: lugarId,
-                tipocliente: tipocliente,
-                total: total,
-                habitacionId: habitacionId,
-                tipoComprobanteId: tipoComprobanteId,
-                tipoDePagoId: tipoDePagoId,
-            })
+            // if (tipoDePagoId.trim.length === 0 || tipoDePagoId === '') {
+            //     addToast({
+            //         title: 'Error en tipo de pago',
+            //         description: 'Debe seleccionar un tipo de pago',
+            //         color: 'danger'
+            //     })
+            //     return;
+            // }
+            // if (tipoComprobanteId.trim.length === 0 || tipoComprobanteId === '') {
+            //     addToast({
+            //         title: 'Error en tipo de comprobante',
+            //         description: 'Debe seleccionar un tipo de comprobante',
+            //         color: 'danger'
+            //     })
+            //     return;
+            // }
+            // execute({
+            //     order: ordenes,
+            //     lugarId: lugarId,
+            //     tipocliente: tipocliente,
+            //     total: total,
+            //     habitacionId: habitacionId,
+            //     tipoComprobanteId: tipoComprobanteId,
+            //     tipoDePagoId: tipoDePagoId,
+            // })
             // const sendData = {
             //     orden,
             //     usuario,
@@ -156,11 +212,11 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
         }
     }
 
-    const imprimirBoletaPago = async () => {
-
-    }
+    const imprimirBoletaPago = async () => { }
 
     const searchDocument = async (tipo: string, numero: string) => {
+        // console.log({ tipo, numero });
+        // return;
         setLoading(true);
         const response = await getInfoDocumento(tipo, numero);
         if (!response) {
@@ -169,11 +225,11 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
         };
         setLoading(false);
         if (response.ok && response.isDNI) {
-            setCliente(`${response.data.nombres} ${response.data.apellidos}`);
+            form.setValue('cliente', `${response.data.nombres} ${response.data.apellidos}`);
         }
         if (response.ok && response.isRuc) {
-            setCliente(response.data.name);
-            setDireccion(response.data.address || '');
+            form.setValue('cliente', response.data.name);
+            form.setValue('direccion', response.data.address || '');
         }
     };
 
@@ -299,13 +355,13 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
 
                                                 <section
                                                     aria-labelledby="payment-and-shipping-heading"
-                                                    className="py-4 lg:max-w-lg lg:w-full lg:mx-auto lg:pt-0 lg:row-start-1 lg:col-start-1"
+                                                    className="py-2 lg:max-w-lg lg:w-full lg:mx-auto lg:pt-0 lg:row-start-1 lg:col-start-1"
                                                 >
                                                     <h2 id="payment-and-shipping-heading" className="sr-only">
                                                         Payment and shipping details
                                                     </h2>
 
-                                                    <form>
+                                                    <form onSubmit={form.handleSubmit(onSubmit)}>
                                                         <div className="max-w-2xl mx-auto px-4 lg:max-w-none lg:px-0">
 
                                                             <div className="mt-2">
@@ -444,79 +500,156 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                                                 {/* <h3 className="text-lg font-medium text-gray-900">Seleccione el tipo de comprobante</h3> */}
 
                                                                 <div>
-                                                                    <Select
-                                                                        size='sm'
-                                                                        variant='bordered'
-                                                                        className="max-w-xs"
-                                                                        items={tiposComprobantes}
-                                                                        label="Tipo de comprobante"
-                                                                        placeholder="Selecciones el comprobante"
-                                                                        disabledKeys={['']}
-                                                                        onSelectionChange={(value) => {
-                                                                            if (!value) return;
-                                                                            setTipoComprobanteId(state => value.currentKey as string);
-                                                                        }}
-                                                                        isInvalid={tipoComprobanteId === ''}
-                                                                        errorMessage={tipoComprobanteId === '' ? 'Seleccione un tipo de comprobante' : ''}
-                                                                    >
-                                                                        {(comprobante) => <SelectItem key={comprobante.id}>{comprobante.nombre}</SelectItem>}
-                                                                    </Select>
+                                                                    <Controller
+                                                                        control={form.control}
+                                                                        name="tipoComprobanteId"
+                                                                        render={({ field: { value, onChange } }) => (
+                                                                            <Select
+                                                                                name='tipoComprobanteId'
+                                                                                size='sm'
+                                                                                variant='bordered'
+                                                                                className="max-w-xs"
+                                                                                items={tiposComprobantes}
+                                                                                label="Tipo de comprobante"
+                                                                                placeholder="Selecciones el comprobante"
+                                                                                disabledKeys={['']}
+                                                                                onSelectionChange={(key) => onChange(key.anchorKey)}
+                                                                                value={value}
+                                                                            // isInvalid={tipoComprobanteId === ''}
+                                                                            // errorMessage={tipoComprobanteId === '' ? 'Seleccione un tipo de comprobante' : ''}
+                                                                            >
+                                                                                {(comprobante) => <SelectItem key={comprobante.id}>{comprobante.nombre}</SelectItem>}
+                                                                            </Select>
+                                                                        )}
+                                                                    />
+                                                                    {form.formState.errors.tipoComprobanteId && (
+                                                                        <p className="text-red-500 text-xs mt-1">
+                                                                            {form.formState.errors.tipoComprobanteId.message}
+                                                                        </p>
+                                                                    )}
                                                                 </div>
                                                                 <div className='mt-2'>
-                                                                    <Select
-                                                                        size='sm'
-                                                                        variant='bordered'
-                                                                        className='max-w-xs'
-                                                                        items={tiposDePago}
-                                                                        placeholder='Seleccione el metodo de pago'
-                                                                        label="Metodo de pago"
-                                                                        onSelectionChange={(value) => {
-                                                                            if (!value) return;
-                                                                            setTipoDePagoId(state => value.currentKey as string);
+                                                                    <Controller
+                                                                        control={form.control}
+                                                                        name='tipoDePagoId'
+                                                                        render={({ field: { value, onChange } }) => {
+                                                                            return (
+                                                                                <Select
+                                                                                    name='tipoDePagoId'
+                                                                                    size='sm'
+                                                                                    variant='bordered'
+                                                                                    className='max-w-xs'
+                                                                                    items={tiposDePago}
+                                                                                    placeholder='Seleccione el metodo de pago'
+                                                                                    label="Metodo de pago"
+                                                                                    // selectedKeys={[value]}
+                                                                                    value={value}
+                                                                                    onSelectionChange={(key) => onChange(key.anchorKey)}
+                                                                                // isInvalid={tipoDePagoId === ''}
+                                                                                // errorMessage={tipoDePagoId === '' ? 'Seleccione un metodo de pago' : ''}
+                                                                                >
+                                                                                    {(tipo) => <SelectItem key={tipo.id}>{tipo.nombre}</SelectItem>}
+                                                                                </Select>
+                                                                            )
                                                                         }}
-                                                                        isInvalid={tipoDePagoId === ''}
-                                                                        errorMessage={tipoDePagoId === '' ? 'Seleccione un metodo de pago' : ''}
-                                                                    >
-                                                                        {(tipo) => <SelectItem key={tipo.id}>{tipo.nombre}</SelectItem>}
-                                                                    </Select>
+                                                                    />
+                                                                    {form.formState.errors.tipoDePagoId && (
+                                                                        <p className="text-red-500 text-xs mt-1">
+                                                                            {form.formState.errors.tipoDePagoId.message}
+                                                                        </p>
+                                                                    )}
                                                                 </div>
                                                                 {
                                                                     tipocliente === 'natural'
                                                                         ?
                                                                         <div className='mt-2'>
-                                                                            <Select
-                                                                                size='sm'
-                                                                                variant='bordered'
-                                                                                className='max-w-xs'
-                                                                                items={tiposDocumentos}
-                                                                                placeholder='Tipo de documento'
-                                                                                label="Tipo de documento"
-                                                                                onSelectionChange={(value) => {
-                                                                                    if (!value) return;
-                                                                                    setTipoDePagoId(state => value.currentKey as string);
-                                                                                }}
-                                                                            // isInvalid={tipoDePagoId === ''}
-                                                                            // errorMessage={tipoDePagoId === '' ? 'Seleccione un metodo de pago' : ''}
-                                                                            >
-                                                                                {(tipo) => <SelectItem key={tipo.id}>{tipo.nombre}</SelectItem>}
-                                                                            </Select>
+                                                                            <Controller
+                                                                                control={form.control}
+                                                                                name='tipoDeDocumentoId'
+                                                                                render={({ field: { onChange, value } }) => (
+                                                                                    <Select
+                                                                                        name='tipoDeDocumentoId'
+                                                                                        size='sm'
+                                                                                        variant='bordered'
+                                                                                        className='max-w-xs'
+                                                                                        items={tiposDocumentos}
+                                                                                        placeholder='Tipo de documento'
+                                                                                        label="Tipo de documento"
+                                                                                        onSelectionChange={(key) => onChange(key.anchorKey)}
+                                                                                        value={value}
+                                                                                    // isInvalid={tipoDePagoId === ''}
+                                                                                    // errorMessage={tipoDePagoId === '' ? 'Seleccione un metodo de pago' : ''}
+                                                                                    >
+                                                                                        {(tipo) => <SelectItem key={tipo.id}>{tipo.nombre}</SelectItem>}
+                                                                                    </Select>
+                                                                                )}
+                                                                            />
                                                                         </div>
                                                                         : null
                                                                 }
                                                                 {tipocliente === 'natural'
                                                                     ?
-                                                                    <div className='mt-2'>
-                                                                        <Input
-                                                                            endContent={
-                                                                                <div className="flex items-center cursor-pointer">
-                                                                                    <MagnifyingGlassIcon className="text-xl text-default-900 pointer-events-none shrink-0 size-6" />
-                                                                                </div>
-                                                                            }
-                                                                            label="Número de documento"
-                                                                            size='sm'
-                                                                            variant='bordered'
-                                                                            // labelPlacement="outside"
-                                                                            placeholder="Número de documento"
+                                                                    <div className='mt-2 relative'>
+                                                                        <Controller
+                                                                            control={form.control}
+                                                                            name='numeroDocumento'
+                                                                            render={({ field: { onChange, value } }) => (
+                                                                                <Input
+                                                                                    name='numeroDocumento'
+                                                                                    endContent={
+                                                                                        <button
+                                                                                            aria-label="toggle password visibility"
+                                                                                            className="focus:outline-solid outline-transparent"
+                                                                                            type="button"
+                                                                                            onClick={() => {
+                                                                                                const tipoDocumento = form.watch('tipoDeDocumentoId');
+                                                                                                const numeroDocumento = form.watch('numeroDocumento');
+                                                                                                if (tipoDocumento === '') {
+                                                                                                    addToast({
+                                                                                                        title: 'Elija un tipo de documento',
+                                                                                                        description: 'Debe seleccionar un tipo de documento',
+                                                                                                        color: 'warning'
+                                                                                                    });
+                                                                                                    return;
+                                                                                                }
+                                                                                                if (numeroDocumento === '') {
+                                                                                                    addToast({
+                                                                                                        title: 'Ingrese un número de documento',
+                                                                                                        description: 'Ingrese un numero de documento valido',
+                                                                                                        color: 'warning'
+                                                                                                    });
+                                                                                                    return;
+                                                                                                }
+                                                                                                searchDocument(tipoDocumento as string, numeroDocumento as string);
+                                                                                            }}
+                                                                                        >
+                                                                                            <MagnifyingGlassIcon
+                                                                                                className="text-2xl text-default-900 pointer-events-none size-6"
+
+                                                                                            />
+                                                                                        </button>
+
+                                                                                    }
+                                                                                    label="Número de documento"
+                                                                                    size='sm'
+                                                                                    variant='bordered'
+                                                                                    placeholder="Número de documento"
+                                                                                    // labelPlacement="outside"
+                                                                                    value={value}
+                                                                                    onChange={(value) => {
+                                                                                        const tipoDocumento = form.watch('tipoDeDocumentoId');
+                                                                                        if (tipoDocumento !== '') {
+                                                                                            onChange(value)
+                                                                                        } else {
+                                                                                            addToast({
+                                                                                                title: 'Debe seleccionar un tipo de documento',
+                                                                                                description: 'Seleccione un tipo de documento antes de ingresar el número',
+                                                                                                color: 'warning'
+                                                                                            })
+                                                                                        }
+                                                                                    }}
+                                                                                />
+                                                                            )}
                                                                         />
                                                                     </div>
                                                                     :
@@ -525,17 +658,23 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                                                 {tipocliente === 'natural'
                                                                     ?
                                                                     <div className='mt-2'>
-                                                                        <Input
-                                                                            endContent={
-                                                                                <div className="flex items-center">
-                                                                                    <MagnifyingGlassIcon className="text-xl text-default-900 pointer-events-none shrink-0 size-6" />
-                                                                                </div>
-                                                                            }
-                                                                            label="Nombre cliente"
-                                                                            size='sm'
-                                                                            variant='bordered'
-                                                                            // labelPlacement="outside"
-                                                                            placeholder="Nombre"
+                                                                        <Controller
+                                                                            control={form.control}
+                                                                            name='cliente'
+                                                                            render={({ field: { value, onChange } }) => {
+                                                                                return (
+                                                                                    <Input
+                                                                                        name='cliente'
+                                                                                        value={value}
+                                                                                        onChange={onChange}
+                                                                                        label="Nombre cliente"
+                                                                                        size='sm'
+                                                                                        variant='bordered'
+                                                                                        // labelPlacement="outside"
+                                                                                        placeholder="Nombre"
+                                                                                    />
+                                                                                )
+                                                                            }}
                                                                         />
                                                                     </div>
                                                                     :
@@ -544,17 +683,23 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                                                 {tipocliente === 'natural'
                                                                     ?
                                                                     <div className='mt-2'>
-                                                                        <Input
-                                                                            endContent={
-                                                                                <div className="flex items-center cursor-pointer">
-                                                                                    <MagnifyingGlassIcon className="text-xl text-default-900 pointer-events-none shrink-0 size-6" />
-                                                                                </div>
-                                                                            }
-                                                                            label="Dirección"
-                                                                            size='sm'
-                                                                            variant='bordered'
-                                                                            // labelPlacement="outside"
-                                                                            placeholder="Dirección"
+                                                                        <Controller
+                                                                            control={form.control}
+                                                                            name='direccion'
+                                                                            render={({ field: { value, onChange } }) => {
+                                                                                return (
+                                                                                    <Input
+                                                                                        name='direccion'
+                                                                                        value={value}
+                                                                                        onChange={onChange}
+                                                                                        label="Dirección"
+                                                                                        size='sm'
+                                                                                        variant='bordered'
+                                                                                        // labelPlacement="outside"
+                                                                                        placeholder="Dirección"
+                                                                                    />
+                                                                                )
+                                                                            }}
                                                                         />
                                                                     </div>
                                                                     :
@@ -580,18 +725,18 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                                                                 </div> */}
                                                             </div>
 
-                                                            <div className="mt-10 flex justify-end pt-6 border-t border-gray-200 gap-3">
+                                                            <div className="mt-2 flex justify-end pt-6 border-t border-gray-200 gap-3">
                                                                 <button
-                                                                    type="button"
+                                                                    type="submit"
                                                                     className="bg-lime-600 border border-transparent rounded-md shadow-sm py-2 px-5 text-sm font-medium text-white hover:bg-lime-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-50 focus:ring-lime-500"
-                                                                    onClick={pagarOrden}
+                                                                // onClick={pagarOrden}
                                                                 >
                                                                     Cobrar
                                                                 </button>
                                                                 <button
                                                                     type="button"
                                                                     className="bg-blue-600 border border-transparent rounded-md shadow-sm py-2 px-5 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-50 focus:ring-blue-500"
-                                                                    onClick={pagarOrden}
+                                                                // onClick={pagarOrden}
                                                                 >
                                                                     Cobrar e imprimir
                                                                 </button>

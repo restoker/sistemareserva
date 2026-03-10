@@ -4,6 +4,10 @@ export interface Recivo {
     createdByUserId: string | null;
     lugarVentaId: string;
     comprobantePagoId: number;
+    cliente: string | null;
+    numeroDocument: string | null;
+    direccion: string | null;
+    tipoDocumento: string | null;
     adicional: {
         precio: number;
         cantidad: number;

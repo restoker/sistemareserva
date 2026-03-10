@@ -30,6 +30,8 @@ import {
 } from '@heroicons/react/20/solid'
 import { CheckCircleIcon } from '@heroicons/react/24/solid'
 import { Empresa, Recivo } from '@/interfaces'
+import { comprobantePago } from '@/server/schema'
+import formatPrice from '@/lib/format-price'
 
 
 const invoice = {
@@ -42,7 +44,7 @@ const invoice = {
             title: 'Logo redesign',
             description: 'New logo and digital asset playbook.',
             hours: '20.0',
-            rate: '$100.00',
+            rate: '100.00',
             price: '$2,000.00',
         },
         {
@@ -50,7 +52,7 @@ const invoice = {
             title: 'Website redesign',
             description: 'Design and program new company website.',
             hours: '52.0',
-            rate: '$100.00',
+            rate: '100.00',
             price: '$5,200.00',
         },
         {
@@ -58,7 +60,7 @@ const invoice = {
             title: 'Business cards',
             description: 'Design and production of 3.5" x 2.0" business cards.',
             hours: '12.0',
-            rate: '$100.00',
+            rate: '100.00',
             price: '$1,200.00',
         },
         {
@@ -66,46 +68,15 @@ const invoice = {
             title: 'T-shirt design',
             description: 'Three t-shirt design concepts.',
             hours: '4.0',
-            rate: '$100.00',
+            rate: '100.00',
             price: '$400.00',
         },
     ],
 }
-const activity = [
-    { id: 1, type: 'created', person: { name: 'Chelsea Hagon' }, date: '7d ago', dateTime: '2023-01-23T10:32' },
-    { id: 2, type: 'edited', person: { name: 'Chelsea Hagon' }, date: '6d ago', dateTime: '2023-01-23T11:03' },
-    { id: 3, type: 'sent', person: { name: 'Chelsea Hagon' }, date: '6d ago', dateTime: '2023-01-23T11:24' },
-    {
-        id: 4,
-        type: 'commented',
-        person: {
-            name: 'Chelsea Hagon',
-            imageUrl:
-                'https://images.unsplash.com/photo-1550525811-e5869dd03032?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
-        },
-        comment: 'Called client, they reassured me the invoice would be paid by the 25th.',
-        date: '3d ago',
-        dateTime: '2023-01-23T15:56',
-    },
-    { id: 5, type: 'viewed', person: { name: 'Alex Curren' }, date: '2d ago', dateTime: '2023-01-24T09:12' },
-    { id: 6, type: 'paid', person: { name: 'Alex Curren' }, date: '1d ago', dateTime: '2023-01-24T09:20' },
-]
-const moods = [
-    { name: 'Excited', value: 'excited', icon: FireIcon, iconColor: 'text-white', bgColor: 'bg-red-500' },
-    { name: 'Loved', value: 'loved', icon: HeartIcon, iconColor: 'text-white', bgColor: 'bg-pink-400' },
-    { name: 'Happy', value: 'happy', icon: FaceSmileIcon, iconColor: 'text-white', bgColor: 'bg-green-400' },
-    { name: 'Sad', value: 'sad', icon: FaceFrownIcon, iconColor: 'text-white', bgColor: 'bg-yellow-400' },
-    { name: 'Thumbsy', value: 'thumbsy', icon: HandThumbUpIcon, iconColor: 'text-white', bgColor: 'bg-blue-500' },
-    { name: 'I feel nothing', value: null, icon: XMarkIconMini, iconColor: 'text-gray-400', bgColor: 'bg-transparent' },
-]
-
-function classNames(...classes: string[]) {
-    return classes.filter(Boolean).join(' ')
-}
 
 const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empresa }) => {
-    console.log(empresa);
-    const [selected, setSelected] = useState(moods[5]);
+    console.log(recivo);
+    // const [selected, setSelected] = useState(moods[5]);
     return (
         <>
             <main>
@@ -195,13 +166,13 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                             <div className="rounded-lg bg-gray-50 shadow-xs outline-1 outline-gray-900/5 dark:bg-gray-800/50 dark:shadow-none dark:-outline-offset-1 dark:outline-white/10">
                                 <dl className="flex flex-wrap">
                                     <div className="flex-auto pt-6 pl-6">
-                                        <dt className="text-sm/6 font-semibold text-gray-900 dark:text-white">Amount</dt>
-                                        <dd className="mt-1 text-base font-semibold text-gray-900 dark:text-white">$10,560.00</dd>
+                                        <dt className="text-sm/6 font-semibold text-gray-900 dark:text-white">Cantidad</dt>
+                                        <dd className="mt-1 text-base font-semibold text-gray-900 dark:text-white">{formatPrice(recivo.comprobantePago.monto)}</dd>
                                     </div>
                                     <div className="flex-none self-end px-6 pt-4">
                                         <dt className="sr-only">Status</dt>
                                         <dd className="rounded-md bg-green-50 px-2 py-1 text-xs font-medium text-green-600 ring-1 ring-green-600/20 ring-inset dark:bg-green-500/10 dark:text-green-500 dark:ring-green-500/30">
-                                            Paid
+                                            Pagado
                                         </dd>
                                     </div>
                                     <div className="mt-6 flex w-full flex-none gap-x-4 border-t border-gray-900/5 px-6 pt-6 dark:border-white/10">
@@ -209,15 +180,15 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                                             <span className="sr-only">Client</span>
                                             <UserCircleIcon aria-hidden="true" className="h-6 w-5 text-gray-400 dark:text-gray-500" />
                                         </dt>
-                                        <dd className="text-sm/6 font-medium text-gray-900 dark:text-white">Alex Curren</dd>
+                                        <dd className="text-sm/6 font-medium text-gray-900 dark:text-white">{recivo.cliente}</dd>
                                     </div>
                                     <div className="mt-4 flex w-full flex-none gap-x-4 px-6">
                                         <dt className="flex-none">
-                                            <span className="sr-only">Due date</span>
+                                            <span className="sr-only">Emitido</span>
                                             <CalendarDaysIcon aria-hidden="true" className="h-6 w-5 text-gray-400 dark:text-gray-500" />
                                         </dt>
                                         <dd className="text-sm/6 text-gray-500 dark:text-gray-400">
-                                            <time dateTime="2023-01-31">January 31, 2023</time>
+                                            <time dateTime="2023-01-31">{recivo.createdAt.toLocaleDateString('pe-PE', { day: '2-digit', month: '2-digit', year: 'numeric' })}</time>
                                         </dd>
                                     </div>
                                     <div className="mt-4 flex w-full flex-none gap-x-4 px-6">
@@ -225,7 +196,7 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                                             <span className="sr-only">Status</span>
                                             <CreditCardIcon aria-hidden="true" className="h-6 w-5 text-gray-400 dark:text-gray-500" />
                                         </dt>
-                                        <dd className="text-sm/6 text-gray-500 dark:text-gray-400">Paid with MasterCard</dd>
+                                        <dd className="text-sm/6 text-gray-500 dark:text-gray-400">{recivo.tipoDePago.nombre}</dd>
                                     </div>
                                 </dl>
                                 <div className="mt-6 border-t border-gray-900/5 px-6 py-6 dark:border-white/10">
@@ -257,19 +228,19 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                                     <dd className="mt-2 text-gray-500 dark:text-gray-400">
                                         <span className="font-medium text-gray-900 dark:text-white capitalize">{empresa.nombre}.</span>
                                         <br />
-                                        {empresa.direccion}
-                                        <br />
                                         {empresa.telefono}
+                                        <br />
+                                        {empresa.direccion}
                                     </dd>
                                 </div>
                                 <div className="mt-8 sm:mt-6 sm:border-t sm:border-gray-900/5 sm:pt-6 sm:pl-4 dark:sm:border-white/10">
                                     <dt className="font-semibold text-gray-900 dark:text-white">Para</dt>
                                     <dd className="mt-2 text-gray-500 dark:text-gray-400">
-                                        <span className="font-medium text-gray-900 dark:text-white">Tuple, Inc</span>
+                                        <span className="font-medium text-gray-900 dark:text-white">{recivo.cliente}</span>
                                         <br />
-                                        886 Walter Street
+                                        {recivo.numeroDocument}
                                         <br />
-                                        New York, NY 12345
+                                        {recivo.direccion}N/A
                                     </dd>
                                 </div>
                             </dl>
@@ -283,34 +254,34 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                                 <thead className="border-b border-gray-200 text-gray-900 dark:border-white/15 dark:text-white">
                                     <tr>
                                         <th scope="col" className="px-0 py-3 font-semibold">
-                                            Projects
+                                            Producto
                                         </th>
                                         <th scope="col" className="hidden py-3 pr-0 pl-8 text-right font-semibold sm:table-cell">
-                                            Hours
+                                            Cantidad
                                         </th>
                                         <th scope="col" className="hidden py-3 pr-0 pl-8 text-right font-semibold sm:table-cell">
-                                            Rate
+                                            Precio Unitario
                                         </th>
                                         <th scope="col" className="py-3 pr-0 pl-8 text-right font-semibold">
-                                            Price
+                                            Total
                                         </th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {invoice.items.map((item) => (
-                                        <tr key={item.id} className="border-b border-gray-100 dark:border-white/10">
+                                    {recivo.productoVenta.map((item) => (
+                                        <tr key={item.productoId} className="border-b border-gray-100 dark:border-white/10">
                                             <td className="max-w-0 px-0 py-5 align-top">
-                                                <div className="truncate font-medium text-gray-900 dark:text-white">{item.title}</div>
-                                                <div className="truncate text-gray-500 dark:text-gray-400">{item.description}</div>
+                                                <div className="truncate font-medium text-gray-900 dark:text-white">{item.producto.nombre}</div>
+                                                {/* <div className="truncate text-gray-500 dark:text-gray-400">{item.description}</div> */}
                                             </td>
                                             <td className="hidden py-5 pr-0 pl-8 text-right align-top text-gray-700 tabular-nums sm:table-cell dark:text-gray-300">
-                                                {item.hours}
+                                                {item.cantidad}
                                             </td>
                                             <td className="hidden py-5 pr-0 pl-8 text-right align-top text-gray-700 tabular-nums sm:table-cell dark:text-gray-300">
-                                                {item.rate}
+                                                {formatPrice(Number(item.precio))}
                                             </td>
                                             <td className="py-5 pr-0 pl-8 text-right align-top text-gray-700 tabular-nums dark:text-gray-300">
-                                                {item.price}
+                                                {formatPrice(Number(item.precio) * item.cantidad)}
                                             </td>
                                         </tr>
                                     ))}

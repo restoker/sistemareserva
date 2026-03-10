@@ -20,7 +20,7 @@ interface ModalPayOrdenProps {
     openmodal: boolean;
     setOpenmodal: (open: boolean) => void;
     orden: ProductoOrder[];
-    setLoading: (loading: boolean) => void;
+    // setLoading?: (loading: boolean) => void;
     setOrden: (orden: any[]) => void;
     tiposComprobantes: TipoComprobante[];
     habitacionId: string | undefined;
@@ -29,10 +29,11 @@ interface ModalPayOrdenProps {
 }
 
 
-const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setOrden, tiposComprobantes, habitacionId = '', tiposDePago, tiposDocumentos }: ModalPayOrdenProps) => {
+const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposComprobantes, habitacionId = '', tiposDePago, tiposDocumentos }: ModalPayOrdenProps) => {
     // console.log(tiposDePago);
     const [pago, setPago] = useState(0);
     const [vuelto, setVuelto] = useState<number>(0);
+    const [loading, setLoadingState] = useState(false);
     // const [tipoComprobanteId, setTipoComprobanteId] = useState<string>('');
     // const [tipoDePagoId, setTipoDePagoId] = useState<string>('');
     // const [cliente, setCliente] = useState('');
@@ -97,7 +98,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
     }
 
     const onSubmit = (data: z.infer<typeof pagarOrdenSchema>) => {
-        setLoading(true);
+        setLoadingState(true);
         if (vuelto < 0 || pago <= 0) {
             addToast({
                 title: 'Error',
@@ -105,7 +106,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                 timeout: 2000,
                 color: 'warning',
             });
-            setLoading(false);
+            setLoadingState(false);
             return;
         } else {
             // execute({
@@ -122,7 +123,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
             //     numeroDocumento: data.numeroDocumento,
             // })
 
-            console.log({
+            execute({
                 order: ordenes,
                 lugarId: lugarId,
                 tipocliente: tipocliente,
@@ -140,7 +141,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
     }
 
     const pagarOrden = async () => {
-        setLoading(true);
+        setLoadingState(true);
         if (vuelto < 0 || pago <= 0) {
             addToast({
                 title: 'Error',
@@ -148,7 +149,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                 timeout: 2000,
                 color: 'warning',
             });
-            setLoading(false);
+            setLoadingState(false);
             return;
         } else {
             // if (tipoDePagoId.trim.length === 0 || tipoDePagoId === '') {
@@ -217,13 +218,13 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
     const searchDocument = async (tipo: string, numero: string) => {
         // console.log({ tipo, numero });
         // return;
-        setLoading(true);
+        setLoadingState(true);
         const response = await getInfoDocumento(tipo, numero);
         if (!response) {
-            setLoading(false);
+            setLoadingState(false);
             return;
         };
-        setLoading(false);
+        setLoadingState(false);
         if (response.ok && response.isDNI) {
             form.setValue('cliente', `${response.data.nombres} ${response.data.apellidos}`);
         }
@@ -234,12 +235,12 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
     };
 
     return (
-        <>
+        <div>
             {
-                status === 'executing'
+                status === 'executing' || loading
                     ?
-                    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-lime-400"></div>
+                    <div className="fixed inset-0 bg-black/5 flex items-center justify-center z-50 h-full w-full backdrop-blur-2xl">
+                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-lime-400 "></div>
                     </div>
                     :
                     null
@@ -754,7 +755,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setLoading, setO
                     </div>
                 </Dialog>
             </Transition>
-        </>
+        </div>
     )
 }
 

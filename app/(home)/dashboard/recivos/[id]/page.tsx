@@ -74,6 +74,8 @@ export default async function RecivoPage({ params }: { params: Promise<{ id: str
     if (!recivo || !empresa) {
         notFound();
     }
+
+    // console.log(recivo);
     // console.log(empresa);
 
     return (

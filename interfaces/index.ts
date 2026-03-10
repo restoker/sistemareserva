@@ -21,3 +21,4 @@ export * from './huesped';
 export * from './usuarios';
 export * from './tipo-comprobante';
 export * from './recivo';
+export * from './venta';

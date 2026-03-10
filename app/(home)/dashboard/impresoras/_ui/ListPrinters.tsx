@@ -22,18 +22,13 @@ const ListPrinters = () => {
                 description: 'No se pudo obtener la lista de impresoras',
                 color: 'danger',
             })
-            console.log(error);
+            // console.log(error);
         });
         setDataPrint(data);
         return { ok: true, msg: 'La lista de impresoras se obtuvo exitosamente' }
-        // } catch (e) {
-        //     console.error(e);
-        //     return { ok: false, msg: 'No se pudo obtener la lista de impresoras' };
-        // }
+
     }
-
     // const list = use(fetchData());
-
     useEffect(() => {
         fetchData();
     }, []);

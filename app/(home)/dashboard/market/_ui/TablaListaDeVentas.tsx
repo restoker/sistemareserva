@@ -1,7 +1,7 @@
 'use client';
 
 import type { SVGProps } from "react";
-import type { Selection, ChipProps, SortDescriptor } from "@heroui/react";
+import type { Selection, SortDescriptor } from "@heroui/react";
 
 import React from "react";
 import {
@@ -11,29 +11,27 @@ import {
     TableBody,
     TableRow,
     TableCell,
-    Input,
     Button,
     DropdownTrigger,
     Dropdown,
     DropdownMenu,
     DropdownItem,
-    Chip,
-    User,
     Pagination,
 } from "@heroui/react";
+import { Venta } from "@/interfaces";
+import formatPrice from "@/lib/format-price";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
 };
 
 export const columns = [
-    { name: "ID", uid: "id", sortable: true },
-    { name: "NAME", uid: "name", sortable: true },
-    { name: "AGE", uid: "age", sortable: true },
-    { name: "ROLE", uid: "role", sortable: true },
-    { name: "TEAM", uid: "team" },
-    { name: "EMAIL", uid: "email" },
-    { name: "STATUS", uid: "status", sortable: true },
+    { name: "ID", uid: "id" },
+    { name: "CLIENTE", uid: "cliente" },
+    { name: "TIPO DE PAGO", uid: "tipoDePago" },
+    { name: "TOTAL", uid: "total" },
+    { name: "RESPONSABLE", uid: "responsable", sortable: true },
+    { name: "FECHA DE EMISIÓN", uid: "fecha emision", sortable: true },
     { name: "ACTIONS", uid: "actions" },
 ];
 
@@ -43,48 +41,9 @@ export const statusOptions = [
     { name: "Vacation", uid: "vacation" },
 ];
 
-export const users = [
-    {
-        id: 1,
-        name: "Tony Reichert",
-        role: "CEO",
-        team: "Management",
-        status: "active",
-        age: "29",
-        avatar: "https://i.pravatar.cc/150?u=a042581f4e29026024d",
-        email: "tony.reichert@example.com",
-    },
-];
-
 export function capitalize(s: string) {
     return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "";
 }
-
-export const PlusIcon = ({ size = 24, width, height, ...props }: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height={size || height}
-            role="presentation"
-            viewBox="0 0 24 24"
-            width={size || width}
-            {...props}
-        >
-            <g
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-            >
-                <path d="M6 12h12" />
-                <path d="M12 18V6" />
-            </g>
-        </svg>
-    );
-};
 
 export const VerticalDotsIcon = ({ size = 24, width, height, ...props }: IconSvgProps) => {
     return (
@@ -160,17 +119,15 @@ export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgPro
     );
 };
 
-const statusColorMap: Record<string, ChipProps["color"]> = {
-    active: "success",
-    paused: "danger",
-    vacation: "warning",
-};
+// const statusColorMap: Record<string, ChipProps["color"]> = {
+//     active: "success",
+//     paused: "danger",
+//     vacation: "warning",
+// };
 
-const INITIAL_VISIBLE_COLUMNS = ["name", "role", "status", "actions"];
+const INITIAL_VISIBLE_COLUMNS = ["cliente", "tipoDePago", "total", "responsable", "fecha emision", "actions"];
 
-type User = (typeof users)[0];
-
-const TablaListaDeVentas = () => {
+const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
 
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
@@ -194,21 +151,15 @@ const TablaListaDeVentas = () => {
     }, [visibleColumns]);
 
     const filteredItems = React.useMemo(() => {
-        let filteredUsers = [...users];
+        let filteredUsers = [...ventas];
 
         if (hasSearchFilter) {
             filteredUsers = filteredUsers.filter((user) =>
-                user.name.toLowerCase().includes(filterValue.toLowerCase()),
+                user.cliente!.toLowerCase().includes(filterValue.toLowerCase()),
             );
         }
-        if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
-            filteredUsers = filteredUsers.filter((user) =>
-                Array.from(statusFilter).includes(user.status),
-            );
-        }
-
         return filteredUsers;
-    }, [users, filterValue, statusFilter]);
+    }, [ventas, filterValue, statusFilter]);
 
     const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
 
@@ -220,54 +171,82 @@ const TablaListaDeVentas = () => {
     }, [page, filteredItems, rowsPerPage]);
 
     const sortedItems = React.useMemo(() => {
-        return [...items].sort((a: User, b: User) => {
-            const first = a[sortDescriptor.column as keyof User] as number;
-            const second = b[sortDescriptor.column as keyof User] as number;
+        return [...items].sort((a: Venta, b: Venta) => {
+            const first = a[sortDescriptor.column as keyof Venta] as number;
+            const second = b[sortDescriptor.column as keyof Venta] as number;
             const cmp = first < second ? -1 : first > second ? 1 : 0;
 
             return sortDescriptor.direction === "descending" ? -cmp : cmp;
         });
     }, [sortDescriptor, items]);
 
-    const renderCell = React.useCallback((user: User, columnKey: React.Key) => {
-        const cellValue = user[columnKey as keyof User];
+    const renderCell = React.useCallback((venta: Venta, columnKey: React.Key) => {
+        const cellValue = venta[columnKey as keyof Venta];
 
         switch (columnKey) {
-            case "name":
-                return (
-                    <User
-                        avatarProps={{ radius: "lg", src: user.avatar }}
-                        description={user.email}
-                        name={cellValue}
-                    >
-                        {user.email}
-                    </User>
-                );
-            case "role":
+            // case "name":
+            //     return (
+            //         <User
+            //             avatarProps={{ radius: "lg", src: user.avatar }}
+            //             description={user.email}
+            //             name={cellValue}
+            //         >
+            //             {user.email}
+            //         </User>
+            //     );
+            case "cliente":
                 return (
                     <div className="flex flex-col">
-                        <p className="text-bold text-small capitalize">{cellValue}</p>
-                        <p className="text-bold text-tiny capitalize text-default-400">{user.team}</p>
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-900">{venta.cliente}</p>
                     </div>
                 );
-            case "status":
+            case "tipoDePago":
                 return (
-                    <Chip className="capitalize" color={statusColorMap[user.status]} size="sm" variant="flat">
-                        {cellValue}
-                    </Chip>
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-900">{venta.tipoDePago.nombre}</p>
+                    </div>
                 );
+            case "total":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-900">{formatPrice(venta.comprobantePago.monto)}</p>
+                    </div>
+                );
+            case "responsable":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-900">{venta.user?.name}</p>
+                    </div>
+                );
+            case "fecha emision":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-900">{venta.createdAt.toLocaleString()}</p>
+                    </div>
+                );
+            // case "status":
+            //     return (
+            //         <Chip className="capitalize" color={statusColorMap[user.status]} size="sm" variant="flat">
+            //             {cellValue}
+            //         </Chip>
+            //     );
             case "actions":
                 return (
                     <Dropdown>
                         <DropdownTrigger>
                             <Button isIconOnly size="sm" variant="light">
-                                <VerticalDotsIcon className="text-default-300" />
+                                <VerticalDotsIcon className="text-default-800" />
                             </Button>
                         </DropdownTrigger>
                         <DropdownMenu>
-                            <DropdownItem key="view">View</DropdownItem>
-                            <DropdownItem key="edit">Edit</DropdownItem>
-                            <DropdownItem key="delete">Delete</DropdownItem>
+                            <DropdownItem key="view">Ver</DropdownItem>
+                            {/* <DropdownItem key="edit">Edit</DropdownItem> */}
+                            {/* <DropdownItem key="delete">Edit</DropdownItem> */}
                         </DropdownMenu>
                     </Dropdown>
                 );
@@ -310,7 +289,7 @@ const TablaListaDeVentas = () => {
     const topContent = React.useMemo(() => {
         return (
             <div className="flex flex-col gap-4">
-                <div className="flex justify-between gap-3 items-end">
+                {/* <div className="flex justify-between gap-3 items-end">
                     <Input
                         isClearable
                         className="w-full sm:max-w-[44%]"
@@ -367,13 +346,13 @@ const TablaListaDeVentas = () => {
                             Add New
                         </Button>
                     </div>
-                </div>
+                </div> */}
                 <div className="flex justify-between items-center">
-                    <span className="text-default-400 text-small">Total {users.length} users</span>
-                    <label className="flex items-center text-default-400 text-small">
-                        Rows per page:
+                    <span className="text-default-400 text-small">Total {ventas.length} ventas</span>
+                    <label className="flex items-center text-default-800 text-small">
+                        Filas por pagina:
                         <select
-                            className="bg-transparent outline-solid outline-transparent text-default-400 text-small"
+                            className="bg-transparent outline-solid outline-transparent text-default-800 text-small"
                             onChange={onRowsPerPageChange}
                         >
                             <option value="5">5</option>
@@ -390,7 +369,7 @@ const TablaListaDeVentas = () => {
         visibleColumns,
         onSearchChange,
         onRowsPerPageChange,
-        users.length,
+        ventas.length,
         hasSearchFilter,
     ]);
 
@@ -406,17 +385,17 @@ const TablaListaDeVentas = () => {
                     isCompact
                     showControls
                     showShadow
-                    color="primary"
+                    color="success"
                     page={page}
                     total={pages}
                     onChange={setPage}
                 />
                 <div className="hidden sm:flex w-[30%] justify-end gap-2">
                     <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onPreviousPage}>
-                        Previous
+                        Anterior
                     </Button>
                     <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onNextPage}>
-                        Next
+                        Siguiente
                     </Button>
                 </div>
             </div>
@@ -454,7 +433,7 @@ const TablaListaDeVentas = () => {
             <TableBody emptyContent={"No users found"} items={sortedItems}>
                 {(item) => (
                     <TableRow key={item.id}>
-                        {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
+                        {(columnKey) => <TableCell>{renderCell(item, columnKey) as React.ReactNode}</TableCell>}
                     </TableRow>
                 )}
             </TableBody>

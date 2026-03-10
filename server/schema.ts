@@ -588,6 +588,11 @@ export const ventaRelation = relations(venta, ({ one, many }) => ({
         references: [tipoPago.id],
         relationName: 'venta_tipoPago',
     }),
+    user: one(users, {
+        fields: [venta.createdByUserId],
+        references: [users.id],
+        relationName: 'venta_createdByUser',
+    })
 }))
 
 export const productoVentaRelation = relations(productoVenta, ({ one }) => ({

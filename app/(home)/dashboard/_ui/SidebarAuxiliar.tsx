@@ -101,6 +101,7 @@ const navigation = [
     },
     { name: 'Clientes', href: '/dashboard/clientes', icon: UserGroupIcon, current: false },
     { name: 'Reportes', href: '#', icon: RectangleStackIcon, current: false },
+    { name: 'Impresoras', href: '/dashboard/impresoras', icon: RectangleStackIcon, current: false },
     {
         name: 'Administración',
         icon: ChartPieIcon,

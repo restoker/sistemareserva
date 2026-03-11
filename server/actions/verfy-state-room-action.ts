@@ -10,10 +10,6 @@ export const verfyStateRoomAction = async (roomId: string) => {
         });
         if (!room) return { ok: false, msg: 'Habitacion no encontrada' };
 
-
-
-
-
     } catch (e) {
         return { ok: false, msg: 'Error al verificar el estado de la habitacion' };
     }

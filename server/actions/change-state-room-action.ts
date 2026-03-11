@@ -13,27 +13,39 @@ import { revalidatePath } from "next/cache";
 export const changeStateRoomAction = actionClient
     .inputSchema(z.object({
         idRoom: z.string(),
-        estado: z.enum(['reparar', 'limpieza', 'libre'])
+        estado: z.enum(['reparar', 'limpieza', 'libre', 'reservado'])
     }))
     .action(async ({ parsedInput: { idRoom, estado } }) => {
         try {
 
             const session = await auth();
             if (!session) return { success: false, message: 'Usuario no autorizado' };
-
+            //verificar si la habitacion esta reservada para hoy
+            const today = new Date();
+            const habitacionReservadaParaHoy = await db.query.reserva.findFirst({
+                where: (reserva, { eq, and }) => and(eq(reserva.habitacionId, idRoom), eq(reserva.fechaEntrada, today)),
+            });
+            console.log(habitacionReservadaParaHoy);
+            //if (habitacionReservadaParaHoy) return { success: false, message: 'La habitacion esta reservada para hoy' };
             if (estado !== 'reparar' && estado !== 'limpieza' && estado !== 'libre') {
                 return {
                     success: false,
                     message: 'Operación no permitida'
                 };
             }
-            let currentState: 'mantenimiento' | 'limpieza' | 'libre';
+
+            let currentState: 'mantenimiento' | 'limpieza' | 'libre' | 'reservado';
+
             if (estado === 'reparar') {
                 currentState = 'mantenimiento';
             } else if (estado === 'limpieza') {
                 currentState = 'limpieza';
             } else {
-                currentState = 'libre';
+                if (habitacionReservadaParaHoy) {
+                    currentState = 'reservado'
+                } else {
+                    currentState = 'libre';
+                }
             }
             // verificar si la habitacion existe
             const hab = await db.query.habitacion.findFirst({

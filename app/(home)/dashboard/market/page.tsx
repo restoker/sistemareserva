@@ -39,25 +39,26 @@ export default async function MarketPage() {
         }
     });
 
-    const caja = await db.query.caja.findFirst({
-        where: (caja, { eq }) => eq(caja.estado, 'abierto')
-    });
-    if (!caja) {
-        return (
-            <Dashboard>
-                <div className="h-screen w-screen flex flex-col mx-auto max-w-lg mt-32 text-center">
-                    <p className="text-white text-xl">No hay caja abierta en este momento</p>
-                    <p className="text-white text-md mt-3">Por favor, abre una caja para Iniciar</p>
-                    <Link
-                        href={'/dashboard/caja'}
-                        className="text-zinc-950 bg-lime-400 py-2 px-4  mx-auto mt-5 rounded-lg cursor-pointer font-bold "
-                    >
-                        Abrir caja
-                    </Link>
-                </div>
-            </Dashboard>
-        )
-    }
+    // const caja = await db.query.caja.findFirst({
+    //     where: (caja, { eq }) => eq(caja.estado, 'abierto')
+    // });
+    // console.log(caja);
+    // if (!caja) {
+    //     return (
+    //         <Dashboard>
+    //             <div className="h-screen w-screen flex flex-col mx-auto max-w-lg mt-32 text-center">
+    //                 <p className="text-white text-xl">No hay caja abierta en este momento</p>
+    //                 <p className="text-white text-md mt-3">Por favor, abre una caja para Iniciar</p>
+    //                 <Link
+    //                     href={'/dashboard/caja'}
+    //                     className="text-zinc-950 bg-lime-400 py-2 px-4  mx-auto mt-5 rounded-lg cursor-pointer font-bold "
+    //                 >
+    //                     Abrir caja
+    //                 </Link>
+    //             </div>
+    //         </Dashboard>
+    //     )
+    // }
     // console.log(ventas);
     return (
         <Dashboard>

@@ -1,8 +1,10 @@
 'use client';
+import { abrirCajaAction } from '@/server/actions/caja/abrir-caja-action';
 import { abrirCajaSchema } from '@/types/abrir-caja-schema';
-import { DateInput, DatePicker, NumberInput } from '@heroui/react'
+import { addToast, DateInput, DatePicker, NumberInput, Spinner } from '@heroui/react'
 import { zodResolver } from '@hookform/resolvers/zod';
 import { getLocalTimeZone, now } from '@internationalized/date'
+import { useAction } from 'next-safe-action/hooks';
 import { Controller, useForm } from 'react-hook-form';
 import z from 'zod';
 
@@ -14,10 +16,50 @@ const FormAbrirCaja = () => {
             fecha: '',
             montoInicial: 0,
         }
+    });
+
+    const { execute, status } = useAction(abrirCajaAction, {
+        onSuccess: ({ data }) => {
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: 'Caja abierta',
+                        description: data.msg,
+                        color: 'success',
+                    })
+
+                } else {
+                    addToast({
+                        title: 'Fail',
+                        description: data.msg,
+                        color: 'danger',
+                    })
+                }
+            }
+        },
+        onError: (error) => {
+            addToast({
+                title: 'Error al abrir caja',
+                description: 'Error al abrir caja',
+                color: 'danger',
+            })
+        }
     })
+
+    const onSubmit = (data: z.infer<typeof abrirCajaSchema>) => {
+        // console.log(data);
+        execute(data);
+    }
     return (
         <>
-            <form className="space-y-6 flex flex-col">
+            {
+                status === 'executing' && (
+                    <div className="flex items-center justify-center">
+                        <Spinner />
+                    </div>
+                )
+            }
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 flex flex-col">
                 <div className="mt-2">
                     <Controller
                         control={form.control}
@@ -63,6 +105,8 @@ const FormAbrirCaja = () => {
                                     isWheelDisabled
                                     labelPlacement='outside'
                                     placeholder="P.e: 25"
+                                    onChange={value => onChange(Number(value))}
+                                    value={value}
                                 />
                             )
                         }}

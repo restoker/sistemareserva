@@ -24,6 +24,7 @@ export const tipoComprobantePagoEnum = pgEnum("tipo_comprobante_pago", ["ticket"
 export const motivoEgresoEnum = pgEnum("motivo_egreso", ["compras", "servicios", "remuneracion", "administrativo", "caja-fuerte"]);
 export const estadoIngresoEnum = pgEnum("estado_ingreso", ["activo", "anulado"]);
 export const estadoEgresoEnum = pgEnum("estado_egreso", ["activo", "anulado"]);
+export const estadoCajaEnum = pgEnum("estado_caja", ["abierto", "cerrado"]);
 
 export const users = pgTable('user', {
     id: text("id")
@@ -375,6 +376,16 @@ export const comprobantePago = pgTable('comprobantePago', {
     createdByUserId: text('createdByUserId').references(() => users.id),
     tipoComprobantePagoId: integer('tipoComprobantePagoId').notNull().references(() => tipoComprobantePago.id),
 });
+//comment this code
+/*
+export const cajero = pgTable('cajero', {
+    id: serial("id").primaryKey(),
+    userId: text('userId').notNull().references(() => users.id),
+    fechaApertura: timestamp('fecha_apertura', { mode: 'date', withTimezone: true }),
+    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
+    activo: boolean('activo').default(false),
+});
+*/
 
 export const caja = pgTable('caja', {
     id: serial("id").primaryKey(),
@@ -382,7 +393,7 @@ export const caja = pgTable('caja', {
     fechaCierre: timestamp('fecha_cierre', { mode: 'date', withTimezone: true }),
     montoApertura: real('monto_apertura'),
     montoCierre: real('monto_cierre'),
-    estado: integer('estado').default(0),
+    estado: estadoCajaEnum('estado').default('cerrado'),
     idUsuario: integer('id_usuario'),
     fechaCreada: timestamp('fecha_creada', { mode: 'date', withTimezone: true }),
 });

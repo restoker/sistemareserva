@@ -1,6 +1,31 @@
+import db from "@/server";
 import Dashboard from "../_ui/Dashboard";
+import FormAbrirCaja from "./_ui/FormAbrirCaja";
 
-export default function CajaPage() {
+export default async function CajaPage() {
+    const caja = await db.query.caja.findFirst({
+        where: (caja, { eq }) => eq(caja.estado, 'abierto')
+    });
+    if (!caja) {
+        return (
+            <Dashboard>
+                <div className="flex min-h-full flex-col justify-center py-12 sm:px-6 lg:px-8">
+                    <div className="sm:mx-auto sm:w-full sm:max-w-md">
+
+                        <h2 className="mt-6 text-center text-2xl/9 font-bold tracking-tight text-gray-900 dark:text-lime-400">
+                            Abrir caja
+                        </h2>
+                    </div>
+
+                    <div className="mt-10 sm:mx-auto sm:w-full sm:max-w-[480px]">
+                        <div className="bg-white/5 backdrop-blur-md px-6 py-12 shadow-sm sm:rounded-lg sm:px-12 dark:bg-zinc-800/50 dark:shadow-none dark:outline dark:-outline-offset-1 dark:outline-white/10">
+                            <FormAbrirCaja />
+                        </div>
+                    </div>
+                </div>
+            </Dashboard>
+        )
+    }
     return (
         <Dashboard>
             <h1 className="text-white">Caja Page</h1>

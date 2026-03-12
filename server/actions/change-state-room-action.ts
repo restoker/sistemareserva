@@ -62,12 +62,10 @@ export const changeStateRoomAction = actionClient
 
             await db.update(habitacion).set({ estado: currentState }).where(eq(habitacion.id, idRoom));
             revalidatePath('/dashboard/recepcion')
-
             return {
                 ok: true,
                 msg: `La habitacion se esta ${currentState}`
             };
-
 
         } catch (e) {
             return {

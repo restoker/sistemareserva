@@ -1,9 +1,9 @@
 'use client';
 
-import { Form } from '@heroui/form';
+//import { Form } from '@heroui/form';
 import { addToast, Autocomplete, AutocompleteItem, Button, Card, CardBody, CardFooter, cn, Divider, NumberInput, Select, SelectItem } from '@heroui/react';
 import { Icon } from '@iconify/react';
-import React, { FormEvent, useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 // import { PlaceItem } from './place-list-item';
 import Image from 'next/image';
 import { Habitacion, Producto, TipoComprobante, TipoPago } from '@/interfaces';
@@ -17,7 +17,7 @@ import { crearExtraSchema } from '@/types/crear-extra-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAction } from 'next-safe-action/hooks';
 import { crearExtraAction } from '@/server/actions/hospedaje/crear-extra-action';
-import { tipoComprobantePago } from '@/server/schema';
+//import { tipoComprobantePago } from '@/server/schema';
 
 
 const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos, tiposDePago, comprobantesPago }: { room: Habitacion; reservadasHoy?: number[]; reservasIdWithRoom?: { room: number, id: string }[]; productos: Producto[]; tiposDePago: TipoPago[]; comprobantesPago: TipoComprobante[] }) => {

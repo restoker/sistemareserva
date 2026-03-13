@@ -1,9 +1,9 @@
 'use client';
 
 import { TipoPago } from '@/interfaces';
-import { crearIngresoAction } from '@/server/actions/ingreso/crear-ingreso-action';
+import { crearOtrosIngresoAction } from '@/server/actions/ingreso/crear-otros-ingresos-action';
 import { crearIngresoSchema } from '@/types/crear-ingreso-schema';
-import { ChevronDownIcon, PhotoIcon, UserCircleIcon } from '@heroicons/react/24/outline';
+import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import { addToast, Textarea } from '@heroui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAction } from 'next-safe-action/hooks';
@@ -21,7 +21,7 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
             tipoPagoId: '',
         }
     });
-    const { execute, status } = useAction(crearIngresoAction, {
+    const { execute, status } = useAction(crearOtrosIngresoAction, {
         onSuccess: ({ data }) => {
             if (data.ok) {
                 addToast({
@@ -52,9 +52,7 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
         // console.log(data);
         execute(data);
     };
-
     // console.log(form.formState.errors);
-
     return (
         <div>
             {status === 'executing' && (

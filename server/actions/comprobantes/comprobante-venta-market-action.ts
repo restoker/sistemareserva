@@ -28,6 +28,12 @@ export const comprobanteVentaMarketAction = actionClient
             });
             if (!tipoComprobanteExiste) return { ok: false, msg: 'El tipo de comprobante de pago no existe' };
 
+            const cajaExiste = await db.query.caja.findFirst({
+                where: (caja, { eq }) => eq(caja.estado, 'abierto'),
+            });
+
+            if (!cajaExiste) return { ok: false, mag: 'No hay ninguna caja abierta' };
+
             let habitacion;
 
             if (habitacionId && habitacionId?.trim().length !== 0 && habitacionId.trim() !== '') {
@@ -101,6 +107,7 @@ export const comprobanteVentaMarketAction = actionClient
                         createdAt: new Date(),
                         createdByUserId: userId,
                         tipoDePagoId: tipoDePagoId,
+                        cajaId: cajaExiste.id,
                     }).returning();
 
                     nuevanVentaCreada = nuevaVenta[0].id;
@@ -165,6 +172,7 @@ export const comprobanteVentaMarketAction = actionClient
                     createdAt: new Date(),
                     createdByUserId: userId,
                     tipoDePagoId: tipoDePagoId,
+                    cajaId: cajaExiste.id,
                     ...(cliente && { cliente }),
                     ...(numeroDocumento && { numeroDocument: numeroDocumento }),
                     ...(direccion && { direccion }),

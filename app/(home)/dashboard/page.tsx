@@ -1,4 +1,3 @@
-import db from "@/server";
 import { auth } from "@/server/auth";
 import { redirect } from "next/navigation";
 

@@ -547,6 +547,20 @@
       "when": 1773332644375,
       "tag": "0077_useful_taskmaster",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1773355132202,
+      "tag": "0078_light_satana",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1773360643851,
+      "tag": "0079_numerous_polaris",
+      "breakpoints": true
     }
   ]
 }

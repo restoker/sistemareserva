@@ -19,7 +19,7 @@ export const tipoPagoEnum = pgEnum("tipo_pago", ["efectivo", "tarjeta", "deposit
 export const EstadoReservaEnum = pgEnum("estado_reserva", ["no-confirmado", "confirmado", "confirmado-recojo", "cancelado", "tomado"]);
 export const EstadoPagoEstadia = pgEnum("estado_pago_estadia", ["pagado", "pendiente"]);
 export const lugarVentaEnum = pgEnum("lugar_venta", ["botica", "restaurante", "bar", "lavanderia", "market"]);
-export const EstadoEstadia = pgEnum("estado_estadia", ["normal", "cancelada"]);//verifica si la estadia sigui el rumbo normal de alquiler o fue cancelada
+export const EstadoEstadia = pgEnum("estado_estadia", ["normal", "transferencia", "cancelada"]);//verifica si la estadia sigue el rumbo normal de alquiler o fue cancelada, o transferida a otra habitacion
 export const tipoComprobantePagoEnum = pgEnum("tipo_comprobante_pago", ["ticket", "boleta", "factura", "recivo-honorario"]);
 export const motivoEgresoEnum = pgEnum("motivo_egreso", ["compras", "servicios", "remuneracion", "administrativo", "caja-fuerte"]);
 export const estadoIngresoEnum = pgEnum("estado_ingreso", ["activo", "anulado"]);
@@ -313,6 +313,7 @@ export const ingreso = pgTable('ingreso', {
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
     estado: estadoIngresoEnum('estado').default('activo'),
     otros: boolean('otros').default(false),
+    cajaId: text('cajaId').notNull().references(() => caja.id),
     createdByUserId: text('createdByUserId').references(() => users.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
 });
@@ -329,6 +330,7 @@ export const egreso = pgTable('egreso', {
     descripcion: text('descripcion').notNull(),
     monto: real('monto').notNull(),
     estado: estadoEgresoEnum('estado').default('activo'),
+    cajaId: text('cajaId').notNull().references(() => caja.id),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
     createdByUserId: text('createdByUserId').references(() => users.id),
 });
@@ -338,6 +340,7 @@ export const venta = pgTable('venta', {
     cliente: text('cliente'),
     numeroDocument: text('numeroDocumento'),
     direccion: text('direccion'),
+    cajaId: text('cajaId').notNull().references(() => caja.id),
     tipoDocumento: text('tipoDocumento').references(() => tipoDocumento.id),
     tipoDePagoId: text('tipoDePago').notNull().references(() => tipoPago.id),
     lugarVentaId: text('lugarVentaId').notNull().references(() => lugarVenta.id),
@@ -388,7 +391,9 @@ export const cajero = pgTable('cajero', {
 */
 
 export const caja = pgTable('caja', {
-    id: serial("id").primaryKey(),
+    id: text("id")
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID()),
     fechaApertura: timestamp('fecha_apertura', { mode: 'date', withTimezone: true }).defaultNow(),
     fechaCierre: timestamp('fecha_cierre', { mode: 'date', withTimezone: true }),
     montoApertura: real('monto_apertura').notNull(),
@@ -443,7 +448,9 @@ export const habitacionesRelations = relations(habitacion, ({ one, many }) => ({
     adicionales: many(adicional, {
         relationName: 'adicional_habitacion',
     }),
-    // adiciones: many(adicional),
+    estadias: many(estadia, {
+        relationName: 'estadia_habitacion',
+    }),
 }));
 
 export const amenitiesHabitacionRelations = relations(amenitiesHabitacion, ({ one }) => ({
@@ -476,6 +483,19 @@ export const reservaRelations = relations(reserva, ({ one, many }) => ({
         references: [clienteReservante.id],
         relationName: 'clienteReservante_reservas',
     })
+}));
+
+export const estadiaRelations = relations(estadia, ({ one }) => ({
+    habitacion: one(habitacion, {
+        fields: [estadia.habitacionId],
+        references: [habitacion.id],
+        relationName: 'estadia_habitacion',
+    }),
+    huesped: one(huesped, {
+        fields: [estadia.huespedId],
+        references: [huesped.id],
+        relationName: 'estadia_huesped',
+    }),
 }))
 
 export const clienteReservanteRelations = relations(clienteReservante, ({ many }) => ({

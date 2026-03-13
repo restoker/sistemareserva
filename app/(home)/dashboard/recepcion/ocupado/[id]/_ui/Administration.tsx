@@ -61,7 +61,10 @@ const Administration = ({ room, hospedaje, tiposPago }: { room: Habitacion, hosp
                                         cn("overflow-hidden rounded-xl outline outline-gray-200 dark:-outline-offset-1 dark:outline-white/50 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-400/50")
                                     }
                                 >
-                                    <div className="flex items-center gap-x-4 border-b border-gray-900/5 bg-gray-50 p-6 dark:border-white/10 dark:bg-gray-400/50 relative group">
+                                    <div
+                                        className="flex items-center gap-x-4 border-b border-gray-900/5 bg-gray-50 p-6 dark:border-white/10 dark:bg-gray-400/50 relative group"
+                                        onClick={() => router.push(`/dashboard/recepcion/ocupado/${room.id}/cambiar`)}
+                                    >
                                         <video
                                             autoPlay
                                             muted

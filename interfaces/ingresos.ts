@@ -4,6 +4,7 @@ export interface Ingresos {
     estado: 'activo' | 'anulado' | null;
     monto: number;
     tipoPagoId: string;
+    cajaId: string;
     createdByUserId: string | null;
     createdAt: Date | null;
     tipoPago: {

@@ -8,13 +8,19 @@ import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
-export const crearIngresoAction = actionClient
+export const crearOtrosIngresoAction = actionClient
     .inputSchema(crearIngresoSchema)
     .action(async ({ parsedInput: { descripcion, monto, id, tipoPagoId } }) => {
         try {
             const session = await auth();
             const userId = session?.user.id;
             if (!session) return { ok: false, msg: "No puede realizar esta operación" };
+
+            const cajaExiste = await db.query.caja.findFirst({
+                where: (caja, { eq }) => eq(caja.estado, 'abierto'),
+            });
+
+            if (!cajaExiste) return { ok: false, mag: 'No hay ninguna caja abierta' };
 
             if (id) {
                 await db.update(ingreso).set({
@@ -32,6 +38,7 @@ export const crearIngresoAction = actionClient
                 tipoPagoId,
                 createdByUserId: userId,
                 otros: true,
+                cajaId: cajaExiste.id,
             });
             revalidatePath('/dashboard/ingresos');
             return { ok: true, msg: "Ingreso creado exitosamente" };

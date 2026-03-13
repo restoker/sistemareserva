@@ -22,6 +22,7 @@ const FormAbrirCaja = () => {
         onSuccess: ({ data }) => {
             if (data) {
                 if (data.ok) {
+
                     addToast({
                         title: 'Caja abierta',
                         description: data.msg,
@@ -50,6 +51,7 @@ const FormAbrirCaja = () => {
         // console.log(data);
         execute(data);
     }
+
     return (
         <>
             {
@@ -90,24 +92,27 @@ const FormAbrirCaja = () => {
                         name='montoInicial'
                         render={({ field: { value, onChange }, fieldState: { error } }) => {
                             return (
-                                <NumberInput
-                                    name='montoInicial'
-                                    hideStepper
-                                    formatOptions={{
-                                        style: "currency",
-                                        currency: "PEN",
-                                    }}
-                                    classNames={{
-                                        input: 'text-white',
-                                        label: '!text-white'
-                                    }}
-                                    label='Monto de apertura'
-                                    isWheelDisabled
-                                    labelPlacement='outside'
-                                    placeholder="P.e: 25"
-                                    onChange={value => onChange(Number(value))}
-                                    value={value}
-                                />
+                                <>
+                                    <NumberInput
+                                        name='montoInicial'
+                                        hideStepper
+                                        formatOptions={{
+                                            style: "currency",
+                                            currency: "PEN",
+                                        }}
+                                        classNames={{
+                                            input: 'text-white',
+                                            label: '!text-white'
+                                        }}
+                                        label='Monto de apertura'
+                                        isWheelDisabled
+                                        labelPlacement='outside'
+                                        placeholder="P.e: 25"
+                                        onChange={value => onChange(Number(value))}
+                                        value={value}
+                                    />
+                                    {error && <p className="text-red-500 text-xs">{error.message}</p>}
+                                </>
                             )
                         }}
                     />

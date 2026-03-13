@@ -6,6 +6,7 @@ export interface Egresos {
     numero: string | null;
     fecha: Date | null;
     descripcion: string;
+    cajaId: string;
     monto: number;
     estado: 'activo' | 'anulado' | null;
     createdAt: Date | null;

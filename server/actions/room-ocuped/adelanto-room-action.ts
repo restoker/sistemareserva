@@ -22,6 +22,12 @@ export const adelantoRoomAction = actionClient
             });
 
             if (!estadiaExiste) return { ok: false, msg: 'La habitacion no existe' };
+            //verificar si la caja existe
+            const cajaExiste = await db.query.caja.findFirst({
+                where: (caja, { eq }) => eq(caja.estado, 'abierto'),
+            });
+
+            if (!cajaExiste) return { ok: false, mag: 'No hay ninguna caja abierta' };
 
             const adelantoActual = estadiaExiste.adelanto || 0;
             const nuevoAdelanto = Number(adelantoActual) + Number(monto);
@@ -41,6 +47,7 @@ export const adelantoRoomAction = actionClient
                     monto,
                     descripcion,
                     tipoPagoId,
+                    cajaId: cajaExiste.id,
                     // createdAt: new Date(),
                     createdByUserId: userId,
                 });

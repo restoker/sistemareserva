@@ -11,7 +11,7 @@ export default async function MarketPlacePage() {
     const caja = await db.query.caja.findFirst({
         where: (caja, { eq }) => eq(caja.estado, 'abierto')
     });
-    console.log(caja);
+    // console.log(caja);
     if (!caja) {
         return (
             <Dashboard>

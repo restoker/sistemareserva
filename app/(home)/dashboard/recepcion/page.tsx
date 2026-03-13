@@ -3,6 +3,7 @@ import Dashboard from "../_ui/Dashboard";
 import ResepcionLayout from "./_ui/ResepcionLayout";
 import Rooms from "./_ui/Rooms";
 import db from "@/server";
+import Link from "next/link";
 
 export default async function RecepcionPage() {
     const habitaciones = await db.query.habitacion.findMany({
@@ -48,6 +49,26 @@ export default async function RecepcionPage() {
 
     const tiposDePago = await db.query.tipoPago.findMany();
     const comprobantesPago = await db.query.tipoComprobantePago.findMany();
+    const caja = await db.query.caja.findFirst({
+        where: (caja, { eq }) => eq(caja.estado, 'abierto')
+    });
+    // console.log(caja);
+    if (!caja) {
+        return (
+            <Dashboard>
+                <div className="h-screen w-screen flex flex-col mx-auto max-w-lg mt-32 text-center">
+                    <p className="text-white text-3xl">No hay ninguna caja abierta en este momento 🥲</p>
+                    <p className="text-white text-lg mt-3">Por favor, abre una caja para Iniciar</p>
+                    <Link
+                        href={'/dashboard/caja'}
+                        className="text-zinc-950 bg-lime-400 py-2 px-4  mx-auto mt-5 rounded-lg cursor-pointer font-bold "
+                    >
+                        Abrir caja
+                    </Link>
+                </div>
+            </Dashboard>
+        )
+    }
     return (
         <Dashboard>
             <div className="h-full w-full">

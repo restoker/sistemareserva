@@ -1,8 +1,7 @@
 import db from "@/server";
 import Dashboard from "../../../_ui/Dashboard";
 import Administration from "./_ui/Administration";
-import { notFound, redirect, RedirectType } from "next/navigation";
-
+import { redirect, RedirectType } from "next/navigation";
 
 export default async function HabitacionPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
@@ -28,7 +27,7 @@ export default async function HabitacionPage({ params }: { params: Promise<{ id:
     const tiposPago = await db.query.tipoPago.findMany();
 
     const hospedaje = await db.query.estadia.findFirst({
-        where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, id), eq(estadia.estadia, 'normal'))
+        where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, id), eq(estadia.estadia, 'normal'), eq(estadia.checkOut, false)),
     })
 
     if (!hospedaje) {
@@ -39,7 +38,7 @@ export default async function HabitacionPage({ params }: { params: Promise<{ id:
         // notFound();
         redirect('/dashboard/recepcion', RedirectType.replace);
     }
-    // console.log(id);
+
     return (
         <Dashboard>
             <h1 className="text-white text-4xl font-bold mt-5">Administrar habitación "{room?.numero}"</h1>

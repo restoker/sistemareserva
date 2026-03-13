@@ -14,10 +14,16 @@ export const crearEgresoAction = actionClient
 
             if (!session) return { ok: false, msg: 'No puede realizar esta operacion :S' };
 
+            const cajaExiste = await db.query.caja.findFirst({
+                where: (caja, { eq }) => eq(caja.estado, 'abierto'),
+            });
+
+            if (!cajaExiste) return { ok: false, mag: 'No hay ninguna caja abierta' };
+
             if (id) {
                 // verficar si el egreso existe
                 const egresoExists = await db.query.egreso.findFirst({
-                    where: (egreso, { eq }) => eq(egreso.id, id)
+                    where: (egreso, { eq }) => eq(egreso.id, id),
                 });
 
                 if (!egresoExists) return { ok: false, msg: 'El egreso no existe' }
@@ -38,6 +44,7 @@ export const crearEgresoAction = actionClient
                 monto,
                 motivo,
                 descripcion,
+                cajaId: cajaExiste.id,
                 ...(fecha && { fecha }),
                 ...(numero && { numero }),
                 ...(serie && { serie }),

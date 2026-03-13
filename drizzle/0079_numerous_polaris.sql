@@ -1,0 +1,1 @@
+ALTER TYPE "public"."estado_estadia" ADD VALUE 'transferencia' BEFORE 'cancelada';

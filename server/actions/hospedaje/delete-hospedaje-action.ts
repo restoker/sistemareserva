@@ -6,7 +6,7 @@ import { estadia, habitacion } from "@/server/schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
+import { object, z } from "zod";
 
 export const deleteHospedajeAction = actionClient
     .inputSchema(z.object({
@@ -19,8 +19,8 @@ export const deleteHospedajeAction = actionClient
             if (!session) return { ok: false, msg: 'No tiene autorización para esta operación' };
             const userId = session.user.id;
 
-            const hospedajeExiste = await db.query.estadia.findFirst({
-                where: (estadia, { eq }) => eq(estadia.id, id),
+            const hospedajeExiste = await db.query.estadia.findMany({
+                where: (estadia, { eq }) => eq(estadia.habitacionId, habitacionId),
             });
 
             if (!hospedajeExiste) return { ok: false, msg: 'El hospedaje no existe' };
@@ -31,9 +31,12 @@ export const deleteHospedajeAction = actionClient
 
             if (!habitacionExiste) return { ok: false, msg: 'La habitación no existe' };
 
-            await db.update(estadia).set({
-                estadia: 'cancelada',
-            }).where(eq(estadia.id, id));
+            for await (const est of hospedajeExiste) {
+                await db.update(estadia).set({
+                    estadia: 'cancelada',
+                    checkOut: true,
+                }).where(eq(estadia.id, est.id));
+            }
 
             await db.update(habitacion).set({
                 estado: 'libre',

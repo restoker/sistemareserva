@@ -2,7 +2,7 @@
 
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { clienteReservante, estadia, habitacion, huesped, ingreso, reserva } from "@/server/schema";
+import { estadia, habitacion, huesped, ingreso, reserva } from "@/server/schema";
 import { hospedajeSchema } from "@/types/hospedaje-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
@@ -57,117 +57,131 @@ export const crearHospedajeAction = actionClient
             } else {
                 //console.log(huespedes);
                 // await db.transaction(async (tx) => {
-
-                if (adelanto > 0) {
-                    // crear ingreso
-                    await db.insert(ingreso).values({
-                        monto: adelanto,
-                        descripcion: `Adelanto de la ${habitacion.nombre}`,
-                        tipoPagoId: tipoPagoId!,
-                        createdByUserId: usuarioId!,
-                        cajaId: cajaExiste.id,
-                    })
-                }
-
-                for await (const [i, huesp] of huespedes.entries()) {
-                    // return { ok: true, msg: 'Todo salio bien' };
-                    const huespedExist = await db.query.huesped.findFirst({
-                        where: (huesped, { eq }) => eq(huesped.numeroDocumento, huesp.numeroDocumento),
-                    });
-                    // return { ok: true, msg: 'todo bien' };
-                    if (!huespedExist) {
-                        // crear huesped
-                        const newHuesped = await db.insert(huesped).values({
-                            nombreCompleto: huesp.nombreCompleto,
-                            tipoDocumentoId: huesp.tipoDocumentoId,
-                            telefono: huesp.telefono,
-                            ...(huesp.email && { email: huesp.email }),
-                            direccion: huesp.direccion ?? '',
-                            pais: huesp.pais,
-                            numeroDocumento: huesp.numeroDocumento,
-                            tipoHuesped: huesp.tipoHuesped,
-                            habitacionId: hab.id,
-                        }).returning();
-                        // crear el hospedaje
-                        await db.insert(estadia).values({
-                            fechaEntrada: fechaEntradaNormlz as Date,
-                            fechaSalida: fechaSalidaNormlz as Date,
-                            tipoPagoId: tipoPagoId,
-                            estadoPago: adelanto === total ? 'pagado' : 'pendiente',
-                            habitacionId,
-                            clienteReservanteId: clienteReservanteId,
-                            createdByUserId: usuarioId,
-                            huespedId: newHuesped[0].id,
-                            pago: Number(total),
-                            precioAcordado: precioHabitacion,
-                            adelanto,
-                        });
-                        // cambiar el estado de la habitación
-                        // if (i === huespedes.length - 1) {
-                        //     // actualizar el estado de la habitación
-                        //     await db.update(habitacion).set({
-                        //         estado: 'ocupado',
-                        //     }).where(eq(habitacion.id, habitacionId));
-                        //     revalidatePath('/dashboard/recepcion');
-                        //     return { ok: true, msg: 'Hospedaje creado correctamente' };
-                        // }
-                    } else {
-                        // actualizar huesped
-                        await db.update(huesped).set({
-                            ...(huesp.nombreCompleto && { nombreCompleto: huesp.nombreCompleto }),
-                            // ...(huesp.tipoDocumentoId && { tipoDocumentoId: huesp.tipoDocumentoId }),
-                            ...(huesp.telefono && { telefono: huesp.telefono }),
-                            ...(huesp.email && { email: huesp.email }),
-                            ...(huesp.direccion && { direccion: huesp.direccion }),
-                            ...(huesp.pais && { pais: huesp.pais }),
-                            // ...(huesp.numeroDocumento && { numeroDocumento: huesp.numeroDocumento }),
-                            ...(huesp.tipoHuesped && { tipoHuesped: huesp.tipoHuesped }),
-                        }).where(eq(huesped.id, huespedExist.id));
-                        // crear el hospedaje
-                        await db.insert(estadia).values({
-                            fechaEntrada: fechaEntradaNormlz as Date,
-                            fechaSalida: fechaSalidaNormlz as Date,
-                            tipoPagoId: tipoPagoId,
-                            estadoPago: adelanto === total ? 'pagado' : 'pendiente',
-                            habitacionId,
-                            clienteReservanteId,
-                            createdByUserId: usuarioId,
-                            huespedId: huespedExist.id,
-                            pago: Number(total),
-                            precioAcordado: precioHabitacion,
-                            adelanto,
-                        });
-                        // // cambiar el estado de la habitación
-                        // if (i === huespedes.length - 1) {
-                        //     // actualizar el estado de la habitación
-                        //     await db.update(habitacion).set({
-                        //         estado: 'ocupado',
-                        //     }).where(eq(habitacion.id, habitacionId));
-                        //     // todos los huespedes fueron procesados
-                        //     revalidatePath('/dashboard/recepcion');
-                        //     return { ok: true, msg: 'Hospedaje creado correctamente' };
-                        // }
+                const result = await db.transaction(async (tx) => {
+                    if (adelanto > 0) {
+                        // crear ingreso
+                        await tx.insert(ingreso).values({
+                            monto: adelanto,
+                            descripcion: `Adelanto de la ${habitacion.nombre}`,
+                            tipoPagoId: tipoPagoId!,
+                            createdByUserId: usuarioId!,
+                            cajaId: cajaExiste.id,
+                        })
                     }
+
+                    for await (const [i, huesp] of huespedes.entries()) {
+                        // return { ok: true, msg: 'Todo salio bien' };
+                        const huespedExist = await tx.query.huesped.findFirst({
+                            where: (huesped, { eq }) => eq(huesped.numeroDocumento, huesp.numeroDocumento),
+                        });
+                        // return { ok: true, msg: 'todo bien' };
+                        if (!huespedExist) {
+                            // crear huesped
+                            const newHuesped = await tx.insert(huesped).values({
+                                nombreCompleto: huesp.nombreCompleto,
+                                tipoDocumentoId: huesp.tipoDocumentoId,
+                                telefono: huesp.telefono,
+                                ...(huesp.email && { email: huesp.email }),
+                                direccion: huesp.direccion ?? '',
+                                pais: huesp.pais,
+                                numeroDocumento: huesp.numeroDocumento,
+                                tipoHuesped: huesp.tipoHuesped,
+                                habitacionId: hab.id,
+                            }).returning();
+
+
+                            if (!newHuesped) {
+                                return { ok: false, msg: 'Error en transaccion' };
+                            }
+
+                            // crear el hospedaje
+                            await tx.insert(estadia).values({
+                                fechaEntrada: fechaEntradaNormlz as Date,
+                                fechaSalida: fechaSalidaNormlz as Date,
+                                tipoPagoId: tipoPagoId,
+                                estadoPago: adelanto === total ? 'pagado' : 'pendiente',
+                                habitacionId,
+                                clienteReservanteId: clienteReservanteId,
+                                createdByUserId: usuarioId,
+                                huespedId: newHuesped[0].id,
+                                pago: Number(total),
+                                precioAcordado: precioHabitacion,
+                                adelanto,
+                            });
+                            // cambiar el estado de la habitación
+                            // if (i === huespedes.length - 1) {
+                            //     // actualizar el estado de la habitación
+                            //     await db.update(habitacion).set({
+                            //         estado: 'ocupado',
+                            //     }).where(eq(habitacion.id, habitacionId));
+                            //     revalidatePath('/dashboard/recepcion');
+                            //     return { ok: true, msg: 'Hospedaje creado correctamente' };
+                            // }
+                        } else {
+                            // actualizar huesped
+                            await tx.update(huesped).set({
+                                ...(huesp.nombreCompleto && { nombreCompleto: huesp.nombreCompleto }),
+                                // ...(huesp.tipoDocumentoId && { tipoDocumentoId: huesp.tipoDocumentoId }),
+                                ...(huesp.telefono && { telefono: huesp.telefono }),
+                                ...(huesp.email && { email: huesp.email }),
+                                ...(huesp.direccion && { direccion: huesp.direccion }),
+                                ...(huesp.pais && { pais: huesp.pais }),
+                                // ...(huesp.numeroDocumento && { numeroDocumento: huesp.numeroDocumento }),
+                                ...(huesp.tipoHuesped && { tipoHuesped: huesp.tipoHuesped }),
+                            }).where(eq(huesped.id, huespedExist.id));
+                            // crear el hospedaje
+                            await tx.insert(estadia).values({
+                                fechaEntrada: fechaEntradaNormlz as Date,
+                                fechaSalida: fechaSalidaNormlz as Date,
+                                tipoPagoId: tipoPagoId,
+                                estadoPago: adelanto === total ? 'pagado' : 'pendiente',
+                                habitacionId,
+                                clienteReservanteId,
+                                createdByUserId: usuarioId,
+                                huespedId: huespedExist.id,
+                                pago: Number(total),
+                                precioAcordado: precioHabitacion,
+                                adelanto,
+                            });
+                            // // cambiar el estado de la habitación
+                            // if (i === huespedes.length - 1) {
+                            //     // actualizar el estado de la habitación
+                            //     await db.update(habitacion).set({
+                            //         estado: 'ocupado',
+                            //     }).where(eq(habitacion.id, habitacionId));
+                            //     // todos los huespedes fueron procesados
+                            //     revalidatePath('/dashboard/recepcion');
+                            //     return { ok: true, msg: 'Hospedaje creado correctamente' };
+                            // }
+                        }
+                    }
+
+                    // cambiar el estado de la habitacion a ocupada
+                    // await tx.update(habitacion).set({
+                    //     estado: 'ocupado',
+                    // }).where(eq(habitacion.id, habitacionId));
+                    // });
+                    if (fromReserva) {
+                        const reservaExist = await tx.query.reserva.findFirst({
+                            where: (reserva, { eq }) => eq(reserva.id, reservaId!),
+                        });
+                        if (!reservaExist) return { ok: false, msg: 'La reserva no existe' };
+                        await tx.update(reserva).set({
+                            estado: 'tomado',
+                        }).where(eq(reserva.id, reservaId!));
+                    }
+                    await tx.update(habitacion).set({
+                        estado: 'ocupado',
+                    }).where(eq(habitacion.id, habitacionId));
+                    return { ok: true, msg: 'Todo salio bien' }
+                })
+                if (result.ok) {
+                    revalidatePath('/dashboard/recepcion');
+                    return { ok: true, msg: 'Hospedaje creado correctamente' };
+                } else {
+                    return { ok: false, msg: result.msg }
                 }
-                // cambiar el estado de la habitacion a ocupada
-                // await tx.update(habitacion).set({
-                //     estado: 'ocupado',
-                // }).where(eq(habitacion.id, habitacionId));
-                // });
-                if (fromReserva) {
-                    const reservaExist = await db.query.reserva.findFirst({
-                        where: (reserva, { eq }) => eq(reserva.id, reservaId!),
-                    });
-                    if (!reservaExist) return { ok: false, msg: 'La reserva no existe' };
-                    await db.update(reserva).set({
-                        estado: 'tomado',
-                    }).where(eq(reserva.id, reservaId!));
-                }
-                await db.update(habitacion).set({
-                    estado: 'ocupado',
-                }).where(eq(habitacion.id, habitacionId));
-                revalidatePath('/dashboard/recepcion');
-                return { ok: true, msg: 'Hospedaje creado correctamente' };
+
             }
             // revalidatePath('/dashboard/recepcion');
             // return { ok: true, msg: 'La reserva se creo exitosamente' };
@@ -177,6 +191,8 @@ export const crearHospedajeAction = actionClient
                 ok: false,
                 msg: 'Error la crear el hospedaje, revise su conexión a internet'
             }
+
+        } finally {
 
         }
 

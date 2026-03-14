@@ -174,7 +174,6 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
         const fechaSalidaNormalized = new Date(Number(end.year), Number(end.month) - 1, Number(end.day), Number(end.hour), Number(end.minute), 0);
         data.fechaEntradaNormlz = fechaEntradaNormalized;
         data.fechaSalidaNormlz = fechaSalidaNormalized;
-
         execute(data);
     };
 
@@ -191,6 +190,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
             >
                 <FormProvider {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="relative flex h-fit w-full flex-col pt-6 text-center lg:h-full lg:justify-center lg:pt-0">
+                        {/*<form className="relative flex h-fit w-full flex-col pt-6 text-center lg:h-full lg:justify-center lg:pt-0">*/}
                         {content}
                         {form.watch('numHuespedes') === 0
                             ?

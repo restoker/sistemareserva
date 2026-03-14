@@ -19,6 +19,11 @@ export const crearExtraAction = actionClient
             if (!session?.user) return { ok: false, msg: 'No tiene permiso para realizar esta operación' };
 
             // if(!tipo)
+            const cajaExiste = await db.query.caja.findFirst({
+                where: (caja, { eq }) => eq(caja.estado, 'abierto'),
+            });
+
+            if (!cajaExiste) return { ok: false, mag: 'No hay ninguna caja abierta' };
 
             const userId = session.user.id;
             // verificar si el producto existe
@@ -89,6 +94,7 @@ export const crearExtraAction = actionClient
                     createdAt: new Date(),
                     createdByUserId: userId,
                     tipoDePagoId: tipoDePagoExiste.id,
+                    cajaId: cajaExiste.id,
                 }).returning();
 
                 const nuevanVentaCreada = nuevaVenta[0].id;

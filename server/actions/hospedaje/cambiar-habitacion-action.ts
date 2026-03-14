@@ -6,22 +6,38 @@ import z from "zod";
 
 export const cambiarHabitacionAction = actionClient
     .inputSchema(z.object({
-        habitacionId: z.string().min(1, 'La habitación es requerida'),
+        currentRoomId: z.string().min(1, 'La habitación es requerida'),
+        estadiaId: z.string().min(1, 'La reserva es requerida'),
+        newRoomId: z.string().min(1, 'La nueva habitación es requerida'),
     }))
-    .action(async ({ parsedInput: { habitacionId } }) => {
+    .action(async ({ parsedInput: { currentRoomId, estadiaId, newRoomId } }) => {
         try {
             //Obtener estadia id
-            const estadiaExiste = await db.query.estadia.findFirst({
-                where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, habitacionId), eq(estadia.checkOut, false)),
+            const estadiaExiste = await db.query.estadia.findMany({
+                where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, currentRoomId), eq(estadia.checkOut, false)),
                 with: {
                     huesped: true,
                 }
             });
 
             if (!estadiaExiste) return { ok: false, msg: 'No existe el registro de estadia para la habitación seleccionada' };
-            //TODO: cambiar el estado de la habitacion a free
-            console.log(estadiaExiste);
+            // TODO: calcular el tiempo de alojamiento actual
+            const ahoraNormalizada = new Date().toLocaleDateString('pe-Pe', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+            });
+            const fechaEntrada = estadiaExiste[0].fechaEntrada.toLocaleDateString('pe-Pe', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+            });
 
+            //TODO: cambiar el estado de la habitacion a free
+            console.log(fechaEntrada);
+            console.log(ahoraNormalizada);
+
+            return { ok: true, msg: 'Todo bien' };
             //TODO: cambiar el estado de la estadia a transferido
 
             //TODO: obtener los adicionales de la habitacion

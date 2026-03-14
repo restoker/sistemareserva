@@ -63,7 +63,7 @@ const Administration = ({ room, hospedaje, tiposPago }: { room: Habitacion, hosp
                                 >
                                     <div
                                         className="flex items-center gap-x-4 border-b border-gray-900/5 bg-gray-50 p-6 dark:border-white/10 dark:bg-gray-400/50 relative group"
-                                        onClick={() => router.push(`/dashboard/recepcion/ocupado/${room.id}/cambiar`)}
+                                        onClick={() => router.push(`/dashboard/recepcion/ocupado/${room.id}/cambiar?hospedajeId=${hospedaje.id}`)}
                                     >
                                         <video
                                             autoPlay

@@ -18,12 +18,13 @@ const ModalDeleteEstadia = ({ open, setOpen, hospedaje, room }: { open: boolean,
                 });
                 setOpen(false);
                 // router.push('/dashboard/recepcion/ocupado');
+            } else {
+                addToast({
+                    title: 'Error',
+                    description: data.msg,
+                    color: 'danger',
+                });
             }
-            addToast({
-                title: 'Error',
-                description: data.msg,
-                color: 'danger',
-            });
         },
         onError: (error) => {
             addToast({

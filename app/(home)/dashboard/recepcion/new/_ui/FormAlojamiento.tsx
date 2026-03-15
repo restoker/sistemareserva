@@ -8,7 +8,7 @@ import { domAnimation, LazyMotion, m } from "framer-motion";
 import MultiStepSidebar from './multistep-sidebar';
 import MultistepNavigationButtons from './multistep-navigation-buttons';
 import { Habitacion, Pais, Reserva, TipoDocumento, TipoPago } from '@/interfaces';
-import { FormProvider, useForm } from 'react-hook-form';
+import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 import z from 'zod';
 import { hospedajeSchema } from '@/types/hospedaje-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -166,7 +166,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
     }, [direction, page]);
     // console.log(form.watch('huespedes').length);
     // console.log(form.watch('numHuespedes'));
-    const onSubmit = (data: z.infer<typeof hospedajeSchema>) => {
+    const onSubmit: SubmitHandler<z.infer<typeof hospedajeSchema>> = (data: z.infer<typeof hospedajeSchema>) => {
         // console.log(data);
         const copiaData = { ...data };
         const { dataRange: { start, end } } = copiaData;
@@ -201,13 +201,13 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                                 null
                                 :
                                 page === 2 ?
-                                    <Button
+                                    <button
                                         type='submit'
-                                        className='w-full'
+                                        className='w-full bg-lime-400 cursor-pointer py-2 px-3 rounded-2xl text-black font-bold'
                                     // onPress={() => form.handleSubmit(onSubmit)()}
                                     >
                                         Crear Alojamiento
-                                    </Button>
+                                    </button>
                                     :
                                     <MultistepNavigationButtons
                                         backButtonProps={{ isDisabled: page === 0 }}

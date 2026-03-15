@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { cn } from "@heroui/react";
 
 
@@ -18,7 +18,9 @@ const ReviewAndPaymentForm = React.forwardRef<HTMLDivElement, ReviewAndPaymentFo
           className={cn("grid grid-cols-12 flex-col gap-4 py-8", className)}
           {...props}
         >
-
+          <div className="col-span-12">
+            <div className="text-lg font-semibold">Resumen de la reserva</div>
+          </div>
         </div>
       </>
     );

@@ -5,11 +5,11 @@ import { addToast, DateRangePicker, Input, Radio } from "@heroui/react";
 import { cn } from "@heroui/react";
 import { Habitacion } from "@/interfaces/habitacion";
 import { Controller, useFormContext } from "react-hook-form";
-import { getLocalTimeZone, now, parseAbsoluteToLocal, today } from "@internationalized/date";
+import { now, parseAbsoluteToLocal, today } from "@internationalized/date";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { Reserva, TipoPago } from "@/interfaces";
-import { useDateFormatter } from "@react-aria/i18n";
-import Image from "next/image";
+// import { useDateFormatter } from "@react-aria/i18n";
+// import Image from "next/image";
 
 
 export type SignUpFormProps = React.HTMLAttributes<HTMLDivElement> & {

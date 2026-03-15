@@ -34,11 +34,10 @@ export const cambiarHabitacionAction = actionClient
             });
 
             //TODO: cambiar el estado de la habitacion a free
-            console.log(fechaEntrada);
-            console.log(ahoraNormalizada);
-
+            // console.log(fechaEntrada);
+            console.log(estadiaExiste);
             return { ok: true, msg: 'Todo bien' };
-            //TODO: cambiar el estado de la estadia a transferido
+            //TODO: cambiar el estado de la estadia o estadias a transferido
 
             //TODO: obtener los adicionales de la habitacion
 

@@ -11,7 +11,7 @@ import { useRouter } from 'next/navigation';
 // import { reservationStore } from '@/store/reservationStore';
 import MaintainButton from './MaintainButton';
 import { Controller, useForm } from 'react-hook-form';
-import { ChevronDownIcon } from '@heroicons/react/24/outline';
+// import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import z from 'zod';
 import { crearExtraSchema } from '@/types/crear-extra-schema';
 import { zodResolver } from '@hookform/resolvers/zod';

@@ -160,7 +160,8 @@ export const huesped = pgTable('huesped', {
     tipoHuesped: tipoHuespedEnum('tipo_huesped').default('natural'),
     numeroDocumento: text('numeroDocumento').notNull().unique(),
     nombreCompleto: text('nombreCompleto').notNull(),
-    telefono: text('telefono').notNull().unique(),
+    // telefono: text('telefono').notNull().unique(),
+    telefono: text('telefono'),//tomar en consideracion que este campo no puede ser nulo ni repetido
     direccion: text('direccion').notNull(),
     email: text('email').unique(),
     saldo: real('saldo').default(0),

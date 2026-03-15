@@ -25,6 +25,7 @@ export const crearHospedajeAction = actionClient
                 where: (habitacion, { eq }) => eq(habitacion.id, habitacionId)
             });
             if (!hab) return { ok: false, msg: 'La habitación no existe' };
+
             const cajaExiste = await db.query.caja.findFirst({
                 where: (caja, { eq }) => eq(caja.estado, 'abierto'),
             });
@@ -34,7 +35,7 @@ export const crearHospedajeAction = actionClient
             if (id) {
                 // actualizar hospedaje
                 const estadiaExist = await db.query.estadia.findFirst({
-                    where: (estadia, { eq }) => eq(estadia.id, id)
+                    where: (estadia, { eq }) => eq(estadia.id, id),
                 });
                 if (!estadiaExist) return { ok: false, msg: 'El hospedaje no existe' };
                 // actualizar hospedaje
@@ -88,12 +89,9 @@ export const crearHospedajeAction = actionClient
                                 tipoHuesped: huesp.tipoHuesped,
                                 habitacionId: hab.id,
                             }).returning();
-
-
                             if (!newHuesped) {
                                 return { ok: false, msg: 'Error en transaccion' };
                             }
-
                             // crear el hospedaje
                             await tx.insert(estadia).values({
                                 fechaEntrada: fechaEntradaNormlz as Date,

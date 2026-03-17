@@ -1,7 +1,7 @@
 import formatPrice from '@/lib/format-price';
 import { usePreOrderStore } from '@/store/preOrderStore';
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DataNormalizada } from './TablePreorder';
 import { addToast } from '@heroui/react';
 
@@ -10,8 +10,22 @@ const TablaHabitacion = () => {
     const { dataRoom, setDataExtra } = usePreOrderStore();
     const checkbox = useRef<HTMLInputElement>(null);
     const [checked, setChecked] = useState(false);
+    const [subtotal, setSubtotal] = useState<number>(0);
+    const [subtotalSinIgv, setSubtotalSinIgv] = useState<number>(0);
+    const [total, setTotal] = useState<number>(0);
     // const [indeterminate, setIndeterminate] = useState(false);
     const [selectedPeople, setSelectedPeople] = useState<number[]>([]);
+
+    useEffect(() => {
+        // calcular el total a pagar
+        const total = dataRoom.reduce((acc, data) => acc + data.total!, 0);
+        const montoBase = Number((total / 1.18).toFixed(2));
+        const igv = total - montoBase;
+        setSubtotal(montoBase);
+        setSubtotalSinIgv(igv);
+        setTotal(total);
+    }, [dataRoom])
+
 
     useLayoutEffect(() => {
 
@@ -29,6 +43,7 @@ const TablaHabitacion = () => {
         if (checkbox.current) {
             checkbox.current.indeterminate = isIndeterminate;
         }
+
     }, [selectedPeople])
 
     function toggleAll() {
@@ -259,7 +274,7 @@ const TablaHabitacion = () => {
                                                 Subtotal
                                             </th>
 
-                                            <td colSpan={2} className="pt-6 pr-4 pl-3 text-right text-sm text-gray-500 sm:pr-2 dark:text-gray-300">{formatPrice(8800)}</td>
+                                            <td colSpan={2} className="pt-6 pr-4 pl-3 text-right text-sm text-gray-500 sm:pr-2 dark:text-gray-300">{formatPrice(subtotal)}</td>
                                         </tr>
                                         <tr>
                                             <th
@@ -276,7 +291,7 @@ const TablaHabitacion = () => {
                                                 IGV
                                             </th>
 
-                                            <td colSpan={2} className="pt-6 pr-4 pl-3 text-right text-sm text-gray-500 sm:pr-2 dark:text-gray-300">{formatPrice(1760)}</td>
+                                            <td colSpan={2} className="pt-6 pr-4 pl-3 text-right text-sm text-gray-500 sm:pr-2 dark:text-gray-300">{formatPrice(subtotalSinIgv)}</td>
                                         </tr>
                                         <tr>
                                             <th
@@ -293,7 +308,7 @@ const TablaHabitacion = () => {
                                                 Total
                                             </th>
 
-                                            <td colSpan={2} className="pt-6 pr-4 pl-3 text-right text-sm font-semibold text-gray-900 sm:pr-2 dark:text-white">{formatPrice(10560)}</td>
+                                            <td colSpan={2} className="pt-6 pr-4 pl-3 text-right text-sm font-semibold text-gray-900 sm:pr-2 dark:text-white">{formatPrice(total)}</td>
                                         </tr>
                                     </tfoot>
                                 </table>

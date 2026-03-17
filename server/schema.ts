@@ -10,6 +10,7 @@ import {
     serial,
     text,
     timestamp,
+    uuid,
 } from "drizzle-orm/pg-core";
 
 export const RoleEnum = pgEnum("roles", ["saler", "admin", "superadmin", 'recepcionista']);
@@ -290,6 +291,7 @@ export const proveedores = pgTable('proveedores', {
 });
 
 export const adicional = pgTable('adicional', {
+    id: uuid('id').defaultRandom().primaryKey(),
     observacion: text('observacion').notNull(),
     cantidad: integer('cantidad').notNull(),
     precio: real('precio').notNull(),
@@ -301,9 +303,11 @@ export const adicional = pgTable('adicional', {
     createdByUserId: text('createdByUserId').references(() => users.id),
     ventaId: integer('ventaId').notNull().references(() => venta.id),
     total: real('total'),
-}, (table) => [
-    primaryKey({ columns: [table.productoId, table.habitacionId] })
-]);
+}
+    //, (table) => [
+    //    primaryKey({ columns: [table.productoId, table.habitacionId] })
+    //]
+);
 
 export const ingreso = pgTable('ingreso', {
     id: text("id")

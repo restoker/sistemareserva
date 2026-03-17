@@ -1,45 +1,19 @@
 import formatPrice from '@/lib/format-price';
-import React from 'react'
+import { usePreOrderStore } from '@/store/preOrderStore';
 import { useLayoutEffect, useRef, useState } from "react";
+import { DataNormalizada } from './TablePreorder';
 
-interface Person {
-    name: string;
-    title: string;
-    email: string;
-    role: string;
-}
-
-const people: Person[] = [
-    {
-        name: 'Lindsay Walton',
-        title: 'Front-end Developer',
-        email: 'lindsay.walton@example.com',
-        role: 'Member',
-    },
-    {
-        name: 'Tomy saw',
-        title: 'Front-end Developer',
-        email: 'tomy.walton@example.com',
-        role: 'Member',
-    },
-    {
-        name: 'Liam dear',
-        title: 'Front-end Developer',
-        email: 'liam.walton@example.com',
-        role: 'Member',
-    },
-    // More people...
-]
 
 const TablaProducto = () => {
+    const { dataExtra } = usePreOrderStore();
     const checkbox = useRef<HTMLInputElement>(null);
     const [checked, setChecked] = useState(false);
     const [indeterminate, setIndeterminate] = useState(false);
-    const [selectedPeople, setSelectedPeople] = useState<Person[]>([]);
+    const [selectedPeople, setSelectedPeople] = useState<DataNormalizada[]>([]);
 
     useLayoutEffect(() => {
-        const isIndeterminate = selectedPeople.length > 0 && selectedPeople.length < people.length;
-        setChecked(selectedPeople.length === people.length);
+        const isIndeterminate = selectedPeople.length > 0 && selectedPeople.length < dataExtra.length;
+        setChecked(selectedPeople.length === dataExtra.length);
         setIndeterminate(isIndeterminate);
         if (checkbox.current) {
             checkbox.current.indeterminate = isIndeterminate;
@@ -47,10 +21,11 @@ const TablaProducto = () => {
     }, [selectedPeople])
 
     function toggleAll() {
-        setSelectedPeople(checked || indeterminate ? [] : people);
+        setSelectedPeople(checked || indeterminate ? [] : dataExtra);
         setChecked(!checked && !indeterminate);
         setIndeterminate(false);
     }
+
     return (
         <>
             <div className="px-4 sm:px-6 lg:px-8 my-10 border-t-1 border-gray-200 dark:border-gray-400/50 pt-5">
@@ -143,17 +118,12 @@ const TablaProducto = () => {
                                             >
                                                 Estado
                                             </th>
+
                                             <th
                                                 scope="col"
                                                 className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900 dark:text-white"
                                             >
-                                                Precio
-                                            </th>
-                                            <th
-                                                scope="col"
-                                                className="px-3 py-3.5 text-left text-sm font-semibold text-gray-900 dark:text-white"
-                                            >
-                                                Precio
+                                                Precio/unidad
                                             </th>
                                             <th
                                                 scope="col"
@@ -167,24 +137,30 @@ const TablaProducto = () => {
                                             >
                                                 Resumen
                                             </th>
+                                            <th
+                                                scope="col"
+                                                className="px-3 py-3.5 text-sm font-semibold text-gray-900 dark:text-white text-right"
+                                            >
+                                                Total
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-200 bg-white dark:divide-white/10 dark:bg-gray-900">
-                                        {people.map((person) => (
-                                            <tr key={person.email} className="group has-checked:bg-gray-50 dark:has-checked:bg-gray-800/50">
+                                        {dataExtra.map((person) => (
+                                            <tr key={person.id} className="group has-checked:bg-gray-50 dark:has-checked:bg-gray-800/50">
                                                 <td className="relative px-7 sm:w-12 sm:px-6">
                                                     <div className="absolute inset-y-0 left-0 hidden w-0.5 bg-lime-600 group-has-checked:block dark:bg-lime-500" />
                                                     <div className="absolute top-1/2 left-4 -mt-2 grid size-4 grid-cols-1">
                                                         <input
                                                             type="checkbox"
                                                             className="col-start-1 row-start-1 appearance-none rounded-sm border border-gray-300 bg-white checked:border-lime-600 checked:bg-lime-600 indeterminate:border-lime-600 indeterminate:bg-lime-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 disabled:border-gray-300 disabled:bg-gray-100 disabled:checked:bg-gray-100 dark:border-white/20 dark:bg-gray-800/50 dark:checked:border-lime-500 dark:checked:bg-lime-500 dark:indeterminate:border-lime-500 dark:indeterminate:bg-lime-500 dark:focus-visible:outline-lime-500 dark:disabled:border-white/10 dark:disabled:bg-gray-800 dark:disabled:checked:bg-gray-800 forced-colors:appearance-auto"
-                                                            value={person.email}
+                                                            value={person.id.toString()}
                                                             checked={selectedPeople.includes(person)}
                                                             onChange={(e) =>
                                                                 setSelectedPeople(
                                                                     e.target.checked
                                                                         ? [...selectedPeople, person]
-                                                                        : selectedPeople.filter((p) => p !== person),
+                                                                        : selectedPeople.filter((p) => p.id !== person.id),
                                                                 )
                                                             }
                                                         />
@@ -211,25 +187,25 @@ const TablaProducto = () => {
                                                     </div>
                                                 </td>
                                                 <td className="py-4 pr-3 text-sm font-medium whitespace-nowrap text-gray-900 group-has-checked:text-lime-600 dark:text-white dark:group-has-checked:text-lime-400">
-                                                    {person.name}
+                                                    {person.nombre}
                                                 </td>
-                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
-                                                    {person.title}
+                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-zinc-800 dark:text-zinc-200 text-center">
+                                                    {person.fecha}
                                                 </td>
-                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
-                                                    {person.email}
+                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-zinc-800 dark:text-zinc-200">
+                                                    {person.estado}
                                                 </td>
-                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
-                                                    {person.role}
+                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-zinc-800 dark:text-zinc-200 text-center">
+                                                    {formatPrice(person.precioUnidad)}
                                                 </td>
-                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
-                                                    {person.role}
+                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-zinc-800 dark:text-zinc-200 text-center">
+                                                    {person.cantidad}
                                                 </td>
-                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
-                                                    {person.role}
+                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-zinc-800 dark:text-zinc-200">
+                                                    {person.resumen}
                                                 </td>
-                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400 text-right">
-                                                    {person.role}
+                                                <td className="px-3 py-4 text-sm whitespace-nowrap text-zinc-800 dark:text-zinc-200 text-right">
+                                                    {formatPrice(Number(person.total))}
                                                 </td>
                                                 {/* <td className="py-4 pr-4 pl-3 text-right text-sm font-medium whitespace-nowrap sm:pr-3">
                                                     <a
@@ -258,6 +234,38 @@ const TablaProducto = () => {
                                                 Subtotal
                                             </th>
                                             <td colSpan={2} className="pt-6 pr-4 pl-3 text-right text-sm text-gray-500 sm:pr-2 dark:text-gray-300">{formatPrice(8800)}</td>
+                                        </tr>
+                                        <tr>
+                                            <th
+                                                scope="row"
+                                                colSpan={7}
+                                                className="hidden pt-6 pl-4 text-right text-sm font-normal text-gray-500 sm:table-cell sm:pl-0 dark:text-gray-300"
+                                            >
+                                                IGV
+                                            </th>
+                                            <th
+                                                scope="row"
+                                                className="pt-6 pr-3 pl-4 text-left text-sm font-normal text-gray-300 sm:hidden dark:text-gray-400"
+                                            >
+                                                IGV
+                                            </th>
+                                            <td colSpan={2} className="pt-6 pr-4 pl-3 text-right text-sm text-gray-500 sm:pr-2 dark:text-gray-300">{formatPrice(1760)}</td>
+                                        </tr>
+                                        <tr>
+                                            <th
+                                                scope="row"
+                                                colSpan={7}
+                                                className="hidden pt-6 pl-4 text-right text-sm font-semibold text-gray-900 sm:table-cell sm:pl-0 dark:text-white"
+                                            >
+                                                Total
+                                            </th>
+                                            <th
+                                                scope="row"
+                                                className="pt-6 pr-3 pl-4 text-left text-sm font-semibold text-gray-900 sm:hidden dark:text-white"
+                                            >
+                                                Total
+                                            </th>
+                                            <td colSpan={2} className="pt-6 pr-4 pl-3 text-right text-sm font-semibold text-gray-900 sm:pr-2 dark:text-white">{formatPrice(10560)}</td>
                                         </tr>
                                     </tfoot>
                                 </table>

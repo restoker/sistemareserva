@@ -108,7 +108,7 @@ export const crearExtraAction = actionClient
                     habitacionId: habitacionExiste.id,
                     precio: productoExiste.precioTurista,
                     productoId: productoExiste.id,
-                    observacion: '',
+                    observacion: 'Cargado a la habitación',
                     isActive: true,
                     isPaid: false,
                     createdByUserId: userId,

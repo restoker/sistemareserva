@@ -99,16 +99,11 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposC
 
     const onSubmit = (data: z.infer<typeof pagarOrdenSchema>) => {
         setLoadingState(true);
-        if (vuelto < 0 || pago <= 0) {
-            addToast({
-                title: 'Error',
-                description: 'No recivio la cantidad suficiente de pago',
-                timeout: 2000,
-                color: 'warning',
-            });
-            setLoadingState(false);
-            return;
-        } else {
+        //if (vuelto < 0 || pago <= 0) {
+
+        if (habitacionId !== '') {
+
+
             // execute({
             //     order: ordenes,
             //     lugarId: lugarId,
@@ -137,6 +132,47 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposC
                 numeroDocumento: data.numeroDocumento,
             });
 
+
+        } else {
+            if (vuelto < 0 || pago <= 0) {
+                addToast({
+                    title: 'Error',
+                    description: 'No recivio la cantidad suficiente de pago',
+                    timeout: 2000,
+                    color: 'warning',
+                });
+                setLoadingState(false);
+                return;
+            } else {
+                // execute({
+                //     order: ordenes,
+                //     lugarId: lugarId,
+                //     tipocliente: tipocliente,
+                //     total: total,
+                //     habitacionId: habitacionId,
+                //     tipoComprobanteId: data.tipoComprobanteId,
+                //     tipoDePagoId: data.tipoDePagoId,
+                //     tipoDeDocumentoId: data.tipoDeDocumentoId,
+                //     cliente: data.cliente,
+                //     direccion: data.direccion,
+                //     numeroDocumento: data.numeroDocumento,
+                // })
+
+                execute({
+                    order: ordenes,
+                    lugarId: lugarId,
+                    tipocliente: tipocliente,
+                    total: total,
+                    habitacionId: habitacionId,
+                    tipoComprobanteId: data.tipoComprobanteId,
+                    tipoDePagoId: data.tipoDePagoId,
+                    tipoDeDocumentoId: data.tipoDeDocumentoId,
+                    cliente: data.cliente,
+                    direccion: data.direccion,
+                    numeroDocumento: data.numeroDocumento,
+                });
+
+            }
         }
     }
 

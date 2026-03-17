@@ -16,16 +16,24 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
 
     const extrasHabitacion = await db.query.adicional.findMany({
         where: (adicional, { eq, and }) => and(eq(adicional.habitacionId, id), eq(adicional.isActive, true)),
+        with: {
+            producto: {
+                columns: {
+                    nombre: true,
+                    precioTurista: true,
+                }
+            },
+        }
     });
 
-    const estadia = await db.query.estadia.findFirst({
+    const estadia = await db.query.estadia.findMany({
         where: (estadia, { eq }) => eq(estadia.habitacionId, id),
     });
     // console.log(habitacion);
     // console.log({ id });
     return (
         <Dashboard>
-            <h1 className="text-white">Pre-cuenta</h1>
+            <h1 className="text-lime-400 text-4xl py-5 font-bold">Pre-cuenta</h1>
             <TablePreorder habitacion={habitacion!} extrasHabitacion={extrasHabitacion || []} estadia={estadia!} />
         </Dashboard>
     )

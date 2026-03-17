@@ -39,16 +39,17 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos, tiposDePago,
             if (data) {
                 if (data.ok) {
                     addToast({
-                        title: 'Exito',
+                        title: 'Se creo un nuevo extra',
                         description: data.msg,
                         color: 'success',
                     });
                     form.reset();
+                    setIsOpen(false);
                 }
 
                 if (!data.ok) {
                     addToast({
-                        title: 'Error',
+                        title: 'Action error',
                         description: data.msg,
                         color: 'danger',
                     })
@@ -70,6 +71,9 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos, tiposDePago,
             habitacionId: room.id,
             // tipoCliente: 'local',
             cantidad: 0,
+            tipoPagoId: '',
+            tipoComprobanteId: 0,
+            productoId: '',
         }
     })
     // TODO: submit para agregar adicionales a la habitacion
@@ -231,23 +235,30 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos, tiposDePago,
                         name='cantidad'
                         render={({ field: { value, onChange } }) => {
                             return (
-                                <NumberInput
-                                    value={value}
-                                    onChange={(value) => onChange(Number(value))}
-                                    isClearable
-                                    isRequired
-                                    minValue={1}
-                                    label="Cantidad"
-                                    labelPlacement='outside'
-                                    placeholder='P.e. 2'
-                                    classNames={{
-                                        inputWrapper: "group-data-[focus-visible=true]:outline-foreground",
-                                        label: "dark:text-default-800",
-                                        input: "dark:text-default-800",
-                                        clearButton: "dark:text-red-400",
-                                        errorMessage: "dark:text-red-400",
-                                    }}
-                                />
+                                <>
+                                    <NumberInput
+                                        value={value}
+                                        onChange={(value) => onChange(Number(value))}
+                                        isClearable
+                                        isRequired
+                                        isWheelDisabled
+                                        label="Cantidad"
+                                        labelPlacement='outside'
+                                        placeholder='P.e. 2'
+                                        classNames={{
+                                            inputWrapper: "group-data-[focus-visible=true]:outline-foreground",
+                                            label: "dark:text-default-800",
+                                            input: "dark:text-default-800",
+                                            clearButton: "dark:text-red-400",
+                                            errorMessage: "dark:text-red-400",
+                                        }}
+                                    />
+                                    {form.formState.errors.cantidad && (
+                                        <p className="text-red-500 text-xs mt-1">
+                                            {form.formState.errors.cantidad.message}
+                                        </p>
+                                    )}
+                                </>
                             )
                         }}
                     />
@@ -264,7 +275,7 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos, tiposDePago,
                                     label="Tipo de pago"
                                     placeholder="Seleccione un tipo de pago"
                                     value={value}
-                                    onSelectionChange={onChange}
+                                    onSelectionChange={(value) => onChange(value.anchorKey)}
                                 >
                                     {(pago) => <SelectItem key={pago.id}>{pago.nombre}</SelectItem>}
                                 </Select>
@@ -284,7 +295,7 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos, tiposDePago,
                                     label="Tipo de comprobante"
                                     placeholder="Seleccione un tipo de comprobante"
                                     value={value}
-                                    onSelectionChange={onChange}
+                                    onSelectionChange={(value) => onChange(Number(value.anchorKey))}
                                 >
                                     {(comprobante) => <SelectItem key={comprobante.id}>{comprobante.nombre}</SelectItem>}
                                 </Select>

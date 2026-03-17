@@ -12,9 +12,7 @@ export const crearExtraAction = actionClient
     .inputSchema(crearExtraSchema)
     .action(async ({ parsedInput: { productoId, id, cantidad, habitacionId, tipoPagoId, tipoComprobanteId } }) => {
         try {
-
             // const tipoComprobanteId = 8;
-
             const session = await auth();
             if (!session?.user) return { ok: false, msg: 'No tiene permiso para realizar esta operación' };
 

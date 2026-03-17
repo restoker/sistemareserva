@@ -1,29 +1,37 @@
 import formatPrice from '@/lib/format-price';
 import { usePreOrderStore } from '@/store/preOrderStore';
 import { useLayoutEffect, useRef, useState } from "react";
-import { DataNormalizada } from './TablePreorder';
+// import { DataNormalizada } from './TablePreorder';
 
 
 const TablaProducto = () => {
-    const { dataExtra } = usePreOrderStore();
+    const { dataExtra, setDataRoom } = usePreOrderStore();
     const checkbox = useRef<HTMLInputElement>(null);
     const [checked, setChecked] = useState(false);
-    const [indeterminate, setIndeterminate] = useState(false);
-    const [selectedPeople, setSelectedPeople] = useState<DataNormalizada[]>([]);
+    // const [indeterminate, setIndeterminate] = useState(false);
+    const [selectedPeople, setSelectedPeople] = useState<number[]>([]);
 
     useLayoutEffect(() => {
+        if (selectedPeople.length === 0) {
+            setChecked(false);
+            return;
+        }
+        if (selectedPeople.length === 1) {
+            setChecked(true);
+            return;
+        }
         const isIndeterminate = selectedPeople.length > 0 && selectedPeople.length < dataExtra.length;
         setChecked(selectedPeople.length === dataExtra.length);
-        setIndeterminate(isIndeterminate);
+        // setIndeterminate(isIndeterminate);
         if (checkbox.current) {
             checkbox.current.indeterminate = isIndeterminate;
         }
     }, [selectedPeople])
 
     function toggleAll() {
-        setSelectedPeople(checked || indeterminate ? [] : dataExtra);
-        setChecked(!checked && !indeterminate);
-        setIndeterminate(false);
+        setSelectedPeople(checked ? [] : dataExtra.map(extra => extra.id));
+        setChecked(!checked);
+        // setIndeterminate(false);
     }
 
     return (
@@ -52,13 +60,23 @@ const TablaProducto = () => {
                         <div className="inline-block min-w-full py-2 align-middle sm:px-6 lg:px-8">
                             <div className="group/table relative">
                                 <div className="absolute top-0 left-14 z-10 hidden h-12 items-center space-x-3 bg-white group-has-checked/table:flex sm:left-12 dark:bg-gray-900">
-                                    <button
-                                        type="button"
-                                        className="inline-flex items-center rounded-sm bg-white px-2 py-1 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-white dark:bg-white/10 dark:text-white dark:inset-ring-white/10 dark:hover:bg-white/15 dark:disabled:hover:bg-white/10 cursor-pointer"
-                                        onClick={() => console.log('Enviar a alojamiento')}
-                                    >
-                                        Enviar a alojamiento
-                                    </button>
+                                    {selectedPeople.length === 0
+                                        ?
+                                        null
+                                        :
+                                        <button
+                                            type="button"
+                                            className="inline-flex items-center rounded-sm bg-white px-2 py-1 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-white dark:bg-white/10 dark:text-white dark:inset-ring-white/10 dark:hover:bg-white/15 dark:disabled:hover:bg-white/10 cursor-pointer"
+                                            //onClick={() => setDataRoom(selectedPeople)}
+                                            onClick={() => {
+                                                setDataRoom(selectedPeople);
+                                                setSelectedPeople([]);
+                                                setChecked(false);
+                                            }}
+                                        >
+                                            Enviar a alojamiento
+                                        </button>
+                                    }
                                     {/* <button
                                         type="button"
                                         className="inline-flex items-center rounded-sm bg-white px-2 py-1 text-sm font-semibold text-gray-900 shadow-xs inset-ring inset-ring-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-white dark:bg-white/10 dark:text-white dark:inset-ring-white/10 dark:hover:bg-white/15 dark:disabled:hover:bg-white/10"
@@ -154,13 +172,13 @@ const TablaProducto = () => {
                                                         <input
                                                             type="checkbox"
                                                             className="col-start-1 row-start-1 appearance-none rounded-sm border border-gray-300 bg-white checked:border-lime-600 checked:bg-lime-600 indeterminate:border-lime-600 indeterminate:bg-lime-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 disabled:border-gray-300 disabled:bg-gray-100 disabled:checked:bg-gray-100 dark:border-white/20 dark:bg-gray-800/50 dark:checked:border-lime-500 dark:checked:bg-lime-500 dark:indeterminate:border-lime-500 dark:indeterminate:bg-lime-500 dark:focus-visible:outline-lime-500 dark:disabled:border-white/10 dark:disabled:bg-gray-800 dark:disabled:checked:bg-gray-800 forced-colors:appearance-auto"
-                                                            value={person.id.toString()}
-                                                            checked={selectedPeople.includes(person)}
+                                                            value={person.id}
+                                                            checked={selectedPeople.includes(person.id)}
                                                             onChange={(e) =>
                                                                 setSelectedPeople(
                                                                     e.target.checked
-                                                                        ? [...selectedPeople, person]
-                                                                        : selectedPeople.filter((p) => p.id !== person.id),
+                                                                        ? [...selectedPeople, person.id]
+                                                                        : selectedPeople.filter((p) => p !== person.id),
                                                                 )
                                                             }
                                                         />

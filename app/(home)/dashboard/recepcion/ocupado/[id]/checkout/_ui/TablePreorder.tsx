@@ -3,7 +3,7 @@
 // import formatPrice from "@/lib/format-price";
 import TablaProducto from "./TablaProducto";
 import TablaHabitacion from "./TablaHabitacion";
-import { Adicional, Habitacion, Hospedaje } from "@/interfaces";
+import { Adicional, Habitacion, Hospedaje, TipoPago } from "@/interfaces";
 import { usePreOrderStore } from "@/store/preOrderStore";
 import { useEffect } from "react";
 
@@ -20,7 +20,7 @@ export interface DataNormalizada {
     isHospedaje: boolean;
 }
 
-const TablePreorder = ({ habitacion, extrasHabitacion, estadia }: { habitacion: Habitacion, extrasHabitacion: Adicional[], estadia: Hospedaje[] }) => {
+const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago }: { habitacion: Habitacion, extrasHabitacion: Adicional[], estadia: Hospedaje[], tiposDePago: TipoPago[] }) => {
     const { setInitalDataRoom, setInitialDataExtra } = usePreOrderStore()
     // console.log(estadia);
     // TODO: crear la interfaza o modificar la existente para permitir los extras de la habitacion ocupada

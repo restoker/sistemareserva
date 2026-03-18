@@ -4,10 +4,11 @@ import { usePreOrderStore } from '@/store/preOrderStore';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { DataNormalizada } from './TablePreorder';
 import { addToast } from '@heroui/react';
+import ModalCheckoutPayment from './ModalCheckoutPayment';
 
 
 const TablaHabitacion = () => {
-    const { dataRoom, setDataExtra } = usePreOrderStore();
+    const { dataRoom, setDataExtra, setOpen, setDataToProcess } = usePreOrderStore();
     const checkbox = useRef<HTMLInputElement>(null);
     const [checked, setChecked] = useState(false);
     const [subtotal, setSubtotal] = useState<number>(0);
@@ -54,6 +55,7 @@ const TablaHabitacion = () => {
 
     return (
         <>
+            <ModalCheckoutPayment />
             <div className="px-4 sm:px-6 lg:px-8 mt-10">
                 <div className="sm:flex sm:items-center">
                     <div className="sm:flex-auto">
@@ -66,8 +68,12 @@ const TablaHabitacion = () => {
                         <button
                             type="button"
                             className="block rounded-md bg-lime-600 px-3 py-1.5 text-center text-sm/6 font-semibold text-zinc-950 shadow-xs hover:bg-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 dark:bg-lime-500 dark:hover:bg-lime-400 dark:focus-visible:outline-lime-500"
+                            onClick={() => {
+                                setOpen(true);
+                                setDataToProcess(dataRoom);
+                            }}
                         >
-                            Imprimir
+                            Checkout
                         </button>
                     </div>
                 </div>

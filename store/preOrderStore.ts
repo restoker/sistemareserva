@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-interface DataNormalizada {
+export interface DataNormalizada {
     id: number;
     realId: string;
     nombre: string;
@@ -14,17 +14,24 @@ interface DataNormalizada {
 }
 
 interface PreOrderStore {
+    open: boolean;
     dataRoom: DataNormalizada[];
     dataExtra: DataNormalizada[];
+    dataToProcess: DataNormalizada[];
     setInitalDataRoom: (data: DataNormalizada[]) => void;
     setInitialDataExtra: (data: DataNormalizada[]) => void;
+    setDataToProcess: (data: DataNormalizada[]) => void;
     setDataRoom: (data: number[]) => void;
     setDataExtra: (data: number[]) => void;
+    setOpen: (open: boolean) => void;
+    cleanDataToProcess: () => void;
 }
 
 export const usePreOrderStore = create<PreOrderStore>((set) => ({
+    open: false,
     dataRoom: [],
     dataExtra: [],
+    dataToProcess: [],
     setInitalDataRoom: (data: DataNormalizada[]) => set((state) => ({ dataRoom: data })),
     setInitialDataExtra: (data: DataNormalizada[]) => set((state) => ({ dataExtra: data })),
     setDataRoom: (data: number[]) => set((state) => ({
@@ -35,4 +42,7 @@ export const usePreOrderStore = create<PreOrderStore>((set) => ({
         dataExtra: [...state.dataExtra, ...state.dataRoom.filter(item => data.includes(item.id))],
         dataRoom: state.dataRoom.filter(item => !data.includes(item.id)),
     })),
+    setDataToProcess: (data: DataNormalizada[]) => set((state) => ({ dataToProcess: data })),
+    cleanDataToProcess: () => set((state) => ({ dataToProcess: [] })),
+    setOpen: (open: boolean) => set((state) => ({ open: open })),
 }));

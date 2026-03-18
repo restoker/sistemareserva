@@ -30,11 +30,17 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
         where: (estadia, { eq }) => eq(estadia.habitacionId, id),
     });
     // console.log(habitacion);
+    const tiposDePago = await db.query.tipoPago.findMany();
     // console.log({ id });
     return (
         <Dashboard>
             <h1 className="text-lime-400 text-4xl py-5 font-bold">Pre-cuenta</h1>
-            <TablePreorder habitacion={habitacion!} extrasHabitacion={extrasHabitacion || []} estadia={estadia!} />
+            <TablePreorder
+                habitacion={habitacion!}
+                extrasHabitacion={extrasHabitacion || []}
+                estadia={estadia!}
+                tiposDePago={tiposDePago}
+            />
         </Dashboard>
     )
 }

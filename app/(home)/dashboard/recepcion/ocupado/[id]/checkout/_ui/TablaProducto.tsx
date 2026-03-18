@@ -1,11 +1,12 @@
 import formatPrice from '@/lib/format-price';
 import { usePreOrderStore } from '@/store/preOrderStore';
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import ModalCheckoutPayment from './ModalCheckoutPayment';
 // import { DataNormalizada } from './TablePreorder';
 
 
 const TablaProducto = () => {
-    const { dataExtra, setDataRoom } = usePreOrderStore();
+    const { dataExtra, setDataRoom, setOpen, setDataToProcess } = usePreOrderStore();
     const checkbox = useRef<HTMLInputElement>(null);
     const [checked, setChecked] = useState(false);
     // const [indeterminate, setIndeterminate] = useState(false);
@@ -49,6 +50,7 @@ const TablaProducto = () => {
 
     return (
         <>
+            <ModalCheckoutPayment />
             <div className="px-4 sm:px-6 lg:px-8 my-10 border-t-1 border-gray-200 dark:border-gray-400/50 pt-5">
                 <div className="sm:flex sm:items-center">
                     <div className="sm:flex-auto">
@@ -63,8 +65,16 @@ const TablaProducto = () => {
                         <button
                             type="button"
                             className="block rounded-md bg-lime-600 px-3 py-1.5 text-center text-sm/6 font-semibold text-zinc-950 shadow-xs hover:bg-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 dark:bg-lime-500 dark:hover:bg-lime-400 dark:focus-visible:outline-lime-500 cursor-pointer"
+                            onClick={() => {
+                                setOpen(true);
+                                setDataToProcess(dataExtra);
+                                const body = document.querySelector('body');
+                                if (body) {
+                                    body.style.overflowY = 'none';
+                                }
+                            }}
                         >
-                            Imprimir
+                            Checkout
                         </button>
                     </div>
                 </div>

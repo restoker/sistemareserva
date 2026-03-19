@@ -3,7 +3,7 @@
 // import formatPrice from "@/lib/format-price";
 import TablaProducto from "./TablaProducto";
 import TablaHabitacion from "./TablaHabitacion";
-import { Adicional, Habitacion, Hospedaje, TipoPago } from "@/interfaces";
+import { Adicional, Habitacion, Hospedaje, Ingresos, TipoDocumento, TipoPago } from "@/interfaces";
 import { usePreOrderStore } from "@/store/preOrderStore";
 import { useEffect } from "react";
 
@@ -18,11 +18,22 @@ export interface DataNormalizada {
     cantidad: number;
     resumen: string;
     isHospedaje: boolean;
+    imagen: string | null;
 }
 
-const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago }: { habitacion: Habitacion, extrasHabitacion: Adicional[], estadia: Hospedaje[], tiposDePago: TipoPago[] }) => {
-    const { setInitalDataRoom, setInitialDataExtra } = usePreOrderStore()
-    // console.log(estadia);
+interface TableProOrderProps {
+    habitacion: Habitacion,
+    extrasHabitacion: Adicional[],
+    estadia: Hospedaje[],
+    tiposDePago: TipoPago[],
+    tiposDocumento: TipoDocumento[],
+    adelantos: Ingresos[],
+}
+
+const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tiposDocumento, adelantos }: TableProOrderProps) => {
+    console.log(adelantos);
+    const { setInitalDataRoom, setInitialDataExtra } = usePreOrderStore();
+    // console.log(extrasHabitacion);
     // TODO: crear la interfaza o modificar la existente para permitir los extras de la habitacion ocupada
 
     // TODO: normalizar los datos de la habitacion: nombre, fecha, estado, precio/unidad, precio, cantidad, resumen
@@ -56,6 +67,7 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago }: {
                 cantidad: getDaysBetweenDates(new Date(estadia[0].fechaEntrada), new Date(estadia[0].fechaSalida)),
                 resumen: estadia[0].observation || 'Sin observación',
                 isHospedaje: true,
+                imagen: habitacion.tipoHabitacion.imagen,
             }
         ]
 
@@ -70,6 +82,7 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago }: {
             cantidad: extra.cantidad,
             resumen: extra.observacion || 'Sin observación',
             isHospedaje: false,
+            imagen: extra.producto.imagen,
         }));
 
         setInitialDataExtra(extrasNormalizados);
@@ -78,8 +91,8 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago }: {
 
     return (
         <div>
-            <TablaHabitacion />
-            <TablaProducto />
+            <TablaHabitacion tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
+            <TablaProducto tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
         </div>
     )
 }

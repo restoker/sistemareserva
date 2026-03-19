@@ -2,12 +2,13 @@ import formatPrice from '@/lib/format-price';
 import { usePreOrderStore } from '@/store/preOrderStore';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { DataNormalizada } from './TablePreorder';
+// import { DataNormalizada } from './TablePreorder';
 import { addToast } from '@heroui/react';
 import ModalCheckoutPayment from './ModalCheckoutPayment';
+import { TipoDocumento, TipoPago } from '@/interfaces';
 
 
-const TablaHabitacion = () => {
+const TablaHabitacion = ({ tiposDePago, tiposDocumento }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[] }) => {
     const { dataRoom, setDataExtra, setOpen, setDataToProcess } = usePreOrderStore();
     const checkbox = useRef<HTMLInputElement>(null);
     const [checked, setChecked] = useState(false);
@@ -55,7 +56,7 @@ const TablaHabitacion = () => {
 
     return (
         <>
-            <ModalCheckoutPayment />
+            <ModalCheckoutPayment tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
             <div className="px-4 sm:px-6 lg:px-8 mt-10">
                 <div className="sm:flex sm:items-center">
                     <div className="sm:flex-auto">

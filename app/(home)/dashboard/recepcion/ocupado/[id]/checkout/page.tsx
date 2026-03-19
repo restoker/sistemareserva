@@ -21,17 +21,31 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
                 columns: {
                     nombre: true,
                     precioTurista: true,
+                    imagen: true,
                 }
             },
         }
     });
+    const tiposDocumento = await db.query.tipoDocumento.findMany();
 
     const estadia = await db.query.estadia.findMany({
         where: (estadia, { eq }) => eq(estadia.habitacionId, id),
     });
     // console.log(habitacion);
     const tiposDePago = await db.query.tipoPago.findMany();
-    // console.log({ id });
+
+    const adelantos = await db.query.ingreso.findMany({
+        where: (ingreso, { eq, and }) => and(eq(ingreso.estado, 'activo'), eq(ingreso.otros, false)),
+        with: {
+            tipoPago: {
+                columns: {
+                    nombre: true,
+                    id: true,
+                }
+            }
+        }
+    });
+
     return (
         <Dashboard>
             <h1 className="text-lime-400 text-4xl py-5 font-bold">Pre-cuenta</h1>
@@ -40,6 +54,8 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
                 extrasHabitacion={extrasHabitacion || []}
                 estadia={estadia!}
                 tiposDePago={tiposDePago}
+                tiposDocumento={tiposDocumento}
+                adelantos={adelantos}
             />
         </Dashboard>
     )

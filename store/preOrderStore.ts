@@ -11,6 +11,7 @@ export interface DataNormalizada {
     cantidad: number;
     resumen: string;
     isHospedaje: boolean;
+    imagen: string | null;
 }
 
 interface PreOrderStore {

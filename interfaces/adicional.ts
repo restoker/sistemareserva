@@ -13,5 +13,6 @@ export interface Adicional {
     producto: {
         nombre: string;
         precioTurista: number;
+        imagen: string | null,
     };
 }

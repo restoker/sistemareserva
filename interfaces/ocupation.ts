@@ -2,7 +2,7 @@ export interface Ocupacion {
     adelanto: number | null;
     clienteReservanteId: string | null;
     createdByUserId: string | null;
-    estadia: 'normal' | 'cancelada' | null;
+    estadia: 'normal' | 'cancelada' | 'transferencia' | null;
     checkOut: boolean | null;
     estadoPago: string;
     fechaEntrada: Date;

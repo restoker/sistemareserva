@@ -34,10 +34,10 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
     // console.log(habitacion);
     const tiposDePago = await db.query.tipoPago.findMany();
 
-    const adelantos = await db.query.ingreso.findMany({
-        where: (ingreso, { eq, and }) => and(eq(ingreso.estado, 'activo'), eq(ingreso.otros, false)),
+    const adelantosRoom = await db.query.adelantoHabitacion.findMany({
+        where: (ingreso, { eq, and }) => eq(ingreso.activo, true),
         with: {
-            tipoPago: {
+            habitacion: {
                 columns: {
                     nombre: true,
                     id: true,
@@ -55,7 +55,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
                 estadia={estadia!}
                 tiposDePago={tiposDePago}
                 tiposDocumento={tiposDocumento}
-                adelantos={adelantos}
+                adelantos={adelantosRoom}
             />
         </Dashboard>
     )

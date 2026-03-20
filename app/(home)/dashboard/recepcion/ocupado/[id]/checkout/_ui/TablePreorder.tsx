@@ -3,9 +3,10 @@
 // import formatPrice from "@/lib/format-price";
 import TablaProducto from "./TablaProducto";
 import TablaHabitacion from "./TablaHabitacion";
-import { Adicional, Habitacion, Hospedaje, Ingresos, TipoDocumento, TipoPago } from "@/interfaces";
+import { AdelantoRoom, Adicional, Habitacion, Hospedaje, Ingresos, TipoDocumento, TipoPago } from "@/interfaces";
 import { usePreOrderStore } from "@/store/preOrderStore";
 import { useEffect } from "react";
+import formatPrice from "@/lib/format-price";
 
 export interface DataNormalizada {
     id: number;
@@ -27,11 +28,11 @@ interface TableProOrderProps {
     estadia: Hospedaje[],
     tiposDePago: TipoPago[],
     tiposDocumento: TipoDocumento[],
-    adelantos: Ingresos[],
+    adelantos: AdelantoRoom[],
 }
 
 const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tiposDocumento, adelantos }: TableProOrderProps) => {
-    console.log(adelantos);
+    console.log(estadia);
     const { setInitalDataRoom, setInitialDataExtra } = usePreOrderStore();
     // console.log(extrasHabitacion);
     // TODO: crear la interfaza o modificar la existente para permitir los extras de la habitacion ocupada
@@ -90,7 +91,12 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tip
     }, [])
 
     return (
-        <div>
+        <div className="flex flex-col">
+            <div className="text-white text-right flex flex-col rounded-xl self-end w-fit border border-zinc-200 p-2">
+                <div>Deuda generada: <span className="font-bold text-xl text-lime-100">{formatPrice(estadia[0].pago)}</span></div>
+                <div className="border-b-1 border-zinc-200">Adelantos: <span className="font-bold text-xl text-red-100">{formatPrice(estadia[0].adelanto as number)}</span></div>
+                <div>Saldo Neto a pagar: <span className="font-bold text-xl text-red-400">{formatPrice(estadia[0].pago - (estadia[0].adelanto as number))}</span></div>
+            </div>
             <TablaHabitacion tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
             <TablaProducto tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
         </div>

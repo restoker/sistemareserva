@@ -29,10 +29,10 @@ export const adelantoRoomAction = actionClient
             if (!cajaExiste) return { ok: false, mag: 'No hay ninguna caja abierta' };
 
             const estadiasHabitacion = await db.query.estadia.findMany({
-                where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, estadiaExiste.habitacionId), eq(estadia.checkOut, false), eq(estadia.estadoPago, 'pagado')),
+                where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, estadiaExiste.habitacionId), eq(estadia.checkOut, false)),
             })
 
-            const adelantoActual = estadiaExiste.adelanto || 0;
+            const adelantoActual = estadiaExiste.adelanto;
             const nuevoAdelanto = Number(adelantoActual) + Number(monto);
 
             if (monto > (estadiaExiste.pago - estadiaExiste.adelanto!)) {
@@ -68,7 +68,7 @@ export const adelantoRoomAction = actionClient
             // })
 
             revalidatePath('/dashboard/recepcion/ocupado/');
-            revalidatePath(`/dashboard/ingresos`);
+            revalidatePath('dashboard/ingresos');
             return { ok: true, msg: 'Adelanto registrado correctamente' }
         } catch (e) {
             return {

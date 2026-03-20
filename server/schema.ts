@@ -340,6 +340,20 @@ export const egreso = pgTable('egreso', {
     createdByUserId: text('createdByUserId').references(() => users.id),
 });
 
+export const adelantoHabitacion = pgTable('adelantoHabitacion', {
+    id: text("id")
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID()),
+    monto: real('monto').notNull(),
+    descripcion: text('descripcion').notNull(),
+    activo: boolean('activo').default(true),
+    createdAt: timestamp('createdAt', { mode: 'date', withTimezone: true }).defaultNow(),
+    cajaId: text('cajaId').notNull().references(() => caja.id),
+    roomId: text('roomId').notNull().references(() => habitacion.id),
+    createdByUserId: text('createdByUserId').references(() => users.id),
+    tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
+});
+
 export const venta = pgTable('venta', {
     id: serial("id").primaryKey(),
     cliente: text('cliente'),
@@ -455,6 +469,9 @@ export const habitacionesRelations = relations(habitacion, ({ one, many }) => ({
     }),
     estadias: many(estadia, {
         relationName: 'estadia_habitacion',
+    }),
+    adelantos: many(adelantoHabitacion, {
+        relationName: 'adelantoHabitacion_habitacion',
     }),
 }));
 
@@ -672,6 +689,14 @@ export const tipoPagoRelation = relations(tipoPago, ({ one, many }) => ({
         fields: [tipoPago.id],
         references: [venta.tipoDePagoId],
         relationName: 'venta_tipoPago',
+    }),
+}));
+
+export const adelantoHabitacionRelation = relations(adelantoHabitacion, ({ one, many }) => ({
+    habitacion: one(habitacion, {
+        fields: [adelantoHabitacion.roomId],
+        references: [habitacion.id],
+        relationName: 'adelantoHabitacion_habitacion',
     }),
 }))
 

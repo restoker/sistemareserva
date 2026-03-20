@@ -302,39 +302,6 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos, tiposDePago,
                             )
                         }}
                     />
-                    <>
-                        {/* <Controller
-                            control={form.control}
-                            name='tipoCliente'
-                            render={({ field: { value, onChange } }) => (
-                                <>
-                                    <label htmlFor="tipoCliente" className="block text-xs font-medium text-gray-900 dark:text-white">
-                                        Tipo de cliente
-                                    </label>
-                                    <div className="mt-2 grid grid-cols-1">
-                                        <select
-                                            name="tipoCliente"
-                                            className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-1.5 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:*:bg-gray-800 dark:focus-visible:outline-indigo-500"
-                                            onChange={onChange}
-                                            // onSelect={onChange}
-                                            value={value}
-                                        >
-                                            <option value="" disabled>seleccione el tipo de cliente</option>
-                                            {tipoCliente.map((cliente) => (
-                                                <option key={cliente.value} value={cliente.value}>{cliente.label}</option>
-                                            ))}
-                                        </select>
-                                        <ChevronDownIcon
-                                            aria-hidden="true"
-                                            className="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end text-gray-500 sm:size-4 dark:text-gray-400"
-                                        />
-                                    </div>
-                                </>
-                            )}
-
-                        /> */}
-                    </>
-
                     <Button className="mt-6 w-full" type="submit" variant='solid' color='success'>
                         Agregar e imprimir
                     </Button>
@@ -352,7 +319,6 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos, tiposDePago,
         //     </Button>
         // </>
     );
-
     // console.log(form.formState.errors);
     // console.log(props);
     return (

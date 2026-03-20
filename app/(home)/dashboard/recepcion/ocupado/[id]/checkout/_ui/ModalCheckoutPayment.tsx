@@ -7,7 +7,7 @@ import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/react
 import { LockClosedIcon } from '@heroicons/react/20/solid';
 import { addToast, Modal, ModalBody, ModalContent, ModalHeader } from '@heroui/react';
 import formatPrice from '@/lib/format-price';
-import { ChevronDownIcon, MagnifyingGlassCircleIcon, UsersIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { ChevronDownIcon, MagnifyingGlassIcon, UsersIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { TipoDocumento, TipoPago } from '@/interfaces';
 import { Controller, useForm } from 'react-hook-form';
 import { getInfoDocumento } from '@/server/actions/get-info-reservante';
@@ -24,11 +24,7 @@ const total = '$141.92'
 const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[] }) => {
     // console.log(data);
     const { open, setOpen, dataToProcess, cleanDataToProcess } = usePreOrderStore();
-
-
-
     const [loading, setLoading] = useState(false);
-    // console.log(dataToProcess);
     const form = useForm<z.infer<typeof checkoutSchema>>({
         resolver: zodResolver(checkoutSchema),
         defaultValues: {
@@ -69,6 +65,11 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
             form.setValue('direccion', response.data.address || '');
         }
     };
+
+    const handleDiscount = () => {
+        // TODO: Implement discount logic
+
+    }
 
     return (
 
@@ -225,8 +226,8 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
                                                         <div className="space-y-1 text-sm font-medium">
                                                             <h3 className="text-gray-900">{data.nombre}</h3>
                                                             <p className="text-gray-900">{formatPrice(Number(data.total))}</p>
-                                                            <p className="text-gray-500">{data.cantidad} {data.id === 0 ? 'Dias' : 'Und.'}</p>
-                                                            {/* <p className="text-gray-500">{product.size}</p> */}
+                                                            <p className="text-gray-500">{data.cantidad} {data.id === 0 ? 'Noches' : 'Und.'}</p>
+                                                            <p className="text-gray-500">{data.fecha}</p>
                                                         </div>
                                                         {/* <div className="flex space-x-4">
                                                             <button type="button" className="text-sm font-medium text-lime-600 hover:text-lime-500">
@@ -252,12 +253,14 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
                                                     <input
                                                         id="discount-code"
                                                         name="discount-code"
-                                                        type="text"
+                                                        type="number"
+                                                        step={'0.01'}
                                                         className="block w-full rounded-md bg-white px-3 py-2 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6"
                                                     />
                                                     <button
-                                                        type="submit"
+                                                        type="button"
                                                         className="rounded-md bg-gray-200 px-4 text-sm font-medium text-gray-600 hover:bg-gray-300 focus:ring-2 focus:ring-lime-500 focus:ring-offset-2 focus:ring-offset-gray-50 focus:outline-hidden"
+                                                        onClick={() => handleDiscount()}
                                                     >
                                                         Aplicar
                                                     </button>
@@ -307,7 +310,7 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
 
                                             <form onSubmit={form.handleSubmit(onSubmit)} className="">
                                                 <h1 className="text-lg font-bold text-zinc-950">Datos para el pago</h1>
-                                                <div className="grid grid-cols-12 gap-x-4 gap-y-6">
+                                                <div className="grid grid-cols-12 gap-x-4 gap-y-2">
 
                                                     <div className="col-span-full">
                                                         <label htmlFor="tipoDocumentoId" className="block text-sm/6 text-zinc-950">
@@ -321,7 +324,7 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
                                                                     <select
                                                                         id="tipoDocumentoId"
                                                                         name="tipoDocumentoId"
-                                                                        className="col-start-1 row-start-1 w-full appearance-none rounded-md py-2 pr-8 pl-3 text-base text-zinc-950 outline-1 -outline-offset-1 outline-white/10 *:bg-gray-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime-400 sm:text-sm/6 hover:bg-gray-100 border border-gray-500"
+                                                                        className="col-start-1 row-start-1 w-full appearance-none rounded-xl py-2 pr-8 pl-3 text-base text-zinc-950 outline-1 -outline-offset-1 outline-white/10 *:bg-gray-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime-400 sm:text-sm/6 hover:bg-gray-100 border border-gray-500"
                                                                         value={value}
                                                                         onChange={onChange}
                                                                     >
@@ -393,7 +396,7 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
                                                                 type="button"
                                                                 className="flex shrink-0 items-center gap-x-1.5 rounded-r-xl bg-white px-3 py-2 text-sm font-semibold text-white outline-1 -outline-offset-1 outline-gray-700 hover:bg-gray-100 focus:relative focus:outline-2 focus:-outline-offset-2 focus:outline-lime-400"
                                                             >
-                                                                <MagnifyingGlassCircleIcon aria-hidden="true" className="-ml-0.5 size-4 text-zinc-950" />
+                                                                <MagnifyingGlassIcon aria-hidden="true" className="-ml-0.5 size-6 text-zinc-950" />
                                                             </button>
                                                         </div>
                                                         {form.formState.errors.numeroDocumento && <p className="text-red-500 text-sm">{form.formState.errors.numeroDocumento.message}</p>}
@@ -416,7 +419,7 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
                                                                             name="nombreCompleto"
                                                                             type="text"
                                                                             autoComplete="nombreCompleto"
-                                                                            className="block w-full rounded-md bg-white px-3 py-2 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6"
+                                                                            className="col-start-1 row-start-1 block w-full rounded-xl bg-white py-2 px-3 text-base text-zinc-950 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-400 sm:text-sm/6 border-gray-500 border"
                                                                         />
                                                                     </div>
                                                                     {form.formState.errors.nombreCompleto && <p className="text-red-500 text-sm">{form.formState.errors.nombreCompleto.message}</p>}
@@ -439,7 +442,7 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
                                                                             name="metodoPagoId"
                                                                             value={value}
                                                                             onChange={onChange}
-                                                                            className="col-start-1 row-start-1 w-full appearance-none rounded-md py-2 pr-8 pl-3 text-base text-zinc-950 outline-1 -outline-offset-1 outline-white/10 *:bg-gray-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime-400 sm:text-sm/6 hover:bg-gray-100 border border-gray-500"
+                                                                            className="col-start-1 row-start-1 w-full appearance-none rounded-xl py-2 pr-8 pl-3 text-base text-zinc-950 outline-1 -outline-offset-1 outline-white/10 *:bg-gray-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime-400 sm:text-sm/6 hover:bg-gray-100 border border-gray-500"
                                                                         >
                                                                             <option value="">Seleccione un método de pago</option>
                                                                             {tiposDePago.map((method) => (
@@ -455,69 +458,56 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
                                                         />
                                                     </div>
 
-                                                    <div className="col-span-8 sm:col-span-9">
-                                                        <label htmlFor="address" className="block text-sm/6 font-medium text-gray-700">
-                                                            Address
+                                                    <div className="col-span-full">
+                                                        <label htmlFor="direccion" className="block text-sm/6 text-zinc-950">
+                                                            Dirección
                                                         </label>
-                                                        <div className="mt-2">
-                                                            <input
-                                                                id="address"
-                                                                name="address"
-                                                                type="text"
-                                                                autoComplete="street-address"
-                                                                className="block w-full rounded-md bg-white px-3 py-2 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6"
-                                                            />
-                                                        </div>
+                                                        <Controller
+                                                            control={form.control}
+                                                            name='direccion'
+                                                            render={({ field: { value, onChange } }) => (
+                                                                <input
+                                                                    value={String(value)}
+                                                                    onChange={onChange}
+                                                                    id="direccion"
+                                                                    name="direccion"
+                                                                    type="text"
+                                                                    aria-describedby="price-currency"
+                                                                    className="col-start-1 row-start-1 w-full appearance-none rounded-xl py-2 pr-8 pl-3 text-base text-zinc-950 outline-1 -outline-offset-1 outline-white/10 *:bg-gray-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime-400 sm:text-sm/6 hover:bg-gray-100 border border-gray-500"
+                                                                    title="Ingrese la dirección"
+                                                                    placeholder="Av. Principal 123"
+                                                                />
+                                                            )}
+                                                        />
                                                     </div>
 
-                                                    <div className="col-span-full sm:col-span-4">
-                                                        <label htmlFor="city" className="block text-sm/6 font-medium text-gray-700">
-                                                            City
+                                                    <div className='col-span-full'>
+                                                        <label htmlFor="telefono" className="block text-sm/6  text-zinc-950">
+                                                            Teléfono
                                                         </label>
-                                                        <div className="mt-2">
-                                                            <input
-                                                                id="city"
-                                                                name="city"
-                                                                type="text"
-                                                                autoComplete="address-level2"
-                                                                className="block w-full rounded-md bg-white px-3 py-2 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6"
-                                                            />
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="col-span-full sm:col-span-4">
-                                                        <label htmlFor="region" className="block text-sm/6 font-medium text-gray-700">
-                                                            State / Province
-                                                        </label>
-                                                        <div className="mt-2">
-                                                            <input
-                                                                id="region"
-                                                                name="region"
-                                                                type="text"
-                                                                autoComplete="address-level1"
-                                                                className="block w-full rounded-md bg-white px-3 py-2 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6"
-                                                            />
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="col-span-full sm:col-span-4">
-                                                        <label htmlFor="postal-code" className="block text-sm/6 font-medium text-gray-700">
-                                                            Postal code
-                                                        </label>
-                                                        <div className="mt-2">
-                                                            <input
-                                                                id="postal-code"
-                                                                name="postal-code"
-                                                                type="text"
-                                                                autoComplete="postal-code"
-                                                                className="block w-full rounded-md bg-white px-3 py-2 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6"
-                                                            />
-                                                        </div>
+                                                        <Controller
+                                                            control={form.control}
+                                                            name='telefono'
+                                                            render={({ field: { value, onChange }, fieldState: { error } }) => (
+                                                                <input
+                                                                    value={String(value)}
+                                                                    onChange={onChange}
+                                                                    id="telefono"
+                                                                    name="telefono"
+                                                                    type="tel"
+                                                                    aria-describedby="price-currency"
+                                                                    className="col-start-1 row-start-1 w-full appearance-none rounded-xl py-2 pr-8 pl-3 text-base text-zinc-950 outline-1 -outline-offset-1 outline-white/10 *:bg-gray-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime-400 sm:text-sm/6 hover:bg-gray-100 border border-gray-500"
+                                                                    title="Ingrese un número de teléfono de 9 dígitos"
+                                                                    placeholder="923456789"
+                                                                />
+                                                            )}
+                                                        />
+                                                        {form.formState.errors.telefono && <p className="text-red-500 text-sm">{form.formState.errors.telefono.message}</p>}
                                                     </div>
 
                                                 </div>
 
-                                                <div className="mt-6 flex gap-3">
+                                                {/* <div className="mt-6 flex gap-3">
                                                     <div className="flex h-5 shrink-0 items-center">
                                                         <div className="group grid size-4 grid-cols-1">
                                                             <input
@@ -552,7 +542,7 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
                                                     <label htmlFor="same-as-shipping" className="text-sm font-medium text-gray-900">
                                                         Billing address is the same as shipping address
                                                     </label>
-                                                </div>
+                                                </div> */}
 
                                                 <button
                                                     type="submit"
@@ -561,10 +551,10 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
                                                     Pay {total}
                                                 </button>
 
-                                                <p className="mt-6 flex justify-center text-sm font-medium text-gray-500">
+                                                {/* <p className="mt-6 flex justify-center text-sm font-medium text-gray-500">
                                                     <LockClosedIcon aria-hidden="true" className="mr-1.5 size-5 text-gray-400" />
                                                     Payment details stored in plain text
-                                                </p>
+                                                </p> */}
                                             </form>
                                         </div>
                                     </section>

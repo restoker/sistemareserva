@@ -649,7 +649,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                     type="text"
                                     aria-describedby="price-currency"
                                     className="rounded-xl px-4 block min-w-0 grow bg-white py-2 text-base text-zinc-950 placeholder:text-gray-500 focus:outline-none sm:text-sm/6"
-                                    title="Ingrese la dirección"
+                                    title="Ingrese el nombre"
                                     placeholder="Juan Perez Paz"
                                 />
                             )}

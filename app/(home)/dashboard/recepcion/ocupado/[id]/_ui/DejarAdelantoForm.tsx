@@ -73,6 +73,8 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago 
         execute(data);
     }
 
+    console.log(hospedaje);
+
     return (
         <form>
             {status === 'executing' ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">

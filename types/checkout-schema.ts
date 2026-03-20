@@ -7,6 +7,7 @@ export const checkoutSchema = z.object({
     telefono: z.string(),
     metodoPagoId: z.string(),
     monto: z.number(),
+    discount: z.number().optional(),
     direccion: z.string().optional(),
     extras: z.array(z.string().optional()),
     roomId: z.string().optional(),

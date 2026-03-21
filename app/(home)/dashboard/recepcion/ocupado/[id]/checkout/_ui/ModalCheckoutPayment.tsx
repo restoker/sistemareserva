@@ -11,7 +11,7 @@ import { ChevronDownIcon, MagnifyingGlassIcon, UsersIcon, XMarkIcon } from '@her
 import { TipoDocumento, TipoPago } from '@/interfaces';
 import { Controller, useForm } from 'react-hook-form';
 import { getInfoDocumento } from '@/server/actions/get-info-reservante';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import z from 'zod';
 import { checkoutSchema } from '@/types/checkout-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -19,12 +19,18 @@ const subtotal = '$108.00'
 const discount = { code: 'CHEAPSKATE', amount: '$16.00' }
 const taxes = '$9.92'
 const shipping = '$8.00'
-const total = '$141.92'
+// const total = '$141.92'
 
 const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[] }) => {
-    // console.log(data);
-    const { open, setOpen, dataToProcess, cleanDataToProcess } = usePreOrderStore();
+    const { open, setOpen, dataToProcess, cleanDataToProcess, pagototal, cleanTotalPayment, cleanIsRoom } = usePreOrderStore();
+    const rooms = usePreOrderStore((state) => state.dataRoom);
+    const extras = usePreOrderStore((state) => state.dataExtra);
+
+    // const [totalpayment, setTotalpayment] = useState<number>(Number(pagototal));
     const [loading, setLoading] = useState(false);
+    const [descuento, setDescuento] = useState(0);
+    const descuentoRef = useRef<HTMLInputElement>(null);
+
     const form = useForm<z.infer<typeof checkoutSchema>>({
         resolver: zodResolver(checkoutSchema),
         defaultValues: {
@@ -33,7 +39,7 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
             tipoDocumentoId: '',
             telefono: '',
             metodoPagoId: '',
-            monto: 0,
+            monto: pagototal - descuento,
             extras: [],
             direccion: '',
         }
@@ -56,6 +62,10 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
 
         setLoading(false);
 
+        if (response.ok && response.isCurrent) {
+            form.setValue('nombreCompleto', response.data.nombreCompleto);
+        }
+
         if (response.ok && response.isDNI) {
             form.setValue('nombreCompleto', `${response.data.nombres} ${response.data.apellidos}`);
         }
@@ -66,9 +76,12 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
         }
     };
 
-    const handleDiscount = () => {
+    const handleDiscount = (desc: number) => {
         // TODO: Implement discount logic
+        // console.log(descuentoRef.current?.value);
+        setDescuento(Number(descuentoRef.current?.value));
 
+        // setTotalpayment(total - desc);
     }
 
     return (
@@ -82,10 +95,14 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
                 onOpenChange={() => {
                     setOpen(false);
                     cleanDataToProcess();
+                    cleanTotalPayment();
+                    cleanIsRoom();
                 }}
                 onClose={() => {
                     setOpen(false);
                     cleanDataToProcess();
+                    cleanTotalPayment();
+                    cleanIsRoom();
                 }}
                 placement='center'
                 className='p-2'
@@ -96,6 +113,8 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
                         onClick={() => {
                             setOpen(false);
                             cleanDataToProcess();
+                            cleanTotalPayment();
+                            cleanIsRoom();
                         }}
                         className='group'
                     >
@@ -200,7 +219,7 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
 
                                             <p className="mt-6 flex items-center justify-between border-t border-gray-200 pt-6 text-sm font-medium text-gray-900">
                                                 <span className="text-base">Total</span>
-                                                <span className="text-base">{total}</span>
+                                                <span className="text-base">{pagototal}</span>
                                             </p>
                                         </Disclosure>
                                     </section>
@@ -245,12 +264,13 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
                                         </ul>
 
                                         <div className="sticky bottom-0 flex-none border-t border-gray-200 bg-gray-50 p-6">
-                                            <form>
+                                            <div>
                                                 <label htmlFor="discount-code" className="block text-sm/6 font-medium text-gray-700">
                                                     Descuento
                                                 </label>
                                                 <div className="mt-2 flex space-x-4">
                                                     <input
+                                                        ref={descuentoRef}
                                                         id="discount-code"
                                                         name="discount-code"
                                                         type="number"
@@ -260,38 +280,39 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
                                                     <button
                                                         type="button"
                                                         className="rounded-md bg-gray-200 px-4 text-sm font-medium text-gray-600 hover:bg-gray-300 focus:ring-2 focus:ring-lime-500 focus:ring-offset-2 focus:ring-offset-gray-50 focus:outline-hidden"
-                                                        onClick={() => handleDiscount()}
+                                                        onClick={() => handleDiscount(descuento)}
                                                     >
                                                         Aplicar
                                                     </button>
                                                 </div>
-                                            </form>
+                                            </div>
 
                                             <dl className="mt-10 space-y-6 text-sm font-medium text-gray-500">
                                                 <div className="flex justify-between">
                                                     <dt>Subtotal</dt>
-                                                    <dd className="text-gray-900">{subtotal}</dd>
+                                                    <dd className="text-gray-900">{formatPrice(parseFloat(((pagototal - descuento) / 1.18).toFixed(2)))}</dd>
+                                                </div>
+
+                                                <div className="flex justify-between">
+                                                    <dt>IGV</dt>
+                                                    <dd className="text-gray-900">{formatPrice((pagototal - descuento) - parseFloat(((pagototal - descuento) / 1.18).toFixed(2)))}</dd>
                                                 </div>
                                                 <div className="flex justify-between">
                                                     <dt className="flex">
-                                                        Discount
-                                                        <span className="ml-2 rounded-full bg-gray-200 px-2 py-0.5 text-xs tracking-wide text-gray-600">
-                                                            {discount.code}
-                                                        </span>
+                                                        Descuento
+                                                        {/* <span className="ml-2 rounded-full bg-gray-200 px-2 py-0.5 text-xs tracking-wide text-gray-600">
+                                                            {formatPrice(descuento)}
+                                                        </span> */}
                                                     </dt>
-                                                    <dd className="text-gray-900">-{discount.amount}</dd>
+                                                    <dd className="text-gray-900">-{formatPrice(descuento)}</dd>
                                                 </div>
-                                                <div className="flex justify-between">
-                                                    <dt>IGV</dt>
-                                                    <dd className="text-gray-900">{taxes}</dd>
-                                                </div>
-                                                <div className="flex justify-between">
+                                                {/* <div className="flex justify-between">
                                                     <dt>Shipping</dt>
                                                     <dd className="text-gray-900">{shipping}</dd>
-                                                </div>
+                                                </div> */}
                                                 <div className="flex items-center justify-between border-t border-gray-200 pt-6 text-gray-900">
                                                     <dt>Total</dt>
-                                                    <dd className="text-base">{total}</dd>
+                                                    <dd className="text-base">{formatPrice(pagototal - descuento)}</dd>
                                                 </div>
                                             </dl>
                                         </div>
@@ -548,7 +569,7 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
                                                     type="submit"
                                                     className="mt-6 w-full rounded-md border border-transparent bg-lime-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-lime-700 focus:ring-2 focus:ring-lime-500 focus:ring-offset-2 focus:outline-hidden"
                                                 >
-                                                    Pay {total}
+                                                    Pagar {formatPrice(pagototal - descuento)}
                                                 </button>
 
                                                 {/* <p className="mt-6 flex justify-center text-sm font-medium text-gray-500">

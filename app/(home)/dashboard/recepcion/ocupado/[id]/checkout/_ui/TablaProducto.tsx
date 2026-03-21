@@ -6,7 +6,7 @@ import { TipoDocumento, TipoPago } from '@/interfaces';
 // import { DataNormalizada } from './TablePreorder';
 
 const TablaProducto = ({ tiposDePago, tiposDocumento }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[] }) => {
-    const { dataExtra, setDataRoom, setOpen, setDataToProcess } = usePreOrderStore();
+    const { dataExtra, setDataRoom, setOpen, setDataToProcess, setTotalPayment } = usePreOrderStore();
     const checkbox = useRef<HTMLInputElement>(null);
     const [checked, setChecked] = useState(false);
     // const [indeterminate, setIndeterminate] = useState(false);
@@ -68,13 +68,14 @@ const TablaProducto = ({ tiposDePago, tiposDocumento }: { tiposDePago: TipoPago[
                             onClick={() => {
                                 setOpen(true);
                                 setDataToProcess(dataExtra);
+                                setTotalPayment(total);
                                 const body = document.querySelector('body');
                                 if (body) {
                                     body.style.overflowY = 'none';
                                 }
                             }}
                         >
-                            Checkout
+                            Pagar
                         </button>
                     </div>
                 </div>

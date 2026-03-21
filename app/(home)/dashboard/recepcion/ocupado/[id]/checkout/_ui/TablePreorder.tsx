@@ -5,7 +5,7 @@ import TablaProducto from "./TablaProducto";
 import TablaHabitacion from "./TablaHabitacion";
 import { AdelantoRoom, Adicional, Habitacion, Hospedaje, Ingresos, TipoDocumento, TipoPago } from "@/interfaces";
 import { usePreOrderStore } from "@/store/preOrderStore";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import formatPrice from "@/lib/format-price";
 
 export interface DataNormalizada {
@@ -32,8 +32,9 @@ interface TableProOrderProps {
 }
 
 const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tiposDocumento, adelantos }: TableProOrderProps) => {
-    console.log(estadia);
+    // console.log(estadia);
     const { setInitalDataRoom, setInitialDataExtra } = usePreOrderStore();
+    const [goblaTotal, setGoblaTotal] = useState(0);
     // console.log(extrasHabitacion);
     // TODO: crear la interfaza o modificar la existente para permitir los extras de la habitacion ocupada
 
@@ -53,6 +54,14 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tip
         // Using Math.round() helps mitigate off-by-one errors during DST changes
         return Math.round(differenceMs / ONE_DAY_MS);
     }
+
+    useEffect(() => {
+        // calcular el total a pagar
+        const total = extrasHabitacion.reduce((acc, data) => acc + data.total!, 0);
+        // const montoBase = Number((total / 1.18).toFixed(2));
+        // const igv = total - montoBase;
+        setGoblaTotal(() => total + estadia[0].pago);
+    }, [extrasHabitacion])
 
     //crear una interfaz de habitacionNormalizada
     useEffect(() => {
@@ -93,9 +102,9 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tip
     return (
         <div className="flex flex-col">
             <div className="text-white text-right flex flex-col rounded-xl self-end w-fit border border-zinc-200 p-2">
-                <div>Deuda generada: <span className="font-bold text-xl text-lime-100">{formatPrice(estadia[0].pago)}</span></div>
+                <div>Deuda generada: <span className="font-bold text-xl text-lime-100">{formatPrice(goblaTotal)}</span></div>
                 <div className="border-b-1 border-zinc-200">Adelantos: <span className="font-bold text-xl text-red-100">{formatPrice(estadia[0].adelanto as number)}</span></div>
-                <div>Saldo Neto a pagar: <span className="font-bold text-xl text-red-400">{formatPrice(estadia[0].pago - (estadia[0].adelanto as number))}</span></div>
+                <div>Saldo Neto a pagar: <span className="font-bold text-xl text-red-400">{formatPrice(goblaTotal - (estadia[0].adelanto as number))}</span></div>
             </div>
             <TablaHabitacion tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
             <TablaProducto tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />

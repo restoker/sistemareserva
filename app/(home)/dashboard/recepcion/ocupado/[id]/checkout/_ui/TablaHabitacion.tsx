@@ -9,7 +9,7 @@ import { TipoDocumento, TipoPago } from '@/interfaces';
 
 
 const TablaHabitacion = ({ tiposDePago, tiposDocumento }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[] }) => {
-    const { dataRoom, setDataExtra, setOpen, setDataToProcess } = usePreOrderStore();
+    const { dataRoom, setDataExtra, setOpen, setDataToProcess, setTotalPayment, setIsRoom } = usePreOrderStore();
     const checkbox = useRef<HTMLInputElement>(null);
     const [checked, setChecked] = useState(false);
     const [subtotal, setSubtotal] = useState<number>(0);
@@ -72,9 +72,11 @@ const TablaHabitacion = ({ tiposDePago, tiposDocumento }: { tiposDePago: TipoPag
                             onClick={() => {
                                 setOpen(true);
                                 setDataToProcess(dataRoom);
+                                setTotalPayment(total);
+                                setIsRoom(true);
                             }}
                         >
-                            Checkout
+                            Pagar
                         </button>
                     </div>
                 </div>

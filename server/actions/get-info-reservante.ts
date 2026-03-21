@@ -25,7 +25,7 @@ export const getInfoDocumento = async (tipo: string, documento: string) => {
         });
 
         if (existe) {
-            return { ok: false, msg: 'No se encontro el usuario', data: existe };
+            return { ok: true, msg: 'Se encontro al usuario', data: existe, isCurrent: true };
         }
 
         const tipoDocumento = await db.query.tipoDocumento.findFirst({

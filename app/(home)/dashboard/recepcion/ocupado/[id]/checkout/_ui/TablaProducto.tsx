@@ -5,7 +5,7 @@ import ModalCheckoutPayment from './ModalCheckoutPayment';
 import { TipoDocumento, TipoPago } from '@/interfaces';
 // import { DataNormalizada } from './TablePreorder';
 
-const TablaProducto = ({ tiposDePago, tiposDocumento }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[] }) => {
+const TablaProducto = ({ tiposDePago, tiposDocumento, idroom }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[], idroom: string }) => {
     const { dataExtra, setDataRoom, setOpen, setDataToProcess, setTotalPayment } = usePreOrderStore();
     const checkbox = useRef<HTMLInputElement>(null);
     const [checked, setChecked] = useState(false);
@@ -50,7 +50,7 @@ const TablaProducto = ({ tiposDePago, tiposDocumento }: { tiposDePago: TipoPago[
 
     return (
         <>
-            <ModalCheckoutPayment tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
+            <ModalCheckoutPayment tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} idroom={idroom} />
             <div className="px-4 sm:px-6 lg:px-8 my-10 border-t-1 border-gray-200 dark:border-gray-400/50 pt-5">
                 <div className="sm:flex sm:items-center">
                     <div className="sm:flex-auto">

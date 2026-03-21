@@ -8,7 +8,7 @@ import ModalCheckoutPayment from './ModalCheckoutPayment';
 import { TipoDocumento, TipoPago } from '@/interfaces';
 
 
-const TablaHabitacion = ({ tiposDePago, tiposDocumento }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[] }) => {
+const TablaHabitacion = ({ tiposDePago, tiposDocumento, idRoom }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[], idRoom: string }) => {
     const { dataRoom, setDataExtra, setOpen, setDataToProcess, setTotalPayment, setIsRoom } = usePreOrderStore();
     const checkbox = useRef<HTMLInputElement>(null);
     const [checked, setChecked] = useState(false);

@@ -4,8 +4,8 @@
 import { usePreOrderStore } from '@/store/preOrderStore'
 // import { DataNormalizada } from './TablePreorder';
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/react'
-import { LockClosedIcon } from '@heroicons/react/20/solid';
-import { addToast, Modal, ModalBody, ModalContent, ModalHeader } from '@heroui/react';
+// import { LockClosedIcon } from '@heroicons/react/20/solid';
+import { addToast, Modal, ModalBody, ModalContent, ModalHeader, Spinner } from '@heroui/react';
 import formatPrice from '@/lib/format-price';
 import { ChevronDownIcon, MagnifyingGlassIcon, UsersIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { TipoDocumento, TipoPago } from '@/interfaces';
@@ -15,21 +15,24 @@ import { useRef, useState } from 'react';
 import z from 'zod';
 import { checkoutSchema } from '@/types/checkout-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
-const subtotal = '$108.00'
-const discount = { code: 'CHEAPSKATE', amount: '$16.00' }
-const taxes = '$9.92'
-const shipping = '$8.00'
+import { useAction } from 'next-safe-action/hooks';
+// const subtotal = '$108.00'
+// const discount = { code: 'CHEAPSKATE', amount: '$16.00' }
+// const taxes = '$9.92'
+// const shipping = '$8.00'
 // const total = '$141.92'
 
-const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[] }) => {
-    const { open, setOpen, dataToProcess, cleanDataToProcess, pagototal, cleanTotalPayment, cleanIsRoom } = usePreOrderStore();
-    const rooms = usePreOrderStore((state) => state.dataRoom);
-    const extras = usePreOrderStore((state) => state.dataExtra);
+const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento, idroom }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[], idroom: string }) => {
+    const { open, setOpen, dataToProcess, cleanDataToProcess, pagototal, cleanTotalPayment, cleanIsRoom, isRoom, dataRoom, dataExtra } = usePreOrderStore();
+    // const rooms = usePreOrderStore((state) => state.dataRoom);
+    // const extras = usePreOrderStore((state) => state.dataExtra);
 
     // const [totalpayment, setTotalpayment] = useState<number>(Number(pagototal));
     const [loading, setLoading] = useState(false);
     const [descuento, setDescuento] = useState(0);
     const descuentoRef = useRef<HTMLInputElement>(null);
+
+    // useAction()
 
     const form = useForm<z.infer<typeof checkoutSchema>>({
         resolver: zodResolver(checkoutSchema),
@@ -46,7 +49,30 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
     });
 
     const onSubmit = (data: z.infer<typeof checkoutSchema>) => {
-        console.log(data);
+        data.roomId = idroom;
+        if (isRoom) {
+            // TODO: Handle room checkout
+            // console.log(dataRoom);
+            const habitacion = dataRoom.filter(room => room.id === 0);
+            if (habitacion) {
+                data.roomId = dataRoom[0].realId;
+                data.extras = dataRoom.filter(dRoom => {
+                    return dRoom.id !== 0;
+                }).map(dRoom => {
+                    return dRoom.realId;
+                });
+            } else {
+                data.extras = dataRoom.map(dRoom => {
+                    return dRoom.realId;
+                });
+            }
+        } else {
+            // TODO: Handle product checkout
+            data.extras = dataExtra.map(dRoom => {
+                return dRoom.realId;
+            });
+            console.log(data.extras);
+        }
     }
 
     const searchDocument = async (tipo: string, numero: string) => {
@@ -85,8 +111,12 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
     }
 
     return (
-
         <div>
+            {loading ?
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
+                    <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-lime-400"></div>
+                </div>
+                : null}
             <Modal
                 size='full'
                 backdrop='blur'
@@ -97,12 +127,14 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
                     cleanDataToProcess();
                     cleanTotalPayment();
                     cleanIsRoom();
+                    form.reset()
                 }}
                 onClose={() => {
                     setOpen(false);
                     cleanDataToProcess();
                     cleanTotalPayment();
                     cleanIsRoom();
+                    form.reset()
                 }}
                 placement='center'
                 className='p-2'
@@ -195,25 +227,26 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento }: { tiposDePago: Ti
                                                 <dl className="mt-10 space-y-6 text-sm font-medium text-gray-500">
                                                     <div className="flex justify-between">
                                                         <dt>Subtotal</dt>
-                                                        <dd className="text-gray-900">{subtotal}</dd>
+                                                        <dd className="text-gray-900">{formatPrice(parseFloat(((pagototal - descuento) / 1.18).toFixed(2)))}</dd>
+                                                    </div>
+
+                                                    <div className="flex justify-between">
+                                                        <dt>IGV</dt>
+                                                        <dd className="text-gray-900">{formatPrice((pagototal - descuento) - parseFloat(((pagototal - descuento) / 1.18).toFixed(2)))}</dd>
                                                     </div>
                                                     <div className="flex justify-between">
                                                         <dt className="flex">
-                                                            Discount
-                                                            <span className="ml-2 rounded-full bg-gray-200 px-2 py-0.5 text-xs tracking-wide text-gray-600">
-                                                                {discount.code}
-                                                            </span>
+                                                            Descuento
+                                                            {/* <span className="ml-2 rounded-full bg-gray-200 px-2 py-0.5 text-xs tracking-wide text-gray-600">
+                                                                {formatPrice(descuento)}
+                                                            </span> */}
                                                         </dt>
-                                                        <dd className="text-gray-900">-{discount.amount}</dd>
+                                                        <dd className="text-gray-900">-{formatPrice(descuento)}</dd>
                                                     </div>
-                                                    <div className="flex justify-between">
-                                                        <dt>Taxes</dt>
-                                                        <dd className="text-gray-900">{taxes}</dd>
-                                                    </div>
-                                                    <div className="flex justify-between">
+                                                    {/* <div className="flex justify-between">
                                                         <dt>Shipping</dt>
                                                         <dd className="text-gray-900">{shipping}</dd>
-                                                    </div>
+                                                    </div> */}
                                                 </dl>
                                             </DisclosurePanel>
 

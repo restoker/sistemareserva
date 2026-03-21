@@ -104,10 +104,10 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tip
             <div className="text-white text-right flex flex-col rounded-xl self-end w-fit border border-zinc-200 p-2">
                 <div>Deuda generada: <span className="font-bold text-xl text-lime-100">{formatPrice(goblaTotal)}</span></div>
                 <div className="border-b-1 border-zinc-200">Adelantos: <span className="font-bold text-xl text-red-100">{formatPrice(estadia[0].adelanto as number)}</span></div>
-                <div>Saldo Neto a pagar: <span className="font-bold text-xl text-red-400">{formatPrice(goblaTotal - (estadia[0].adelanto as number))}</span></div>
+                <div className="font-bold">Saldo Neto a pagar: <span className="font-bold text-xl text-red-400">{formatPrice(goblaTotal - (estadia[0].adelanto as number))}</span></div>
             </div>
-            <TablaHabitacion tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
-            <TablaProducto tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
+            <TablaHabitacion idRoom={habitacion.id} tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
+            <TablaProducto idroom={habitacion.id} tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
         </div>
     )
 }

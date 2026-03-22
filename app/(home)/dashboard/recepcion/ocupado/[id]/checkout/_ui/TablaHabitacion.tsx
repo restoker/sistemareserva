@@ -56,7 +56,7 @@ const TablaHabitacion = ({ tiposDePago, tiposDocumento, idRoom }: { tiposDePago:
 
     return (
         <>
-            <ModalCheckoutPayment tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
+            <ModalCheckoutPayment tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} idRoom={idRoom} />
             <div className="px-4 sm:px-6 lg:px-8 mt-10">
                 <div className="sm:flex sm:items-center">
                     <div className="sm:flex-auto">

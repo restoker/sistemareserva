@@ -11,4 +11,5 @@ export const checkoutSchema = z.object({
     direccion: z.string().optional(),
     extras: z.array(z.string().optional()),
     roomId: z.string().optional(),
+    isRoom: z.boolean().optional(),
 });

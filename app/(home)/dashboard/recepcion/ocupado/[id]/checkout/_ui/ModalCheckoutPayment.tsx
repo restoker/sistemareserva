@@ -16,13 +16,14 @@ import z from 'zod';
 import { checkoutSchema } from '@/types/checkout-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAction } from 'next-safe-action/hooks';
+import { checkoutHospedajeAction } from '@/server/actions/hospedaje/checkout-hospedaje-action';
 // const subtotal = '$108.00'
 // const discount = { code: 'CHEAPSKATE', amount: '$16.00' }
 // const taxes = '$9.92'
 // const shipping = '$8.00'
 // const total = '$141.92'
 
-const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento, idroom }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[], idroom: string }) => {
+const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento, idRoom }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[], idRoom: string }) => {
     const { open, setOpen, dataToProcess, cleanDataToProcess, pagototal, cleanTotalPayment, cleanIsRoom, isRoom, dataRoom, dataExtra } = usePreOrderStore();
     // const rooms = usePreOrderStore((state) => state.dataRoom);
     // const extras = usePreOrderStore((state) => state.dataExtra);
@@ -32,7 +33,32 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento, idroom }: { tiposDe
     const [descuento, setDescuento] = useState(0);
     const descuentoRef = useRef<HTMLInputElement>(null);
 
-    // useAction()
+    const { execute, status } = useAction(checkoutHospedajeAction, {
+        onSuccess: ({ data }) => {
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: 'Checkout realizado',
+                        description: data.msg,
+                        color: 'success'
+                    })
+                } else {
+                    addToast({
+                        title: 'Error',
+                        description: data.msg,
+                        color: 'danger'
+                    })
+                }
+            }
+        },
+        onError: () => {
+            addToast({
+                title: 'Error',
+                description: 'No se pudo realizar el checkout',
+                color: 'danger'
+            })
+        }
+    });
 
     const form = useForm<z.infer<typeof checkoutSchema>>({
         resolver: zodResolver(checkoutSchema),
@@ -45,33 +71,36 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento, idroom }: { tiposDe
             monto: pagototal - descuento,
             extras: [],
             direccion: '',
+            discount: descuento,
         }
     });
 
     const onSubmit = (data: z.infer<typeof checkoutSchema>) => {
-        data.roomId = idroom;
+        data.roomId = idRoom;
         if (isRoom) {
             // TODO: Handle room checkout
             // console.log(dataRoom);
             const habitacion = dataRoom.filter(room => room.id === 0);
             if (habitacion) {
-                data.roomId = dataRoom[0].realId;
                 data.extras = dataRoom.filter(dRoom => {
                     return dRoom.id !== 0;
                 }).map(dRoom => {
                     return dRoom.realId;
                 });
+                data.isRoom = true;
+                execute(data);
             } else {
                 data.extras = dataRoom.map(dRoom => {
                     return dRoom.realId;
                 });
+                execute(data);
             }
         } else {
             // TODO: Handle product checkout
             data.extras = dataExtra.map(dRoom => {
                 return dRoom.realId;
             });
-            console.log(data.extras);
+            execute(data);
         }
     }
 

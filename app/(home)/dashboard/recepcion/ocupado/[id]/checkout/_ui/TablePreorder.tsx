@@ -107,7 +107,7 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tip
                 <div className="font-bold">Saldo Neto a pagar: <span className="font-bold text-xl text-red-400">{formatPrice(goblaTotal - (estadia[0].adelanto as number))}</span></div>
             </div>
             <TablaHabitacion idRoom={habitacion.id} tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
-            <TablaProducto idroom={habitacion.id} tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
+            <TablaProducto idRoom={habitacion.id} tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
         </div>
     )
 }

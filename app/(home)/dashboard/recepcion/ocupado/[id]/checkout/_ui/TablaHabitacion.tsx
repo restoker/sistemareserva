@@ -5,10 +5,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 // import { DataNormalizada } from './TablePreorder';
 import { addToast } from '@heroui/react';
 import ModalCheckoutPayment from './ModalCheckoutPayment';
-import { TipoDocumento, TipoPago } from '@/interfaces';
+import { TipoComprobante, TipoDocumento, TipoPago } from '@/interfaces';
 
 
-const TablaHabitacion = ({ tiposDePago, tiposDocumento, idRoom }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[], idRoom: string }) => {
+const TablaHabitacion = ({ tiposDePago, tiposDocumento, idRoom, tipoComprobante }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[], idRoom: string, tipoComprobante: TipoComprobante[] }) => {
     const { dataRoom, setDataExtra, setOpen, setDataToProcess, setTotalPayment, setIsRoom } = usePreOrderStore();
     const checkbox = useRef<HTMLInputElement>(null);
     const [checked, setChecked] = useState(false);
@@ -56,7 +56,7 @@ const TablaHabitacion = ({ tiposDePago, tiposDocumento, idRoom }: { tiposDePago:
 
     return (
         <>
-            <ModalCheckoutPayment tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} idRoom={idRoom} />
+            <ModalCheckoutPayment tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} idRoom={idRoom} tipoComprobante={tipoComprobante} />
             <div className="px-4 sm:px-6 lg:px-8 mt-10">
                 <div className="sm:flex sm:items-center">
                     <div className="sm:flex-auto">

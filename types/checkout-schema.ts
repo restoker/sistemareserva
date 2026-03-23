@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const checkoutSchema = z.object({
     tipoDocumentoId: z.string().min(1, "El tipo de documento es requerido"),
+    tipoComprobanteId: z.string().min(1, "El tipo de comprobante es requerido"),
     numeroDocumento: z.string().min(1, "El número de documento es requerido"),
     nombreCompleto: z.string().min(1, "El nombre completo es requerido"),
     telefono: z.string().min(1, "El teléfono es requerido"),

@@ -3,7 +3,7 @@
 // import formatPrice from "@/lib/format-price";
 import TablaProducto from "./TablaProducto";
 import TablaHabitacion from "./TablaHabitacion";
-import { AdelantoRoom, Adicional, Habitacion, Hospedaje, Ingresos, TipoDocumento, TipoPago } from "@/interfaces";
+import { AdelantoRoom, Adicional, Habitacion, Hospedaje, Ingresos, TipoComprobante, TipoDocumento, TipoPago } from "@/interfaces";
 import { usePreOrderStore } from "@/store/preOrderStore";
 import { useEffect, useState } from "react";
 import formatPrice from "@/lib/format-price";
@@ -29,9 +29,10 @@ interface TableProOrderProps {
     tiposDePago: TipoPago[],
     tiposDocumento: TipoDocumento[],
     adelantos: AdelantoRoom[],
+    tipoComprobante: TipoComprobante[],
 }
 
-const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tiposDocumento, adelantos }: TableProOrderProps) => {
+const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tiposDocumento, adelantos, tipoComprobante }: TableProOrderProps) => {
     // console.log(estadia);
     const { setInitalDataRoom, setInitialDataExtra } = usePreOrderStore();
     const [goblaTotal, setGoblaTotal] = useState(0);
@@ -106,8 +107,8 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tip
                 <div className="border-b-1 border-zinc-200">Adelantos: <span className="font-bold text-xl text-red-100">{formatPrice(estadia[0].adelanto as number)}</span></div>
                 <div className="font-bold">Saldo Neto a pagar: <span className="font-bold text-xl text-red-400">{formatPrice(goblaTotal - (estadia[0].adelanto as number))}</span></div>
             </div>
-            <TablaHabitacion idRoom={habitacion.id} tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
-            <TablaProducto idRoom={habitacion.id} tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
+            <TablaHabitacion tipoComprobante={tipoComprobante} idRoom={habitacion.id} tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
+            <TablaProducto tipoComprobante={tipoComprobante} idRoom={habitacion.id} tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
         </div>
     )
 }

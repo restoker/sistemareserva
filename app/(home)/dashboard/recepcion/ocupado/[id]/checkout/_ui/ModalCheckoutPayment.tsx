@@ -1,14 +1,11 @@
 'use client';
 
-// import { CheckIcon } from '@heroicons/react/24/outline'
 import { usePreOrderStore } from '@/store/preOrderStore'
-// import { DataNormalizada } from './TablePreorder';
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/react'
-// import { LockClosedIcon } from '@heroicons/react/20/solid';
 import { addToast, Modal, ModalBody, ModalContent, ModalHeader, Spinner } from '@heroui/react';
 import formatPrice from '@/lib/format-price';
 import { ChevronDownIcon, MagnifyingGlassIcon, UsersIcon, XMarkIcon } from '@heroicons/react/24/outline';
-import { TipoDocumento, TipoPago } from '@/interfaces';
+import { TipoComprobante, TipoDocumento, TipoPago } from '@/interfaces';
 import { Controller, useForm } from 'react-hook-form';
 import { getInfoDocumento } from '@/server/actions/get-info-reservante';
 import { useRef, useState } from 'react';
@@ -17,13 +14,8 @@ import { checkoutSchema } from '@/types/checkout-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAction } from 'next-safe-action/hooks';
 import { checkoutHospedajeAction } from '@/server/actions/hospedaje/checkout-hospedaje-action';
-// const subtotal = '$108.00'
-// const discount = { code: 'CHEAPSKATE', amount: '$16.00' }
-// const taxes = '$9.92'
-// const shipping = '$8.00'
-// const total = '$141.92'
 
-const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento, idRoom }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[], idRoom: string }) => {
+const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento, idRoom, tipoComprobante }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[], idRoom: string, tipoComprobante: TipoComprobante[] }) => {
     const { open, setOpen, dataToProcess, cleanDataToProcess, pagototal, cleanTotalPayment, cleanIsRoom, isRoom, dataRoom, dataExtra } = usePreOrderStore();
     // const rooms = usePreOrderStore((state) => state.dataRoom);
     // const extras = usePreOrderStore((state) => state.dataExtra);
@@ -65,6 +57,7 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento, idRoom }: { tiposDe
         defaultValues: {
             nombreCompleto: '',
             numeroDocumento: '',
+            tipoComprobanteId: '',
             tipoDocumentoId: '',
             telefono: '',
             metodoPagoId: '',
@@ -429,7 +422,7 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento, idRoom }: { tiposDe
                                                         <label htmlFor="numeroDocumento" className="block text-sm/6 font-medium text-zinc-950">
                                                             Número de documento
                                                         </label>
-                                                        <div className="mt-2 flex">
+                                                        <div className="flex">
                                                             <Controller
                                                                 control={form.control}
                                                                 name='numeroDocumento'
@@ -494,7 +487,7 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento, idRoom }: { tiposDe
                                                                     <label htmlFor="nombreCompleto" className="block text-sm/6 font-medium text-gray-700">
                                                                         Nombre completo
                                                                     </label>
-                                                                    <div className="mt-2">
+                                                                    <div className="">
                                                                         <input
                                                                             value={value}
                                                                             onChange={onChange}
@@ -586,6 +579,36 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento, idRoom }: { tiposDe
                                                             )}
                                                         />
                                                         {form.formState.errors.telefono && <p className="text-red-500 text-sm">{form.formState.errors.telefono.message}</p>}
+                                                    </div>
+
+                                                    <div className="col-span-full">
+                                                        <Controller
+                                                            control={form.control}
+                                                            name='tipoComprobanteId'
+                                                            render={({ field: { value, onChange } }) => {
+                                                                return (
+                                                                    <div>
+                                                                        <label htmlFor="tipoComprobanteId" className="block text-sm/6 font-medium text-gray-700">
+                                                                            Tipo de Comprobante
+                                                                        </label>
+                                                                        <select
+                                                                            name="tipoComprobanteId"
+                                                                            value={value}
+                                                                            onChange={onChange}
+                                                                            className="col-start-1 row-start-1 w-full appearance-none rounded-xl py-2 pr-8 pl-3 text-base text-zinc-950 outline-1 -outline-offset-1 outline-white/10 *:bg-gray-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime-400 sm:text-sm/6 hover:bg-gray-100 border border-gray-500"
+                                                                        >
+                                                                            <option value="">Seleccione un tipo de comprobante</option>
+                                                                            {tipoComprobante.map((method) => (
+                                                                                <option key={method.id} value={method.id}>
+                                                                                    {method.nombre}
+                                                                                </option>
+                                                                            ))}
+                                                                        </select>
+                                                                        {form.formState.errors.metodoPagoId && <p className="text-red-500 text-sm">{form.formState.errors.metodoPagoId.message}</p>}
+                                                                    </div>
+                                                                );
+                                                            }}
+                                                        />
                                                     </div>
 
                                                 </div>

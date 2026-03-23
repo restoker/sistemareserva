@@ -2,10 +2,10 @@ import formatPrice from '@/lib/format-price';
 import { usePreOrderStore } from '@/store/preOrderStore';
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import ModalCheckoutPayment from './ModalCheckoutPayment';
-import { TipoDocumento, TipoPago } from '@/interfaces';
+import { TipoComprobante, TipoDocumento, TipoPago } from '@/interfaces';
 // import { DataNormalizada } from './TablePreorder';
 
-const TablaProducto = ({ tiposDePago, tiposDocumento, idRoom }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[], idRoom: string }) => {
+const TablaProducto = ({ tiposDePago, tiposDocumento, idRoom, tipoComprobante }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[], idRoom: string, tipoComprobante: TipoComprobante[] }) => {
     const { dataExtra, setDataRoom, setOpen, setDataToProcess, setTotalPayment } = usePreOrderStore();
     const checkbox = useRef<HTMLInputElement>(null);
     const [checked, setChecked] = useState(false);
@@ -50,7 +50,7 @@ const TablaProducto = ({ tiposDePago, tiposDocumento, idRoom }: { tiposDePago: T
 
     return (
         <>
-            <ModalCheckoutPayment tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} idRoom={idRoom} />
+            <ModalCheckoutPayment tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} idRoom={idRoom} tipoComprobante={tipoComprobante} />
             <div className="px-4 sm:px-6 lg:px-8 my-10 border-t-1 border-gray-200 dark:border-gray-400/50 pt-5">
                 <div className="sm:flex sm:items-center">
                     <div className="sm:flex-auto">

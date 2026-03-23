@@ -45,7 +45,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
             }
         }
     });
-
+    const tipoComprobante = await db.query.tipoComprobantePago.findMany();
     return (
         <Dashboard>
             <h1 className="text-lime-400 text-4xl py-5 font-bold">Pre-cuenta</h1>
@@ -56,6 +56,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
                 tiposDePago={tiposDePago}
                 tiposDocumento={tiposDocumento}
                 adelantos={adelantosRoom}
+                tipoComprobante={tipoComprobante}
             />
         </Dashboard>
     )

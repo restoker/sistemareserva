@@ -5,10 +5,17 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 // import { DataNormalizada } from './TablePreorder';
 import { addToast } from '@heroui/react';
 import ModalCheckoutPayment from './ModalCheckoutPayment';
-import { TipoComprobante, TipoDocumento, TipoPago } from '@/interfaces';
+import { AdelantoRoom, Hospedaje, TipoComprobante, TipoDocumento, TipoPago } from '@/interfaces';
 
+interface TablaHabitacionProps {
+    tiposDePago: TipoPago[];
+    tiposDocumento: TipoDocumento[];
+    idRoom: string;
+    tipoComprobante: TipoComprobante[];
+    estadia: Hospedaje;
+}
 
-const TablaHabitacion = ({ tiposDePago, tiposDocumento, idRoom, tipoComprobante }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[], idRoom: string, tipoComprobante: TipoComprobante[] }) => {
+const TablaHabitacion = ({ tiposDePago, tiposDocumento, idRoom, tipoComprobante, estadia }: TablaHabitacionProps) => {
     const { dataRoom, setDataExtra, setOpen, setDataToProcess, setTotalPayment, setIsRoom } = usePreOrderStore();
     const checkbox = useRef<HTMLInputElement>(null);
     const [checked, setChecked] = useState(false);
@@ -21,11 +28,12 @@ const TablaHabitacion = ({ tiposDePago, tiposDocumento, idRoom, tipoComprobante 
     useEffect(() => {
         // calcular el total a pagar
         const total = dataRoom.reduce((acc, data) => acc + data.total!, 0);
-        const montoBase = Number((total / 1.18).toFixed(2));
-        const igv = total - montoBase;
-        setSubtotal(montoBase);
+        const adelanto = estadia.adelanto as number;
+        const montoBase = Number((total - adelanto) / 1.18).toFixed(2);
+        const igv = total - Number(montoBase);
+        setSubtotal(Number(montoBase));
         setSubtotalSinIgv(igv);
-        setTotal(total);
+        setTotal(total - adelanto);
     }, [dataRoom])
 
 

@@ -582,6 +582,20 @@
       "when": 1773964546833,
       "tag": "0082_fast_human_robot",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1774312188213,
+      "tag": "0083_powerful_princess_powerful",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1774314199996,
+      "tag": "0084_opposite_madelyne_pryor",
+      "breakpoints": true
     }
   ]
 }

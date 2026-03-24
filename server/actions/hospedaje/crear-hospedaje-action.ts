@@ -2,7 +2,7 @@
 
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { estadia, habitacion, huesped, ingreso, reserva } from "@/server/schema";
+import { adelantoHabitacion, estadia, habitacion, huesped, ingreso, reserva } from "@/server/schema";
 import { hospedajeSchema } from "@/types/hospedaje-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
@@ -19,12 +19,18 @@ export const crearHospedajeAction = actionClient
             const session = await auth();
             if (!session?.user) return { ok: false, msg: 'No tiene autorización para esta operación' };
             const usuarioId = session.user.id;
-            if (!usuarioId) return { ok: false, msg: 'El usuario no existe' };
+            // if (!usuarioId) return { ok: false, msg: 'El usuario no existe' };
             // verificar si el id de la habitacion existe
             const hab = await db.query.habitacion.findFirst({
                 where: (habitacion, { eq }) => eq(habitacion.id, habitacionId)
             });
             if (!hab) return { ok: false, msg: 'La habitación no existe' };
+
+            // verificar si el tipo de pago existe
+            const tipoPagoExist = await db.query.tipoPago.findFirst({
+                where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoId)
+            });
+            if (!tipoPagoExist) return { ok: false, msg: 'El tipo de pago no existe' };
 
             const cajaExiste = await db.query.caja.findFirst({
                 where: (caja, { eq }) => eq(caja.estado, 'abierto'),
@@ -63,11 +69,21 @@ export const crearHospedajeAction = actionClient
                         // crear ingreso
                         await tx.insert(ingreso).values({
                             monto: adelanto,
-                            descripcion: `Adelanto de la ${habitacion.nombre}`,
-                            tipoPagoId: tipoPagoId!,
+                            descripcion: `Adelanto de la ${hab.nombre}`,
+                            tipoPagoId: tipoPagoExist.id,
                             createdByUserId: usuarioId!,
                             cajaId: cajaExiste.id,
-                        })
+                        });
+
+                        await tx.insert(adelantoHabitacion).values({
+                            descripcion: `Adelanto de la ${hab.nombre}`,
+                            cajaId: cajaExiste.id,
+                            roomId: hab.id,
+                            createdByUserId: usuarioId,
+                            tipoPagoId: tipoPagoExist.id,
+                            monto: adelanto as number,
+                            createdAt: new Date(),
+                        });
                     }
 
                     for await (const [i, huesp] of huespedes.entries()) {

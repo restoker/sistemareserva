@@ -15,64 +15,16 @@ import {
     MenuItems,
 } from '@headlessui/react'
 import {
-    Bars3Icon,
     CalendarDaysIcon,
     CreditCardIcon,
     EllipsisVerticalIcon,
-    FaceFrownIcon,
-    FaceSmileIcon,
-    FireIcon,
-    HandThumbUpIcon,
-    HeartIcon,
-    PaperClipIcon,
     UserCircleIcon,
     XMarkIcon as XMarkIconMini,
 } from '@heroicons/react/20/solid'
-import { CheckCircleIcon } from '@heroicons/react/24/solid'
-import { Empresa, Recivo } from '@/interfaces'
-import { comprobantePago } from '@/server/schema'
-import formatPrice from '@/lib/format-price'
-
-
-const invoice = {
-    subTotal: '$8,800.00',
-    tax: '$1,760.00',
-    total: '$10,560.00',
-    items: [
-        {
-            id: 1,
-            title: 'Logo redesign',
-            description: 'New logo and digital asset playbook.',
-            hours: '20.0',
-            rate: '100.00',
-            price: '$2,000.00',
-        },
-        {
-            id: 2,
-            title: 'Website redesign',
-            description: 'Design and program new company website.',
-            hours: '52.0',
-            rate: '100.00',
-            price: '$5,200.00',
-        },
-        {
-            id: 3,
-            title: 'Business cards',
-            description: 'Design and production of 3.5" x 2.0" business cards.',
-            hours: '12.0',
-            rate: '100.00',
-            price: '$1,200.00',
-        },
-        {
-            id: 4,
-            title: 'T-shirt design',
-            description: 'Three t-shirt design concepts.',
-            hours: '4.0',
-            rate: '100.00',
-            price: '$400.00',
-        },
-    ],
-}
+// import { CheckCircleIcon } from '@heroicons/react/24/solid'
+import { Empresa, Recivo } from '@/interfaces';
+// import { comprobantePago } from '@/server/schema'
+import formatPrice from '@/lib/format-price';
 
 const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empresa }) => {
     console.log(recivo);
@@ -268,7 +220,7 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {recivo.productoVenta.map((item) => (
+                                    {recivo.productoVenta.length > 0 ? recivo.productoVenta.map((item) => (
                                         <tr key={item.productoId} className="border-b border-gray-100 dark:border-white/10">
                                             <td className="max-w-0 px-0 py-5 align-top">
                                                 <div className="truncate font-medium text-gray-900 dark:text-white">{item.producto.nombre}</div>
@@ -284,7 +236,24 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                                                 {formatPrice(Number(item.precio) * item.cantidad)}
                                             </td>
                                         </tr>
-                                    ))}
+                                    )) : null}
+                                    {recivo.adicional.length > 0 ? recivo.adicional.map((item) => (
+                                        <tr key={item.productoId} className="border-b border-gray-100 dark:border-white/10">
+                                            <td className="max-w-0 px-0 py-5 align-top">
+                                                <div className="truncate font-medium text-gray-900 dark:text-white">{item.producto.nombre}</div>
+                                                {/* <div className="truncate text-gray-500 dark:text-gray-400">{item.description}</div> */}
+                                            </td>
+                                            <td className="hidden py-5 pr-0 pl-8 text-right align-top text-gray-700 tabular-nums sm:table-cell dark:text-gray-300">
+                                                {item.cantidad}
+                                            </td>
+                                            <td className="hidden py-5 pr-0 pl-8 text-right align-top text-gray-700 tabular-nums sm:table-cell dark:text-gray-300">
+                                                {formatPrice(Number(item.precio))}
+                                            </td>
+                                            <td className="py-5 pr-0 pl-8 text-right align-top text-gray-700 tabular-nums dark:text-gray-300">
+                                                {formatPrice(Number(item.precio) * item.cantidad)}
+                                            </td>
+                                        </tr>
+                                    )) : null}
                                 </tbody>
                                 <tfoot>
                                     <tr>

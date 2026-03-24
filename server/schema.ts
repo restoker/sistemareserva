@@ -297,12 +297,13 @@ export const adicional = pgTable('adicional', {
     precio: real('precio').notNull(),
     isActive: boolean('isActive').default(true),
     isPaid: boolean('isPaid').default(false),
+    total: real('total'),
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     productoId: text('productoId').notNull().references(() => producto.id),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
     createdByUserId: text('createdByUserId').references(() => users.id),
+    habitacionAlquilerId: text('habitacionAlquilerId').references(() => habitacionAlquiler.id),
     ventaId: integer('ventaId').notNull().references(() => venta.id),
-    total: real('total'),
 }
     //, (table) => [
     //    primaryKey({ columns: [table.productoId, table.habitacionId] })
@@ -376,6 +377,20 @@ export const productoVenta = pgTable('productoVenta', {
     ventaId: integer('ventaId').notNull().references(() => venta.id),
     createdByUserId: text('createdByUserId').references(() => users.id),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
+});
+
+export const habitacionAlquiler = pgTable('comprobanteHabitacion', {
+    id: text("id")
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID()),
+    habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
+    total: real('total').notNull(),
+    montoCorriente: real('montoCorriente').notNull(),
+    descuento: real('descuento').notNull(),
+    comprobantePagoId: integer('comprobantePagoId').notNull().references(() => comprobantePago.id),
+    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
+    updateAt: timestamp('updated_at', { mode: 'date', withTimezone: true }).defaultNow(),
+    createdByUserId: text('createdByUserId').references(() => users.id),
 });
 
 export const tipoComprobantePago = pgTable('tipoComprobantePago', {

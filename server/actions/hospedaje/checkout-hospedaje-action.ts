@@ -2,7 +2,7 @@
 
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { adelantoHabitacion, estadia } from "@/server/schema";
+import { adelantoHabitacion, comprobantePago, estadia, tipoComprobantePago } from "@/server/schema";
 import { checkoutSchema } from "@/types/checkout-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
@@ -40,23 +40,23 @@ export const checkoutHospedajeAction = actionClient
             const hospedajes = await db.query.estadia.findMany({
                 where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, roomId as string), eq(estadia.checkOut, false)),
             });
-            console.log(hospedajes);
+            const totalAHabitacion = hospedajes[0].pago;
             if (isRoom) {
                 const total = hospedajes[0].pago;
                 console.log(total);
                 if (hospedajes.length > 0) {
-                    // for await (const hosp of hospedajes) {
-                    //     await db.update(estadia).set({
-                    //         checkOut: true,
-                    //         estadoPago: 'pagado',
-                    //         modifiedByUserId: userId,
-                    //     }).where(eq(estadia.id, hosp.id));
-                    // }
-                    // for await (const adelanto of adelantosHabitacion) {
-                    //     await db.update(adelantoHabitacion).set({
-                    //         activo: false,
-                    //     }).where(eq(adelantoHabitacion.id, adelanto.id));
-                    // }
+                    for await (const hosp of hospedajes) {
+                        await db.update(estadia).set({
+                            checkOut: true,
+                            estadoPago: 'pagado',
+                            modifiedByUserId: userId,
+                        }).where(eq(estadia.id, hosp.id));
+                    }
+                    for await (const adelanto of adelantosHabitacion) {
+                        await db.update(adelantoHabitacion).set({
+                            activo: false,
+                        }).where(eq(adelantoHabitacion.id, adelanto.id));
+                    }
 
                 }
                 // TODO: crear el recivo del pago
@@ -64,6 +64,9 @@ export const checkoutHospedajeAction = actionClient
             }
 
             // let extrasArray = [];
+            let totalExtras = 0;
+            let ventaId = 0;
+
             if (extras.length > 0) {
                 // const extrasPromise = extras.map(extra => {
                 //     return db.query.adicional.findFirst({
@@ -77,12 +80,37 @@ export const checkoutHospedajeAction = actionClient
                 for await (const extra of extras) {
                     const ext = await db.query.adicional.findFirst({
                         where: (adicional, { eq }) => eq(adicional.id, extra as string),
+                        with: {
+                            venta: {
+                                columns: {
+                                    id: true,
+                                }
+                            }
+                        }
                     });
                     if (!ext) return { ok: false, msg: 'Un adicional no existe' };
-                    console.log(ext);
+                    ventaId = ext.venta.id;
+                    totalExtras += Number(ext.total);
                 }
             }
 
+            tipoComprobanteExiste.correlative = tipoComprobanteExiste.correlative + 1;
+
+            await db.update(tipoComprobantePago).set({
+                correlative: tipoComprobanteExiste.correlative,
+            }).where(eq(tipoComprobantePago.id, tipoComprobanteExiste.id));
+
+            const newNumero = String(tipoComprobanteExiste.correlative).padStart(9, '0');
+
+            const nuevoComprobante = await db.insert(comprobantePago).values({
+                numero: newNumero,
+                monto: totalExtras + totalAHabitacion,
+                estado: true,
+                createdAt: new Date(),
+                updateAt: new Date(),
+                createdByUserId: userId,
+                tipoComprobantePagoId: tipoComprobanteExiste.id,
+            }).returning();
 
             // TODO: Implement checkout hospedaje logic
             //TODO: cambiar el campo checkout de la estadia a true

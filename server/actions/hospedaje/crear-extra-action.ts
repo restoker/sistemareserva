@@ -67,7 +67,7 @@ export const crearExtraAction = actionClient
                 if (productoExiste.stock < cantidad) {
                     return { ok: false, msg: `No hay stock suficiente, su stock es de: ${productoExiste.stock} unidades` };
                 }
-
+                // 
                 tipoComprobanteExiste.correlative = tipoComprobanteExiste.correlative + 1;
 
                 await tx.update(tipoComprobantePago).set({
@@ -85,7 +85,7 @@ export const crearExtraAction = actionClient
                     createdByUserId: userId,
                     tipoComprobantePagoId: tipoComprobanteExiste.id,
                 }).returning();
-
+                // 
                 const nuevaVenta = await tx.insert(venta).values({
                     lugarVentaId: productoExiste.lugarVentaId,
                     comprobantePagoId: nuevoComprobante[0].id,

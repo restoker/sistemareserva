@@ -2,11 +2,19 @@
 
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { adelantoHabitacion, comprobantePago, estadia, tipoComprobantePago } from "@/server/schema";
+import {
+    adelantoHabitacion,
+    adicional,
+    comprobantePago,
+    estadia,
+    habitacion,
+    habitacionAlquiler,
+    tipoComprobantePago,
+} from "@/server/schema";
 import { checkoutSchema } from "@/types/checkout-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
-import z from "zod";
+// import z from "zod";
 
 export const checkoutHospedajeAction = actionClient
     .inputSchema(checkoutSchema)
@@ -40,11 +48,21 @@ export const checkoutHospedajeAction = actionClient
             const hospedajes = await db.query.estadia.findMany({
                 where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, roomId as string), eq(estadia.checkOut, false)),
             });
-            const totalAHabitacion = hospedajes[0].pago;
+
+            const totalAHabitacion = hospedajes[0].pago || 0;
+
+            const adicionalesRoom = await db.query.adicional.findMany({
+                where: (adicional, { eq, and }) => and(eq(adicional.habitacionId, roomId as string), eq(adicional.isActive, true)),
+            });
+
+            // console.log(totalAHabitacion);
+            // console.log(adicionalesRoom);
+            // console.log(monto);
+            // console.log(discount);
+            // return { ok: true, msg: 'Todo bien :D' };
             if (isRoom) {
                 const total = hospedajes[0].pago;
-                console.log(total);
-                if (hospedajes.length > 0) {
+                if (hospedajes.length > 0 && (hospedajes[0].pago - hospedajes[0].adelanto!) === monto) {
                     for await (const hosp of hospedajes) {
                         await db.update(estadia).set({
                             checkOut: true,
@@ -58,6 +76,21 @@ export const checkoutHospedajeAction = actionClient
                         }).where(eq(adelantoHabitacion.id, adelanto.id));
                     }
 
+                    if (adicionalesRoom.length === 0) {
+                        // cambiar el estado dela habitación
+                        await db.update(habitacion).set({
+                            estado: 'limpieza',
+                        }).where(eq(habitacion.id, roomId as string));
+                    }
+                    // // crear ingreso
+                    // await db.insert(ingreso).values({
+                    //     monto: hospedajes[0].pago - hospedajes[0].adelanto! - Number(discount),
+                    //     descripcion: 'Checkout de habitación',
+                    //     tipoPagoId: metodoPagoId,
+                    //     cajaId: cajaExiste.id,
+                    //     createdByUserId: userId,
+                    // });
+
                 }
                 // TODO: crear el recivo del pago
                 // crear el ingreso
@@ -65,7 +98,6 @@ export const checkoutHospedajeAction = actionClient
 
             // let extrasArray = [];
             let totalExtras = 0;
-            let ventaId = 0;
 
             if (extras.length > 0) {
                 // const extrasPromise = extras.map(extra => {
@@ -89,8 +121,14 @@ export const checkoutHospedajeAction = actionClient
                         }
                     });
                     if (!ext) return { ok: false, msg: 'Un adicional no existe' };
-                    ventaId = ext.venta.id;
                     totalExtras += Number(ext.total);
+                }
+
+                if (totalAHabitacion === 0 && adicionalesRoom.length === extras.length) {
+                    // crear el comprobante de pago
+                    await db.update(habitacion).set({
+                        estado: 'limpieza',
+                    }).where(eq(habitacion.id, roomId as string));
                 }
             }
 
@@ -112,9 +150,31 @@ export const checkoutHospedajeAction = actionClient
                 tipoComprobantePagoId: tipoComprobanteExiste.id,
             }).returning();
 
+            const habitacionAlquilerId = await db.insert(habitacionAlquiler).values({
+                comprobantePagoId: nuevoComprobante[0].id,
+                createdAt: new Date(),
+                updateAt: new Date(),
+                createdByUserId: userId,
+                descuento: discount ?? 0,
+                habitacionId: habitacionExiste.id,
+                total: (totalExtras + totalAHabitacion) as number,
+                montoCorriente: (totalExtras + totalAHabitacion) as number,
+            }).returning()
+            // cambiar el estado de los adicionales y agregar el id del habitacionAlquiler
+            for await (const extra of extras) {
+                const ext = await db.query.adicional.findFirst({
+                    where: (adicional, { eq }) => eq(adicional.id, extra as string),
+                });
+                if (!ext) return { ok: false, msg: 'Data corrupta' };
+                await db.update(adicional).set({
+                    habitacionAlquilerId: habitacionAlquilerId[0].id,
+                    isActive: false,
+                }).where(eq(adicional.id, ext.id));
+            }
+
             // TODO: Implement checkout hospedaje logic
             //TODO: cambiar el campo checkout de la estadia a true
-            return { ok: true, msg: 'Hospedaje checkout correctamente' };
+            return { ok: true, msg: 'El checkout se realizó correctamente' };
         } catch (e) {
             return { ok: false, msg: 'El checkout del hospedaje falló' }
         }

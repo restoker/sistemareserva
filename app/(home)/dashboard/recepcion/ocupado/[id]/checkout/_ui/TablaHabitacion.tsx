@@ -16,7 +16,7 @@ interface TablaHabitacionProps {
 }
 
 const TablaHabitacion = ({ tiposDePago, tiposDocumento, idRoom, tipoComprobante, estadia }: TablaHabitacionProps) => {
-    const { dataRoom, setDataExtra, setOpen, setDataToProcess, setTotalPayment, setIsRoom } = usePreOrderStore();
+    const { dataRoom, setDataExtra, setOpen, setDataToProcess, setTotalPayment, setIsRoom, dataExtra } = usePreOrderStore();
     const checkbox = useRef<HTMLInputElement>(null);
     const [checked, setChecked] = useState(false);
     const [subtotal, setSubtotal] = useState<number>(0);
@@ -78,6 +78,14 @@ const TablaHabitacion = ({ tiposDePago, tiposDocumento, idRoom, tipoComprobante,
                             type="button"
                             className="block rounded-md bg-lime-600 px-3 py-1.5 text-center text-sm/6 font-semibold text-zinc-950 shadow-xs hover:bg-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 dark:bg-lime-500 dark:hover:bg-lime-400 dark:focus-visible:outline-lime-500"
                             onClick={() => {
+                                if (dataExtra.length > 0) {
+                                    addToast({
+                                        title: 'Primero cancela los adicionales',
+                                        description: 'Para hacer Checkout a la habitación, primero debe pagar los adicionales',
+                                        color: 'danger',
+                                    })
+                                    return;
+                                }
                                 setOpen(true);
                                 setDataToProcess(dataRoom);
                                 setTotalPayment(total);

@@ -34,6 +34,12 @@ export const comprobanteVentaMarketAction = actionClient
 
             if (!cajaExiste) return { ok: false, mag: 'No hay ninguna caja abierta' };
 
+            const tipoDePagoExiste = await db.query.tipoPago.findFirst({
+                where: (tipoPago, { eq }) => eq(tipoPago.id, tipoDePagoId),
+            })
+
+            if (!tipoDePagoExiste) return { ok: false, msg: 'El tipo de pago no existe' };
+
             let habitacion;
 
             if (habitacionId && habitacionId?.trim().length !== 0 && habitacionId.trim() !== '') {
@@ -83,7 +89,7 @@ export const comprobanteVentaMarketAction = actionClient
 
             if (habitacion) {
                 await db.transaction(async (tx) => {
-                    tipoComprobanteExiste.correlative = tipoComprobanteExiste.correlative + 1;
+                    tipoComprobanteExiste.correlative += 1;
 
                     await tx.update(tipoComprobantePago).set({
                         correlative: tipoComprobanteExiste.correlative,
@@ -140,7 +146,6 @@ export const comprobanteVentaMarketAction = actionClient
                             productoId: (await prod).id,
                         })
                     });
-
                 });
 
                 revalidatePath('/dashboard/recivos');

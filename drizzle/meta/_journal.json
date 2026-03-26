@@ -596,6 +596,41 @@
       "when": 1774314199996,
       "tag": "0084_opposite_madelyne_pryor",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1774483726294,
+      "tag": "0085_skinny_thaddeus_ross",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1774485049123,
+      "tag": "0086_ancient_medusa",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1774485747075,
+      "tag": "0087_whole_molecule_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1774487922824,
+      "tag": "0088_special_hobgoblin",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1774488434280,
+      "tag": "0089_colossal_echo",
+      "breakpoints": true
     }
   ]
 }

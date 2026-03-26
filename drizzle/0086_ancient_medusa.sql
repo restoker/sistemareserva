@@ -1,0 +1,1 @@
+ALTER TABLE "habitacionAlquiler" ADD COLUMN "recivo" real NOT NULL;

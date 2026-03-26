@@ -366,6 +366,7 @@ export const venta = pgTable('venta', {
     lugarVentaId: text('lugarVentaId').notNull().references(() => lugarVenta.id),
     comprobantePagoId: integer('comprobantePagoId').notNull().references(() => comprobantePago.id),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { mode: 'date', withTimezone: true }).defaultNow(),
     createdByUserId: text('createdByUserId').references(() => users.id),
 });
 
@@ -379,17 +380,18 @@ export const productoVenta = pgTable('productoVenta', {
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
 });
 
-export const habitacionAlquiler = pgTable('comprobanteHabitacion', {
+export const habitacionAlquiler = pgTable('habitacionAlquiler', {
     id: text("id")
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     total: real('total').notNull(),
-    montoCorriente: real('montoCorriente').notNull(),
+    recivio: real('recivio').notNull(), // lo que paga el cliente al hacer el checkout incluye el descuento
     descuento: real('descuento').notNull(),
     comprobantePagoId: integer('comprobantePagoId').notNull().references(() => comprobantePago.id),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
     updateAt: timestamp('updated_at', { mode: 'date', withTimezone: true }).defaultNow(),
+    cajaId: text('cajaId').notNull().references(() => caja.id),
     createdByUserId: text('createdByUserId').references(() => users.id),
 });
 

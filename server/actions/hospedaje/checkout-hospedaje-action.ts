@@ -10,6 +10,7 @@ import {
     habitacion,
     habitacionAlquiler,
     tipoComprobantePago,
+    venta,
 } from "@/server/schema";
 import { checkoutSchema } from "@/types/checkout-schema";
 import { actionClient } from "@/types/safe-action";
@@ -18,9 +19,10 @@ import { eq } from "drizzle-orm";
 
 export const checkoutHospedajeAction = actionClient
     .inputSchema(checkoutSchema)
-    .action(async ({ parsedInput: { extras, monto, metodoPagoId, nombreCompleto, numeroDocumento, telefono, tipoDocumentoId, direccion, discount, roomId, isRoom, tipoComprobanteId } }) => {
+    .action(async ({ parsedInput: { extras, monto, metodoPagoId, nombreCompleto, numeroDocumento, telefono, tipoDocumentoId, direccion, discount = 0, roomId, isRoom, tipoComprobanteId } }) => {
         // console.log({ extras, monto, metodoPagoId, nombreCompleto, numeroDocumento, telefono, tipoDocumentoId, direccion, discount, roomId });
         try {
+            if (monto < 0 || discount > monto) return { ok: false, msg: 'Data invalida' };
             const session = await auth();
             if (!session) return { ok: false, msg: 'No puede realizar esta operación' };
             const userId = session.user.id;
@@ -41,6 +43,11 @@ export const checkoutHospedajeAction = actionClient
             });
             if (!tipoComprobanteExiste) return { ok: false, msg: 'El tipo de comprobante de pago no existe' };
 
+            const metodoPagoExiste = await db.query.tipoPago.findFirst({
+                where: (tipoPago, { eq }) => eq(tipoPago.id, metodoPagoId)
+            });
+            if (!metodoPagoExiste) return { ok: false, msg: 'El metodo de pago no existe' };
+
             const adelantosHabitacion = await db.query.adelantoHabitacion.findMany({
                 where: (adelantoHabitacion, { eq, and }) => and(eq(adelantoHabitacion.id, roomId as string), eq(adelantoHabitacion.activo, true)),
             });
@@ -50,6 +57,8 @@ export const checkoutHospedajeAction = actionClient
             });
 
             const totalAHabitacion = hospedajes[0].pago || 0;
+
+            const deuda = totalAHabitacion - (hospedajes[0].adelanto || 0);
 
             const adicionalesRoom = await db.query.adicional.findMany({
                 where: (adicional, { eq, and }) => and(eq(adicional.habitacionId, roomId as string), eq(adicional.isActive, true)),
@@ -120,7 +129,11 @@ export const checkoutHospedajeAction = actionClient
                             }
                         }
                     });
+                    // actualizar el tipo de pago de los extras
                     if (!ext) return { ok: false, msg: 'Un adicional no existe' };
+                    await db.update(venta).set({
+                        tipoDePagoId: metodoPagoExiste.id,
+                    }).where(eq(venta.id, ext.venta.id));
                     totalExtras += Number(ext.total);
                 }
 
@@ -157,8 +170,9 @@ export const checkoutHospedajeAction = actionClient
                 createdByUserId: userId,
                 descuento: discount ?? 0,
                 habitacionId: habitacionExiste.id,
+                recivio: monto,
                 total: (totalExtras + totalAHabitacion) as number,
-                montoCorriente: (totalExtras + totalAHabitacion) as number,
+                cajaId: cajaExiste.id,
             }).returning()
             // cambiar el estado de los adicionales y agregar el id del habitacionAlquiler
             for await (const extra of extras) {
@@ -171,7 +185,6 @@ export const checkoutHospedajeAction = actionClient
                     isActive: false,
                 }).where(eq(adicional.id, ext.id));
             }
-
             // TODO: Implement checkout hospedaje logic
             //TODO: cambiar el campo checkout de la estadia a true
             return { ok: true, msg: 'El checkout se realizó correctamente' };

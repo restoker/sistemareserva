@@ -117,7 +117,7 @@ export const crearExtraAction = actionClient
 
             revalidatePath('/dashboard/recepcion');
             revalidatePath('/dashboard/inventario');
-            return { ok: true, msg: 'Extra creado correctamente' };
+            return { ok: true, msg: `Extra cargado a la habitacion ${habitacionExiste.nombre}` };
         } catch (e) {
             return { ok: false, msg: 'Error al crear el extra' };
         }

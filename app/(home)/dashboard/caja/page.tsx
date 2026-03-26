@@ -31,6 +31,10 @@ export default async function CajaPage() {
         where: (venta, { eq }) => eq(venta.cajaId, caja.id)
     })
     // TODO: obtener habitacion alquiler
+    const alquileres = await db.query.habitacionAlquiler.findMany({
+        // where: (habitacionAlquiler, { eq }) => eq(habitacionAlquiler.cajaId, caja.id)
+    });
+
     return (
         <Dashboard>
             <h1 className="text-white">Caja Page</h1>

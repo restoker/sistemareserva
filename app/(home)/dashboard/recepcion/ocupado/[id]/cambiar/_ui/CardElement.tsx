@@ -45,11 +45,21 @@ const CardElement = ({ room, estadiaId, currentRoomId }: { room: Habitacion, est
     });
 
     const handleChangeRoom = (id: string) => {
+        if (status === 'executing') return;
         execute({ newRoomId: id, estadiaId, currentRoomId })
     }
 
     return (
         <>
+            {status === 'executing'
+                ?
+                //add loading
+                <div className="fixed inset-0 flex items-center justify-center h-dvh w-dvw bg-white/5 backdrop-blur-md z-50">
+                    <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-lime-400"></div>
+                </div>
+                :
+                null
+            }
             <div
                 className="group overflow-hidden bg-gray-100  dark:bg-gray-800"
                 onBlur={handleBlur}

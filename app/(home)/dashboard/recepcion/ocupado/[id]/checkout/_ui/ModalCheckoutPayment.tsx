@@ -61,7 +61,7 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento, idRoom, tipoComprob
             tipoDocumentoId: '',
             telefono: '',
             metodoPagoId: '',
-            monto: pagototal - descuento,
+            monto: pagototal,
             extras: [],
             direccion: '',
             discount: descuento,
@@ -69,8 +69,16 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento, idRoom, tipoComprob
     });
 
     const onSubmit = (data: z.infer<typeof checkoutSchema>) => {
+        if (descuento > pagototal) {
+            addToast({
+                title: 'Error',
+                description: 'El descuento no puede ser mayor al monto a pagar',
+                color: 'danger'
+            })
+            return;
+        }
         data.roomId = idRoom;
-        console.log(data);
+        // console.log(data);
         if (isRoom) {
             // TODO: Handle room checkout
             // console.log(dataRoom);

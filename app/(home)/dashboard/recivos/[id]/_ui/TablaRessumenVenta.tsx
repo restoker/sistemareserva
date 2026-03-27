@@ -27,7 +27,7 @@ import { Empresa, Recivo } from '@/interfaces';
 import formatPrice from '@/lib/format-price';
 
 const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empresa }) => {
-    console.log(recivo);
+    // console.log(recivo);
     // const [selected, setSelected] = useState(moods[5]);
     return (
         <>

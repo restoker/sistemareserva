@@ -70,8 +70,8 @@ export const checkoutHospedajeAction = actionClient
             // console.log(discount);
             // return { ok: true, msg: 'Todo bien :D' };
             if (isRoom) {
-                const total = hospedajes[0].pago;
-                if (hospedajes.length > 0 && (hospedajes[0].pago - hospedajes[0].adelanto!) === monto) {
+                const total = hospedajes[0].pago - (hospedajes[0].adelanto || 0);
+                if (hospedajes.length > 0 && total === monto) {
                     for await (const hosp of hospedajes) {
                         await db.update(estadia).set({
                             checkOut: true,
@@ -170,7 +170,7 @@ export const checkoutHospedajeAction = actionClient
                 createdByUserId: userId,
                 descuento: discount ?? 0,
                 habitacionId: habitacionExiste.id,
-                recivio: monto,
+                recivio: monto - discount,
                 total: (totalExtras + totalAHabitacion) as number,
                 cajaId: cajaExiste.id,
             }).returning()

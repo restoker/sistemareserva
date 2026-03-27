@@ -70,6 +70,10 @@ export const cambiarHabitacionAction = actionClient
                     estado: 'libre',
                 }).where(eq(habitacion.id, habitacionExiste.id));
 
+                await tx.update(habitacion).set({
+                    estado: 'ocupado',
+                }).where(eq(habitacion.id, nuevaHabitacionExiste.id));
+
                 // cambiar las estadias del huesped o de los huespedes
 
                 for await (const estdia of estadiaExiste) {
@@ -98,11 +102,10 @@ export const cambiarHabitacionAction = actionClient
                         }).where(eq(adicional.id, adiconl.id));
                     }
                 }
-            }).then(() => {
-                return db.update(habitacion).set({
-                    estado: 'ocupado',
-                }).where(eq(habitacion.id, nuevaHabitacionExiste.id));
+
             });
+
+            // change the transaction to bach implementation in drizzleorm
             //TODO: cambiar el estado de la habitacion a free
             revalidatePath('/dashboard/recepcion');
             return { ok: true, msg: 'Cambio exitoso' };

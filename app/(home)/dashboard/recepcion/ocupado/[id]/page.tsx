@@ -30,15 +30,16 @@ export default async function HabitacionPage({ params }: { params: Promise<{ id:
         where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, id), eq(estadia.estadia, 'normal'), eq(estadia.checkOut, false)),
     })
 
-    console.log({ room });
+    // console.log({ room });
 
     if (!hospedaje) {
-        redirect('/dashboard/recepcion', RedirectType.replace);
+        redirect('/dashboard/recepcion');
+        // redirect('/dashboard/recepcion', RedirectType.replace);
     }
 
     if (!room) {
         // notFound();
-        redirect('/dashboard/recepcion', RedirectType.replace);
+        redirect('/dashboard/recepcion');
     }
 
     return (

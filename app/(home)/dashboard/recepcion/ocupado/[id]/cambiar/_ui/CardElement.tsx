@@ -4,9 +4,11 @@ import formatPrice from '@/lib/format-price';
 import { addToast } from '@heroui/react';
 import { useAction } from 'next-safe-action/hooks';
 import { cambiarHabitacionAction } from '@/server/actions/hospedaje/cambiar-habitacion-action';
+import { useRouter } from 'next/navigation';
 
 const CardElement = ({ room, estadiaId, currentRoomId }: { room: Habitacion, estadiaId: string, currentRoomId: string }) => {
     const [isFocused, setIsFocused] = useState(false);
+    const router = useRouter();
 
     const handleFocus = () => {
         setIsFocused(true);
@@ -21,10 +23,12 @@ const CardElement = ({ room, estadiaId, currentRoomId }: { room: Habitacion, est
             if (data) {
                 if (data.ok) {
                     addToast({
-                        title: 'Éxito',
+                        title: data.msg,
                         description: 'Habitación cambiada exitosamente',
                         color: 'success'
                     })
+                    router.push('/dashboard/recepcion');
+                    // window.location.reload();
                 } else {
                     addToast({
                         title: 'Error',
@@ -41,10 +45,11 @@ const CardElement = ({ room, estadiaId, currentRoomId }: { room: Habitacion, est
                 color: 'danger'
 
             })
-        }
+        },
     });
 
     const handleChangeRoom = (id: string) => {
+        // if()
         if (status === 'executing') return;
         execute({ newRoomId: id, estadiaId, currentRoomId })
     }
@@ -75,7 +80,10 @@ const CardElement = ({ room, estadiaId, currentRoomId }: { room: Habitacion, est
                         ?
                         <div
                             className='bg-lime-400 py-2 px-3 rounded-lg cursor-pointer text-black font-bold hover:-translate-y-0.5 transition-transform duration-200 mx-2'
-                            onClick={() => handleChangeRoom(room.id)}
+                            onClick={() => {
+                                if (status === 'executing') return;
+                                handleChangeRoom(room.id)
+                            }}
                         >
                             Cambiar
                         </div>

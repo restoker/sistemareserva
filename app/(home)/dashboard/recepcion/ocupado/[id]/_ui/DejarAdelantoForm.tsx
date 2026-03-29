@@ -73,7 +73,7 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago 
         execute(data);
     }
 
-    console.log(hospedaje);
+    // console.log(hospedaje);
 
     return (
         <form>

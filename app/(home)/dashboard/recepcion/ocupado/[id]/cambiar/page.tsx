@@ -7,11 +7,10 @@ export default async function CambiarHabitacionPage({ params, searchParams }: { 
     const { hospedajeId } = await searchParams;
 
     const habitaciones = await db.query.habitacion.findMany({
-        where: (habitacion, { eq, or }) => or(
+        where: (habitacion, { eq, or }) =>
             eq(habitacion.estado, 'libre'),
-            eq(habitacion.estado, 'limpieza'),
-            eq(habitacion.estado, 'mantenimiento'),
-        ),
+        // eq(habitacion.estado, 'limpieza'),
+        // eq(habitacion.estado, 'mantenimiento'),
         with: {
             tipoHabitacion: {
                 columns: {

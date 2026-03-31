@@ -1,10 +1,19 @@
 import db from "@/server";
 import Dashboard from "../_ui/Dashboard";
 import FormAbrirCaja from "./_ui/FormAbrirCaja";
+import CurrentCajaState from "./_ui/CurrentCajaState";
 
 export default async function CajaPage() {
     const caja = await db.query.caja.findFirst({
-        where: (caja, { eq }) => eq(caja.estado, 'abierto')
+        where: (caja, { eq }) => eq(caja.estado, 'abierto'),
+        with: {
+            usuario: {
+                columns: {
+                    name: true,
+                    lastname: true,
+                }
+            }
+        }
     });
     if (!caja) {
         return (
@@ -51,13 +60,13 @@ export default async function CajaPage() {
         where: (egreso, { eq }) => eq(egreso.cajaId, caja.id)
     })
 
-    console.log(ventas);
-    console.log(alquileres);
-    console.log(ingresos);
-
+    // console.log(ventas);
+    // console.log(alquileres);
+    // console.log(ingresos);
     return (
         <Dashboard>
-            <h1 className="text-white">Caja Page</h1>
+            {/* <h1 className="text-white">Caja Page</h1> */}
+            <CurrentCajaState caja={caja} />
         </Dashboard>
     )
 }

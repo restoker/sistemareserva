@@ -715,5 +715,25 @@ export const adelantoHabitacionRelation = relations(adelantoHabitacion, ({ one, 
         references: [habitacion.id],
         relationName: 'adelantoHabitacion_habitacion',
     }),
+}));
+
+export const cajaRelation = relations(caja, ({ one, many }) => ({
+    usuario: one(users, {
+        fields: [caja.userId],
+        references: [users.id],
+        relationName: 'caja_usuario',
+    }),
+    ingresos: many(ingreso, {
+        relationName: 'ingreso_caja',
+    }),
+    egresos: many(egreso, {
+        relationName: 'egreso_caja',
+    }),
+    ventas: many(venta, {
+        relationName: 'venta_caja',
+    }),
+    alquileres: many(habitacionAlquiler, {
+        relationName: 'habitacionAlquiler_caja',
+    }),
 }))
 

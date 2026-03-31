@@ -23,3 +23,4 @@ export * from './tipo-comprobante';
 export * from './recivo';
 export * from './venta';
 export * from './adelanto-room';
+export * from './caja';

@@ -28,12 +28,32 @@ export default async function CajaPage() {
     }
     // TODO: obtener las ventas
     const ventas = await db.query.venta.findMany({
-        where: (venta, { eq }) => eq(venta.cajaId, caja.id)
+        where: (venta, { eq, and }) => (eq(venta.cajaId, caja.id)),
+        with: {
+            tipoDePago: {
+                columns: {
+                    nombre: true,
+                    id: true,
+                }
+            }
+        }
     })
     // TODO: obtener habitacion alquiler
     const alquileres = await db.query.habitacionAlquiler.findMany({
         where: (habitacionAlquiler, { eq }) => eq(habitacionAlquiler.cajaId, caja.id)
     });
+
+    const ingresos = await db.query.ingreso.findMany({
+        where: (ingreso, { eq }) => eq(ingreso.cajaId, caja.id)
+    });
+
+    const egresos = await db.query.egreso.findMany({
+        where: (egreso, { eq }) => eq(egreso.cajaId, caja.id)
+    })
+
+    console.log(ventas);
+    console.log(alquileres);
+    console.log(ingresos);
 
     return (
         <Dashboard>

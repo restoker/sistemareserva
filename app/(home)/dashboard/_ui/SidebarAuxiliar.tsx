@@ -53,7 +53,16 @@ const navigation = [
             { name: 'Reporte proveedor', href: '#' },
         ],
     },
-    { name: 'Caja', href: '/dashboard/caja', icon: CurrencyDollarIcon, current: false },
+    {
+        name: 'Cuentas',
+        icon: CurrencyDollarIcon,
+        current: false,
+        children: [
+            { name: 'Caja actual', href: '/dashboard/caja' },
+            { name: 'Reporte diario', href: '/dashboard/caja/diario' },
+            { name: 'Reporte mensual', href: '/dashboard/caja/mensual' },
+        ]
+    },
     {
         name: 'Otros Ingresos',
         icon: DocumentCurrencyDollarIcon,

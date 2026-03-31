@@ -2,7 +2,7 @@
 
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { adicional, comprobantePago, producto, tipoComprobantePago, venta } from "@/server/schema";
+import { adicional, comprobantePago, producto, productoVenta, tipoComprobantePago, venta } from "@/server/schema";
 import { crearExtraSchema } from "@/types/crear-extra-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
@@ -100,6 +100,13 @@ export const crearExtraAction = actionClient
                 await tx.update(producto).set({
                     stock: productoExiste.stock - cantidad,
                 }).where(eq(producto.id, productoExiste.id));
+
+                await tx.insert(productoVenta).values({
+                    productoId: productoExiste.id,
+                    ventaId: nuevanVentaCreada,
+                    precio: productoExiste.precioTurista,
+                    cantidad: cantidad,
+                })
 
                 await tx.insert(adicional).values({
                     cantidad,

@@ -24,3 +24,4 @@ export * from './recivo';
 export * from './venta';
 export * from './adelanto-room';
 export * from './caja';
+export * from './alquileres';

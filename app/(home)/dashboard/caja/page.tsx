@@ -49,24 +49,49 @@ export default async function CajaPage() {
     })
     // TODO: obtener habitacion alquiler
     const alquileres = await db.query.habitacionAlquiler.findMany({
-        where: (habitacionAlquiler, { eq }) => eq(habitacionAlquiler.cajaId, caja.id)
+        where: (habitacionAlquiler, { eq }) => eq(habitacionAlquiler.cajaId, caja.id),
+    });
+
+    const otrosIngresos = await db.query.ingreso.findMany({
+        where: (ingreso, { eq, and }) => and(eq(ingreso.cajaId, caja.id), eq(ingreso.otros, true)),
+        with: {
+            tipoPago: {
+                columns: {
+                    id: true,
+                    nombre: true,
+                }
+            }
+        }
     });
 
     const ingresos = await db.query.ingreso.findMany({
-        where: (ingreso, { eq }) => eq(ingreso.cajaId, caja.id)
+        where: (ingreso, { eq, and }) => and(eq(ingreso.cajaId, caja.id), eq(ingreso.otros, false)),
+        with: {
+            tipoPago: {
+                columns: {
+                    id: true,
+                    nombre: true,
+                }
+            }
+        }
     });
 
-    const egresos = await db.query.egreso.findMany({
-        where: (egreso, { eq }) => eq(egreso.cajaId, caja.id)
+    const egresosCaja = await db.query.egreso.findMany({
+        where: (egreso, { eq }) => eq(egreso.cajaId, caja.id),
     })
-
     // console.log(ventas);
     // console.log(alquileres);
     // console.log(ingresos);
     return (
         <Dashboard>
             {/* <h1 className="text-white">Caja Page</h1> */}
-            <CurrentCajaState caja={caja} />
+            <CurrentCajaState
+                caja={caja}
+                egresos={egresosCaja}
+                otrosIngresos={otrosIngresos}
+                ingresosVenta={ingresos}
+                alquileres={alquileres}
+            />
         </Dashboard>
     )
 }

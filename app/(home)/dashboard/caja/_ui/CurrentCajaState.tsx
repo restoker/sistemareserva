@@ -1,35 +1,88 @@
-import { Caja } from '@/interfaces'
-import React from 'react'
+'use client';
+import { Alquileres, Caja, Egresos, Ingresos } from '@/interfaces'
+import formatPrice from '@/lib/format-price';
+import React, { useEffect, useState } from 'react';
 
-const CurrentCajaState = ({ caja }: { caja: Caja }) => {
-    console.log(caja);
+interface IProps {
+    caja: Caja;
+    egresos: Egresos[];
+    otrosIngresos: Ingresos[];
+    ingresosVenta: Ingresos[];
+    alquileres: Alquileres[];
+}
+
+const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquileres }: IProps) => {
+    const [egesosResumen, setegesosResumen] = useState(0);
+    const [otros, setOtros] = useState(0);
+    const [ingresos, setIngresos] = useState(0);
+    const [alquiler, setAlquiler] = useState(0);
+
+    useEffect(() => {
+        if (egresos.length === 0) return;
+        const total = egresos.reduce((acc, egreso) => acc + egreso.monto, 0);
+        setegesosResumen(total);
+    }, [egresos]);
+
+    useEffect(() => {
+        if (otrosIngresos.length === 0) return;
+        const total = otrosIngresos.reduce((acc, ingreso) => acc + ingreso.monto, 0);
+        setOtros(total);
+    }, [otrosIngresos]);
+
+    useEffect(() => {
+        if (ingresosVenta.length === 0) return;
+        const total = ingresosVenta.reduce((acc, ingreso) => acc + ingreso.monto, 0);
+        setIngresos(total);
+    }, [ingresosVenta]);
+
+    useEffect(() => {
+        if (alquileres.length === 0) return;
+        const total = alquileres.reduce((acc, alquiler) => acc + (alquiler.recivio - alquiler.descuento), 0);
+        setAlquiler(total);
+    }, [alquileres]);
+
+
+    // console.log(caja);
     return (
         <>
             <div className="bg-gray-50 py-2 dark:bg-zinc-800">
                 <div className="mx-auto max-w-2xl px-6 lg:max-w-7xl lg:px-8">
-                    <h2 className="text-3xl font-bold text-lime-600 dark:text-lime-400">Estado actual de la caja</h2>
+                    <h2 className="text-3xl font-bold text-lime-600 dark:text-lime-400">Caja de: {caja.usuario.name}</h2>
                     {/* <p className="mx-auto mt-2 max-w-lg text-center text-4xl font-semibold tracking-tight text-balance text-gray-950 sm:text-5xl dark:text-white">
                         Estado actual de la caja
                     </p> */}
                     <div className="mt-10 grid gap-4 lg:grid-cols-3 lg:grid-rows-2">
                         <div className="relative lg:row-span-2">
-                            <div className="absolute inset-px rounded-lg bg-white lg:rounded-l-4xl dark:bg-zinc-950" />
+                            <div className="absolute inset-px rounded-lg lg:rounded-l-4xl bg-linear-to-b from-zinc-950 to-blue-500" />
                             <div className="relative flex h-full flex-col overflow-hidden rounded-[calc(var(--radius-lg)+1px)] lg:rounded-l-[calc(2rem+1px)]">
                                 <div className="px-8 pt-8 pb-3 sm:px-10 sm:pt-10 sm:pb-0">
                                     <p className="mt-2 text-lg font-medium tracking-tight text-gray-950 max-lg:text-center dark:text-white">
-                                        Mobile friendly
+                                        Ingresos de la caja
                                     </p>
-                                    <p className="mt-2 max-w-lg text-sm/6 text-gray-600 max-lg:text-center dark:text-gray-400">
-                                        Anim aute id magna aliqua ad ad non deserunt sunt. Qui irure qui lorem cupidatat commodo.
+                                    <p className="mt-2 max-w-lg text-sm/6 text-gray-600 max-lg:text-center dark:text-gray-200">
+                                        Datos relevantes de la apertuda de la caja y resumen de las ganancias del día de la caja.
                                     </p>
                                 </div>
                                 <div className="@container relative min-h-120 w-full grow max-lg:mx-auto max-lg:max-w-sm">
                                     <div className="absolute inset-x-10 top-10 bottom-0 overflow-hidden rounded-t-[12cqw] border-x-[3cqw] border-t-[3cqw] border-gray-700 bg-gray-900 shadow-2xl dark:shadow-none dark:outline dark:outline-white/20">
-                                        <img
-                                            alt=""
-                                            src="https://tailwindcss.com/plus-assets/img/component-images/bento-03-mobile-friendly.png"
-                                            className="size-full object-cover object-top"
-                                        />
+                                        <div className='p-3 flex flex-col space-y-2'>
+                                            <p className='text-white font-bold'>
+                                                Fecha de Apertura:{" "}
+                                                <span className='font-normal'>{new Date(caja.fechaApertura!).toLocaleDateString('es-ES', { timeZone: 'America/Argentina/Buenos_Aires' })}</span>
+                                            </p>
+                                            <p className='text-white font-bold'>
+                                                Hora de Apertura:{" "}
+                                                <span className='font-normal'>{new Date(caja.fechaApertura!).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
+                                            </p>
+                                        </div>
+                                        <div className='p-3 space-y-3'>
+                                            <p className='text-cyan-100 font-bold'>Monto de apertura de caja:{" "}
+                                                <span className='font-normal'>{formatPrice(caja.montoApertura)}</span>
+                                            </p>
+                                            <p className='text-cyan-100 font-bold'>Total de Ingresos:{" "}
+                                                <span className='font-normal'>{formatPrice(caja.montoCierre!)}</span>
+                                            </p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -37,11 +90,11 @@ const CurrentCajaState = ({ caja }: { caja: Caja }) => {
                         </div>
 
                         <div className="relative max-lg:row-start-1">
-                            <div className="absolute inset-px rounded-lg bg-white max-lg:rounded-t-4xl dark:bg-zinc-950" />
+                            <div className="absolute inset-px rounded-lg max-lg:rounded-t-4xl bg-linear-to-b from-zinc-950 to-lime-500" />
                             <div className="relative flex h-full flex-col overflow-hidden rounded-[calc(var(--radius-lg)+1px)] max-lg:rounded-t-[calc(2rem+1px)]">
                                 <div className="px-8 pt-8 sm:px-10 sm:pt-10">
-                                    <p className="mt-2 text-lg font-medium tracking-tight text-gray-950 max-lg:text-center dark:text-white">
-                                        Performance
+                                    <p className="mt-2 text-lg font-medium tracking-tight text-gray-950 max-lg:text-center dark:text-zinc-50">
+                                        Pagos Virtuales
                                     </p>
                                     <p className="mt-2 max-w-lg text-sm/6 text-gray-600 max-lg:text-center dark:text-gray-400">
                                         Lorem ipsum, dolor sit amet consectetur adipisicing elit maiores impedit.
@@ -64,15 +117,23 @@ const CurrentCajaState = ({ caja }: { caja: Caja }) => {
                         </div>
 
                         <div className="relative max-lg:row-start-3 lg:col-start-2 lg:row-start-2">
-                            <div className="absolute inset-px rounded-lg bg-white dark:bg-zinc-950" />
+                            <div className="absolute inset-px rounded-lg bg-linear-to-b from-zinc-950 to-red-400" />
                             <div className="relative flex h-full flex-col overflow-hidden rounded-[calc(var(--radius-lg)+1px)]">
                                 <div className="px-8 pt-8 sm:px-10 sm:pt-10">
                                     <p className="mt-2 text-lg font-medium tracking-tight text-gray-950 max-lg:text-center dark:text-white">
-                                        Security
+                                        Egresos
                                     </p>
-                                    <p className="mt-2 max-w-lg text-sm/6 text-gray-600 max-lg:text-center dark:text-gray-400">
+                                    {/* <p className="mt-2 max-w-lg text-sm/6 text-gray-600 max-lg:text-center dark:text-gray-400">
                                         Morbi viverra dui mi arcu sed. Tellus semper adipiscing suspendisse semper morbi.
-                                    </p>
+                                    </p> */}
+                                    <div className='p-3 flex flex-col space-y-2'>
+                                        <p className='text-white font-bold'>
+                                            Total Egresos:{" "}
+                                            <span className='font-normal'>{formatPrice(egesosResumen)}</span>
+                                        </p>
+
+                                    </div>
+
                                 </div>
                                 <div className="@container flex flex-1 items-center max-lg:py-6 lg:pb-2">
                                     <img
@@ -91,11 +152,11 @@ const CurrentCajaState = ({ caja }: { caja: Caja }) => {
                         </div>
 
                         <div className="relative lg:row-span-2">
-                            <div className="absolute inset-px rounded-lg bg-white max-lg:rounded-b-4xl lg:rounded-r-4xl dark:bg-zinc-950" />
+                            <div className="absolute inset-px rounded-lg bg-linear-to-b from-zinc-950 to-cyan-400 max-lg:rounded-b-4xl lg:rounded-r-4xl" />
                             <div className="relative flex h-full flex-col overflow-hidden rounded-[calc(var(--radius-lg)+1px)] max-lg:rounded-b-[calc(2rem+1px)] lg:rounded-r-[calc(2rem+1px)]">
                                 <div className="px-8 pt-8 pb-3 sm:px-10 sm:pt-10 sm:pb-0">
                                     <p className="mt-2 text-lg font-medium tracking-tight text-gray-950 max-lg:text-center dark:text-white">
-                                        Powerful APIs
+                                        Resumen
                                     </p>
                                     <p className="mt-2 max-w-lg text-sm/6 text-gray-600 max-lg:text-center dark:text-gray-400">
                                         Sit quis amet rutrum tellus ullamcorper ultricies libero dolor eget sem sodales gravida.

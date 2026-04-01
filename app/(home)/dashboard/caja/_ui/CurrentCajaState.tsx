@@ -1,6 +1,7 @@
 'use client';
 import { Alquileres, Caja, Egresos, Ingresos } from '@/interfaces'
 import formatPrice from '@/lib/format-price';
+import { set } from 'lodash';
 import React, { useEffect, useState } from 'react';
 
 interface IProps {
@@ -12,27 +13,49 @@ interface IProps {
 }
 
 const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquileres }: IProps) => {
-    const [egesosResumen, setegesosResumen] = useState(0);
+    const [egresosResumen, setegresosResumen] = useState(0);
     const [otros, setOtros] = useState(0);
     const [ingresos, setIngresos] = useState(0);
     const [alquiler, setAlquiler] = useState(0);
+    const [plin, setPlin] = useState(0);
+    const [yape, setYape] = useState(0);
+    const [tarjeta, setTarjeta] = useState(0);
+    const [total, setTotal] = useState(0);
 
-    useEffect(() => {
-        if (egresos.length === 0) return;
-        const total = egresos.reduce((acc, egreso) => acc + egreso.monto, 0);
-        setegesosResumen(total);
-    }, [egresos]);
+    console.log(alquileres);
 
     useEffect(() => {
         if (otrosIngresos.length === 0) return;
-        const total = otrosIngresos.reduce((acc, ingreso) => acc + ingreso.monto, 0);
-        setOtros(total);
+        const total = otrosIngresos.reduce((acc, ingreso) => {
+            if (ingreso.tipoPago.nombre.toLowerCase() === 'plin') {
+                setPlin((state) => state + ingreso.monto);
+            }
+            if (ingreso.tipoPago.nombre.toLowerCase() === 'yape') {
+                setYape((state) => state + ingreso.monto);
+            }
+            if (ingreso.tipoPago.nombre.includes('Tarjeta')) {
+                setTarjeta((state) => state + ingreso.monto);
+            }
+            return acc + ingreso.monto;
+        }, 0);
+        setTotal(state => state + total);
     }, [otrosIngresos]);
 
     useEffect(() => {
         if (ingresosVenta.length === 0) return;
-        const total = ingresosVenta.reduce((acc, ingreso) => acc + ingreso.monto, 0);
-        setIngresos(total);
+        const total = ingresosVenta.reduce((acc, ingreso) => {
+            if (ingreso.tipoPago.nombre.toLowerCase() === 'plin') {
+                setPlin((state) => state + ingreso.monto);
+            }
+            if (ingreso.tipoPago.nombre.toLowerCase() === 'yape') {
+                setYape((state) => state + ingreso.monto);
+            }
+            if (ingreso.tipoPago.nombre.includes('Tarjeta')) {
+                setTarjeta((state) => state + ingreso.monto);
+            }
+            return acc + ingreso.monto;
+        }, 0);
+        setTotal(state => state + total);
     }, [ingresosVenta]);
 
     useEffect(() => {
@@ -41,6 +64,13 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
         setAlquiler(total);
     }, [alquileres]);
 
+
+    useEffect(() => {
+        if (egresos.length === 0) return;
+        const total = egresos.reduce((acc, egreso) => acc + egreso.monto, 0);
+
+        setegresosResumen(total);
+    }, [egresos]);
 
     // console.log(caja);
     return (
@@ -96,21 +126,15 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
                                     <p className="mt-2 text-lg font-medium tracking-tight text-gray-950 max-lg:text-center dark:text-zinc-50">
                                         Pagos Virtuales
                                     </p>
-                                    <p className="mt-2 max-w-lg text-sm/6 text-gray-600 max-lg:text-center dark:text-gray-400">
-                                        Lorem ipsum, dolor sit amet consectetur adipisicing elit maiores impedit.
+                                    <p className="mt-2 max-w-lg text-sm/6 text-gray-600 max-lg:text-center dark:text-gray-200">
+                                        Pagos mediante plataformas digitales, por ejemplo: YAPE, PLIN, etc.
                                     </p>
                                 </div>
-                                <div className="flex flex-1 items-center justify-center px-8 max-lg:pt-10 max-lg:pb-12 sm:px-10 lg:pb-2">
-                                    <img
-                                        alt=""
-                                        src="https://tailwindcss.com/plus-assets/img/component-images/bento-03-performance.png"
-                                        className="w-full max-lg:max-w-xs dark:hidden"
-                                    />
-                                    <img
-                                        alt=""
-                                        src="https://tailwindcss.com/plus-assets/img/component-images/dark-bento-03-performance.png"
-                                        className="w-full not-dark:hidden max-lg:max-w-xs"
-                                    />
+                                <div className="flex flex-col flex-1 justify-center px-8 max-lg:pt-10 max-lg:pb-12 sm:px-10 lg:pb-2">
+                                    <p className='text-white'>Pagos con YAPE: {" "}
+                                        <span className='font-normal'>{formatPrice(caja.montoApertura)}</span></p>
+                                    <p className='text-white'>Pagos con Tarjeta: </p>
+                                    <p className='text-white'>Pagos con PLIN: </p>
                                 </div>
                             </div>
                             <div className="pointer-events-none absolute inset-px rounded-lg shadow-sm outline outline-black/5 max-lg:rounded-t-4xl dark:outline-white/15" />
@@ -129,7 +153,7 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
                                     <div className='p-3 flex flex-col space-y-2'>
                                         <p className='text-white font-bold'>
                                             Total Egresos:{" "}
-                                            <span className='font-normal'>{formatPrice(egesosResumen)}</span>
+                                            <span className='font-normal'>{formatPrice(egresosResumen)}</span>
                                         </p>
 
                                     </div>

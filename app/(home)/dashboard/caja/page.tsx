@@ -79,9 +79,7 @@ export default async function CajaPage() {
     const egresosCaja = await db.query.egreso.findMany({
         where: (egreso, { eq }) => eq(egreso.cajaId, caja.id),
     })
-    // console.log(ventas);
-    // console.log(alquileres);
-    // console.log(ingresos);
+
     return (
         <Dashboard>
             {/* <h1 className="text-white">Caja Page</h1> */}

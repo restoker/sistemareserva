@@ -410,6 +410,8 @@ export const comprobantePago = pgTable('comprobantePago', {
     numero: text('numero').notNull(),
     monto: real('monto').notNull(),
     estado: boolean('estado').default(true),
+    direccion: text('direccion'),
+    telefono: text('telefono'),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
     updateAt: timestamp('updated_at', { mode: 'date', withTimezone: true }).defaultNow(),
     createdByUserId: text('createdByUserId').references(() => users.id),

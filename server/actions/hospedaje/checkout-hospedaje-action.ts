@@ -163,7 +163,6 @@ export const checkoutHospedajeAction = actionClient
                 tipoComprobantePagoId: tipoComprobanteExiste.id,
                 ...(direccion && { direccion }),
                 ...(telefono && { telefono }),
-
             }).returning();
 
             const habitacionAlquilerId = await db.insert(habitacionAlquiler).values({

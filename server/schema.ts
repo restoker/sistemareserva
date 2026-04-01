@@ -412,9 +412,12 @@ export const comprobantePago = pgTable('comprobantePago', {
     estado: boolean('estado').default(true),
     direccion: text('direccion'),
     telefono: text('telefono'),
+    numeroDocumento: text('numeroDocumento'),
+    nombre: text('nombre'),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
     updateAt: timestamp('updated_at', { mode: 'date', withTimezone: true }).defaultNow(),
     createdByUserId: text('createdByUserId').references(() => users.id),
+    tipoDocumentoId: text('tipoDocumentoId').references(() => tipoDocumento.id),
     tipoComprobantePagoId: integer('tipoComprobantePagoId').notNull().references(() => tipoComprobantePago.id),
 });
 //comment this code
@@ -427,7 +430,6 @@ export const cajero = pgTable('cajero', {
     activo: boolean('activo').default(false),
 });
 */
-
 export const caja = pgTable('caja', {
     id: text("id")
         .primaryKey()
@@ -440,7 +442,6 @@ export const caja = pgTable('caja', {
     userId: text('userId').notNull().references(() => users.id),
     fechaCreada: timestamp('fecha_creada', { mode: 'date', withTimezone: true }),
 });
-
 //     id: text("id")
 //         .primaryKey()
 //         .$defaultFn(() => crypto.randomUUID()),

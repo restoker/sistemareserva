@@ -1,0 +1,1 @@
+ALTER TABLE "comprobantePago" ALTER COLUMN "tipoDocumentoId" SET DATA TYPE text;

@@ -14,6 +14,7 @@ export interface Venta {
     } | null;
     tipoDePago: {
         nombre: string;
+        id: string;
     };
     comprobantePago: {
         monto: number;

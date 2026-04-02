@@ -34,6 +34,8 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento, idRoom, tipoComprob
                         description: data.msg,
                         color: 'success'
                     })
+                    setOpen(false);
+                    // window.location.reload(); 
                 } else {
                     addToast({
                         title: 'Error',

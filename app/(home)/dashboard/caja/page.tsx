@@ -15,6 +15,7 @@ export default async function CajaPage() {
             }
         }
     });
+
     if (!caja) {
         return (
             <Dashboard>
@@ -44,6 +45,28 @@ export default async function CajaPage() {
                     nombre: true,
                     id: true,
                 }
+            },
+            comprobantePago: {
+                columns: {
+                    monto: true,
+                },
+                with: {
+                    tipoComprobantePago: {
+                        columns: {
+                            nombre: true,
+                            serie: true,
+                        }
+                    }
+                }
+            },
+            productoVenta: {
+                columns: {
+                    precio: true,
+                    cantidad: true,
+                }
+            },
+            user: {
+
             }
         }
     })
@@ -78,7 +101,7 @@ export default async function CajaPage() {
 
     const egresosCaja = await db.query.egreso.findMany({
         where: (egreso, { eq }) => eq(egreso.cajaId, caja.id),
-    })
+    });
 
     return (
         <Dashboard>
@@ -89,6 +112,7 @@ export default async function CajaPage() {
                 otrosIngresos={otrosIngresos}
                 ingresosVenta={ingresos}
                 alquileres={alquileres}
+                ventas={ventas}
             />
         </Dashboard>
     )

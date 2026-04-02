@@ -1,5 +1,5 @@
 'use client';
-import { Alquileres, Caja, Egresos, Ingresos } from '@/interfaces'
+import { Alquileres, Caja, Egresos, Ingresos, Venta } from '@/interfaces'
 import formatPrice from '@/lib/format-price';
 import { set } from 'lodash';
 import React, { useEffect, useState } from 'react';
@@ -10,6 +10,7 @@ interface IProps {
     otrosIngresos: Ingresos[];
     ingresosVenta: Ingresos[];
     alquileres: Alquileres[];
+    ventas: Venta[]
 }
 
 const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquileres }: IProps) => {
@@ -22,7 +23,7 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
     const [tarjeta, setTarjeta] = useState(0);
     const [total, setTotal] = useState(0);
 
-    console.log(alquileres);
+    // console.log(alquileres);
 
     useEffect(() => {
         if (otrosIngresos.length === 0) return;

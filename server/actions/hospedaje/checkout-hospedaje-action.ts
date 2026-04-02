@@ -15,12 +15,16 @@ import {
 import { checkoutSchema } from "@/types/checkout-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 // import z from "zod";
 
 export const checkoutHospedajeAction = actionClient
     .inputSchema(checkoutSchema)
     .action(async ({ parsedInput: { extras, monto, metodoPagoId, nombreCompleto, numeroDocumento, telefono, tipoDocumentoId, direccion, discount = 0, roomId, isRoom, tipoComprobanteId } }) => {
         // console.log({ extras, monto, metodoPagoId, nombreCompleto, numeroDocumento, telefono, tipoDocumentoId, direccion, discount, roomId });
+
+        // console.log(monto);
+        // return { ok: true, msg: 'Todo bien' };
         try {
             if (monto < 0 || discount > monto) return { ok: false, msg: 'Data invalida' };
             const session = await auth();
@@ -198,6 +202,7 @@ export const checkoutHospedajeAction = actionClient
                 }).where(eq(adicional.id, ext.id));
             }
             // TODO: Implement checkout hospedaje logic
+            revalidatePath('/dashboard/recepcion/ocupado', 'page');
             //TODO: cambiar el campo checkout de la estadia a true
             return { ok: true, msg: 'El checkout se realizó correctamente' };
         } catch (e) {

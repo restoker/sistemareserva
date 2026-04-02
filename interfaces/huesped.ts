@@ -2,7 +2,7 @@ export interface Huesped {
     id: string;
     email: string | null;
     direccion: string;
-    telefono: string;
+    telefono: string | null;
     habitacionId: string;
     pais: string;
     tipoHuesped: "natural" | "empresa" | null;

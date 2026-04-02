@@ -360,6 +360,7 @@ export const venta = pgTable('venta', {
     cliente: text('cliente'),
     numeroDocument: text('numeroDocumento'),
     direccion: text('direccion'),
+    isTemporal: boolean('isTemporal').default(false),
     cajaId: text('cajaId').notNull().references(() => caja.id),
     tipoDocumento: text('tipoDocumento').references(() => tipoDocumento.id),
     tipoDePagoId: text('tipoDePago').notNull().references(() => tipoPago.id),
@@ -384,13 +385,14 @@ export const habitacionAlquiler = pgTable('habitacionAlquiler', {
     id: text("id")
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
-    habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     total: real('total').notNull(),
     recivio: real('recivio').notNull(), // lo que paga el cliente al hacer el checkout incluye el descuento
     descuento: real('descuento').notNull(),
     comprobantePagoId: integer('comprobantePagoId').notNull().references(() => comprobantePago.id),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
     updateAt: timestamp('updated_at', { mode: 'date', withTimezone: true }).defaultNow(),
+    habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
+    tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
     cajaId: text('cajaId').notNull().references(() => caja.id),
     createdByUserId: text('createdByUserId').references(() => users.id),
 });
@@ -454,7 +456,6 @@ export const caja = pgTable('caja', {
 //         .$defaultFn(() => crypto.randomUUID()),
 //     nombre: text('nombre').notNull(),
 // })
-
 export const amenitiesRelations = relations(amenities, ({ many }) => ({
     // habitaciones: many(habitacion, {
     //     relationName: 'habitacion_amenities',

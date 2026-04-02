@@ -48,6 +48,12 @@ export const checkoutHospedajeAction = actionClient
             });
             if (!metodoPagoExiste) return { ok: false, msg: 'El metodo de pago no existe' };
 
+            const tipoDocumentoExiste = await db.query.tipoDocumento.findFirst({
+                where: (tipoDocumento, { eq }) => eq(tipoDocumento.id, tipoDocumentoId)
+            });
+
+            if (!tipoDocumentoExiste) return { ok: false, msg: 'El tipo de documento no existe' };
+
             const adelantosHabitacion = await db.query.adelantoHabitacion.findMany({
                 where: (adelantoHabitacion, { eq, and }) => and(eq(adelantoHabitacion.id, roomId as string), eq(adelantoHabitacion.activo, true)),
             });
@@ -163,6 +169,9 @@ export const checkoutHospedajeAction = actionClient
                 tipoComprobantePagoId: tipoComprobanteExiste.id,
                 ...(direccion && { direccion }),
                 ...(telefono && { telefono }),
+                ...(numeroDocumento && { numeroDocumento }),
+                ...(nombreCompleto && { nombre: nombreCompleto }),
+                ...(tipoDocumentoId && { tipoDocumentoId: tipoDocumentoExiste.id }),
             }).returning();
 
             const habitacionAlquilerId = await db.insert(habitacionAlquiler).values({
@@ -173,6 +182,7 @@ export const checkoutHospedajeAction = actionClient
                 descuento: discount ?? 0,
                 habitacionId: habitacionExiste.id,
                 recivio: monto - discount,
+                tipoPagoId: metodoPagoExiste.id,
                 total: (totalExtras + totalAHabitacion) as number,
                 cajaId: cajaExiste.id,
             }).returning()

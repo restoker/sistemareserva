@@ -93,6 +93,7 @@ export const crearExtraAction = actionClient
                     createdByUserId: userId,
                     tipoDePagoId: tipoDePagoExiste.id,
                     cajaId: cajaExiste.id,
+                    isTemporal: true,
                 }).returning();
 
                 const nuevanVentaCreada = nuevaVenta[0].id;

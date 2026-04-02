@@ -37,7 +37,7 @@ export default async function CajaPage() {
     }
     // TODO: obtener las ventas
     const ventas = await db.query.venta.findMany({
-        where: (venta, { eq, and }) => (eq(venta.cajaId, caja.id)),
+        where: (venta, { eq, and }) => and(eq(venta.cajaId, caja.id), eq(venta.isTemporal, false)),
         with: {
             tipoDePago: {
                 columns: {

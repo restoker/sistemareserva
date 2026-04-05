@@ -24,9 +24,10 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
     const [total, setTotal] = useState(0);
 
     // console.log(alquileres);
-
+    // console.log(otrosIngresos);
     useEffect(() => {
         if (otrosIngresos.length === 0) return;
+        console.log('2 times :D');
         const total = otrosIngresos.reduce((acc, ingreso) => {
             if (ingreso.tipoPago.nombre.toLowerCase() === 'plin') {
                 setPlin((state) => state + ingreso.monto);
@@ -61,16 +62,28 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
 
     useEffect(() => {
         if (alquileres.length === 0) return;
-        const total = alquileres.reduce((acc, alquiler) => acc + (alquiler.recivio - alquiler.descuento), 0);
-        setAlquiler(total);
+        // const total = alquileres.reduce((acc, alquiler) => acc + (alquiler.recivio), 0);
+        const total = alquileres.reduce((acc, alquiler) => {
+            if (alquiler.tipoPago.nombre.toLowerCase() === 'plin') {
+                setPlin((state) => state + alquiler.recivio);
+            }
+            if (alquiler.tipoPago.nombre.toLowerCase() === 'yape') {
+                setYape((state) => state + alquiler.recivio);
+            }
+            if (alquiler.tipoPago.nombre.includes('Tarjeta')) {
+                setTarjeta((state) => state + alquiler.recivio);
+            }
+            return acc + alquiler.recivio;
+        }, 0);
+        setTotal(state => state + total);
     }, [alquileres]);
 
 
     useEffect(() => {
         if (egresos.length === 0) return;
         const total = egresos.reduce((acc, egreso) => acc + egreso.monto, 0);
-
         setegresosResumen(total);
+        setTotal(state => state - total);
     }, [egresos]);
 
     // console.log(caja);
@@ -111,7 +124,7 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
                                                 <span className='font-normal'>{formatPrice(caja.montoApertura)}</span>
                                             </p>
                                             <p className='text-cyan-100 font-bold'>Total de Ingresos:{" "}
-                                                <span className='font-normal'>{formatPrice(caja.montoCierre!)}</span>
+                                                <span className='font-normal'>{formatPrice(total)}</span>
                                             </p>
                                         </div>
                                     </div>
@@ -132,10 +145,10 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
                                     </p>
                                 </div>
                                 <div className="flex flex-col flex-1 justify-center px-8 max-lg:pt-10 max-lg:pb-12 sm:px-10 lg:pb-2">
-                                    <p className='text-white'>Pagos con YAPE: {" "}
-                                        <span className='font-normal'>{formatPrice(caja.montoApertura)}</span></p>
-                                    <p className='text-white'>Pagos con Tarjeta: </p>
-                                    <p className='text-white'>Pagos con PLIN: </p>
+                                    <p className='text-purple-300'>Pagos con YAPE: {" "}
+                                        <span className='font-normal text-white'>{formatPrice(yape)}</span></p>
+                                    <p className='text-white'>Pagos con Tarjeta:  <span className='font-normal text-white'>{formatPrice(tarjeta)}</span></p>
+                                    <p className='text-cyan-300'>Pagos con PLIN:  <span className='font-normal text-white'>{formatPrice(plin)}</span></p>
                                 </div>
                             </div>
                             <div className="pointer-events-none absolute inset-px rounded-lg shadow-sm outline outline-black/5 max-lg:rounded-t-4xl dark:outline-white/15" />

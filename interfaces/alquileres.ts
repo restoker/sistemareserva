@@ -9,4 +9,8 @@ export interface Alquileres {
     comprobantePagoId: number;
     updateAt: Date | null;
     cajaId: string;
+    tipoPago: {
+        id: string;
+        nombre: string;
+    };
 }

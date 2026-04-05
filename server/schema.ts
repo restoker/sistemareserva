@@ -629,7 +629,17 @@ export const ingresosRelation = relations(ingreso, ({ one }) => ({
         fields: [ingreso.createdByUserId],
         references: [users.id],
         relationName: 'ingreso_createdByUser',
-    })
+    }),
+    adelantoHabitacion: one(adelantoHabitacion, {
+        fields: [ingreso.id],
+        references: [adelantoHabitacion.id],
+        relationName: 'ingreso_adelantoHabitacion',
+    }),
+    // venta: one(venta, {
+    //     fields: [ingreso.id],
+    //     references: [venta.id],
+    //     relationName: 'ingreso_venta',
+    // }),
 }));
 
 export const egresosRelation = relations(egreso, ({ one }) => ({
@@ -711,6 +721,9 @@ export const tipoPagoRelation = relations(tipoPago, ({ one, many }) => ({
         references: [venta.tipoDePagoId],
         relationName: 'venta_tipoPago',
     }),
+    alquileres: many(habitacionAlquiler, {
+        relationName: 'habitacionAlquiler_tipoPago',
+    }),
 }));
 
 export const adelantoHabitacionRelation = relations(adelantoHabitacion, ({ one, many }) => ({
@@ -727,17 +740,30 @@ export const cajaRelation = relations(caja, ({ one, many }) => ({
         references: [users.id],
         relationName: 'caja_usuario',
     }),
-    ingresos: many(ingreso, {
-        relationName: 'ingreso_caja',
-    }),
-    egresos: many(egreso, {
-        relationName: 'egreso_caja',
-    }),
-    ventas: many(venta, {
-        relationName: 'venta_caja',
-    }),
+    // ingresos: many(ingreso, {
+    //     relationName: 'ingreso_caja',
+    // }),
+    // egresos: many(egreso, {
+    //     relationName: 'egreso_caja',
+    // }),
+    // ventas: many(venta, {
+    //     relationName: 'venta_caja',
+    // }),
     alquileres: many(habitacionAlquiler, {
         relationName: 'habitacionAlquiler_caja',
     }),
 }))
 
+
+export const habitacionAlquilerRelation = relations(habitacionAlquiler, ({ one }) => ({
+    caja: one(caja, {
+        fields: [habitacionAlquiler.cajaId],
+        references: [caja.id],
+        relationName: 'habitacionAlquiler_caja',
+    }),
+    tipoPago: one(tipoPago, {
+        fields: [habitacionAlquiler.tipoPagoId],
+        references: [tipoPago.id],
+        relationName: 'habitacionAlquiler_tipoPago',
+    }),
+}))

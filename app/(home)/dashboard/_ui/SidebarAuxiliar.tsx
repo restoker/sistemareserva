@@ -54,7 +54,7 @@ const navigation = [
         ],
     },
     {
-        name: 'Cuentas',
+        name: 'Caja',
         icon: CurrencyDollarIcon,
         current: false,
         children: [

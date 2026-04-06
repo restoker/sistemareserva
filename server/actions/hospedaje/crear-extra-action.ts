@@ -21,7 +21,7 @@ export const crearExtraAction = actionClient
                 where: (caja, { eq }) => eq(caja.estado, 'abierto'),
             });
 
-            if (!cajaExiste) return { ok: false, mag: 'No hay ninguna caja abierta' };
+            if (!cajaExiste) return { ok: false, msg: 'No hay ninguna caja abierta' };
 
             const userId = session.user.id;
             // verificar si el producto existe

@@ -3,6 +3,7 @@ import { Alquileres, Caja, Egresos, Ingresos, Venta } from '@/interfaces'
 import formatPrice from '@/lib/format-price';
 // import { set } from 'lodash';
 import React, { useEffect, useMemo, useState } from 'react';
+import ModalCerrarCaja from './ModalCerrarCaja';
 
 interface IProps {
     caja: Caja;
@@ -15,9 +16,10 @@ interface IProps {
 
 const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquileres }: IProps) => {
     const [egresosResumen, setegresosResumen] = useState(0);
-    const [otros, setOtros] = useState(0);
-    const [ingresos, setIngresos] = useState(0);
-    const [alquiler, setAlquiler] = useState(0);
+    const [closemodal, setClosemodal] = useState(false);
+    // const [otros, setOtros] = useState(0);
+    // const [ingresos, setIngresos] = useState(0);
+    // const [alquiler, setAlquiler] = useState(0);
     const [plin, setPlin] = useState(0);
     const [yape, setYape] = useState(0);
     const [tarjeta, setTarjeta] = useState(0);
@@ -145,13 +147,28 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
         // setTotal(state => state - total);
     }, [egresos]);
 
-    console.log(caja.montoApertura + totalOtrosIngresos + ingresosVentaTotal + alquileresTotal - egresosTotal);
+    // console.log(caja.montoApertura + totalOtrosIngresos + ingresosVentaTotal + alquileresTotal - egresosTotal);
+
+    const handleCajaChange = () => {
+        setClosemodal(true);
+    }
 
     return (
         <>
+            <ModalCerrarCaja open={closemodal} setOpen={setClosemodal} idCaja={caja.id} monto={caja.montoApertura + totalOtrosIngresos + ingresosVentaTotal + alquileresTotal - egresosTotal} />
             <div className="bg-gray-50 py-2 dark:bg-zinc-800">
                 <div className="mx-auto max-w-2xl px-6 lg:max-w-7xl lg:px-8">
-                    <h2 className="text-3xl font-bold text-lime-600 dark:text-lime-400">Caja de: {caja.usuario.name}</h2>
+                    <div className='flex justify-between'>
+                        <h2 className="text-3xl font-bold text-lime-600 dark:text-lime-400">Caja de: {caja.usuario.name}</h2>
+                        <div>
+                            <button
+                                className="bg-red-500 text-white px-4 py-2 rounded cursor-pointer font-bold hover:bg-red-400"
+                                onClick={() => handleCajaChange()}
+                            >
+                                Cerrar caja
+                            </button>
+                        </div>
+                    </div>
                     {/* <p className="mx-auto mt-2 max-w-lg text-center text-4xl font-semibold tracking-tight text-balance text-gray-950 sm:text-5xl dark:text-white">
                         Estado actual de la caja
                     </p> */}

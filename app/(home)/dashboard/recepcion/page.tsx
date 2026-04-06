@@ -36,7 +36,7 @@ export default async function RecepcionPage() {
     });
     const reservasDelDia = reservas.filter((reserva) => reserva.fechaEntrada.toDateString() === new Date().toDateString());
     const numeroHabitacionesReservadasHoy = reservasDelDia.map((reserva) => reserva.habitacion.numero);//el numero de las habitaciones q se reservaron hoy
-    const reservasId = reservasDelDia.map((reserva) => reserva.id);//el numero de las habitaciones q se reservaron hoy
+    // const reservasId = reservasDelDia.map((reserva) => reserva.id);//el numero de las habitaciones q se reservaron hoy
     // console.log(habitacionesOcupadas);
     const reservasIdWithRoom = reservasDelDia.map((reserva) => ({
         room: reserva.habitacion.numero,

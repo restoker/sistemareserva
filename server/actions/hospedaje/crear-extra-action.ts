@@ -37,17 +37,16 @@ export const crearExtraAction = actionClient
 
             // verficar si el comprobante de pago existe
             const tipoComprobanteExiste = await db.query.tipoComprobantePago.findFirst({
-                where: (tipoComprobantePago, { eq }) => eq(tipoComprobantePago.id, tipoComprobanteId),
+                where: (tipoComprobantePago, { eq }) => eq(tipoComprobantePago.nombre, 'Ticket'),
             });
 
             if (!tipoComprobanteExiste) return { ok: false, msg: 'El tipo de comprobante de pago no existe' };
 
             const tipoDePagoExiste = await db.query.tipoPago.findFirst({
-                where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoId),
+                where: (tipoPago, { eq }) => eq(tipoPago.nombre, 'Falta pagar'),
             });
 
             if (!tipoDePagoExiste) return { ok: false, msg: 'El tipo de pago no existe' };
-
             // let precioProducto;
             // switch (tipoCliente) {
             //     case 'local':

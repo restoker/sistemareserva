@@ -1,8 +1,8 @@
 'use client';
 import { Alquileres, Caja, Egresos, Ingresos, Venta } from '@/interfaces'
 import formatPrice from '@/lib/format-price';
-import { set } from 'lodash';
-import React, { useEffect, useState } from 'react';
+// import { set } from 'lodash';
+import React, { useEffect, useMemo, useState } from 'react';
 
 interface IProps {
     caja: Caja;
@@ -21,31 +21,29 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
     const [plin, setPlin] = useState(0);
     const [yape, setYape] = useState(0);
     const [tarjeta, setTarjeta] = useState(0);
+    const [efectivo, setEfectivo] = useState(0);
     const [total, setTotal] = useState(0);
 
-    // console.log(alquileres);
-    // console.log(otrosIngresos);
-    useEffect(() => {
-        if (otrosIngresos.length === 0) return;
-        console.log('2 times :D');
-        const total = otrosIngresos.reduce((acc, ingreso) => {
-            if (ingreso.tipoPago.nombre.toLowerCase() === 'plin') {
-                setPlin((state) => state + ingreso.monto);
-            }
-            if (ingreso.tipoPago.nombre.toLowerCase() === 'yape') {
-                setYape((state) => state + ingreso.monto);
-            }
-            if (ingreso.tipoPago.nombre.includes('Tarjeta')) {
-                setTarjeta((state) => state + ingreso.monto);
-            }
-            return acc + ingreso.monto;
-        }, 0);
-        setTotal(state => state + total);
-    }, [otrosIngresos]);
+    // useEffect(() => {
+    //     if (otrosIngresos.length === 0) return;
+    //     const total = otrosIngresos.reduce((acc, ingreso) => {
+    //         if (ingreso.tipoPago.nombre.toLowerCase() === 'plin') {
+    //             setPlin((state) => state + ingreso.monto);
+    //         }
+    //         if (ingreso.tipoPago.nombre.toLowerCase() === 'yape') {
+    //             setYape((state) => state + ingreso.monto);
+    //         }
+    //         if (ingreso.tipoPago.nombre.includes('Tarjeta')) {
+    //             setTarjeta((state) => state + ingreso.monto);
+    //         }
+    //         return acc + ingreso.monto;
+    //     }, 0);
+    //     setTotal(state => state + total);
+    // }, [otrosIngresos]);
 
-    useEffect(() => {
-        if (ingresosVenta.length === 0) return;
-        const total = ingresosVenta.reduce((acc, ingreso) => {
+    const totalOtrosIngresos = useMemo(() => {
+        // console.log("Calculating total...");
+        return otrosIngresos.reduce((sum, ingreso) => {
             if (ingreso.tipoPago.nombre.toLowerCase() === 'plin') {
                 setPlin((state) => state + ingreso.monto);
             }
@@ -55,38 +53,100 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
             if (ingreso.tipoPago.nombre.includes('Tarjeta')) {
                 setTarjeta((state) => state + ingreso.monto);
             }
+            if (ingreso.tipoPago.nombre.toLowerCase() === 'efectivo') {
+                setEfectivo((state) => state + ingreso.monto);
+            }
+            return sum + ingreso.monto;
+        }, 0);
+    }, [otrosIngresos]);
+    // useEffect(() => {
+    //     if (ingresosVenta.length === 0) return;
+    //     const total = ingresosVenta.reduce((acc, ingreso) => {
+    //         if (ingreso.tipoPago.nombre.toLowerCase() === 'plin') {
+    //             setPlin((state) => state + ingreso.monto);
+    //         }
+    //         if (ingreso.tipoPago.nombre.toLowerCase() === 'yape') {
+    //             setYape((state) => state + ingreso.monto);
+    //         }
+    //         if (ingreso.tipoPago.nombre.includes('Tarjeta')) {
+    //             setTarjeta((state) => state + ingreso.monto);
+    //         }
+    //         return acc + ingreso.monto;
+    //     }, 0);
+    //     setTotal(state => state + total);
+    // }, [ingresosVenta]);
+
+    const ingresosVentaTotal = useMemo(() => {
+        return ingresosVenta.reduce((acc, ingreso) => {
+            if (ingreso.tipoPago.nombre.toLowerCase() === 'plin') {
+                setPlin((state) => state + ingreso.monto);
+            }
+            if (ingreso.tipoPago.nombre.toLowerCase() === 'yape') {
+                setYape((state) => state + ingreso.monto);
+            }
+            if (ingreso.tipoPago.nombre.includes('Tarjeta')) {
+                setTarjeta((state) => state + ingreso.monto);
+            }
+            if (ingreso.tipoPago.nombre.toLowerCase() === 'efectivo') {
+                setEfectivo((state) => state + ingreso.monto);
+            }
             return acc + ingreso.monto;
         }, 0);
-        setTotal(state => state + total);
     }, [ingresosVenta]);
 
-    useEffect(() => {
-        if (alquileres.length === 0) return;
-        // const total = alquileres.reduce((acc, alquiler) => acc + (alquiler.recivio), 0);
-        const total = alquileres.reduce((acc, alquiler) => {
+
+    // useEffect(() => {
+    //     if (alquileres.length === 0) return;
+    //     // const total = alquileres.reduce((acc, alquiler) => acc + (alquiler.recivio), 0);
+    //     const total = alquileres.reduce((acc, alquiler) => {
+    //         if (alquiler.tipoPago.nombre.toLowerCase() === 'plin') {
+    //             setPlin((state) => state + alquiler.recivio);
+    //         }
+    //         if (alquiler.tipoPago.nombre.toLowerCase() === 'yape') {
+    //             setYape((state) => state + alquiler.recivio);
+    //         }
+    //         if (alquiler.tipoPago.nombre.includes('Tarjeta')) {
+    //             setTarjeta((state) => state + alquiler.recivio);
+    //         }
+    //         return acc + alquiler.recivio;
+    //     }, 0);
+    //     setTotal(state => state + total);
+    // }, [alquileres]);
+
+    const alquileresTotal = useMemo(() => {
+        return alquileres.reduce((acc, alquiler) => {
             if (alquiler.tipoPago.nombre.toLowerCase() === 'plin') {
                 setPlin((state) => state + alquiler.recivio);
             }
-            if (alquiler.tipoPago.nombre.toLowerCase() === 'yape') {
+            if (alquiler.tipoPago.nombre.includes('YAPE')) {
                 setYape((state) => state + alquiler.recivio);
             }
             if (alquiler.tipoPago.nombre.includes('Tarjeta')) {
                 setTarjeta((state) => state + alquiler.recivio);
             }
+            if (alquiler.tipoPago.nombre.toLowerCase() === 'efectivo') {
+                setEfectivo((state) => state + alquiler.recivio);
+            }
             return acc + alquiler.recivio;
         }, 0);
-        setTotal(state => state + total);
     }, [alquileres]);
 
 
-    useEffect(() => {
-        if (egresos.length === 0) return;
-        const total = egresos.reduce((acc, egreso) => acc + egreso.monto, 0);
-        setegresosResumen(total);
-        setTotal(state => state - total);
+    // useEffect(() => {
+    //     if (egresos.length === 0) return;
+    //     const total = egresos.reduce((acc, egreso) => acc + egreso.monto, 0);
+    //     setegresosResumen(total);
+    //     setTotal(state => state - total);
+    // }, [egresos]);
+
+    const egresosTotal = useMemo(() => {
+        return egresos.reduce((acc, egreso) => acc + egreso.monto, 0);
+        // setegresosResumen(total);
+        // setTotal(state => state - total);
     }, [egresos]);
 
-    // console.log(caja);
+    console.log(caja.montoApertura + totalOtrosIngresos + ingresosVentaTotal + alquileresTotal - egresosTotal);
+
     return (
         <>
             <div className="bg-gray-50 py-2 dark:bg-zinc-800">
@@ -123,9 +183,13 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
                                             <p className='text-cyan-100 font-bold'>Monto de apertura de caja:{" "}
                                                 <span className='font-normal'>{formatPrice(caja.montoApertura)}</span>
                                             </p>
-                                            <p className='text-cyan-100 font-bold'>Total de Ingresos:{" "}
-                                                <span className='font-normal'>{formatPrice(total)}</span>
+                                            <p className='text-cyan-100 font-bold'>Otros ingresos:{" "}
+                                                <span className='font-normal'>{formatPrice(parseFloat(totalOtrosIngresos.toFixed(2)))}</span>
                                             </p>
+                                            <p className='text-cyan-100 font-bold'>Efectivo en la caja:{" "}
+                                                <span className='font-normal'>{formatPrice(parseFloat(efectivo.toFixed(2)))}</span>
+                                            </p>
+
                                         </div>
                                     </div>
                                 </div>
@@ -167,7 +231,7 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
                                     <div className='p-3 flex flex-col space-y-2'>
                                         <p className='text-white font-bold'>
                                             Total Egresos:{" "}
-                                            <span className='font-normal'>{formatPrice(egresosResumen)}</span>
+                                            <span className='font-normal'>{formatPrice(Number(egresosTotal.toFixed(2)))}</span>
                                         </p>
 
                                     </div>
@@ -205,12 +269,16 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
                                         <div className="flex bg-gray-900 outline outline-white/5">
                                             <div className="-mb-px flex text-sm/6 font-medium text-gray-400">
                                                 <div className="border-r border-b border-r-white/10 border-b-white/20 bg-white/5 px-4 py-2 text-white">
-                                                    NotificationSetting.jsx
+                                                    Resumen total
                                                 </div>
-                                                <div className="border-r border-gray-600/10 px-4 py-2">App.jsx</div>
+                                                {/* <div className="border-r border-gray-600/10 px-4 py-2">App.jsx</div> */}
                                             </div>
                                         </div>
-                                        <div className="px-6 pt-6 pb-14">{/* Your code example */}</div>
+                                        <div className="px-6 pt-6 pb-14">
+                                            <p className='text-cyan-100 font-bold'>Total de Ingresos:{" "}
+                                                <span className='font-normal'>{formatPrice(Number((caja.montoApertura + totalOtrosIngresos + ingresosVentaTotal + alquileresTotal - egresosTotal).toFixed(2)))}</span>
+                                            </p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

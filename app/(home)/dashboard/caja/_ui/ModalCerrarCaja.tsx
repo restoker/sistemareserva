@@ -16,19 +16,32 @@ const ModalCerrarCaja = ({ open, setOpen, idCaja, monto }: { open: boolean, setO
                         title: 'Caja cerrada',
                         description: data.msg,
                         color: 'success',
-                    })
+                    });
                     setOpen(false);
                 } else {
-
+                    addToast({
+                        title: 'Error',
+                        description: data.msg,
+                        color: 'danger',
+                    });
+                    setOpen(false);
                 }
-
             }
+        },
+        onError: () => {
+            addToast({
+                title: 'Error',
+                description: 'Error con el servidor intentelo más tarde',
+                color: 'danger',
+            })
         }
     })
+
     const handleCloseCaja = (cajaId: string) => {
         // Lógica para cerrar la caja
         execute({ cajaId: cajaId, action: 'cerrado', monto: monto })
     };
+
     return (
         <>
             <Dialog

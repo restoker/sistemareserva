@@ -36,8 +36,9 @@ export const handleCajaAction = actionClient
             }).where(eq(caja.id, cajaId));
 
             revalidatePath('/dashboard/caja');
+            revalidatePath('/dashboard/ingresos');
 
-            return { ok: true, msg: 'La fue cerrada' };
+            return { ok: true, msg: 'La caja fue cerrada' };
 
         } catch (error) {
             return { ok: false, msg: 'Error en el servidor' };

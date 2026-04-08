@@ -41,5 +41,13 @@ export interface Habitacion {
         id: string;
         habitacionId: string;
         amenitiesId: string;
+        amenities: {
+            nombre: string;
+            // imagen: string;
+        } | null;
+    }[];
+    estadias: {
+        fechaEntrada: Date;
+        fechaSalida: Date;
     }[];
 }[]

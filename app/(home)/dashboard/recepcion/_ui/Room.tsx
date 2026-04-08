@@ -1,7 +1,7 @@
 'use client';
 
 //import { Form } from '@heroui/form';
-import { addToast, Autocomplete, AutocompleteItem, Button, Card, CardBody, CardFooter, cn, Divider, NumberInput, Select, SelectItem, Tooltip } from '@heroui/react';
+import { addToast, Autocomplete, AutocompleteItem, Button, Card, CardBody, CardFooter, Chip, cn, Divider, NumberInput, Select, SelectItem, Tooltip } from '@heroui/react';
 import { Icon } from '@iconify/react';
 import React, { useEffect, useState } from 'react'
 // import { PlaceItem } from './place-list-item';
@@ -19,12 +19,13 @@ import { useAction } from 'next-safe-action/hooks';
 import { crearExtraAction } from '@/server/actions/hospedaje/crear-extra-action';
 //import { tipoComprobantePago } from '@/server/schema';
 
-const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos, tiposDePago, comprobantesPago }: { room: Habitacion; reservadasHoy?: number[]; reservasIdWithRoom?: { room: number, id: string }[]; productos: Producto[]; tiposDePago: TipoPago[]; comprobantesPago: TipoComprobante[] }) => {
+const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Habitacion; reservadasHoy?: number[]; reservasIdWithRoom?: { room: number, id: string }[]; productos: Producto[]; tiposDePago: TipoPago[]; comprobantesPago: TipoComprobante[] }) => {
     // const tipoCliente = [
     //     { value: 'local', label: 'Local' },
     //     { value: 'personal', label: 'Personal' },
     //     { value: 'turista', label: 'Turista' },
     // ]
+    console.log(room.amenitiesHabitacion);
     // const [loading, setLoading] = useState(false);
     // console.log(room);
     const [isOpen, setIsOpen] = React.useState<boolean>(false);
@@ -334,7 +335,7 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos, tiposDePago,
                         <div className="text-small font-bold">Precio: S/{room.precio}</div>
                         <div className="text-tiny">Capacidad: {room.capacidad} persona(s)</div>
                         <div className="text-tiny">{room.descripcion}</div>
-                        {room.estado === 'ocupado' ? <div className="text-tiny">{ }</div> : null}
+                        {room.estado === 'ocupado' ? <div className="text-tiny"> Estancia: {room.estadias[0].fechaEntrada.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })} - {room.estadias[0].fechaSalida.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}</div> : null}
                     </div>
                 }
             >
@@ -346,7 +347,7 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos, tiposDePago,
                         room.estado === "ocupado" ? "bg-red-500" : "",
                         room.estado === "mantenimiento" ? "bg-amber-400" : "",
                         isReservadaHoy ? "bg-pink-400" : "",
-                        room.estado === "limpieza" ? "bg-cyan-400" : ""
+                        room.estado === "limpieza" ? "bg-cyan-400" : "",
                     )}
                 >
                     {
@@ -377,6 +378,14 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos, tiposDePago,
                             <Icon icon="svg-spinners:clock" width={28} height={28} className='' />
                             limpiando<p className="animate-bounce p-0 m-0 text-xl">...</p>
                         </div> : null}
+                        <div className='absolute bottom-12 z-0'>
+                            {room.amenitiesHabitacion?.map((amenity) => (
+                                <Chip key={amenity.id} variant="faded">
+                                    {amenity.amenities?.nombre || ''}
+                                    {/* {amenity.amenities?.imagen && <Icon icon={amenity.amenities.imagen} width={16} height={16} />} */}
+                                </Chip>
+                            ))}
+                        </div>
                     </CardBody>
                     <CardFooter
                         className={cn(

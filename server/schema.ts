@@ -456,6 +456,16 @@ export const caja = pgTable('caja', {
 //         .$defaultFn(() => crypto.randomUUID()),
 //     nombre: text('nombre').notNull(),
 // })
+// export const ameHabitacionRelations = relations(amenitiesHabitacion, ({ one, many }) => ({
+//     habitacion: one(habitacion, {
+//         fields: [amenitiesHabitacion.habitacionId],
+//         references: [habitacion.id],
+//     }),
+//     amenities: many(amenities, {
+//         relationName: 'amenities_habitacion_amenitie_relacion',
+//     }),
+// }))
+
 export const amenitiesRelations = relations(amenities, ({ many }) => ({
     // habitaciones: many(habitacion, {
     //     relationName: 'habitacion_amenities',

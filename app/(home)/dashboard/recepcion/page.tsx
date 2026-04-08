@@ -15,12 +15,23 @@ export default async function RecepcionPage() {
                 }
             },
             amenitiesHabitacion: {
+                with: {
+                    amenities: {
+                        columns: {
+                            nombre: true,
+                            imagen: true,
+                        }
+                    }
+                },
                 columns: {
                     amenitiesId: true,
                     habitacionId: true,
                     id: true,
                 }
             },
+            estadias: {
+                where: (estadia, { eq }) => eq(estadia.checkOut, false),
+            }
         }
     });
 

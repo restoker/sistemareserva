@@ -115,10 +115,8 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposC
         }
         // setLoadingState(false);
         // console.log(tipoSeleccionado);
-
         // return;
-
-        if (habitacionId !== '' && tipoSeleccionado.nombre !== "Falta pagar") {
+        if (habitacionId !== '') {
             // execute({
             //     order: ordenes,
             //     lugarId: lugarId,
@@ -138,19 +136,31 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposC
             //     timeout: 1000,
             //     color: 'success',
             // })
-            execute({
-                order: ordenes,
-                lugarId: lugarId,
-                tipocliente: tipocliente,
-                total: total,
-                habitacionId: habitacionId,
-                tipoComprobanteId: data.tipoComprobanteId,
-                tipoDePagoId: data.tipoDePagoId,
-                tipoDeDocumentoId: data.tipoDeDocumentoId,
-                cliente: data.cliente,
-                direccion: data.direccion,
-                numeroDocumento: data.numeroDocumento,
-            });
+            if (vuelto < 0 || pago <= 0) {
+                addToast({
+                    title: 'Error',
+                    description: 'No recivio la cantidad suficiente de pago',
+                    timeout: 2000,
+                    color: 'warning',
+                });
+                setLoadingState(false);
+                return;
+            } else {
+                execute({
+                    order: ordenes,
+                    lugarId: lugarId,
+                    tipocliente: tipocliente,
+                    total: total,
+                    habitacionId: habitacionId,
+                    tipoComprobanteId: data.tipoComprobanteId,
+                    tipoDePagoId: data.tipoDePagoId,
+                    tipoDeDocumentoId: data.tipoDeDocumentoId,
+                    cliente: data.cliente,
+                    direccion: data.direccion,
+                    numeroDocumento: data.numeroDocumento,
+                });
+            }
+
         } else {
             if (vuelto < 0 || pago <= 0) {
                 addToast({
@@ -175,7 +185,6 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposC
                 //     direccion: data.direccion,
                 //     numeroDocumento: data.numeroDocumento,
                 // })
-
                 execute({
                     order: ordenes,
                     lugarId: lugarId,
@@ -270,16 +279,24 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposC
     const imprimirBoletaPago = async () => { }
 
     useEffect(() => {
-        if (habitacionId === '') return;
-        const tipoPagoSeleccionado = tiposDePago.find((tipo) => tipo.nombre === "Falta pagar");
-        const tipoComprobanteDefault = tiposComprobantes.find((tipo) => tipo.nombre === "Ticket");
-        if (tipoPagoSeleccionado) {
-            form.setValue('tipoDePagoId', tipoPagoSeleccionado.id);
-            setTipoPagoId(tipoPagoSeleccionado.id);
-            if (tipoComprobanteDefault) {
-                form.setValue('tipoComprobanteId', tipoComprobanteDefault.id.toString());
-                setTipocomprobante(tipoComprobanteDefault.id.toString());
+        if (habitacionId === '') {
+            const tipoPagoSeleccionado = tiposDePago.find((tipo) => tipo.nombre === "Falta pagar");
+            if (tipoPagoSeleccionado) {
+                setTipoPagoId(tipoPagoSeleccionado.id);
             }
+            return;
+        } else {
+            const tipoPagoSeleccionado = tiposDePago.find((tipo) => tipo.nombre === "Falta pagar");
+            const tipoComprobanteDefault = tiposComprobantes.find((tipo) => tipo.nombre === "Ticket");
+            if (tipoPagoSeleccionado) {
+                form.setValue('tipoDePagoId', tipoPagoSeleccionado.id);
+                setTipoPagoId(tipoPagoSeleccionado.id);
+                if (tipoComprobanteDefault) {
+                    form.setValue('tipoComprobanteId', tipoComprobanteDefault.id.toString());
+                    setTipocomprobante(tipoComprobanteDefault.id.toString());
+                }
+            }
+            return;
         }
     }, [habitacionId])
 
@@ -616,6 +633,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposC
                                                                                     items={tiposDePago}
                                                                                     placeholder='Seleccione el metodo de pago'
                                                                                     label="Metodo de pago"
+                                                                                    disabledKeys={habitacionId.length === 0 ? [tipoPagoId] : []}
                                                                                     defaultSelectedKeys={habitacionId.length !== 0 ? [tipoPagoId] : []}
                                                                                     // selectedKeys={[value]}
                                                                                     value={value}

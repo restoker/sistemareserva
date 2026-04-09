@@ -75,7 +75,7 @@ const FormNewEmpresa = () => {
             }
         },
         onError: ({ error }) => {
-            console.log(error);
+            // console.log(error);
             addToast({
                 title: 'Error',
                 description: 'Error al crear la empresa',

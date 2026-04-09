@@ -9,20 +9,33 @@ export default async function EmpresaPage() {
     const empresas = await db.query.empresa.findMany({
         where: (empresa, { eq }) => eq(empresa.isActive, true),
     });
-    console.log(empresas);
+    // console.log(empresas);
     return (
         <Dashboard>
             {/* <h1 className="text-white">Empresa</h1> */}
             {/* <GeneralFormEmpresa /> */}
             <div className="flex flex-col">
-                <Link
-                    href={'/dashboard/empresa/new'}
-                    className='bg-blue-500 text-white rounded-lg p-2 mt-6 text-sm flex gap-1 max-w-xs self-end'
-                >
-                    <PlusIcon className='size-5'
-                    />
-                    Nueva empresa
-                </Link>
+                {empresas.length === 0
+                    ?
+                    <Link
+                        href={'/dashboard/empresa/new'}
+                        className='bg-lime-500 text-zinc-950 rounded-lg p-2 mt-6 text-sm flex gap-1 max-w-xs self-end'
+                    >
+                        <PlusIcon className='size-5'
+                        />
+                        Registrar empresa
+                    </Link>
+                    :
+                    <Link
+                        href={`/dashboard/empresa/new?id=${empresas[0].id}`}
+                        className='bg-lime-500 text-zinc-950 rounded-lg p-2 mt-6 text-sm flex gap-1 max-w-xs self-end font-bold'
+                    >
+                        <PlusIcon className='size-5'
+                        />
+                        Editar empresa
+                    </Link>
+
+                }
                 {empresas.length > 0
                     ? <ListEmpresas empresas={empresas} />
                     : <div className="text-center py-10">

@@ -19,6 +19,7 @@ import Paginacion from './Paginacion';
 import ModalPayOrder from './ModalPayOrder';
 import { ventaStore } from '@/store/ventaStore';
 import ModalSearchProduct from './ModalSearchProduct';
+import Image from 'next/image';
 
 function classNames(...classes: string[]) {
     return classes.filter(Boolean).join(' ')
@@ -469,14 +470,17 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                                                                                 {tipoCliente === 'natural' ? formatPrice(producto.precioVenta) : tipoCliente === 'turista' ? formatPrice(producto.precioTurista) : formatPrice(producto.precioPersonal)}
                                                                             </Description>
                                                                         </div>
-                                                                        <img
+                                                                        <Image
+                                                                            height={0}
+                                                                            width={0}
+                                                                            sizes='100vw'
                                                                             src={producto.imagen!}
                                                                             alt={producto.id}
                                                                             className='absolute w-full h-full object-contain object-center translate-x-1 group-hover:-translate-x-1 duration-300 opacity-70 group-hover:opacity-100'
                                                                         />
                                                                     </div>
                                                                 </div>
-                                                                <CheckCircleIcon
+                                                                {/* <CheckCircleIcon
                                                                     className="h-6 w-6 text-lime-500 absolute top-0 right-0 z-10 cursor-pointer hover:text-lime-600"
                                                                     aria-hidden="true"
                                                                     onClick={(e) => {
@@ -484,7 +488,7 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                                                                         e.stopPropagation();
                                                                         addItemOrden(producto);
                                                                     }}
-                                                                />
+                                                                /> */}
                                                                 <div
                                                                     className={classNames(
                                                                         focus ? 'border' : 'border-2',

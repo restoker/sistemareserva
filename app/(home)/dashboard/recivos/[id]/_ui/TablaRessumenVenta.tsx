@@ -12,11 +12,12 @@ import {
     EllipsisVerticalIcon,
     UserCircleIcon,
     XMarkIcon as XMarkIconMini,
-} from '@heroicons/react/20/solid'
+} from '@heroicons/react/20/solid';
 // import { CheckCircleIcon } from '@heroicons/react/24/solid'
 import { Empresa, Recivo } from '@/interfaces';
 // import { comprobantePago } from '@/server/schema'
 import formatPrice from '@/lib/format-price';
+import clsx from 'clsx';
 
 const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empresa }) => {
     // console.log(recivo);
@@ -115,8 +116,11 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                                     </div>
                                     <div className="flex-none self-end px-6 pt-4">
                                         <dt className="sr-only">Status</dt>
-                                        <dd className="rounded-md bg-green-50 px-2 py-1 text-xs font-medium text-green-600 ring-1 ring-green-600/20 ring-inset dark:bg-green-500/10 dark:text-green-500 dark:ring-green-500/30">
-                                            Pagado
+                                        <dd className={clsx(
+                                            recivo.tipoDePago.nombre === "Falta pagar" ? "bg-red-400 text-red-50" : "bg-green-50 text-green-500",
+                                            "rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset ring-current"
+                                        )}>
+                                            {recivo.tipoDePago.nombre === "Falta pagar" ? "Debe" : "Pagado"}
                                         </dd>
                                     </div>
                                     <div className="mt-6 flex w-full flex-none gap-x-4 border-t border-gray-900/5 px-6 pt-6 dark:border-white/10">

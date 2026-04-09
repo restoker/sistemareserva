@@ -34,6 +34,8 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposC
     const [pago, setPago] = useState(0);
     const [vuelto, setVuelto] = useState<number>(0);
     const [loading, setLoadingState] = useState(false);
+    const [tipoPagoId, setTipoPagoId] = useState('');
+    const [tipocomprobante, setTipocomprobante] = useState('');
     // const [tipoComprobanteId, setTipoComprobanteId] = useState<string>('');
     // const [tipoDePagoId, setTipoDePagoId] = useState<string>('');
     // const [cliente, setCliente] = useState('');
@@ -98,12 +100,25 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposC
     }
 
     const onSubmit = (data: z.infer<typeof pagarOrdenSchema>) => {
+
         setLoadingState(true);
         //if (vuelto < 0 || pago <= 0) {
+        const tipoSeleccionado = tiposDePago.find((tipo) => tipo.id === data.tipoDePagoId);
+        if (!tipoSeleccionado) {
+            addToast({
+                title: 'Error',
+                description: 'Tipo de pago no encontrado',
+                color: 'danger'
+            });
+            setLoadingState(false);
+            return;
+        }
+        // setLoadingState(false);
+        // console.log(tipoSeleccionado);
 
-        if (habitacionId !== '') {
+        // return;
 
-
+        if (habitacionId !== '' && tipoSeleccionado.nombre !== "Falta pagar") {
             // execute({
             //     order: ordenes,
             //     lugarId: lugarId,
@@ -117,7 +132,12 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposC
             //     direccion: data.direccion,
             //     numeroDocumento: data.numeroDocumento,
             // })
-
+            // setLoadingState(false);
+            // addToast({
+            //     title: 'Todo bien',
+            //     timeout: 1000,
+            //     color: 'success',
+            // })
             execute({
                 order: ordenes,
                 lugarId: lugarId,
@@ -131,8 +151,6 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposC
                 direccion: data.direccion,
                 numeroDocumento: data.numeroDocumento,
             });
-
-
         } else {
             if (vuelto < 0 || pago <= 0) {
                 addToast({
@@ -250,6 +268,21 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposC
     }
 
     const imprimirBoletaPago = async () => { }
+
+    useEffect(() => {
+        if (habitacionId === '') return;
+        const tipoPagoSeleccionado = tiposDePago.find((tipo) => tipo.nombre === "Falta pagar");
+        const tipoComprobanteDefault = tiposComprobantes.find((tipo) => tipo.nombre === "Ticket");
+        if (tipoPagoSeleccionado) {
+            form.setValue('tipoDePagoId', tipoPagoSeleccionado.id);
+            setTipoPagoId(tipoPagoSeleccionado.id);
+            if (tipoComprobanteDefault) {
+                form.setValue('tipoComprobanteId', tipoComprobanteDefault.id.toString());
+                setTipocomprobante(tipoComprobanteDefault.id.toString());
+            }
+        }
+    }, [habitacionId])
+
 
     const searchDocument = async (tipo: string, numero: string) => {
         // console.log({ tipo, numero });
@@ -542,6 +575,8 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposC
                                                                         name="tipoComprobanteId"
                                                                         render={({ field: { value, onChange } }) => (
                                                                             <Select
+                                                                                disabled={habitacionId.length !== 0 ? true : false}
+                                                                                isDisabled={habitacionId.length !== 0 ? true : false}
                                                                                 name='tipoComprobanteId'
                                                                                 size='sm'
                                                                                 variant='bordered'
@@ -549,7 +584,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposC
                                                                                 items={tiposComprobantes}
                                                                                 label="Tipo de comprobante"
                                                                                 placeholder="Selecciones el comprobante"
-                                                                                disabledKeys={['']}
+                                                                                defaultSelectedKeys={habitacionId.length !== 0 ? [tipocomprobante] : []}
                                                                                 onSelectionChange={(key) => onChange(key.anchorKey)}
                                                                                 value={value}
                                                                             // isInvalid={tipoComprobanteId === ''}
@@ -572,6 +607,8 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposC
                                                                         render={({ field: { value, onChange } }) => {
                                                                             return (
                                                                                 <Select
+                                                                                    disabled={habitacionId.length !== 0 ? true : false}
+                                                                                    isDisabled={habitacionId.length !== 0 ? true : false}
                                                                                     name='tipoDePagoId'
                                                                                     size='sm'
                                                                                     variant='bordered'
@@ -579,6 +616,7 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposC
                                                                                     items={tiposDePago}
                                                                                     placeholder='Seleccione el metodo de pago'
                                                                                     label="Metodo de pago"
+                                                                                    defaultSelectedKeys={habitacionId.length !== 0 ? [tipoPagoId] : []}
                                                                                     // selectedKeys={[value]}
                                                                                     value={value}
                                                                                     onSelectionChange={(key) => onChange(key.anchorKey)}

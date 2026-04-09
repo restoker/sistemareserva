@@ -1,7 +1,7 @@
 import db from "@/server";
 import Dashboard from "../_ui/Dashboard";
 import TablaListaDeVentas from "./_ui/TablaListaDeVentas";
-import Link from "next/link";
+// import Link from "next/link";
 
 export default async function MarketPage() {
 

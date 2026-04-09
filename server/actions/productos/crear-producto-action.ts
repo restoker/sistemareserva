@@ -47,6 +47,8 @@ export const crearProductoAction = actionClient
                     ...(activo && { activo: activo }),
                     ...(precioCompra && { precioCompra: precioCompra }),
                     ...(precioVenta && { precioVenta: precioVenta }),
+                    ...(precioPersonal && { precioPersonal: precioPersonal }),
+                    ...(precioTurista && { precioTurista: precioTurista }),
                     modifiedByUserId: userId,
                 }).where(eq(producto.id, id));
                 revalidatePath('/dashboard/market/products');
@@ -109,7 +111,6 @@ export const crearProductoAction = actionClient
             return { ok: false, msg: 'Error al crear el producto' }
         }
     })
-
 
 
 const uploadImage = async (image: File) => {

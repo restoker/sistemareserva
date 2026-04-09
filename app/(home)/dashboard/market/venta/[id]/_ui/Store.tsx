@@ -9,10 +9,10 @@ import {
     Label
 } from '@headlessui/react';
 import { CheckCircleIcon, MagnifyingGlassIcon, UserCircleIcon } from '@heroicons/react/24/outline';
-import { useEffect, useState, Fragment } from 'react';
+import { useEffect, useState, Fragment, useRef } from 'react';
 import ListaOrdenes from './ListaOrdenes';
 import { Habitacion, Producto, TipoComprobante, TipoDocumento, TipoPago } from '@/interfaces';
-import { addToast, Select, SelectItem } from '@heroui/react';
+import { addToast, Select, SelectItem, Toast } from '@heroui/react';
 import formatPrice from '@/lib/format-price';
 import clsx from 'clsx';
 import Paginacion from './Paginacion';
@@ -36,7 +36,7 @@ export interface ProductoOrder {
 }
 
 const tipoClientes = [
-    { id: 'natural', title: 'Natural' },
+    // { id: 'natural', title: 'Natural' },
     { id: 'turista', title: 'Huesped Hotel' },
     { id: 'personal', title: 'Personal hotel' },
 ]
@@ -53,6 +53,7 @@ interface StoreProps {
 }
 
 const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarId, tiposComprobantes, tiposDePago, tiposDocumentos }: StoreProps) => {
+    const tipoClienteRef = useRef<HTMLLegendElement>(null);
     const [open, setOpen] = useState(false)
     const [orden, setOrden] = useState<ProductoOrder[]>([]);
     const [tipoCliente, setTipoCliente] = useState<string>('');
@@ -96,6 +97,14 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                 producto.cantidad = 1;
                 const nuevaOrden = [...orden, producto];
                 setOrden(nuevaOrden);
+                addToast({
+                    title: 'Producto Agregado',
+                    description: 'El producto se ha agregado al carrito',
+                    color: 'success',
+                    variant: 'flat',
+                    timeout: 1000,
+                    shouldShowTimeoutProgress: true,
+                })
                 // toast.success('Producto agregado 😸', {
                 //     position: "top-right",
                 //     autoClose: 500,
@@ -120,6 +129,7 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                 // existe.cantidad += 1;
                 const nuevaOrden = [...orden];
                 if (nuevaOrden[index].cantidad + 1 === 9) {
+
                     // return toast.warning('Alcanzó el máximo número de platos por mesa', {
                     //     position: "top-right",
                     //     autoClose: 3000,
@@ -132,6 +142,14 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                     // });
                 }
                 nuevaOrden[index].cantidad += 1;
+                addToast({
+                    title: 'Producto Agregado',
+                    description: 'El producto se ha agregado al carrito',
+                    color: 'success',
+                    variant: 'flat',
+                    timeout: 1000,
+                    shouldShowTimeoutProgress: true,
+                })
                 setOrden(nuevaOrden);
                 // toast.success('Producto agregado 😸', {
                 //     position: "top-right",
@@ -150,6 +168,14 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
             producto.cantidad = 1;
             const nuevaOrden = [...orden, producto];
             setOrden(nuevaOrden);
+            addToast({
+                title: 'Producto Agregado',
+                description: 'El producto se ha agregado al carrito',
+                color: 'success',
+                variant: 'flat',
+                timeout: 1000,
+                shouldShowTimeoutProgress: true,
+            })
         }
     }
 
@@ -187,7 +213,18 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                 tiposDePago={tiposDePago}
                 tiposDocumentos={tiposDocumentos}
             />
-            <ModalSearchProduct productos={productos} open={open} setOpen={setOpen} />
+            {/* {tipoCliente.length === 0
+                ?
+                null
+                : */}
+            <ModalSearchProduct
+                productos={productos}
+                open={open}
+                setOpen={setOpen}
+                addItemOrden={addItemOrden}
+                tipoCliente={tipoCliente}
+            />
+            {/* } */}
             <div className="bg-transparent">
                 <div>
                     <header className="relative ">
@@ -206,7 +243,7 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                                     {/* Logo */}
                                     <div className="ml-4 flex lg:ml-0">
                                         <div>
-                                            <span className="sr-only">Your Company</span>
+                                            <span className="sr-only">Tu empresa</span>
                                             <img
                                                 className="h-8 w-auto"
                                                 src="/img/logo.svg"
@@ -221,7 +258,17 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                                             <Menu
                                                 as="div"
                                                 className="relative inline-block text-left z-10"
-                                                onClick={() => handleOpenSearchProduct()}
+                                                onClick={() => {
+                                                    if (tipoCliente.length === 0) {
+                                                        addToast({
+                                                            title: 'Seleccione el tipo de cliente',
+                                                            color: 'warning',
+                                                            timeout: 2000,
+                                                        });
+                                                        return;
+                                                    }
+                                                    handleOpenSearchProduct()
+                                                }}
                                             >
                                                 <div>
                                                     <MenuButton className="group inline-flex justify-center text-sm font-medium text-gray-100 hover:text-gray-200">
@@ -248,7 +295,7 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                         <h1 className="text-3xl font-extrabold tracking-tight text-gray-100 mx-auto">Punto de venta: </h1>
 
                         <fieldset>
-                            <legend className="text-xl font-semibold text-gray-900 dark:text-white text-center">Tipo de cliente</legend>
+                            <legend ref={tipoClienteRef} className="text-xl font-semibold text-gray-900 dark:text-white text-center" tabIndex={-1}>Tipo de cliente</legend>
                             <p className="mt-1  text-gray-600 dark:text-gray-300 text-center">Antes de comensar la venta debe seleccionar el tipo de cliente</p>
 
                             <div className="mt-6 space-y-6 sm:flex sm:items-center sm:space-y-0 sm:space-x-10 sm:justify-center">

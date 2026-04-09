@@ -10,53 +10,9 @@ import {
 } from '@headlessui/react';
 import { ChevronRightIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
 import { UsersIcon } from '@heroicons/react/24/outline';
+import { addToast } from '@heroui/react';
 import Image from 'next/image';
 import { useState } from 'react';
-
-const people = [
-    {
-        id: 1,
-        name: 'Leslie Alexander2',
-        phone: '1-493-747-9031',
-        email: 'lesliealexander@example.com',
-        role: 'Co-Founder / CEO',
-        url: 'https://example.com',
-        profileUrl: '#',
-        imageUrl: 'https://cdn.cosmos.so/330dd801-ce02-48f3-9cdc-5be40e9d9db7',
-    },
-    {
-        id: 2,
-        name: 'Leslie Alexander1',
-        phone: '1-493-747-9031',
-        email: 'lesliealexander@example.com',
-        role: 'Co-Founder / CEO',
-        url: 'https://example.com',
-        profileUrl: '#',
-        imageUrl: 'https://cdn.cosmos.so/330dd801-ce02-48f3-9cdc-5be40e9d9db7',
-    },
-    {
-        id: 3,
-        name: 'Leslie Alexander',
-        phone: '1-493-747-9031',
-        email: 'lesliealexander@example.com',
-        role: 'Co-Founder / CEO',
-        url: 'https://example.com',
-        profileUrl: '#',
-        imageUrl: 'https://cdn.cosmos.so/330dd801-ce02-48f3-9cdc-5be40e9d9db7',
-    },
-    {
-        id: 4,
-        name: 'Leslie Alexander',
-        phone: '1-493-747-9031',
-        email: 'lesliealexander@example.com',
-        role: 'Co-Founder / CEO',
-        url: 'https://example.com',
-        profileUrl: '#',
-        imageUrl: 'https://cdn.cosmos.so/330dd801-ce02-48f3-9cdc-5be40e9d9db7',
-    },
-    // More people...
-]
-
 
 function classNames(...classes: string[]) {
     return classes.filter(Boolean).join(' ')
@@ -66,6 +22,8 @@ interface StoreProps {
     productos: Producto[];
     open: boolean;
     setOpen: (open: boolean) => void;
+    addItemOrden: (producto: Producto) => void;
+    tipoCliente: 'turista' | 'personal' | string;
     // totalPages: number;
     // pagination: number;
     // habitacionesOcuapdas: Habitacion[];
@@ -75,8 +33,8 @@ interface StoreProps {
     // tiposDocumentos: TipoDocumento[],
 }
 
-const ModalSearchProduct = ({ productos, open, setOpen }: StoreProps) => {
-    console.log(productos);
+const ModalSearchProduct = ({ productos, open, setOpen, tipoCliente }: StoreProps) => {
+    // console.log(productos);
     const [query, setQuery] = useState('');
     const recent = [productos[0]];
 
@@ -184,7 +142,7 @@ const ModalSearchProduct = ({ productos, open, setOpen }: StoreProps) => {
                                                             height={0}
                                                             sizes='100vw'
                                                         />
-                                                        <h2 className="mt-3 font-semibold text-gray-900 dark:text-white">{activeOption.name}</h2>
+                                                        <h2 className="mt-3 font-semibold text-gray-900 dark:text-white">{activeOption.nombre}</h2>
                                                         <p className="text-sm/6 text-gray-500 dark:text-gray-400">{activeOption.role}</p>
                                                     </div>
                                                     <div className="flex flex-auto flex-col justify-between p-6">
@@ -194,7 +152,7 @@ const ModalSearchProduct = ({ productos, open, setOpen }: StoreProps) => {
                                                             <dt className="col-end-1 font-semibold text-gray-900 dark:text-white">Precio</dt>
                                                             <dd className="truncate">
                                                                 <div className="text-lime-600 font-bold dark:text-lime-400">
-                                                                    .S/{activeOption.precioVenta}
+                                                                    .S/{tipoCliente === 'turista' ? activeOption.precioTurista : activeOption.precioPersonal}
                                                                 </div>
                                                             </dd>
                                                             <dt className="col-end-1 font-semibold text-gray-900 dark:text-white">Stock</dt>
@@ -209,8 +167,12 @@ const ModalSearchProduct = ({ productos, open, setOpen }: StoreProps) => {
                                                         <button
                                                             type="button"
                                                             className="mt-6 w-full rounded-md bg-lime-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 dark:bg-lime-500 dark:hover:bg-lime-400 dark:focus-visible:outline-lime-500"
+                                                            onClick={(e) => {
+                                                                e.preventDefault();
+                                                                console.log(activeOption);
+                                                            }}
                                                         >
-                                                            Send message
+                                                            Agregar al carrito
                                                         </button>
                                                     </div>
                                                 </div>

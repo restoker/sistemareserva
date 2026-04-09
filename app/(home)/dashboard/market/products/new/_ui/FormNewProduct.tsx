@@ -193,12 +193,8 @@ const FormNewProduct = ({ proveedores, categorias, lugares }: { proveedores: Pro
                                 </div>
                             </div>
 
-                            <div className="sm:col-span-4">
-                                {/* <label htmlFor="nombre" className="block text-sm/6 font-medium text-white">
-                                    Precio venta
-                                </label> */}
+                            {/* <div className="sm:col-span-4">
                                 <div className="mt-2 text-white">
-                                    {/* <div className="shrink-0 text-base text-gray-400 select-none sm:text-sm/6">workcation.com/</div> */}
                                     <Controller
                                         name='precioVenta'
                                         control={form.control}
@@ -221,7 +217,7 @@ const FormNewProduct = ({ proveedores, categorias, lugares }: { proveedores: Pro
                                         )}
                                     />
                                 </div>
-                            </div>
+                            </div> */}
 
                             <div className="sm:col-span-4">
                                 <div className="mt-2 text-white">

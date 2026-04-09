@@ -33,7 +33,7 @@ interface StoreProps {
     // tiposDocumentos: TipoDocumento[],
 }
 
-const ModalSearchProduct = ({ productos, open, setOpen, tipoCliente }: StoreProps) => {
+const ModalSearchProduct = ({ productos, open, setOpen, tipoCliente, addItemOrden }: StoreProps) => {
     // console.log(productos);
     const [query, setQuery] = useState('');
     const recent = [productos[0]];
@@ -169,7 +169,13 @@ const ModalSearchProduct = ({ productos, open, setOpen, tipoCliente }: StoreProp
                                                             className="mt-6 w-full rounded-md bg-lime-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 dark:bg-lime-500 dark:hover:bg-lime-400 dark:focus-visible:outline-lime-500"
                                                             onClick={(e) => {
                                                                 e.preventDefault();
-                                                                console.log(activeOption);
+                                                                addItemOrden(activeOption);
+                                                                // addToast({
+                                                                //     title: 'Producto agregado a su carrito',
+                                                                //     color: 'success',
+                                                                //     timeout: 1000,
+                                                                //     shouldShowTimeoutProgress: true,
+                                                                // })
                                                             }}
                                                         >
                                                             Agregar al carrito

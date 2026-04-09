@@ -29,6 +29,7 @@ export default async function MarketPage() {
             tipoDePago: {
                 columns: {
                     nombre: true,
+                    id: true,
                 }
             },
             user: {

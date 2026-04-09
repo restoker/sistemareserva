@@ -13,8 +13,9 @@ cloudinary.config(process.env.CLOUDINARY_URL ?? '');
 export const crearProductoAction = actionClient
     .inputSchema(crearProductoSchema)
     .action(async ({ parsedInput: { id, activo, categoriaId, lugarVentaId, nombre, precioCompra, precioVenta, stock, proveedorId, imagen, precioPersonal, precioTurista } }) => {
-        // console.log({ nombre });
+        // console.log({ imagen });
         // return { ok: true, msg: 'Producto creado correctamente' };
+        // return { ok: true, msg: 'Todo bien' };
         try {
             const session = await auth();
             const userId = session?.user.id;
@@ -38,7 +39,7 @@ export const crearProductoAction = actionClient
 
                 await db.update(producto).set({
                     ...(nombre && { nombre: nameSanitizer }),
-                    ...(imagen && { imagen: await uploadImage(imagen[0]) }),
+                    ...(imagen && imagen.length > 0 && { imagen: await uploadImage(imagen[0]) }),
                     ...(lugarVentaId && { lugarVentaId: lugarVentaId }),
                     ...(categoriaId && { categoriaId: categoriaId }),
                     ...(proveedorId && { proveedorId: proveedorId }),

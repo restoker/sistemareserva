@@ -201,7 +201,6 @@ const TableProducts = ({ products }: { products: Producto[] }) => {
         //         Array.from(statusFilter).includes(user.lugarVentaId),
         //     );
         // }
-
         return filteredUsers;
     }, [products, filterValue, statusFilter]);
 

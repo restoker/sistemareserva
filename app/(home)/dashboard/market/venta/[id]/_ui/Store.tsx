@@ -8,7 +8,7 @@ import {
     RadioGroup,
     Label
 } from '@headlessui/react';
-import { CheckCircleIcon, UserCircleIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon, MagnifyingGlassIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 import { useEffect, useState, Fragment } from 'react';
 import ListaOrdenes from './ListaOrdenes';
 import { Habitacion, Producto, TipoComprobante, TipoDocumento, TipoPago } from '@/interfaces';
@@ -18,6 +18,7 @@ import clsx from 'clsx';
 import Paginacion from './Paginacion';
 import ModalPayOrder from './ModalPayOrder';
 import { ventaStore } from '@/store/ventaStore';
+import ModalSearchProduct from './ModalSearchProduct';
 
 function classNames(...classes: string[]) {
     return classes.filter(Boolean).join(' ')
@@ -52,6 +53,7 @@ interface StoreProps {
 }
 
 const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarId, tiposComprobantes, tiposDePago, tiposDocumentos }: StoreProps) => {
+    const [open, setOpen] = useState(false)
     const [orden, setOrden] = useState<ProductoOrder[]>([]);
     const [tipoCliente, setTipoCliente] = useState<string>('');
     const [igv, setIgv] = useState(0);
@@ -75,7 +77,6 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
             if (tipoCliente === 'personal') return a + (Number(b.precioPersonal) * Number(b.cantidad));
             return a + (Number(b.precioVenta) * Number(b.cantidad))
         }, 0)
-
         const totalNumber = Number(total.toFixed(2));
         const montoBaseNumber = Number((totalNumber / 1.18).toFixed(2));
         const newIgv = Number((totalNumber - montoBaseNumber).toFixed(2));
@@ -168,6 +169,10 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
         setTipoCliente(e.target.value);
     }
     // TODO: make loading while verify user is admin
+    const handleOpenSearchProduct = () => {
+        setOpen(true);
+    }
+
     return (
         <>
             <ModalPayOrder
@@ -182,6 +187,7 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                 tiposDePago={tiposDePago}
                 tiposDocumentos={tiposDocumentos}
             />
+            <ModalSearchProduct productos={productos} open={open} setOpen={setOpen} />
             <div className="bg-transparent">
                 <div>
                     <header className="relative ">
@@ -212,18 +218,20 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                                     <div className="ml-auto flex items-center">
 
                                         <div className="ml-4 flow-root lg:ml-6 mt-2">
-                                            <Menu as="div" className="relative inline-block text-left z-20">
+                                            <Menu
+                                                as="div"
+                                                className="relative inline-block text-left z-10"
+                                                onClick={() => handleOpenSearchProduct()}
+                                            >
                                                 <div>
                                                     <MenuButton className="group inline-flex justify-center text-sm font-medium text-gray-100 hover:text-gray-200">
-                                                        <UserCircleIcon
+                                                        <MagnifyingGlassIcon
                                                             className="h-6 w-6 shrink-0 text-gray-50 group-hover:text-green-400"
                                                             aria-hidden="true"
                                                         />
                                                         {/* <span className="ml-2 text-sm font-medium text-gray-50 group-hover:text-green-400">{user.nombre}</span> */}
-                                                        <span className="sr-only">user name and profile</span>
                                                     </MenuButton>
                                                 </div>
-
                                             </Menu>
                                         </div>
                                         {/* user profile section end*/}
@@ -346,7 +354,7 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                             <div className="max-w-2xl mx-auto lg:max-w-none">
                                 <h1 className="sr-only">Checkout</h1>
                                 <div className="lg:grid lg:grid-cols-2 lg:gap-x-12 xl:gap-x-16">
-                                    <div className="">
+                                    <div className="relative z-0">
                                         <RadioGroup
                                         // value={selectedDeliveryMethod}
                                         // onChange={setSelectedDeliveryMethod}

@@ -27,6 +27,12 @@ export default async function LugarVentaPage({ params, searchParams }: { params:
         with: {
             amenitiesHabitacion: true,
             tipoHabitacion: true,
+            estadias: {
+                columns: {
+                    fechaEntrada: true,
+                    fechaSalida: true,
+                }
+            }
         }
     });
 

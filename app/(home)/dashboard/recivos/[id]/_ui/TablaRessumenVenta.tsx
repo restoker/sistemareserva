@@ -20,14 +20,17 @@ import formatPrice from '@/lib/format-price';
 import clsx from 'clsx';
 import { useState } from 'react';
 import ModalRecivo from './ModalRecivo';
+import { useSession } from 'next-auth/react';
 
 const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empresa }) => {
     // console.log(recivo);
     const [open, setOpen] = useState(false);
+    // const session = useSession();
+    // console.log(session);
     // const [selected, setSelected] = useState(moods[5]);
     return (
         <>
-            <ModalRecivo open={open} setOpen={setOpen} />
+            <ModalRecivo open={open} setOpen={setOpen} empresa={empresa} recivo={recivo} />
             <main>
                 <header className="relative isolate pt-16">
                     <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden">

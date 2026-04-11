@@ -65,6 +65,11 @@ export default async function RecivoPage({ params }: { params: Promise<{ id: str
                 columns: {
                     nombre: true,
                 }
+            },
+            user: {
+                columns: {
+                    username: true,
+                }
             }
         }
     });

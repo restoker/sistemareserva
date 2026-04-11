@@ -101,7 +101,7 @@ const TicketVenta = async (output: string, data: DataEmpresa) => {
         // ],
         [
             { text: "CANT.", style: "tProductsHeader" },
-            { text: "Unid. Med.", style: "tProductsHeader", alignment: "center" },
+            { text: "Nombre.", style: "tProductsHeader", alignment: "center" },
             { text: "Prec/Und.", style: "tProductsHeader", alignment: "right" },
             { text: "Subtotal", style: "tProductsHeader", alignment: "right" },
         ],
@@ -118,7 +118,7 @@ const TicketVenta = async (output: string, data: DataEmpresa) => {
             // ],
             [
                 { text: item.cantidad, style: "tProductsBody", alignment: "center" },
-                { text: "Aqui va el nombre del producto", style: "tProductsBody", alignment: "center" },
+                { text: item.productos.nombre, style: "tProductsBody", alignment: "center" },
                 {
                     text: item.precio_venta,
                     style: "tProductsBody",

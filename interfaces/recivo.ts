@@ -38,5 +38,8 @@ export interface Recivo {
     }[];
     tipoDePago: {
         nombre: string;
-    }
+    },
+    user: {
+        username: string;
+    } | null,
 }

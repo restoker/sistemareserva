@@ -1,8 +1,100 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react'
-import { CheckIcon } from '@heroicons/react/24/outline'
+// import { CheckIcon } from '@heroicons/react/24/outline'
+import TicketVenta, { DataEmpresa } from '@/components/TicketVenta';
+import { Empresa, Recivo } from '@/interfaces';
 
-const ModalRecivo = ({ open, setOpen }: { open: boolean, setOpen: (open: boolean) => void }) => {
+interface IProps {
+    open: boolean;
+    setOpen: (open: boolean) => void;
+    empresa: Empresa;
+    recivo: Recivo
+}
+
+const ModalRecivo = ({ open, setOpen, empresa, recivo }: IProps) => {
+    const [base64, setBase64] = useState('');
+    // console.log(recivo);
+
+    const onGenerateTicket = async (output: string) => {
+
+        const produtosVenta = recivo.adicional.map((producto) => ({
+            precio_venta: producto.precio,
+            cantidad: producto.cantidad,
+            precio: producto.precio,
+            total: producto.precio * producto.cantidad,
+            codigo_barras: '23456',
+            productos: {
+                codigo_barras: `${producto.cantidad}`,// cantidad del item
+                nombre: producto.producto.nombre,//unidad de los items
+            }
+        }));
+        // [
+        //         {
+        //             precio_venta: 10,
+        //             cantidad: 3,
+        //             precio: 5,
+        //             total: 40,
+        //             codigo_barras: '23456',
+        //             productos: {
+        //                 codigo_barras: '4',// cantidad del item
+        //                 nombre: 'hola',//unidad de los items
+        //             }
+        //         }
+        //     ]
+        // console.log(empresa[0].logo);
+        const dataEmpresa: DataEmpresa = {
+            dataCliente: {
+                nombres: 'Cliente',
+                direccion: 'Direccion',
+                telefono: 'Telefono',
+                identificador_fiscal: 'Identificador fiscal',
+            },
+            nombrecajero: recivo.user?.username!,
+            nombreComprobante: recivo.comprobantePago.tipoComprobantePago.nombre,
+            metodosPago: [
+                {
+                    tipo: recivo.tipoDePago.nombre,
+                    monto: 100,
+                    metodo: recivo.tipoDePago.nombre,
+                    vuelto: 0,
+                }
+            ],
+            dataempresa: {
+                logo: empresa.logo || 'https://cdn.cosmos.so/9b3466cc-679c-44c5-a74e-281e3b5c1b5b?format=jpeg',
+                simbolo_moneda: '.S/',
+                nombre_moneda: 'Soles',
+                nombre: empresa.nombre || 'Empresa',
+                direccion_fiscal: empresa.direccion || 'Direccion fiscal',
+                id_fiscal: empresa.ruc || 'Id fiscal',
+                impuesto: empresa.igv || 0,
+                pie_pagina_ticket: 'Guarda tu voucher. Es el sustento\npara validar tu compra.\nNo se aceptan devoluciones de dinero.',
+            },
+            dataventas: {
+                fecha: recivo.createdAt.toISOString(),
+                monto_total: recivo.comprobantePago.monto,
+                nro_comprobante: `${recivo.comprobantePago.tipoComprobantePago.serie}-${recivo.comprobantePago.numero}`,
+                sub_total: parseFloat((recivo.comprobantePago.monto / 1.18).toFixed(2)),
+                total_impuestos: parseFloat((recivo.comprobantePago.monto - (recivo.comprobantePago.monto / 1.18)).toFixed(2)),
+            },
+            // productos: produtosVenta,
+            productos: produtosVenta,
+        }
+        // console.log(produtosVenta);
+        // const response = await ticketPrueba2(output, dataEmpresa);
+        const response = await TicketVenta(output, dataEmpresa);
+        // console.log({ response });
+        if (output === 'b64') {
+            // TODO: Generate ticket and set base64
+            setBase64(response?.content || '')
+        } else {
+            // TODO: Generate ticket and set blob
+        }
+    }
+
+    useEffect(() => {
+        onGenerateTicket('b64');
+    }, []);
+
     return (
         <>
             <Dialog open={open} onClose={setOpen} className="relative z-10">
@@ -19,18 +111,12 @@ const ModalRecivo = ({ open, setOpen }: { open: boolean, setOpen: (open: boolean
                             className="relative transform overflow-hidden rounded-lg bg-white px-4 pt-5 pb-4 text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:my-8 sm:w-full sm:max-w-3xl sm:p-6 data-closed:sm:translate-y-0 data-closed:sm:scale-95 dark:bg-gray-800 dark:outline dark:-outline-offset-1 dark:outline-white/10"
                         >
                             <div>
-                                <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-green-100 dark:bg-green-500/10">
+                                {/* <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-green-100 dark:bg-green-500/10">
                                     <CheckIcon aria-hidden="true" className="size-6 text-green-600 dark:text-green-400" />
-                                </div>
+                                </div> */}
                                 <div className="mt-3 text-center sm:mt-5">
-                                    <DialogTitle as="h3" className="text-base font-semibold text-gray-900 dark:text-white">
-                                        Payment successful
-                                    </DialogTitle>
-                                    <div className="mt-2">
-                                        <p className="text-sm text-gray-500 dark:text-gray-400">
-                                            Lorem ipsum, dolor sit amet consectetur adipisicing elit. Eius aliquam laudantium explicabo
-                                            pariatur iste dolorem animi vitae error totam. At sapiente aliquam accusamus facere veritatis.
-                                        </p>
+                                    <div className='h-[80dvh]'>
+                                        <iframe style={{ width: '100%', height: '100%' }} src={`data:application/pdf;base64,${base64}`} />
                                     </div>
                                 </div>
                             </div>

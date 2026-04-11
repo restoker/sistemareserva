@@ -18,12 +18,16 @@ import { Empresa, Recivo } from '@/interfaces';
 // import { comprobantePago } from '@/server/schema'
 import formatPrice from '@/lib/format-price';
 import clsx from 'clsx';
+import { useState } from 'react';
+import ModalRecivo from './ModalRecivo';
 
 const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empresa }) => {
     // console.log(recivo);
+    const [open, setOpen] = useState(false);
     // const [selected, setSelected] = useState(moods[5]);
     return (
         <>
+            <ModalRecivo open={open} setOpen={setOpen} />
             <main>
                 <header className="relative isolate pt-16">
                     <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden">
@@ -63,12 +67,12 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                                 <a href="#" className="hidden text-sm/6 font-semibold text-gray-900 sm:block dark:text-white">
                                     Edit
                                 </a>
-                                <a
-                                    href="#"
+                                <button
+                                    onClick={() => setOpen(true)}
                                     className="rounded-md bg-lime-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 dark:bg-lime-500 dark:shadow-none dark:hover:bg-lime-400 dark:focus-visible:outline-indigo-500"
                                 >
                                     Imprimir
-                                </a>
+                                </button>
                                 <Menu as="div" className="relative sm:hidden">
                                     <MenuButton className="relative block">
                                         <span className="absolute -inset-3" />

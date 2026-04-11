@@ -277,7 +277,7 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                                                             className="h-6 w-6 shrink-0 text-gray-50 group-hover:text-green-400"
                                                             aria-hidden="true"
                                                         />
-                                                        {/* <span className="ml-2 text-sm font-medium text-gray-50 group-hover:text-green-400">{user.nombre}</span> */}
+                                                        <span className="ml-2 text-sm font-medium text-gray-50 group-hover:text-green-400">Buscar Producto...</span>
                                                     </MenuButton>
                                                 </div>
                                             </Menu>

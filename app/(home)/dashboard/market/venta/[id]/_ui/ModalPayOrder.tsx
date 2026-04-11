@@ -718,7 +718,6 @@ const ModalPayOrder = ({ total, openmodal, setOpenmodal, orden, setOrden, tiposC
                                                                                         >
                                                                                             <MagnifyingGlassIcon
                                                                                                 className="text-2xl text-default-900 pointer-events-none size-6"
-
                                                                                             />
                                                                                         </button>
 

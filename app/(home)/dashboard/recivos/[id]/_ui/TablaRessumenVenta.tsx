@@ -20,17 +20,17 @@ import formatPrice from '@/lib/format-price';
 import clsx from 'clsx';
 import { useState } from 'react';
 import ModalRecivo from './ModalRecivo';
-import { useSession } from 'next-auth/react';
+import { addToast } from '@heroui/react';
 
 const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empresa }) => {
-    // console.log(recivo);
+    console.log(recivo);
     const [open, setOpen] = useState(false);
     // const session = useSession();
     // console.log(session);
     // const [selected, setSelected] = useState(moods[5]);
     return (
         <>
-            <ModalRecivo open={open} setOpen={setOpen} empresa={empresa} recivo={recivo} />
+            {recivo.tipoDePago.nombre === "Falta pagar" ? null : <ModalRecivo open={open} setOpen={setOpen} empresa={empresa} recivo={recivo} />}
             <main>
                 <header className="relative isolate pt-16">
                     <div aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden">
@@ -64,14 +64,24 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                                 </h1>
                             </div>
                             <div className="flex items-center gap-x-4 sm:gap-x-6">
-                                <button type="button" className="hidden text-sm/6 font-semibold text-gray-900 sm:block dark:text-white">
+                                {/* <button type="button" className="hidden text-sm/6 font-semibold text-gray-900 sm:block dark:text-white">
                                     Copy URL
-                                </button>
-                                <a href="#" className="hidden text-sm/6 font-semibold text-gray-900 sm:block dark:text-white">
+                                </button> */}
+                                {/* <a href="#" className="hidden text-sm/6 font-semibold text-gray-900 sm:block dark:text-white">
                                     Edit
-                                </a>
+                                </a> */}
                                 <button
-                                    onClick={() => setOpen(true)}
+                                    onClick={() => {
+                                        if (recivo.tipoDePago.nombre === "Falta pagar") {
+                                            addToast({
+                                                title: "Falta pagar",
+                                                description: "No se puede ver el recibo de un pago pendiente",
+                                                color: "primary",
+                                            });
+                                            return;
+                                        }
+                                        setOpen(true)
+                                    }}
                                     className="rounded-md bg-lime-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 dark:bg-lime-500 dark:shadow-none dark:hover:bg-lime-400 dark:focus-visible:outline-indigo-500"
                                 >
                                     Imprimir
@@ -223,7 +233,7 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {recivo.productoVenta.length > 0 ? recivo.productoVenta.map((item) => (
+                                    {(recivo.productoVenta.length > 0 ? recivo.productoVenta : recivo.adicional).map((item) => (
                                         <tr key={item.productoId} className="border-b border-gray-100 dark:border-white/10">
                                             <td className="max-w-0 px-0 py-5 align-top">
                                                 <div className="truncate font-medium text-gray-900 dark:text-white">{item.producto.nombre}</div>
@@ -239,12 +249,11 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                                                 {formatPrice(Number(item.precio) * item.cantidad)}
                                             </td>
                                         </tr>
-                                    )) : null}
-                                    {recivo.adicional.length > 0 ? recivo.adicional.map((item) => (
+                                    ))}
+                                    {/* {recivo.adicional.length > 0 ? recivo.adicional.map((item) => (
                                         <tr key={item.productoId} className="border-b border-gray-100 dark:border-white/10">
                                             <td className="max-w-0 px-0 py-5 align-top">
                                                 <div className="truncate font-medium text-gray-900 dark:text-white">{item.producto.nombre}</div>
-                                                {/* <div className="truncate text-gray-500 dark:text-gray-400">{item.description}</div> */}
                                             </td>
                                             <td className="hidden py-5 pr-0 pl-8 text-right align-top text-gray-700 tabular-nums sm:table-cell dark:text-gray-300">
                                                 {item.cantidad}
@@ -256,7 +265,7 @@ const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empr
                                                 {formatPrice(Number(item.precio) * item.cantidad)}
                                             </td>
                                         </tr>
-                                    )) : null}
+                                    )) : null} */}
                                 </tbody>
                                 <tfoot>
                                     <tr>

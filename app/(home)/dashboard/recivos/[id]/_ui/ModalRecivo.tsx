@@ -17,7 +17,7 @@ const ModalRecivo = ({ open, setOpen, empresa, recivo }: IProps) => {
 
     const onGenerateTicket = async (output: string) => {
 
-        const produtosVenta = recivo.adicional.map((producto) => ({
+        const produtosVenta = (recivo.productoVenta.length > 0 ? recivo.productoVenta : recivo.adicional).map((producto) => ({
             precio_venta: producto.precio,
             cantidad: producto.cantidad,
             precio: producto.precio,
@@ -120,13 +120,13 @@ const ModalRecivo = ({ open, setOpen, empresa, recivo }: IProps) => {
                                     </div>
                                 </div>
                             </div>
-                            <div className="mt-5 sm:mt-6 sm:grid sm:grid-flow-row-dense sm:grid-cols-2 sm:gap-3">
+                            {/* <div className="mt-5 sm:mt-6 sm:grid sm:grid-flow-row-dense sm:grid-cols-2 sm:gap-3">
                                 <button
                                     type="button"
                                     onClick={() => setOpen(false)}
                                     className="inline-flex w-full justify-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 sm:col-start-2 dark:bg-indigo-500 dark:shadow-none dark:hover:bg-indigo-400 dark:focus-visible:outline-indigo-500"
                                 >
-                                    Deactivate
+                                    Desactivate
                                 </button>
                                 <button
                                     type="button"
@@ -136,7 +136,7 @@ const ModalRecivo = ({ open, setOpen, empresa, recivo }: IProps) => {
                                 >
                                     Cancel
                                 </button>
-                            </div>
+                            </div> */}
                         </DialogPanel>
                     </div>
                 </div>

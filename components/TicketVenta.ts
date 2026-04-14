@@ -147,34 +147,34 @@ const TicketVenta = async (output: string, data: DataEmpresa) => {
             item.tipo === "Efectivo"
                 ?
                 [
-                    [
-                        {
-                            text: `${item.tipo}: ${simboloMoneda}`,
-                            style: "tTotals",
-                            colSpan: 2,
-                            border: [false, false, false, true],
-                        },
-                        {},
-                        {
-                            text: item.monto,
-                            style: "tTotals",
-                            colSpan: 2,
-                            border: [false, false, false, true],
-                        },
-                        {},
-                    ],
-                    [
-                        { text: `Vuelto: ${simboloMoneda}`, colSpan: 2, style: 'tTotals', border: [false, false, false, false] },
-                        {},
-                        {
-                            text: `${item.vuelto}`,
-                            style: "tProductsBody",
-                            colSpan: 2,
-                            alignment: "right",
-                            margin: [0, 0, 0, 0],
-                        },
-                        {},
-                    ],
+                    // [
+                    //     {
+                    //         text: `${item.tipo}: ${simboloMoneda}`,
+                    //         style: "tTotals",
+                    //         colSpan: 2,
+                    //         border: [false, false, false, true],
+                    //     },
+                    //     {},
+                    //     {
+                    //         text: item.monto,
+                    //         style: "tTotals",
+                    //         colSpan: 2,
+                    //         border: [false, false, false, true],
+                    //     },
+                    //     {},
+                    // ],
+                    // [
+                    //     { text: `Vuelto: ${simboloMoneda}`, colSpan: 2, style: 'tTotals', border: [false, false, false, false] },
+                    //     {},
+                    //     {
+                    //         text: `${item.vuelto}`,
+                    //         style: "tProductsBody",
+                    //         colSpan: 2,
+                    //         alignment: "right",
+                    //         margin: [0, 0, 0, 0],
+                    //     },
+                    //     {},
+                    // ],
                 ]
                 :
                 [

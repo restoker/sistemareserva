@@ -23,7 +23,7 @@ import { usePathname } from 'next/navigation';
 const navigation = [
     { name: 'Reservas', href: "/dashboard/reservas", icon: CalendarIcon, current: false },
     { name: 'Recepción', href: "/dashboard/recepcion", icon: BuildingOfficeIcon, current: false },
-    { name: 'Comprobante de pago', href: "/dashboard/comprobantes", icon: HomeIcon, current: false },
+    // { name: 'Comprobante de pago', href: "/dashboard/comprobantes", icon: HomeIcon, current: false },
     {
         name: 'Punto de venta',
         icon: BuildingStorefrontIcon,
@@ -32,7 +32,7 @@ const navigation = [
         children: [
             { name: 'Vender', href: '/dashboard/market/venta' },
             { name: 'Lista de venta', href: '/dashboard/market' },
-            { name: 'Venta a crédito', href: '#' },
+            // { name: 'Venta a crédito', href: '#' },
             { name: 'Lugares de venta', href: '/dashboard/market/lugar' },
             { name: 'Productos', href: '/dashboard/market/products' },
             { name: 'Reporte por producto', href: '#' },
@@ -119,7 +119,7 @@ const navigation = [
             { name: 'Usuarios', href: '/dashboard/administracion/usuarios' },
         ],
     },
-]
+];
 
 function classNames(...classes: string[]) {
     return classes.filter(Boolean).join(' ')

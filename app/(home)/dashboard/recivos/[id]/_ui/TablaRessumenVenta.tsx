@@ -23,7 +23,7 @@ import ModalRecivo from './ModalRecivo';
 import { addToast } from '@heroui/react';
 
 const TablaRessumenVenta = ({ recivo, empresa }: { recivo: Recivo, empresa: Empresa }) => {
-    console.log(recivo);
+    // console.log(recivo);
     const [open, setOpen] = useState(false);
     // const session = useSession();
     // console.log(session);

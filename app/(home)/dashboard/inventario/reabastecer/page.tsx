@@ -113,9 +113,22 @@ export default async function ReabastecerPage() {
     });
 
     const tiposComprobantes = await db.query.tipoComprobantePago.findMany();
-    console.log(tiposComprobantes);
+    // console.log(tiposComprobantes);
+    const proveedores = await db.query.proveedores.findMany();
+
+    const productos = await db.query.producto.findMany({
+        with: {
+            lugarVenta: {
+                columns: {
+                    nombre: true,
+                }
+            },
+            productoVenta: true,
+        }
+    });
+
     return (
-        <div>
+        <Dashboard>
             <FormReabastecer
                 caja={caja}
                 egresos={egresosCaja}
@@ -123,7 +136,10 @@ export default async function ReabastecerPage() {
                 ingresosVenta={ingresos}
                 alquileres={alquileres}
                 ventas={ventas}
+                tiposComprobantes={tiposComprobantes}
+                proveedores={proveedores}
+                productos={productos}
             />
-        </div>
+        </Dashboard>
     )
 }

@@ -170,12 +170,6 @@ const ModalSearchProduct = ({ productos, open, setOpen, tipoCliente, addItemOrde
                                                             onClick={(e) => {
                                                                 e.preventDefault();
                                                                 addItemOrden(activeOption);
-                                                                // addToast({
-                                                                //     title: 'Producto agregado a su carrito',
-                                                                //     color: 'success',
-                                                                //     timeout: 1000,
-                                                                //     shouldShowTimeoutProgress: true,
-                                                                // })
                                                             }}
                                                         >
                                                             Agregar al carrito
@@ -189,9 +183,9 @@ const ModalSearchProduct = ({ productos, open, setOpen, tipoCliente, addItemOrde
                                     {query !== '' && filteredPeople.length === 0 && (
                                         <div className="px-6 py-14 text-center text-sm sm:px-14">
                                             <UsersIcon className="mx-auto size-6 text-gray-400 dark:text-gray-500" aria-hidden="true" />
-                                            <p className="mt-4 font-semibold text-gray-900 dark:text-white">No people found</p>
+                                            <p className="mt-4 font-semibold text-gray-900 dark:text-white">No se encontro ningún producto</p>
                                             <p className="mt-2 text-gray-500 dark:text-gray-400">
-                                                We couldn’t find anything with that term. Please try again.
+                                                No se encontro ningun producto con ese nombre. Por favor, intenta de nuevo.
                                             </p>
                                         </div>
                                     )}

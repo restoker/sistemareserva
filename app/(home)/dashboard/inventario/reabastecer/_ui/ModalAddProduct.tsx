@@ -1,6 +1,7 @@
 'use client';
 
 import { Producto } from '@/interfaces';
+import { reabastecerStore } from '@/store/reabastecerStore';
 import {
     Combobox,
     ComboboxInput,
@@ -39,8 +40,10 @@ interface ReabastecerModal {
 }
 
 const ModalAddProduct = ({ productos }: ReabastecerModal) => {
-    const [query, setQuery] = useState('')
-    const [open, setOpen] = useState(true)
+    const [query, setQuery] = useState('');
+    // const [open, setOpen] = useState(true);
+    const { handleOpen, open } = reabastecerStore();
+
 
     const recent = [productos[0]];
 
@@ -56,8 +59,8 @@ const ModalAddProduct = ({ productos }: ReabastecerModal) => {
                 className="relative z-10"
                 open={open}
                 onClose={() => {
-                    setOpen(false)
-                    setQuery('')
+                    handleOpen(false);
+                    setQuery('');
                 }}
             >
                 <DialogBackdrop
@@ -187,7 +190,7 @@ const ModalAddProduct = ({ productos }: ReabastecerModal) => {
                                             <UsersIcon className="mx-auto size-6 text-gray-400 dark:text-gray-500" aria-hidden="true" />
                                             <p className="mt-4 font-semibold text-gray-900 dark:text-white">No se encontro ningún producto</p>
                                             <p className="mt-2 text-gray-500 dark:text-gray-400">
-                                                No se encontro ningun producto con ese nombre. Por favor, intenta de nuevo.
+                                                No se encontro ningún producto con ese nombre. Por favor, intenta de nuevo.
                                             </p>
                                         </div>
                                     )}

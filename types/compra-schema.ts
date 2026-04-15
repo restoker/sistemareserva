@@ -5,10 +5,10 @@ export const compraSchema = z.object({
     monto: z.number().optional(),
     numeroComprobante: z.string(),
     isACredito: z.boolean(),
-    numeroDiasCredito: z.number(),
+    numeroDiasCredito: z.number().optional(),
     fechaComprobante: z.date(),
     userId: z.string(),
-    proveedor: z.string(),
+    idProveedor: z.string(),
     cajaId: z.string(),
     idsProductos: z.array(z.object({
         productoId: z.string(),

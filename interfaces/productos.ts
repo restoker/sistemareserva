@@ -4,6 +4,7 @@ export interface Producto {
     createdByUserId: string | null,
     id: string,
     imagen: string | null,
+    // cantidad: number | null,
     lugarVentaId: string,
     modifiedByUserId: string | null,
     nombre: string,

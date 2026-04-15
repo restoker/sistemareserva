@@ -3,6 +3,7 @@
 import { Alquileres, Caja, Egresos, Ingresos, Producto, Proveedores, TipoComprobante, Venta } from '@/interfaces';
 import React, { useMemo, useState } from 'react';
 import ModalAddProduct from './ModalAddProduct';
+import { reabastecerStore } from '@/store/reabastecerStore';
 
 interface IProps {
     caja: Caja;
@@ -18,6 +19,8 @@ interface IProps {
 
 const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquileres, ventas, tiposComprobantes, proveedores, productos }: IProps) => {
     const [efectivo, setEfectivo] = useState(0);
+
+    const { handleOpen, open } = reabastecerStore();
 
     const totalOtrosIngresos = useMemo(() => {
         // console.log("Calculating total...");
@@ -54,9 +57,11 @@ const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquiler
         // setegresosResumen(total);
         // setTotal(state => state - total);
     }, [egresos]);
+
     return (
         <div>
             <ModalAddProduct productos={productos} />
+
         </div>
     )
 }

@@ -8,7 +8,7 @@ import {
     RadioGroup,
     Label
 } from '@headlessui/react';
-import { CheckCircleIcon, MagnifyingGlassIcon, UserCircleIcon } from '@heroicons/react/24/outline';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { useEffect, useState, Fragment, useRef } from 'react';
 import ListaOrdenes from './ListaOrdenes';
 import { Habitacion, Producto, TipoComprobante, TipoDocumento, TipoPago } from '@/interfaces';
@@ -53,7 +53,7 @@ interface StoreProps {
     tiposDocumentos: TipoDocumento[],
 }
 
-const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarId, tiposComprobantes, tiposDePago, tiposDocumentos }: StoreProps) => {
+const Store = ({ productos, pagination, habitacionesOcuapdas, lugarId, tiposComprobantes, tiposDePago, tiposDocumentos }: StoreProps) => {
     const tipoClienteRef = useRef<HTMLLegendElement>(null);
     const [open, setOpen] = useState(false)
     const [orden, setOrden] = useState<ProductoOrder[]>([]);
@@ -74,7 +74,7 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
         if (tipoCliente === '') return;
         // if (orden.length === 0) return;
         const total = orden.reduce((a: number, b: ProductoOrder) => {
-            if (tipoCliente === 'natural') return a + (Number(b.precioVenta) * Number(b.cantidad));
+            // if (tipoCliente === 'natural') return a + (Number(b.precioVenta) * Number(b.cantidad));
             if (tipoCliente === 'turista') return a + (Number(b.precioTurista) * Number(b.cantidad));
             if (tipoCliente === 'personal') return a + (Number(b.precioPersonal) * Number(b.cantidad));
             return a + (Number(b.precioVenta) * Number(b.cantidad))
@@ -94,7 +94,8 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
             // console.log(existe);
             const { precioCompra, activo, createdAt, categoriaId, createdByUserId, lugarVentaId, modifiedByUserId, proveedorId, lugarVenta, ...rest } = item;
             if (!existe) {
-                const producto = rest as ProductoOrder;
+                const newRes = { ...rest, cantidad: 0 };
+                const producto = newRes as ProductoOrder;
                 producto.cantidad = 1;
                 const nuevaOrden = [...orden, producto];
                 setOrden(nuevaOrden);
@@ -165,7 +166,8 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
             }
         } else {
             const { precioCompra, activo, createdAt, categoriaId, createdByUserId, lugarVentaId, modifiedByUserId, proveedorId, lugarVenta, ...rest } = item;
-            const producto = rest as ProductoOrder;
+            const newRes = { ...rest, cantidad: 0 };
+            const producto = newRes as ProductoOrder;
             producto.cantidad = 1;
             const nuevaOrden = [...orden, producto];
             setOrden(nuevaOrden);
@@ -245,7 +247,10 @@ const Store = ({ productos, totalPages, pagination, habitacionesOcuapdas, lugarI
                                     <div className="ml-4 flex lg:ml-0">
                                         <div>
                                             <span className="sr-only">Tu empresa</span>
-                                            <img
+                                            <Image
+                                                height={0}
+                                                width={0}
+                                                sizes='100vw'
                                                 className="h-8 w-auto"
                                                 src="/img/logo.svg"
                                                 alt={"Logo"}

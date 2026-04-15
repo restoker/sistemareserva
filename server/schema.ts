@@ -444,6 +444,33 @@ export const caja = pgTable('caja', {
     userId: text('userId').notNull().references(() => users.id),
     fechaCreada: timestamp('fecha_creada', { mode: 'date', withTimezone: true }),
 });
+
+export const compras = pgTable('compras', {
+    id: text("id")
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID()),
+    monto: real('monto').notNull(),
+    numeroComprobante: text('numeroComprobante').notNull(),
+    isACredito: boolean('isACredito').default(false),
+    numeroDiasCredito: integer('numeroDiasCredito'),
+    fechaComprobante: timestamp('fechaComprobante', { mode: 'date', withTimezone: true }),
+    userId: text('userId').notNull().references(() => users.id),
+    proveedor: text('proveedor').references(() => proveedores.id).notNull(),
+    cajaId: text('cajaId').notNull().references(() => caja.id),
+    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
+});
+
+export const productoCompra = pgTable('productoCompra', {
+    id: text("id")
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID()),
+    productoId: text('productoId').notNull().references(() => producto.id),
+    compraId: text('compraId').notNull().references(() => compras.id),
+    cantidad: integer('cantidad').notNull(),
+    precioCompra: real('precioCompra').notNull(),
+    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
+})
+
 //     id: text("id")
 //         .primaryKey()
 //         .$defaultFn(() => crypto.randomUUID()),

@@ -45,7 +45,7 @@ const navigation = [
         icon: CubeIcon,
         current: false,
         children: [
-            { name: 'Kardex', href: '#' },
+            { name: 'Kardex', href: '/dashboard/inventario/kardex' },
             { name: 'Reabastecer', href: '#' },
             { name: 'Compras a crédito', href: '#' },
             { name: 'Proveedores', href: '/dashboard/inventario/proveedor' },

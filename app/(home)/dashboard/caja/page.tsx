@@ -4,6 +4,7 @@ import FormAbrirCaja from "./_ui/FormAbrirCaja";
 import CurrentCajaState from "./_ui/CurrentCajaState";
 
 export default async function CajaPage() {
+
     const caja = await db.query.caja.findFirst({
         where: (caja, { eq }) => eq(caja.estado, 'abierto'),
         with: {

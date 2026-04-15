@@ -17,4 +17,13 @@ export interface Producto {
     lugarVenta?: {
         nombre: string,
     },
+    productoVenta: {
+        id: number;
+        precio: number;
+        createdAt: Date;
+        createdByUserId: string | null;
+        cantidad: number;
+        productoId: string;
+        ventaId: number;
+    }[] | null;
 }

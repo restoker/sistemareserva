@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react'
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react'
+import { useEffect, useState } from 'react'
+import { Dialog, DialogBackdrop, DialogPanel } from '@headlessui/react'
 // import { CheckIcon } from '@heroicons/react/24/outline'
 import TicketVenta, { DataEmpresa } from '@/components/TicketVenta';
 import { Empresa, Recivo } from '@/interfaces';

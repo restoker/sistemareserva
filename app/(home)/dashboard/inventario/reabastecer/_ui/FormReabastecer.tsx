@@ -13,6 +13,7 @@ import { useAction } from 'next-safe-action/hooks';
 import { compraAction } from '@/server/actions/compras/compra-action';
 import { addToast, Tooltip } from '@heroui/react';
 import { UserPlusIcon } from '@heroicons/react/20/solid';
+import Image from 'next/image';
 
 interface IProps {
     caja: Caja;
@@ -317,7 +318,7 @@ const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquiler
                                     {idProducts.map((product, i) => (
                                         <li key={product.productoId} className="flex px-4 py-6 sm:px-6">
                                             <div className="shrink-0">
-                                                <img alt={product.nombre} src={product.imagen} className="w-20 rounded-md" />
+                                                <Image width={0} height={0} sizes='100vw' alt={product.nombre} src={product.imagen} className="w-10 rounded-md" />
                                             </div>
 
                                             <div className="ml-6 flex flex-1 flex-col">
@@ -329,7 +330,7 @@ const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquiler
                                                             </div>
                                                         </h4>
                                                         <p className="mt-1 text-sm text-gray-500">{product.precioCompra}</p>
-                                                        <p className="mt-1 text-sm text-gray-500">{product.cantidad}</p>
+                                                        {/* <p className="mt-1 text-sm text-gray-500">{product.cantidad}</p> */}
                                                     </div>
 
                                                     <div className="ml-4 flow-root shrink-0">
@@ -357,7 +358,7 @@ const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquiler
                                                             aria-label="Quantity"
                                                             className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6"
                                                         >
-                                                            <option value={1}>1</option>
+                                                            <option value={1}>{product.cantidad}</option>
                                                             {/* <option value={2}>2</option>
                                                             <option value={3}>3</option>
                                                             <option value={4}>4</option>

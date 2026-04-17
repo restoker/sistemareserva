@@ -13,27 +13,12 @@ import {
 } from '@headlessui/react'
 import { ChevronRightIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
 import { UsersIcon, XCircleIcon } from '@heroicons/react/24/outline'
-import { Input, NumberInput } from '@heroui/react';
+// import { Input, NumberInput } from '@heroui/react';
 import Image from 'next/image';
-import { useState } from 'react'
-
-const people = [
-    {
-        id: 1,
-        name: 'Leslie Alexander',
-        phone: '1-493-747-9031',
-        email: 'lesliealexander@example.com',
-        role: 'Co-Founder / CEO',
-        url: 'https://example.com',
-        profileUrl: '#',
-        imageUrl:
-            'https://images.unsplash.com/photo-1494790108377-be9c29b29330?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
-    },
-    // More people...
-]
+import { useState } from 'react';
 
 function classNames(...classes: string[]) {
-    return classes.filter(Boolean).join(' ')
+    return classes.filter(Boolean).join(' ');
 }
 
 interface ReabastecerModal {
@@ -47,8 +32,7 @@ const ModalAddProduct = ({ productos }: ReabastecerModal) => {
     const [cantidad, setCantidad] = useState(0);
     const [precioCompra, setPrecioCompra] = useState(0);
     // const [open, setOpen] = useState(true);
-    const { handleOpen, open } = reabastecerStore();
-
+    const { handleOpen, open, addProduct } = reabastecerStore();
 
     const recent = [productos[0]];
 
@@ -67,6 +51,8 @@ const ModalAddProduct = ({ productos }: ReabastecerModal) => {
                     handleOpen(false);
                     setQuery('');
                     setIsSeted(false);
+                    setCantidad(0);
+                    setPrecioCompra(0);
                 }}
             >
                 <DialogBackdrop
@@ -173,6 +159,8 @@ const ModalAddProduct = ({ productos }: ReabastecerModal) => {
                                                         onClick={() => {
                                                             setOption(null);
                                                             setIsSeted(false);
+                                                            setCantidad(0);
+                                                            setPrecioCompra(0);
                                                         }}
                                                     />
                                                     <div className="flex-none p-6 text-center">
@@ -184,27 +172,40 @@ const ModalAddProduct = ({ productos }: ReabastecerModal) => {
                                                             height={0}
                                                             sizes='100vw'
                                                         />
-                                                        <h2 className="mt-3 font-semibold text-gray-900 dark:text-white">{option?.nombre || 'hola'}</h2>
-                                                        {/* <p className="text-sm/6 text-gray-500 dark:text-gray-400">{activeOption.role || option?.categoriaId}</p> */}
+                                                        <h2 className="mt-3 font-semibold text-gray-900 dark:text-white">{option?.nombre || 'No name'}</h2>
+                                                        <p className="text-sm/6 text-gray-500 dark:text-gray-400">Costo actual: .S/ {option?.precioTurista}</p>
+                                                        <p className="text-sm/6 text-gray-500 dark:text-gray-400">Stock actual: {option?.stock} Und.</p>
                                                     </div>
 
                                                 </div>
                                             )}
-                                            {isseted && <div className="hidden h-96 w-1/2 flex-none flex-col divide-y divide-gray-100 overflow-y-auto sm:flex dark:divide-white/10">
+                                            {isseted && <div className="hidden mt-10 h-96 w-1/2 flex-none flex-col divide-y divide-gray-100 overflow-y-auto sm:flex dark:divide-white/10">
                                                 <div className="flex flex-auto flex-col justify-between p-6">
                                                     <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm text-gray-700 dark:text-gray-300">
                                                         <dt className="col-end-1 font-semibold text-gray-900 dark:text-white">Cantidad</dt>
                                                         <dd>
                                                             <div className='relative'>
                                                                 <label htmlFor="cantidad" className='absolute  w-full h-full top-0 left-0 text-transparent'>Cantidad</label>
-                                                                <input id="cantidad" type="number" className='border rounded-md px-2 py-1 w-full border-zinc-900/20' placeholder='pe: 12' />
+                                                                <input
+                                                                    id="cantidad"
+                                                                    type="number"
+                                                                    className='border rounded-md px-2 py-1 w-full border-zinc-900/20' placeholder='pe: 12'
+                                                                    value={cantidad}
+                                                                    onChange={(e) => setCantidad(Number(e.target.value))}
+                                                                />
                                                             </div>
                                                         </dd>
                                                         <dt className="col-end-1 font-semibold text-gray-900 dark:text-white">Precio de compra</dt>
                                                         <dd className="">
                                                             <div className='relative'>
                                                                 <label htmlFor="precioCompra" className='absolute  w-full h-full top-0 left-0 text-transparent'>Precio de compra</label>
-                                                                <input id="precioCompra" type="number" className='border rounded-md px-2 py-1 w-full border-zinc-900/20' placeholder='pe: 12' />
+                                                                <input
+                                                                    id="precioCompra"
+                                                                    type="number"
+                                                                    className='border rounded-md px-2 py-1 w-full border-zinc-900/20' placeholder='pe: 12'
+                                                                    value={precioCompra}
+                                                                    onChange={(e) => setPrecioCompra(Number(e.target.value))}
+                                                                />
                                                             </div>
                                                         </dd>
                                                         {/* <dt className="col-end-1 font-semibold text-gray-900 dark:text-white">Email</dt>
@@ -219,7 +220,23 @@ const ModalAddProduct = ({ productos }: ReabastecerModal) => {
                                                     </dl>
                                                     <button
                                                         type="button"
-                                                        className="mt-6 w-full rounded-md bg-lime-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 dark:bg-lime-500 dark:hover:bg-lime-400 dark:focus-visible:outline-lime-500"
+                                                        className="mt-6 w-full rounded-md bg-lime-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 dark:bg-lime-500 dark:hover:bg-lime-400 dark:focus-visible:outline-lime-500 cursor-pointer"
+                                                        onClick={() => {
+                                                            const { imagen, nombre, id } = option as Producto;
+                                                            const producto = {
+                                                                productoId: id,
+                                                                precioCompra: precioCompra,
+                                                                cantidad: 0,
+                                                                nombre,
+                                                                imagen: imagen || '',
+                                                            }
+                                                            addProduct(producto, cantidad);
+                                                            setIsSeted(false);
+                                                            setCantidad(0);
+                                                            setPrecioCompra(0);
+                                                            setOption(null);
+                                                            handleOpen(false);
+                                                        }}
                                                     >
                                                         Agregar producto
                                                     </button>

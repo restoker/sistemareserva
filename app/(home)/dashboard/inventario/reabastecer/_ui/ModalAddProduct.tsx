@@ -15,7 +15,7 @@ import { ChevronRightIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid
 import { UsersIcon, XCircleIcon } from '@heroicons/react/24/outline'
 // import { Input, NumberInput } from '@heroui/react';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 function classNames(...classes: string[]) {
     return classes.filter(Boolean).join(' ');
@@ -26,6 +26,8 @@ interface ReabastecerModal {
 }
 
 const ModalAddProduct = ({ productos }: ReabastecerModal) => {
+    const compraRef = useRef<HTMLInputElement>(null);
+    const cantidadRef = useRef<HTMLInputElement>(null);
     const [query, setQuery] = useState('');
     const [option, setOption] = useState<Producto | null>(null);
     const [isseted, setIsSeted] = useState(false);
@@ -53,6 +55,7 @@ const ModalAddProduct = ({ productos }: ReabastecerModal) => {
                     setIsSeted(false);
                     setCantidad(0);
                     setPrecioCompra(0);
+                    setOption(null);
                 }}
             >
                 <DialogBackdrop
@@ -173,7 +176,7 @@ const ModalAddProduct = ({ productos }: ReabastecerModal) => {
                                                             sizes='100vw'
                                                         />
                                                         <h2 className="mt-3 font-semibold text-gray-900 dark:text-white">{option?.nombre || 'No name'}</h2>
-                                                        <p className="text-sm/6 text-gray-500 dark:text-gray-400">Costo actual: .S/ {option?.precioTurista}</p>
+                                                        <p className="text-sm/6 text-gray-500 dark:text-gray-400">Precio de compra actual: .S/ {option?.precioTurista}</p>
                                                         <p className="text-sm/6 text-gray-500 dark:text-gray-400">Stock actual: {option?.stock} Und.</p>
                                                     </div>
 
@@ -182,32 +185,59 @@ const ModalAddProduct = ({ productos }: ReabastecerModal) => {
                                             {isseted && <div className="hidden mt-10 h-96 w-1/2 flex-none flex-col divide-y divide-gray-100 overflow-y-auto sm:flex dark:divide-white/10">
                                                 <div className="flex flex-auto flex-col justify-between p-6">
                                                     <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm text-gray-700 dark:text-gray-300">
-                                                        <dt className="col-end-1 font-semibold text-gray-900 dark:text-white">Cantidad</dt>
-                                                        <dd>
-                                                            <div className='relative'>
-                                                                <label htmlFor="cantidad" className='absolute  w-full h-full top-0 left-0 text-transparent'>Cantidad</label>
-                                                                <input
-                                                                    id="cantidad"
-                                                                    type="number"
-                                                                    className='border rounded-md px-2 py-1 w-full border-zinc-900/20' placeholder='pe: 12'
-                                                                    value={cantidad}
-                                                                    onChange={(e) => setCantidad(Number(e.target.value))}
-                                                                />
-                                                            </div>
-                                                        </dd>
                                                         <dt className="col-end-1 font-semibold text-gray-900 dark:text-white">Precio de compra</dt>
                                                         <dd className="">
                                                             <div className='relative'>
-                                                                <label htmlFor="precioCompra" className='absolute  w-full h-full top-0 left-0 text-transparent'>Precio de compra</label>
+                                                                <label
+                                                                    htmlFor="precioCompra"
+                                                                    className='absolute  w-full h-full top-0 left-0 text-transparent z-10'
+                                                                    onClick={() => {
+                                                                        // focus on the input
+                                                                        compraRef.current?.focus();
+                                                                    }}
+                                                                >
+                                                                    Precio de compra
+                                                                </label>
                                                                 <input
+                                                                    ref={compraRef}
                                                                     id="precioCompra"
+                                                                    name='precioCompra'
                                                                     type="number"
+                                                                    min={0}
+                                                                    step={'0.01'}
                                                                     className='border rounded-md px-2 py-1 w-full border-zinc-900/20' placeholder='pe: 12'
                                                                     value={precioCompra}
                                                                     onChange={(e) => setPrecioCompra(Number(e.target.value))}
                                                                 />
                                                             </div>
                                                         </dd>
+                                                        <dt className="col-end-1 font-semibold text-gray-900 dark:text-white">Cantidad</dt>
+                                                        <dd>
+                                                            <div className='relative'>
+                                                                <label
+                                                                    htmlFor="cantidad"
+                                                                    className='absolute  w-full h-full top-0 left-0 text-transparent z-10'
+                                                                    onClick={() => {
+                                                                        // focus on the input
+                                                                        cantidadRef.current?.focus();
+                                                                    }}
+                                                                >
+                                                                    Cantidad
+                                                                </label>
+                                                                <input
+                                                                    ref={cantidadRef}
+                                                                    id="cantidad"
+                                                                    name='cantidad'
+                                                                    type="number"
+                                                                    min={0}
+                                                                    step={'1'}
+                                                                    className='border rounded-md px-2 py-1 w-full border-zinc-900/20' placeholder='pe: 12'
+                                                                    value={cantidad}
+                                                                    onChange={(e) => setCantidad(Number(e.target.value))}
+                                                                />
+                                                            </div>
+                                                        </dd>
+
                                                         {/* <dt className="col-end-1 font-semibold text-gray-900 dark:text-white">Email</dt>
                                                             <dd className="truncate">
                                                                 <a

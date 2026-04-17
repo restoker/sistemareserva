@@ -184,7 +184,6 @@ const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquiler
                                             </div>
                                         )}
                                     />
-
                                     {/* <div>
                                         <label htmlFor="city" className="block text-sm/6 font-medium text-gray-700">
                                             Fecha comprobante
@@ -201,7 +200,6 @@ const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquiler
                                             />
                                         </div>
                                     </div> */}
-
                                     <Controller
                                         control={form.control}
                                         name='tipoPago'
@@ -329,7 +327,7 @@ const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquiler
                                                                 {product.nombre}
                                                             </div>
                                                         </h4>
-                                                        <p className="mt-1 text-sm text-gray-500">{product.precioCompra}</p>
+                                                        {/* <p className="mt-1 text-sm text-gray-500">Costo: {product.precioCompra}</p> */}
                                                         {/* <p className="mt-1 text-sm text-gray-500">{product.cantidad}</p> */}
                                                     </div>
 
@@ -341,20 +339,21 @@ const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquiler
                                                             <span className="sr-only">Remove</span>
                                                             <TrashIcon
                                                                 aria-hidden="true"
-                                                                className="size-5"
+                                                                className="size-5 hover:text-red-400 cursor-pointer"
                                                             />
                                                         </button>
                                                     </div>
                                                 </div>
 
                                                 <div className="flex flex-1 items-end justify-between pt-2">
-                                                    <p className="mt-1 text-sm font-medium text-gray-900">{product.precioCompra}</p>
+                                                    <p className="mt-1 text-sm font-medium text-gray-900"> Costo: .S/ {product.precioCompra}</p>
 
-                                                    <div className="ml-4 grid grid-cols-1">
+                                                    <div className="ml-4 grid grid-cols-1 relative">
+                                                        <div className='absolute -left-18 top-2'>Cantidad: </div>
                                                         <select
                                                             disabled
-                                                            id="quantity"
-                                                            name="quantity"
+                                                            id="cantidad"
+                                                            name="cantidad"
                                                             aria-label="Quantity"
                                                             className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6"
                                                         >

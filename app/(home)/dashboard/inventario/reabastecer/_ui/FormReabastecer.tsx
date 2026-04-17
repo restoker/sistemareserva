@@ -303,13 +303,13 @@ const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquiler
                             <h2 className="text-lg font-medium text-gray-900">Orden de compra</h2>
 
                             <button
-                                className="px-4 py-2 bg-lime-600 text-white rounded-md cursor-pointer hover:bg-lime-500 flex items-center gap-2"
+                                className="px-2 py-1 bg-lime-400 text-zinc-950 rounded-md cursor-pointer hover:bg-lime-500 flex items-center gap-2"
                                 onClick={() => {
                                     handleOpen(true);
                                 }}
                             >
                                 Agregar producto
-                                <PlusIcon className="size-5 text-white font-bold" />
+                                <PlusIcon className="size-5 text-zinc-950 font-bold" />
                             </button>
                             <div className="mt-4 rounded-lg border border-gray-200 bg-white shadow-xs">
                                 <h3 className="sr-only">Orden de compra</h3>
@@ -398,7 +398,7 @@ const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquiler
                                 <div className="border-t border-gray-200 px-4 py-6 sm:px-6">
                                     <button
                                         type="submit"
-                                        className="w-full rounded-md border border-transparent bg-lime-600 px-4 py-3 text-base font-medium text-white shadow-xs hover:bg-lime-700 focus:ring-2 focus:ring-lime-500 focus:ring-offset-2 focus:ring-offset-gray-50 focus:outline-hidden"
+                                        className="w-full rounded-md border border-transparent bg-lime-400 px-4 py-3 text-base font-bold text-zinc-950 shadow-xs hover:bg-lime-500 focus:ring-2 focus:ring-lime-500 focus:ring-offset-2 focus:ring-offset-gray-50 focus:outline-hidden cursor-pointer"
                                     >
                                         Registrar orden de compra
                                     </button>

@@ -1,7 +1,7 @@
 'use client';
 
 import { Alquileres, Caja, Egresos, Ingresos, Producto, Proveedores, TipoComprobante, Venta } from '@/interfaces';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import ModalAddProduct from './ModalAddProduct';
 import { reabastecerStore } from '@/store/reabastecerStore';
 import { CheckCircleIcon, ChevronDownIcon, PlusCircleIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
@@ -14,6 +14,7 @@ import { compraAction } from '@/server/actions/compras/compra-action';
 import { addToast, Tooltip } from '@heroui/react';
 import { UserPlusIcon } from '@heroicons/react/20/solid';
 import Image from 'next/image';
+import formatPrice from '@/lib/format-price';
 
 interface IProps {
     caja: Caja;
@@ -56,8 +57,21 @@ const formaPago = [
 
 const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquileres, ventas, tiposComprobantes, proveedores, productos }: IProps) => {
     const [efectivo, setEfectivo] = useState(0);
+    const [total, setTotal] = useState(0);
+    const [igv, setIgv] = useState(0);
+    const [montobase, setMontobase] = useState(0);
 
     const { handleOpen, open, idProducts, deleteProduct } = reabastecerStore();
+
+    useEffect(() => {
+        const total = idProducts.reduce((acc, product) => acc + product.cantidad * product.precioCompra, 0);
+        const montoBase = total / 1.18;
+        const igv = total - montoBase;
+        setTotal(total);
+        setIgv(igv);
+        setMontobase(montoBase);
+    }, [idProducts]);
+
 
     const { execute, status } = useAction(compraAction, {
         onSuccess: ({ data }) => {
@@ -380,19 +394,19 @@ const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquiler
                                 <dl className="space-y-6 border-t border-gray-200 px-4 py-6 sm:px-6">
                                     <div className="flex items-center justify-between">
                                         <dt className="text-sm">Subtotal</dt>
-                                        <dd className="text-sm font-medium text-gray-900">$64.00</dd>
+                                        <dd className="text-sm font-medium text-gray-900">{formatPrice(montobase)}</dd>
                                     </div>
-                                    <div className="flex items-center justify-between">
+                                    {/* <div className="flex items-center justify-between">
                                         <dt className="text-sm">Shipping</dt>
                                         <dd className="text-sm font-medium text-gray-900">$5.00</dd>
-                                    </div>
+                                    </div> */}
                                     <div className="flex items-center justify-between">
-                                        <dt className="text-sm">Taxes</dt>
-                                        <dd className="text-sm font-medium text-gray-900">$5.52</dd>
+                                        <dt className="text-sm">IGV</dt>
+                                        <dd className="text-sm font-medium text-gray-900">{formatPrice(igv)}</dd>
                                     </div>
                                     <div className="flex items-center justify-between border-t border-gray-200 pt-6">
                                         <dt className="text-base font-medium">Total</dt>
-                                        <dd className="text-base font-medium text-gray-900">$75.52</dd>
+                                        <dd className="text-base font-medium text-gray-900">{formatPrice(total)}</dd>
                                     </div>
                                 </dl>
 

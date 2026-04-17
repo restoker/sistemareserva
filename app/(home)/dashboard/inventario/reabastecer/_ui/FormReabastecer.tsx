@@ -57,7 +57,7 @@ const formaPago = [
 const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquileres, ventas, tiposComprobantes, proveedores, productos }: IProps) => {
     const [efectivo, setEfectivo] = useState(0);
 
-    const { handleOpen, open, idProducts } = reabastecerStore();
+    const { handleOpen, open, idProducts, deleteProduct } = reabastecerStore();
 
     const { execute, status } = useAction(compraAction, {
         onSuccess: ({ data }) => {
@@ -307,7 +307,7 @@ const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquiler
                                     handleOpen(true);
                                 }}
                             >
-                                Agregar producto
+                                Agregar producto compra
                                 <PlusIcon className="size-5 text-zinc-950 font-bold" />
                             </button>
                             <div className="mt-4 rounded-lg border border-gray-200 bg-white shadow-xs">
@@ -340,6 +340,7 @@ const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquiler
                                                             <TrashIcon
                                                                 aria-hidden="true"
                                                                 className="size-5 hover:text-red-400 cursor-pointer"
+                                                                onClick={() => deleteProduct(product.productoId, i)}
                                                             />
                                                         </button>
                                                     </div>

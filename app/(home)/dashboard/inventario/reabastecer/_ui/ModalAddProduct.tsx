@@ -204,7 +204,7 @@ const ModalAddProduct = ({ productos }: ReabastecerModal) => {
                                                                     name='precioCompra'
                                                                     type="number"
                                                                     min={0}
-                                                                    step={'0.01'}
+                                                                    step={'0.5'}
                                                                     className='border rounded-md px-2 py-1 w-full border-zinc-900/20' placeholder='pe: 12'
                                                                     value={precioCompra}
                                                                     onChange={(e) => setPrecioCompra(Number(e.target.value))}
@@ -260,7 +260,7 @@ const ModalAddProduct = ({ productos }: ReabastecerModal) => {
                                                                 nombre,
                                                                 imagen: imagen || '',
                                                             }
-                                                            addProduct(producto, cantidad);
+                                                            addProduct(producto, cantidad, precioCompra);
                                                             setIsSeted(false);
                                                             setCantidad(0);
                                                             setPrecioCompra(0);
@@ -280,7 +280,7 @@ const ModalAddProduct = ({ productos }: ReabastecerModal) => {
                                             <UsersIcon className="mx-auto size-6 text-gray-400 dark:text-gray-500" aria-hidden="true" />
                                             <p className="mt-4 font-semibold text-gray-900 dark:text-white">No se encontro ningún producto</p>
                                             <p className="mt-2 text-gray-500 dark:text-gray-400">
-                                                No se encontro ningún producto con ese nombre. Por favor, intenta de nuevo.
+                                                No se encontro ningún producto con ese nombre. Por favor, intente de nuevo.
                                             </p>
                                         </div>
                                     )}

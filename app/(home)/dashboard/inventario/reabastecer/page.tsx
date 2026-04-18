@@ -38,79 +38,81 @@ export default async function ReabastecerPage() {
         )
     }
 
-    const ventas = await db.query.venta.findMany({
-        where: (venta, { eq, and }) => and(eq(venta.cajaId, caja.id), eq(venta.isTemporal, false)),
-        with: {
-            tipoDePago: {
-                columns: {
-                    nombre: true,
-                    id: true,
-                }
-            },
-            comprobantePago: {
-                columns: {
-                    monto: true,
-                },
-                with: {
-                    tipoComprobantePago: {
-                        columns: {
-                            nombre: true,
-                            serie: true,
-                        }
-                    }
-                }
-            },
-            productoVenta: {
-                columns: {
-                    precio: true,
-                    cantidad: true,
-                }
-            },
-            user: {
+    // const ventas = await db.query.venta.findMany({
+    //     where: (venta, { eq, and }) => and(eq(venta.cajaId, caja.id), eq(venta.isTemporal, false)),
+    //     with: {
+    //         tipoDePago: {
+    //             columns: {
+    //                 nombre: true,
+    //                 id: true,
+    //             }
+    //         },
+    //         comprobantePago: {
+    //             columns: {
+    //                 monto: true,
+    //             },
+    //             with: {
+    //                 tipoComprobantePago: {
+    //                     columns: {
+    //                         nombre: true,
+    //                         serie: true,
+    //                     }
+    //                 }
+    //             }
+    //         },
+    //         productoVenta: {
+    //             columns: {
+    //                 precio: true,
+    //                 cantidad: true,
+    //             }
+    //         },
+    //         user: {
 
-            }
-        }
-    })
+    //         }
+    //     }
+    // })
     // TODO: obtener habitacion alquiler, hace referencia a los alquileres q se pagarón a esta caja, no a la reserva ni al alojamiento.
-    const alquileres = await db.query.habitacionAlquiler.findMany({
-        where: (habitacionAlquiler, { eq }) => eq(habitacionAlquiler.cajaId, caja.id),
-        with: {
-            tipoPago: {
-                columns: {
-                    id: true,
-                    nombre: true,
-                }
-            }
-        }
-    });
+    // const alquileres = await db.query.habitacionAlquiler.findMany({
+    //     where: (habitacionAlquiler, { eq }) => eq(habitacionAlquiler.cajaId, caja.id),
+    //     with: {
+    //         tipoPago: {
+    //             columns: {
+    //                 id: true,
+    //                 nombre: true,
+    //             }
+    //         }
+    //     }
+    // });
 
-    const otrosIngresos = await db.query.ingreso.findMany({
-        where: (ingreso, { eq, and }) => and(eq(ingreso.cajaId, caja.id), eq(ingreso.otros, true)),
-        with: {
-            tipoPago: {
-                columns: {
-                    id: true,
-                    nombre: true,
-                }
-            }
-        }
-    });
+    // const otrosIngresos = await db.query.ingreso.findMany({
+    //     where: (ingreso, { eq, and }) => and(eq(ingreso.cajaId, caja.id), eq(ingreso.otros, true)),
+    //     with: {
+    //         tipoPago: {
+    //             columns: {
+    //                 id: true,
+    //                 nombre: true,
+    //             }
+    //         }
+    //     }
+    // });
 
-    const ingresos = await db.query.ingreso.findMany({
-        where: (ingreso, { eq, and }) => and(eq(ingreso.cajaId, caja.id), eq(ingreso.otros, false)),
-        with: {
-            tipoPago: {
-                columns: {
-                    id: true,
-                    nombre: true,
-                }
-            }
-        }
-    });
+    // const ingresos = await db.query.ingreso.findMany({
+    //     where: (ingreso, { eq, and }) => and(eq(ingreso.cajaId, caja.id), eq(ingreso.otros, false)),
+    //     with: {
+    //         tipoPago: {
+    //             columns: {
+    //                 id: true,
+    //                 nombre: true,
+    //             }
+    //         }
+    //     }
+    // });
 
-    const egresosCaja = await db.query.egreso.findMany({
-        where: (egreso, { eq }) => eq(egreso.cajaId, caja.id),
-    });
+    // const egresosCaja = await db.query.egreso.findMany({
+    //     where: (egreso, { eq }) => eq(egreso.cajaId, caja.id),
+    // });
+
+    const tipoDocumentos = await db.query.tipoDocumento.findMany();
 
     const tiposComprobantes = await db.query.tipoComprobantePago.findMany();
     // console.log(tiposComprobantes);
@@ -131,11 +133,12 @@ export default async function ReabastecerPage() {
         <Dashboard>
             <FormReabastecer
                 caja={caja}
-                egresos={egresosCaja}
-                otrosIngresos={otrosIngresos}
-                ingresosVenta={ingresos}
-                alquileres={alquileres}
-                ventas={ventas}
+                // egresos={egresosCaja}
+                // otrosIngresos={otrosIngresos}
+                // ingresosVenta={ingresos}
+                // alquileres={alquileres}
+                // ventas={ventas}
+                tipoDocumentos={tipoDocumentos}
                 tiposComprobantes={tiposComprobantes}
                 proveedores={proveedores}
                 productos={productos}

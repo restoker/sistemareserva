@@ -1,6 +1,6 @@
 'use client';
 
-import { Alquileres, Caja, Egresos, Ingresos, Producto, Proveedores, TipoComprobante, Venta } from '@/interfaces';
+import { Alquileres, Caja, Egresos, Ingresos, Producto, Proveedores, TipoComprobante, TipoDocumento, Venta } from '@/interfaces';
 import React, { useEffect, useMemo, useState } from 'react';
 import ModalAddProduct from './ModalAddProduct';
 import { reabastecerStore } from '@/store/reabastecerStore';
@@ -11,18 +11,20 @@ import { compraSchema } from '@/types/compra-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAction } from 'next-safe-action/hooks';
 import { compraAction } from '@/server/actions/compras/compra-action';
-import { addToast, Tooltip } from '@heroui/react';
+import { addToast, Tooltip, useDisclosure } from '@heroui/react';
 import { UserPlusIcon } from '@heroicons/react/20/solid';
 import Image from 'next/image';
 import formatPrice from '@/lib/format-price';
+import ModalNewProveedorForm from '../../proveedor/_ui/ModalNewProveedorForm';
 
 interface IProps {
     caja: Caja;
-    egresos: Egresos[];
-    otrosIngresos: Ingresos[];
-    ingresosVenta: Ingresos[];
-    alquileres: Alquileres[];
-    ventas: Venta[]
+    // egresos: Egresos[];
+    // otrosIngresos: Ingresos[];
+    // ingresosVenta: Ingresos[];
+    // alquileres: Alquileres[];
+    // ventas: Venta[]
+    tipoDocumentos: TipoDocumento[],
     tiposComprobantes: TipoComprobante[]
     proveedores: Proveedores[]
     productos: Producto[]
@@ -55,13 +57,26 @@ const formaPago = [
     { id: 2, title: 'Crédito' },
 ]
 
-const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquileres, ventas, tiposComprobantes, proveedores, productos }: IProps) => {
+const FormReabastecer = ({
+    caja,
+    // egresos, 
+    // otrosIngresos, 
+    // ingresosVenta, 
+    // alquileres, 
+    // ventas, 
+    tipoDocumentos,
+    tiposComprobantes,
+    proveedores,
+    productos
+
+}: IProps) => {
     const [efectivo, setEfectivo] = useState(0);
     const [total, setTotal] = useState(0);
     const [igv, setIgv] = useState(0);
     const [montobase, setMontobase] = useState(0);
+    const { isOpen, onOpen, onOpenChange } = useDisclosure();
 
-    const { handleOpen, open, idProducts, deleteProduct } = reabastecerStore();
+    const { handleOpen, idProducts, deleteProduct } = reabastecerStore();
 
     useEffect(() => {
         const total = idProducts.reduce((acc, product) => acc + product.cantidad * product.precioCompra, 0);
@@ -127,6 +142,11 @@ const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquiler
         <div className='bg-zinc-50 rounded-2xl'>
 
             <ModalAddProduct productos={productos} />
+            <ModalNewProveedorForm
+                isOpen={isOpen}
+                onOpenChange={onOpenChange}
+                tipoDocumentos={tipoDocumentos}
+            />
 
             <main className="mx-auto max-w-7xl px-4 pt-16 pb-24 sm:px-6 lg:px-8">
                 <div className="mx-auto max-w-2xl lg:max-w-none">
@@ -282,7 +302,10 @@ const FormReabastecer = ({ caja, egresos, otrosIngresos, ingresosVenta, alquiler
                                                     Proveedor
                                                 </label>
                                                 <Tooltip content="Agregar proveedor" color='success' >
-                                                    <UserPlusIcon className='size-7 absolute right-1 top-0 text-lime-600 cursor-pointer hover:text-lime-700' />
+                                                    <UserPlusIcon
+                                                        className='size-7 absolute right-1 top-0 text-lime-600 cursor-pointer hover:text-lime-700'
+                                                        onClick={() => onOpen()}
+                                                    />
                                                 </Tooltip>
                                                 <div className="mt-2 grid grid-cols-1">
                                                     <select

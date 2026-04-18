@@ -25,7 +25,13 @@ import { useEffect, useState } from "react";
 import { getProveedorAction } from "@/server/actions/inventario/get-proveedor-action";
 // import { useRouter } from "next/navigation";
 
-const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpen: boolean; onOpenChange: (isOpen: boolean) => void, tipoDocumentos: TipoDocumento[] }) => {
+interface IProps {
+    isOpen: boolean;
+    onOpenChange: (isOpen: boolean) => void;
+    tipoDocumentos: TipoDocumento[];
+}
+
+const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: IProps) => {
     const [chargetProduct, setChargetProduct] = useState(false);
 
     const params = useSearchParams();
@@ -157,6 +163,7 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpe
                                         render={({ field: { onChange, value } }) => {
                                             return (
                                                 <Select
+                                                    variant="bordered"
                                                     className="w-full border-2 rounded-2xl border-zinc-900/5"
                                                     label="Tipo de documento"
                                                     placeholder="Seleccione un tipo de documento"
@@ -188,7 +195,6 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpe
                                                     value={value}
                                                     onChange={onChange}
                                                     name="numeroDocumento"
-                                                    isClearable
                                                     className="w-full"
                                                     label="Numero de documento"
                                                     placeholder="Numero de documento"
@@ -208,7 +214,6 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpe
                                                     value={value}
                                                     onChange={onChange}
                                                     name="telefono"
-                                                    isClearable
                                                     className="w-full"
                                                     label="Número de teléfono"
                                                     placeholder="Número de teléfono"
@@ -228,7 +233,6 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpe
                                                     value={value}
                                                     onChange={onChange}
                                                     name="direccion"
-                                                    isClearable
                                                     className="w-full"
                                                     label="Dirección"
                                                     placeholder="Dirección"
@@ -248,7 +252,6 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpe
                                                     value={value}
                                                     onChange={onChange}
                                                     name="razonSocial"
-                                                    isClearable
                                                     className="w-full"
                                                     label="Razon Social"
                                                     placeholder="Razon Social"
@@ -268,7 +271,6 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: { isOpe
                                                     value={value}
                                                     onChange={onChange}
                                                     name="email"
-                                                    isClearable
                                                     className="w-full"
                                                     label="Email"
                                                     placeholder="Enter your email"

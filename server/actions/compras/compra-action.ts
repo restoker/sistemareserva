@@ -7,7 +7,7 @@ import { actionClient } from "@/types/safe-action";
 
 export const compraAction = actionClient
     .inputSchema(compraSchema)
-    .action(async ({ parsedInput: { id, monto, numeroComprobante, isACredito, numeroDiasCredito, fechaComprobante, userId, idProveedor, cajaId, idsProductos, comprobanteId } }) => {
+    .action(async ({ parsedInput: { id, monto, numeroComprobante, isACredito, numeroDiasCredito, fechaComprobante, idProveedor, cajaId, idsProductos, comprobanteId } }) => {
         try {
             const session = await auth();
             if (!session) return { ok: false, msg: 'No tiene permisos para realizar este tipo de operaciones' };

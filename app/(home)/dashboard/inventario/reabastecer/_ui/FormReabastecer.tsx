@@ -70,12 +70,11 @@ const FormReabastecer = ({
     productos
 
 }: IProps) => {
-    const [efectivo, setEfectivo] = useState(0);
+    // const [efectivo, setEfectivo] = useState(0);
     const [total, setTotal] = useState(0);
     const [igv, setIgv] = useState(0);
     const [montobase, setMontobase] = useState(0);
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
-
     const { handleOpen, idProducts, deleteProduct } = reabastecerStore();
 
     useEffect(() => {
@@ -116,6 +115,7 @@ const FormReabastecer = ({
     })
 
     const form = useForm<z.infer<typeof compraSchema>>({
+        mode: 'all',
         resolver: zodResolver(compraSchema),
         defaultValues: {
             cajaId: caja.id,
@@ -130,13 +130,22 @@ const FormReabastecer = ({
     });
 
     const onSubmit = (data: z.infer<typeof compraSchema>) => {
+        if (idProducts.length === 0) {
+            addToast({
+                title: 'Error',
+                description: 'Debe agregar al menos un producto, para reavastecer',
+                color: 'danger',
+                shouldShowTimeoutProgress: true,
+                timeout: 2000,
+            })
+            return;
+        }
+        data.idsProductos = idProducts;
         if (data.tipoPago === '2') {
             data.isACredito = true;
         }
-        console.log(data);
+        execute(data);
     }
-
-
 
     return (
         <div className='bg-zinc-50 rounded-2xl'>
@@ -180,6 +189,7 @@ const FormReabastecer = ({
                                                         autoComplete="country-name"
                                                         className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6"
                                                     >
+                                                        <option disabled value="">Seleccione un comprobante</option>
                                                         {tiposComprobantes.map((tipo) => (
                                                             <option key={tipo.id} value={tipo.id}>
                                                                 {tipo.nombre}
@@ -190,6 +200,11 @@ const FormReabastecer = ({
                                                         aria-hidden="true"
                                                         className="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end fill-gray-500 sm:size-4"
                                                     />
+                                                    {form.formState.errors.comprobanteId && (
+                                                        <p className="mt-2 text-sm text-red-600">
+                                                            {form.formState.errors.comprobanteId.message}
+                                                        </p>
+                                                    )}
                                                 </div>
                                             </div>
                                         )}
@@ -252,6 +267,8 @@ const FormReabastecer = ({
                                                             autoComplete="country-name"
                                                             className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6"
                                                         >
+
+                                                            <option className='opacity-50' disabled value="">Seleccione una forma de pago</option>
                                                             {formaPago.map((forma) => (
                                                                 <option key={forma.id} value={forma.id}>
                                                                     {forma.title}
@@ -263,6 +280,11 @@ const FormReabastecer = ({
                                                             className="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end fill-gray-500 sm:size-4"
                                                         />
                                                     </div>
+                                                    {form.formState.errors.tipoPago && (
+                                                        <p className="mt-2 text-sm text-red-600">
+                                                            {form.formState.errors.tipoPago.message}
+                                                        </p>
+                                                    )}
                                                 </div>
                                             )
                                         }}
@@ -287,11 +309,48 @@ const FormReabastecer = ({
                                                             autoComplete="postal-code"
                                                             className="block w-full rounded-md bg-white px-3 py-2 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6"
                                                         />
+                                                        {form.formState.errors.numeroComprobante && (
+                                                            <p className="mt-2 text-sm text-red-600">
+                                                                {form.formState.errors.numeroComprobante.message}
+                                                            </p>
+                                                        )}
                                                     </div>
                                                 </div>
                                             );
                                         }}
                                     />
+
+                                    {form.watch('tipoPago') === '2' && (
+                                        <Controller
+                                            control={form.control}
+                                            name='numeroDiasCredito'
+                                            render={({ field: { value, onChange } }) => {
+                                                return (
+                                                    <div>
+                                                        <label htmlFor="numeroDiasCredito" className="block text-sm/6 font-medium text-gray-700">
+                                                            Número de días de crédito
+                                                        </label>
+                                                        <div className="mt-2">
+                                                            <input
+                                                                name='numeroDiasCredito'
+                                                                type="number"
+                                                                id="numeroDiasCredito"
+                                                                min={0}
+                                                                value={value}
+                                                                onChange={(e) => onChange(Number(e.target.value))}
+                                                                className="block w-full rounded-md bg-white px-3 py-2 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6"
+                                                            />
+                                                        </div>
+                                                        {form.formState.errors.numeroDiasCredito && (
+                                                            <p className="mt-2 text-sm text-red-600">
+                                                                {form.formState.errors.numeroDiasCredito.message}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                )
+                                            }}
+                                        />
+                                    )}
 
                                     <Controller
                                         name="idProveedor"
@@ -316,6 +375,7 @@ const FormReabastecer = ({
                                                         autoComplete="country-name"
                                                         className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-2 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6"
                                                     >
+                                                        <option disabled value="">Seleccione un proveedor</option>
                                                         {proveedores.map((proveedor) => (
                                                             <option key={proveedor.id} value={proveedor.id}>
                                                                 {proveedor.nombre}
@@ -327,9 +387,15 @@ const FormReabastecer = ({
                                                         className="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end fill-gray-500 sm:size-4"
                                                     />
                                                 </div>
+                                                {form.formState.errors.idProveedor && (
+                                                    <p className="mt-2 text-sm text-red-600">
+                                                        {form.formState.errors.idProveedor.message}
+                                                    </p>
+                                                )}
                                             </div>
                                         )}
                                     />
+
                                 </div>
                             </div>
                         </div>
@@ -340,7 +406,8 @@ const FormReabastecer = ({
 
                             <button
                                 className="px-2 py-1 bg-lime-400 text-zinc-950 rounded-md cursor-pointer hover:bg-lime-500 flex items-center gap-2"
-                                onClick={() => {
+                                onClick={(e) => {
+                                    e.preventDefault();
                                     handleOpen(true);
                                 }}
                             >
@@ -353,7 +420,7 @@ const FormReabastecer = ({
                                     {idProducts.map((product, i) => (
                                         <li key={product.productoId} className="flex px-4 py-6 sm:px-6">
                                             <div className="shrink-0">
-                                                <Image width={0} height={0} sizes='100vw' alt={product.nombre} src={product.imagen} className="w-10 rounded-md" />
+                                                <Image width={0} height={0} sizes='100vw' alt={product.nombre} src={product.imagen} className="w-8 rounded-md" />
                                             </div>
 
                                             <div className="ml-6 flex flex-1 flex-col">

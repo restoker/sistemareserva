@@ -13,6 +13,7 @@ import {
 } from '@headlessui/react'
 import { ChevronRightIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
 import { UsersIcon, XCircleIcon } from '@heroicons/react/24/outline'
+import { addToast } from '@heroui/react';
 // import { Input, NumberInput } from '@heroui/react';
 import Image from 'next/image';
 import { useRef, useState } from 'react';
@@ -252,6 +253,22 @@ const ModalAddProduct = ({ productos }: ReabastecerModal) => {
                                                         type="button"
                                                         className="mt-6 w-full rounded-md bg-lime-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 dark:bg-lime-500 dark:hover:bg-lime-400 dark:focus-visible:outline-lime-500 cursor-pointer"
                                                         onClick={() => {
+                                                            if (precioCompra === 0) {
+                                                                addToast({
+                                                                    title: 'Error',
+                                                                    description: 'El precio de compra debería de ser mayor a 0',
+                                                                    color: 'danger',
+                                                                })
+                                                                return;
+                                                            }
+                                                            if (cantidad === 0) {
+                                                                addToast({
+                                                                    title: 'Error',
+                                                                    description: 'La cantidad debería de ser mayor a 0',
+                                                                    color: 'danger',
+                                                                })
+                                                                return;
+                                                            }
                                                             const { imagen, nombre, id } = option as Producto;
                                                             const producto = {
                                                                 productoId: id,

@@ -95,12 +95,14 @@ const FormReabastecer = ({
                         title: 'Compra hecha',
                         description: data.msg,
                         color: 'success',
+                        shouldShowTimeoutProgress: true,
                     })
                 } else {
                     addToast({
                         title: 'Error',
                         description: data.msg,
                         color: 'danger',
+                        shouldShowTimeoutProgress: true,
                     })
                 }
             }
@@ -110,6 +112,7 @@ const FormReabastecer = ({
                 title: 'Error',
                 description: 'Error en el servidor',
                 color: 'danger',
+                shouldShowTimeoutProgress: true,
             })
         }
     })

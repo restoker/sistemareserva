@@ -14,7 +14,7 @@ interface IProps {
     ventas: Venta[]
 }
 
-const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquileres }: IProps) => {
+const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquileres, ventas }: IProps) => {
     const [egresosResumen, setegresosResumen] = useState(0);
     const [closemodal, setClosemodal] = useState(false);
     // const [otros, setOtros] = useState(0);
@@ -25,6 +25,8 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
     const [tarjeta, setTarjeta] = useState(0);
     const [efectivo, setEfectivo] = useState(0);
     const [total, setTotal] = useState(0);
+
+
 
     // useEffect(() => {
     //     if (otrosIngresos.length === 0) return;

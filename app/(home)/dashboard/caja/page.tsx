@@ -112,7 +112,7 @@ export default async function CajaPage() {
         where: (egreso, { eq }) => eq(egreso.cajaId, caja.id),
     });
 
-
+    // console.log(ventas);
     return (
         <Dashboard>
             {/* <h1 className="text-white">Caja Page</h1> */}

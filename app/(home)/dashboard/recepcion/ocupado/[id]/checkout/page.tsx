@@ -11,6 +11,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
         with: {
             tipoHabitacion: true,
             amenitiesHabitacion: true,
+            estadias: true,
         }
     });
 
@@ -42,7 +43,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
                     nombre: true,
                     id: true,
                 }
-            }
+            },
         }
     });
     const tipoComprobante = await db.query.tipoComprobantePago.findMany();

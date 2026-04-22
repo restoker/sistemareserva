@@ -47,7 +47,7 @@ const navigation = [
         children: [
             { name: 'Kardex', href: '/dashboard/inventario/kardex' },
             { name: 'Reabastecer', href: '/dashboard/inventario/reabastecer' },
-            { name: 'Compras a crédito', href: '#' },
+            { name: 'Compras a crédito', href: '/dashboard/inventario/compras' },
             { name: 'Proveedores', href: '/dashboard/inventario/proveedor' },
             { name: 'Compra por fecha', href: '#' },
             { name: 'Reporte proveedor', href: '#' },

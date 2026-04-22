@@ -1,7 +1,7 @@
 'use client';
 
 import { getLocalTimeZone, now, parseAbsoluteToLocal, today } from '@internationalized/date'
-import { addToast, cn, DateRangePicker, Input, Radio, RadioGroup, TimeInput } from '@heroui/react'
+import { addToast, button, cn, DateRangePicker, Input, Radio, RadioGroup, TimeInput } from '@heroui/react'
 import { Reserva, TipoDocumento, TipoPago } from '@/interfaces'
 import { reservationStore } from '@/store/reservationStore';
 import { ChevronDownIcon, MagnifyingGlassIcon, UsersIcon } from '@heroicons/react/24/outline';
@@ -14,17 +14,19 @@ import { getInfoDocumento } from '@/server/actions/get-info-reservante';
 // import z from 'zod';
 import { useAction } from 'next-safe-action/hooks';
 import { crearReservaAction } from '@/server/actions/crear-reservation-action';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Habitacion } from '@/interfaces';
 import { getReservaAction } from '@/server/actions/get-reserva-action';
 import Compact from '@uiw/react-color-compact';
 import { Ocupacion } from '@/interfaces/ocupation';
+import clsx from 'clsx';
 
 const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, ocupacion }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[], habitaciones: Habitacion[], reservas: Reserva[], ocupacion: Ocupacion[] }) => {
     const [loading, setLoading] = useState(false);
     const [duracion, setDuracion] = useState(0);
     const [chargeReserva, setChargeReserva] = useState(false);
     const { roomNumber, cleanCurrentRoom, cleanRoomNumber, setOpenForm, cleanPrecio, currentIdRoom, precio, indice, cleanIndice } = reservationStore();
+    const router = useRouter()
 
     const dataUnViableOcupation = ocupacion.map((ocupacion) => {
         const fechaEntrada = parseAbsoluteToLocal(new Date(ocupacion.fechaEntrada).toISOString());
@@ -68,7 +70,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
             precioRecojo: 0,
             telefono: 0,
             adelanto: 0,
-            email: undefined,
+            email: '',
             direccion: '',
             observation: '',
             agenciaViaje: '',
@@ -214,7 +216,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
             if (data) {
                 if (data.ok) {
                     addToast({
-                        title: 'Reserva creada',
+                        title: 'Todo salio bien',
                         description: data.msg,
                         color: 'success',
                     });
@@ -235,7 +237,6 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
         },
         onError: () => {
             setLoading(false);
-
         }
     });
 
@@ -266,6 +267,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
         // Handle form submission here
     };
 
+    // console.log(errors);
     return (
         <>
             {loading && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
@@ -828,14 +830,47 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                 </div>
 
                 <div className="mt-5 sm:mt-6 sm:grid sm:grid-flow-row-dense sm:grid-cols-2 sm:gap-3">
-                    <button
+                    {/* Todo modificar el estilo de los botones para cancelar o eliminar las reservas*/}
+                    {/* <button
                         type="submit"
                         // onClick={() => setOpen(false)}
                         className="inline-flex w-full justify-center rounded-md bg-lime-500 px-3 py-2 text-sm font-semibold text-white hover:bg-lime-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500 sm:col-start-2"
                     >
                         {editMode ? 'Actualizar Reserva' : 'Crear Reserva'}
-                    </button>
-                    <button
+                    </button> */}
+                    {/* {editMode && ( */}
+                    <div className='w-full'>
+                        <button
+                            type="button"
+                            className="relative inline-flex items-center rounded-l-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10 dark:bg-lime-400/10 dark:text-white dark:inset-ring-gray-700 dark:hover:bg-white/20"
+                            onClick={() => {
+                                cleanCurrentRoom();
+                                cleanRoomNumber();
+                                cleanPrecio();
+                                setOpenForm(false);
+                                router.back();
+                            }}
+                        >
+                            Cancelar
+                        </button>
+                        {editMode ? <button
+                            type="button"
+                            className="relative -ml-px inline-flex items-center bg-white px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10 dark:bg-white/10 dark:text-white dark:inset-ring-gray-700 dark:hover:bg-white/20"
+                        >
+                            Eliminar
+                        </button> : null}
+                        <button
+                            type="button"
+                            className={clsx(
+                                'relative -ml-px inline-flex items-center rounded-r-md px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10  dark:text-white dark:inset-ring-gray-700 dark:hover:bg-white/20',
+                                editMode ? 'bg-blue-500 text-white' : 'bg-green-500 text-white'
+                            )}
+                        >
+                            {editMode ? 'Actualizar Reserva' : 'Crear Reserva'}
+                        </button>
+                    </div>
+                    {/* )} */}
+                    {/* {!editMode && <button
                         type="button"
                         data-autofocus
                         onClick={() => {
@@ -843,11 +878,12 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                             cleanRoomNumber();
                             cleanPrecio();
                             setOpenForm(false);
+                            router.back();
                         }}
                         className="mt-3 inline-flex w-full justify-center rounded-md bg-white/10 px-3 py-2 text-sm font-semibold text-white inset-ring-1 inset-ring-white/5 hover:bg-white/20 sm:col-start-1 sm:mt-0"
                     >
                         Cancel
-                    </button>
+                    </button>} */}
                 </div>
             </form>
         </>

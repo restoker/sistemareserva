@@ -20,7 +20,8 @@ export default async function HabitacionPage({ params }: { params: Promise<{ id:
                     amenitiesId: true,
                     habitacionId: true,
                 }
-            }
+            },
+            estadias: true,
         }
     });
 

@@ -19,6 +19,7 @@ export const tipoHuespedEnum = pgEnum("tipo_huesped", ["natural", "empresa"]);
 export const tipoPagoEnum = pgEnum("tipo_pago", ["efectivo", "tarjeta", "deposito", "credito"]);
 export const EstadoReservaEnum = pgEnum("estado_reserva", ["no-confirmado", "confirmado", "confirmado-recojo", "cancelado", "tomado"]);
 export const EstadoPagoEstadia = pgEnum("estado_pago_estadia", ["pagado", "pendiente"]);
+export const EstadoCompra = pgEnum("estado_compra", ["pagado", "pendiente"]);
 export const lugarVentaEnum = pgEnum("lugar_venta", ["botica", "restaurante", "bar", "lavanderia", "market"]);
 export const EstadoEstadia = pgEnum("estado_estadia", ["normal", "transferencia", "cancelada"]);//verifica si la estadia sigue el rumbo normal de alquiler o fue cancelada, o transferida a otra habitacion
 export const tipoComprobantePagoEnum = pgEnum("tipo_comprobante_pago", ["ticket", "boleta", "factura", "recivo-honorario"]);
@@ -457,6 +458,7 @@ export const compras = pgTable('compras', {
     userId: text('userId').notNull().references(() => users.id),
     proveedor: text('proveedor').references(() => proveedores.id).notNull(),
     cajaId: text('cajaId').notNull().references(() => caja.id),
+    estado: EstadoCompra('estado').default('pendiente'),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
 });
 
@@ -469,14 +471,12 @@ export const productoCompra = pgTable('productoCompra', {
     cantidad: integer('cantidad').notNull(),
     precioCompra: real('precioCompra').notNull(),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
-})
-
+});
 //     id: text("id")
 //         .primaryKey()
 //         .$defaultFn(() => crypto.randomUUID()),
 //     nombre: text('nombre').notNull(),
 // })
-
 // export const tipoProcesoVenta = pgTable('tipoProcesoVenta', {
 //     id: text("id")
 //         .primaryKey()

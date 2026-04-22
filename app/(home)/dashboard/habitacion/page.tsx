@@ -22,7 +22,8 @@ export default async function HabitacionPage() {
                     habitacionId: true,
                     id: true,
                 }
-            }
+            },
+            estadias: true,
         }
     });
     const amenities = await db.query.amenities.findMany();

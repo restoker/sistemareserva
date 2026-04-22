@@ -666,6 +666,13 @@
       "when": 1776206561896,
       "tag": "0094_minor_jean_grey",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1776871387232,
+      "tag": "0095_tiresome_pride",
+      "breakpoints": true
     }
   ]
 }

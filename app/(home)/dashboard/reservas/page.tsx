@@ -18,7 +18,8 @@ export default async function ReservasPage() {
                     habitacionId: true,
                     id: true,
                 }
-            }
+            },
+            estadias: true,
         }
     });
     // const tiposDocumento = await db.query.tipoDocumento.findMany();

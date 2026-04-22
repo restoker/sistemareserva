@@ -138,17 +138,28 @@ export const compraAction = actionClient
             for (const egreso of egresosCaja) {
                 efectivoCaja -= egreso.monto;
             }
-            // end calcular total efectivo caja del dia
-            //calcular el total a pagar
-            if (id) {
-                // TODO: actualizar el stock del producto
-                return { ok: true, msg: 'Venta actualizada correctamente' };
-            }
 
-            const response = db.transaction(async (tx) => {
+            // if (id) {
+            //     // TODO: pagar la compra a credito
+            //     await db.update(compras).set({
+            //         monto: monto,
+            //         cajaId: cajaExiste.id,
+            //     }).returning();
+            //     // crear egreso en la caja
+            //     await db.insert(egreso).values({
+            //         cajaId: cajaExiste.id,
+            //         monto: monto,
+            //         descripcion: 'Pago de compra a crédito',
+            //         createdByUserId: session.user.id,
+            //         estado: 'activo',
+            //     });
+            //     return { ok: true, msg: 'Compra actualizada correctamente' };
+            // }
+
+            await db.transaction(async (tx) => {
                 let total = 0;
 
-                if (!isACredito) {
+                if (isACredito) {
                     // TODO: crear la compra
                     // actualizar el stock del producto y el precio del costo
                     for (const prodct of idsProductos!) {
@@ -191,17 +202,17 @@ export const compraAction = actionClient
                     }
 
                     // crear egreso
-                    await tx.insert(egreso).values({
-                        monto: total,
-                        descripcion: 'Compra de productos',
-                        createdByUserId: session.user.id,
-                        cajaId: cajaExiste.id,
-                        motivo: 'compras',
-                        tipoDocumento: comprobanteExiste.nombre as 'ticket' | 'boleta' | 'factura' | 'recivo-honorario',
-                        numero: numeroComprobante,
-                    });
+                    // await tx.insert(egreso).values({
+                    //     monto: total,
+                    //     descripcion: 'Compra de productos',
+                    //     createdByUserId: session.user.id,
+                    //     cajaId: cajaExiste.id,
+                    //     motivo: 'compras',
+                    //     tipoDocumento: comprobanteExiste.nombre as 'ticket' | 'boleta' | 'factura' | 'recivo-honorario',
+                    //     numero: numeroComprobante,
+                    // });
 
-                    return { ok: true, msg: 'Compar creada correctamente' };
+                    return { ok: true, msg: 'Compra creada correctamente' };
 
                 } else {
 
@@ -218,14 +229,52 @@ export const compraAction = actionClient
 
                         total += (prodct.cantidad * prodct.precioCompra);
                         // TODO: actualizar el stock del producto
-                        // await tx.update(producto).set({
-                        //     stock: productoExiste.stock + prodct.cantidad,
-                        //     precioTurista: prodct.precioCompra,
-                        // }).where(eq(producto.id, prodct.productoId));
+                        await tx.update(producto).set({
+                            stock: productoExiste.stock + prodct.cantidad,
+                            precioTurista: prodct.precioCompra,
+                        }).where(eq(producto.id, prodct.productoId));
                     }
+
                     if (total > efectivoCaja) {
+                        tx.rollback();
                         return { ok: false, msg: 'El total a pagar es mayor al efectivo en caja' };
                     }
+
+                    // TODO: crear la compra
+                    const nuevaCompra = await tx.insert(compras).values({
+                        monto: total,
+                        numeroComprobante: numeroComprobante,
+                        isACredito: false,
+                        fechaComprobante: fechaComprobante,
+                        userId: session.user.id,
+                        proveedor: proveedorExiste.id,
+                        cajaId: cajaExiste.id,
+                    }).returning();
+
+                    for await (const prodct of idsProductos!) {
+                        // TODO: crear la compra detalle
+                        await tx.insert(productoCompra).values({
+                            productoId: prodct.productoId,
+                            compraId: nuevaCompra[0].id,
+                            cantidad: prodct.cantidad,
+                            precioCompra: prodct.precioCompra,
+                        });
+                    }
+
+                    // crear egreso
+                    await tx.insert(egreso).values({
+                        monto: total,
+                        descripcion: 'Compra de productos',
+                        createdByUserId: session.user.id,
+                        cajaId: cajaExiste.id,
+                        motivo: 'compras',
+                        tipoDocumento: comprobanteExiste.nombre as 'ticket' | 'boleta' | 'factura' | 'recivo-honorario',
+                        numero: numeroComprobante,
+                    });
+
+                    return { ok: true, msg: 'Compra creada correctamente' };
+
+
                 }
             })
 

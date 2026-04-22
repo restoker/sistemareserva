@@ -106,6 +106,7 @@ export const crearExtraAction = actionClient
                     ventaId: nuevanVentaCreada,
                     precio: productoExiste.precioTurista,
                     cantidad: cantidad,
+                    createdByUserId: userId,
                 })
 
                 await tx.insert(adicional).values({

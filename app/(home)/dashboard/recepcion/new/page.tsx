@@ -12,6 +12,7 @@ export default async function Newlodging({ searchParams }: { searchParams: Promi
         with: {
             tipoHabitacion: true,
             amenitiesHabitacion: true,
+            estadias: true,
         },
     });
 

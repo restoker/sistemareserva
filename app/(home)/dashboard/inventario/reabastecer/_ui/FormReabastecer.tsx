@@ -1,10 +1,10 @@
 'use client';
 
-import { Alquileres, Caja, Egresos, Ingresos, Producto, Proveedores, TipoComprobante, TipoDocumento, Venta } from '@/interfaces';
-import React, { useEffect, useMemo, useState } from 'react';
+import { Caja, Producto, Proveedores, TipoComprobante, TipoDocumento, Venta } from '@/interfaces';
+import { useEffect, useState } from 'react';
 import ModalAddProduct from './ModalAddProduct';
 import { reabastecerStore } from '@/store/reabastecerStore';
-import { CheckCircleIcon, ChevronDownIcon, PlusCircleIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { ChevronDownIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { Controller, useForm } from 'react-hook-form';
 import z from 'zod';
 import { compraSchema } from '@/types/compra-schema';
@@ -30,28 +30,6 @@ interface IProps {
     productos: Producto[]
 }
 
-// const products = [
-//     {
-//         id: 1,
-//         title: 'Basic Tee',
-//         href: '#',
-//         price: '$32.00',
-//         color: 'Black',
-//         size: 'Large',
-//         imageSrc: 'https://tailwindcss.com/plus-assets/img/ecommerce-images/checkout-page-02-product-01.jpg',
-//         imageAlt: "Front of men's Basic Tee in black.",
-//     },
-//     {
-//         id: 2,
-//         title: 'Basic Tee',
-//         href: '#',
-//         price: '$32.00',
-//         color: 'Sienna',
-//         size: 'Large',
-//         imageSrc: 'https://tailwindcss.com/plus-assets/img/ecommerce-images/checkout-page-02-product-02.jpg',
-//         imageAlt: "Front of men's Basic Tee in sienna.",
-//     },
-// ]
 const formaPago = [
     { id: 1, title: 'Efectivo' },
     { id: 2, title: 'Crédito' },
@@ -71,6 +49,7 @@ const FormReabastecer = ({
 
 }: IProps) => {
     // const [efectivo, setEfectivo] = useState(0);
+    const [loading, setLoading] = useState(false);
     const [total, setTotal] = useState(0);
     const [igv, setIgv] = useState(0);
     const [montobase, setMontobase] = useState(0);
@@ -86,37 +65,6 @@ const FormReabastecer = ({
         setMontobase(montoBase);
     }, [idProducts]);
 
-
-    const { execute, status } = useAction(compraAction, {
-        onSuccess: ({ data }) => {
-            if (data) {
-                if (data.ok) {
-                    addToast({
-                        title: 'Compra hecha',
-                        description: data.msg,
-                        color: 'success',
-                        shouldShowTimeoutProgress: true,
-                    })
-                } else {
-                    addToast({
-                        title: 'Error',
-                        description: data.msg,
-                        color: 'danger',
-                        shouldShowTimeoutProgress: true,
-                    })
-                }
-            }
-        },
-        onError: () => {
-            addToast({
-                title: 'Error',
-                description: 'Error en el servidor',
-                color: 'danger',
-                shouldShowTimeoutProgress: true,
-            })
-        }
-    })
-
     const form = useForm<z.infer<typeof compraSchema>>({
         mode: 'all',
         resolver: zodResolver(compraSchema),
@@ -129,10 +77,45 @@ const FormReabastecer = ({
             idsProductos: idProducts,
             comprobanteId: '',
             tipoPago: '',
+            numeroDiasCredito: 0,
         }
     });
 
+    const { execute, status } = useAction(compraAction, {
+        onSuccess: ({ data }) => {
+            setLoading(false)
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: 'Compra hecha',
+                        description: data.msg,
+                        color: 'success',
+                        shouldShowTimeoutProgress: true,
+                    });
+                    form.reset();
+                } else {
+                    addToast({
+                        title: 'Error',
+                        description: data.msg,
+                        color: 'danger',
+                        shouldShowTimeoutProgress: true,
+                    });
+                }
+            }
+        },
+        onError: () => {
+            addToast({
+                title: 'Error',
+                description: 'Error en el servidor',
+                color: 'danger',
+                shouldShowTimeoutProgress: true,
+            });
+            setLoading(false);
+        }
+    })
+
     const onSubmit = (data: z.infer<typeof compraSchema>) => {
+        setLoading(true);
         if (idProducts.length === 0) {
             addToast({
                 title: 'Error',
@@ -152,6 +135,14 @@ const FormReabastecer = ({
 
     return (
         <div className='bg-zinc-50 rounded-2xl'>
+
+            {loading
+                ?
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
+                    <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-lime-400"></div>
+                </div>
+                :
+                null}
 
             <ModalAddProduct productos={productos} />
             <ModalNewProveedorForm
@@ -338,7 +329,7 @@ const FormReabastecer = ({
                                                                 name='numeroDiasCredito'
                                                                 type="number"
                                                                 id="numeroDiasCredito"
-                                                                min={0}
+                                                                min={1}
                                                                 value={value}
                                                                 onChange={(e) => onChange(Number(e.target.value))}
                                                                 className="block w-full rounded-md bg-white px-3 py-2 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6"

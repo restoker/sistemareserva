@@ -156,7 +156,7 @@ export const compraAction = actionClient
             //     return { ok: true, msg: 'Compra actualizada correctamente' };
             // }
 
-            await db.transaction(async (tx) => {
+            const response = await db.transaction(async (tx) => {
                 let total = 0;
 
                 if (isACredito) {
@@ -170,12 +170,12 @@ export const compraAction = actionClient
 
                         if (!productoExiste) {
                             tx.rollback();
-                            return { ok: false, msg: 'Producto no encontrado' };
+                            return false;
                         }
                         total += (prodct.cantidad * prodct.precioCompra);
                         await tx.update(producto).set({
                             stock: productoExiste.stock + prodct.cantidad,
-                            precioTurista: prodct.precioCompra,
+                            precioCompra: prodct.precioCompra,
                         }).where(eq(producto.id, prodct.productoId));
                     }
 
@@ -212,7 +212,7 @@ export const compraAction = actionClient
                     //     numero: numeroComprobante,
                     // });
 
-                    return { ok: true, msg: 'Compra creada correctamente' };
+                    return true;
 
                 } else {
 
@@ -272,11 +272,11 @@ export const compraAction = actionClient
                         numero: numeroComprobante,
                     });
 
-                    return { ok: true, msg: 'Compra creada correctamente' };
-
-
+                    return true;
                 }
             })
+
+            return response ? { ok: true, msg: 'Compra creada correctamente' } : { ok: false, msg: 'No se pudo realizar la operación' };
 
         } catch (e) {
             return { ok: false, msg: 'No se pudo realizar la operación' }

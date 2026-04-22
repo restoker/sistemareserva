@@ -25,7 +25,7 @@ export const reabastecerStore = create<ReabastecerState>((set, get) => ({
         const idProducts = get().idProducts;
         const exists = idProducts.find((p) => p.productoId === product.productoId);
         if (exists) {
-            return { idProducts: idProducts.map((p) => p.productoId === product.productoId ? { ...p, cantidad: p.cantidad + cantidad, precioCompra: precio } : p) };
+            return { idProducts: idProducts.map((p) => p.productoId === product.productoId ? { ...p, cantidad: cantidad, precioCompra: precio } : p) };
         }
         return { idProducts: [...idProducts, { ...product, cantidad: cantidad, precioCompra: precio }] };
     }),

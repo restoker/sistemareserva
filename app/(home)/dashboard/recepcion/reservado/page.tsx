@@ -15,6 +15,7 @@ export default async function RecepcionReservadoPage({ searchParams }: { searchP
         with: {
             tipoHabitacion: true,
             amenitiesHabitacion: true,
+            estadias: true,
         },
     });
 

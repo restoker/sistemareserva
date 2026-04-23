@@ -274,7 +274,7 @@ export const compraAction = actionClient
 
                     return true;
                 }
-            })
+            });
 
             return response ? { ok: true, msg: 'Compra creada correctamente' } : { ok: false, msg: 'No se pudo realizar la operación' };
 

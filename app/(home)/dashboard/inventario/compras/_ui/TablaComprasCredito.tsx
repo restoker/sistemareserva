@@ -21,6 +21,7 @@ import {
     User,
     Pagination,
 } from "@heroui/react";
+import { Compras } from "@/interfaces";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -230,7 +231,11 @@ const INITIAL_VISIBLE_COLUMNS = ["name", "role", "status", "actions"];
 
 type User = (typeof users)[0];
 
-const TablaComprasCredito = () => {
+interface Props {
+    compras: Compras[]
+}
+
+const TablaComprasCredito = ({ compras }: Props) => {
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
     const [visibleColumns, setVisibleColumns] = React.useState<Selection>(

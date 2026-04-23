@@ -56,6 +56,9 @@ export default async function RecepcionPage() {
 
     const productos = await db.query.producto.findMany({
         where: (producto, { eq }) => eq(producto.activo, true),
+        with: {
+            productoVenta: true,
+        }
     });
 
     const tiposDePago = await db.query.tipoPago.findMany();

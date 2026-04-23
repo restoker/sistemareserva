@@ -804,3 +804,22 @@ export const habitacionAlquilerRelation = relations(habitacionAlquiler, ({ one }
         relationName: 'habitacionAlquiler_tipoPago',
     }),
 }))
+
+
+export const comprasRelation = relations(compras, ({ one }) => ({
+    caja: one(caja, {
+        fields: [compras.cajaId],
+        references: [caja.id],
+        relationName: 'compras_caja',
+    }),
+    usuario: one(users, {
+        fields: [compras.userId],
+        references: [users.id],
+        relationName: 'compras_usuario',
+    }),
+    proveedor: one(proveedores, {
+        fields: [compras.proveedor],
+        references: [proveedores.id],
+        relationName: 'compras_proveedor',
+    }),
+}))

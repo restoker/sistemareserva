@@ -5,7 +5,7 @@ import Timeline, { CustomMarker, DateHeader, SidebarHeader, TimelineHeaders, } f
 // make sure you include the timeline stylesheet or the timeline will not be styled
 import 'react-calendar-timeline/dist/style.css';
 import moment from 'moment';
-import { Habitacion, Reserva } from "@/interfaces";
+import { Caja, Habitacion, Reserva } from "@/interfaces";
 import { reservationStore } from "@/store/reservationStore";
 import { useRouter } from "next/navigation";
 
@@ -199,8 +199,8 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                     {({ styles, date }) => {
                         const customStyles = {
                             ...styles,
-                            backgroundColor: 'peru',
-                            width: '2px'
+                            backgroundColor: 'red',
+                            width: '4px'
                         }
                         return <div style={customStyles} />
                     }}

@@ -1,11 +1,36 @@
+import db from "@/server";
 import Dashboard from "../../_ui/Dashboard";
 import TablaComprasCredito from "./_ui/TablaComprasCredito";
 
-export default function ComprasPage() {
+export default async function ComprasPage() {
+    const compras = await db.query.compras.findMany({
+        where: (compras, { eq }) => eq(compras.estado, 'pendiente'),
+        with: {
+            proveedor: {
+                columns: {
+                    nombre: true,
+
+                }
+            },
+            usuario: {
+                columns: {
+                    name: true,
+                    lastname: true,
+                    username: true,
+                }
+            },
+            caja: {
+                columns: {
+                    userId: true,
+                }
+            },
+        },
+    });
+    // console.log(compras);
     return (
         <Dashboard>
             <div className="py-10">
-                <TablaComprasCredito />
+                <TablaComprasCredito compras={compras} />
             </div>
         </Dashboard>
     )

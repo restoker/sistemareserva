@@ -12,7 +12,6 @@ import { SVGProps, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import z from 'zod';
 
-
 export const EyeSlashFilledIcon = (props: SVGProps<SVGSVGElement>) => {
     return (
         <svg
@@ -77,6 +76,7 @@ const roles = [
     { id: "admin", name: "Admin" },
     { id: "superadmin", name: "Superadmin" },
     { id: "recepcionista", name: "Recepcionista" },
+    { id: "encargado", name: "Encargado" }
 ]
 
 const InfoUser = ({ user }: { user: Usuario }) => {
@@ -137,7 +137,7 @@ const InfoUser = ({ user }: { user: Usuario }) => {
             lastname: data.lastname ?? null,
             username: data.username || null,
             password: data.newPassword ?? null,
-            role: (data.rol) as "admin" | "superadmin" | "recepcionista" | "saler" ?? null,
+            role: (data.rol) as "admin" | "superadmin" | "recepcionista" | "saler" | "encargado" ?? null,
         }
         // console.log(dataTosend);
         execute(dataTosend);

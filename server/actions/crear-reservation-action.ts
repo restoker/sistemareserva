@@ -3,7 +3,7 @@
 import { crearReservaSchema } from "@/types/crear-reserva-schema";
 import { actionClient } from "@/types/safe-action";
 import db from "..";
-import { clienteReservante, reserva, tipoDocumento } from "../schema";
+import { adelantoHabitacion, clienteReservante, reserva, tipoDocumento } from "../schema";
 import { auth } from "../auth";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -17,8 +17,25 @@ export const crearReservaAction = actionClient
         // return { ok: true, msg: 'Reserva creada correctamente', formattedTime };
         try {
             const session = await auth();
-            if (!session) return { ok: false, msg: 'Please Sign in' };
+            if (!session) return { ok: false, msg: 'No tiene permiso para realizar esta opración' };
             const userReservanteId = session.user.id;
+
+            const cajaExiste = await db.query.caja.findFirst({
+                where: (caja, { eq }) => eq(caja.estado, 'abierto')
+            });
+            if (!cajaExiste) return { ok: false, msg: 'La caja no existe' };
+
+            const habitaionExiste = await db.query.habitacion.findFirst({
+                where: (habitacion, { eq }) => eq(habitacion.id, habitacionId)
+            });
+
+            if (!habitaionExiste) return { ok: false, msg: 'La habitacion ingresada no existe' };
+
+            const tipoPagoExiste = await db.query.tipoPago.findFirst({
+                where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoId),
+            })
+
+            if (!tipoPagoExiste) return { ok: false, msg: 'El tipo de pago seleccionado no existe' };
             // return { ok: true, msg: 'Reserva creada correctamente' }
             // TODO: Implement reservation creation logic
             // return { ok: true, msg: 'Reserva creada correctamente' }
@@ -87,6 +104,18 @@ export const crearReservaAction = actionClient
                     ...(email && { email: email.toLowerCase() }),
                     // habitacionId: habitacionId,
                 }).returning();
+
+                // Crear adelanto
+                if (adelanto > 0) {
+                    await db.insert(adelantoHabitacion).values({
+                        roomId: habitacionId,
+                        monto: Number(adelanto),
+                        cajaId: cajaExiste.id,
+                        descripcion: 'Adelanto por reservación',
+                        tipoPagoId: tipoPagoExiste.id,
+                        createdByUserId: userReservanteId,
+                    });
+                }
                 // TODO: crear la reserva
                 const newReserva = await db.insert(reserva).values({
                     habitacionId: habitacionId,
@@ -117,8 +146,19 @@ export const crearReservaAction = actionClient
                     ...(direccion && { direccion }),
                     ...(email && { email: email.toLowerCase() }),
                 }).where(eq(clienteReservante.id, usuarioExiste.id));
-                // TODO: crear la reserva
 
+                // Crear adelanto
+                if (adelanto > 0) {
+                    await db.insert(adelantoHabitacion).values({
+                        roomId: habitacionId,
+                        monto: Number(adelanto),
+                        cajaId: cajaExiste.id,
+                        descripcion: 'Adelanto por reservación',
+                        tipoPagoId: tipoPagoExiste.id,
+                        createdByUserId: userReservanteId,
+                    });
+                }
+                // TODO: crear la reserva
                 const newReserva = await db.insert(reserva).values({
                     habitacionId: habitacionId,
                     tipoPagoId: tipoPagoId,

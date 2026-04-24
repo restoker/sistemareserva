@@ -23,7 +23,7 @@ export const updateUsersAction = actionClient
                 ...(lastname && { lastname: lastname.toLowerCase() }),
                 ...(username && { username: username.toLowerCase() }),
                 ...(newPassword && { password: nuevoPassword }),
-                ...(rol && { role: rol as "saler" | "admin" | "superadmin" | "recepcionista" }),
+                ...(rol && { role: rol as "saler" | "admin" | "superadmin" | "recepcionista" | "encargado" }),
                 ...(image && { imagen: image }),
             }).where(eq(users.id, id));
             revalidatePath('/dashboard/administracion/usuarios');

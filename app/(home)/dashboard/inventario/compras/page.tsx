@@ -4,12 +4,11 @@ import TablaComprasCredito from "./_ui/TablaComprasCredito";
 
 export default async function ComprasPage() {
     const compras = await db.query.compras.findMany({
-        where: (compras, { eq }) => eq(compras.estado, 'pendiente'),
+        where: (compras, { eq }) => eq(compras.isACredito, true),
         with: {
             proveedor: {
                 columns: {
                     nombre: true,
-
                 }
             },
             usuario: {
@@ -26,11 +25,13 @@ export default async function ComprasPage() {
             },
         },
     });
+
+    const tiposDePago = await db.query.tipoPago.findMany();
     // console.log(compras);
     return (
         <Dashboard>
             <div className="py-10">
-                <TablaComprasCredito compras={compras} />
+                <TablaComprasCredito compras={compras} tiposDePago={tiposDePago} />
             </div>
         </Dashboard>
     )

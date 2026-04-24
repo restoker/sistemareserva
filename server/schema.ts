@@ -13,7 +13,7 @@ import {
     uuid,
 } from "drizzle-orm/pg-core";
 
-export const RoleEnum = pgEnum("roles", ["saler", "admin", "superadmin", 'recepcionista']);
+export const RoleEnum = pgEnum("roles", ["saler", "admin", "superadmin", 'recepcionista', 'encargado']);
 export const EstadoHabitacionEnum = pgEnum("estado", ["ocupado", "libre", "mantenimiento", "reservado", "limpieza"]);
 export const tipoHuespedEnum = pgEnum("tipo_huesped", ["natural", "empresa"]);
 export const tipoPagoEnum = pgEnum("tipo_pago", ["efectivo", "tarjeta", "deposito", "credito"]);

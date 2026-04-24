@@ -21,7 +21,7 @@ import {
     User,
     Pagination,
 } from "@heroui/react";
-import { Compras } from "@/interfaces";
+import { Compras, TipoPago } from "@/interfaces";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -132,20 +132,17 @@ export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgPro
 };
 
 export const columns = [
-    { name: "ID", uid: "id", sortable: true },
-    { name: "NAME", uid: "name", sortable: true },
-    { name: "AGE", uid: "age", sortable: true },
-    { name: "ROLE", uid: "role", sortable: true },
-    { name: "TEAM", uid: "team" },
-    { name: "EMAIL", uid: "email" },
-    { name: "STATUS", uid: "status", sortable: true },
+    { name: "Proveedor", uid: "proveedor" },
+    { name: "Dias credito", uid: "dias_credito" },
+    { name: "Monto", uid: "monto", sortable: true },
+    { name: "STATUS", uid: "status" },
+    { name: "Responsable", uid: "responsable" },
     { name: "ACTIONS", uid: "actions" },
 ];
 
 export const statusOptions = [
-    { name: "Active", uid: "active" },
-    { name: "Paused", uid: "paused" },
-    { name: "Vacation", uid: "vacation" },
+    { name: "Pendiente", uid: "pendiente" },
+    { name: "Pagado", uid: "pagado" },
 ];
 
 export const users = [
@@ -169,80 +166,27 @@ export const users = [
         avatar: "https://i.pravatar.cc/150?u=a042581f4e29026704d",
         email: "zoey.lang@example.com",
     },
-    {
-        id: 3,
-        name: "Jane Fisher",
-        role: "Sr. Dev",
-        team: "Development",
-        status: "active",
-        age: "22",
-        avatar: "https://i.pravatar.cc/150?u=a04258114e29026702d",
-        email: "jane.fisher@example.com",
-    },
-    {
-        id: 4,
-        name: "William Howard",
-        role: "C.M.",
-        team: "Marketing",
-        status: "vacation",
-        age: "28",
-        avatar: "https://i.pravatar.cc/150?u=a048581f4e29026701d",
-        email: "william.howard@example.com",
-    },
-    {
-        id: 5,
-        name: "Kristen Copper",
-        role: "S. Manager",
-        team: "Sales",
-        status: "active",
-        age: "24",
-        avatar: "https://i.pravatar.cc/150?u=a092581d4ef9026700d",
-        email: "kristen.cooper@example.com",
-    },
-    {
-        id: 6,
-        name: "Brian Kim",
-        role: "P. Manager",
-        team: "Management",
-        age: "29",
-        avatar: "https://i.pravatar.cc/150?u=a042581f4e29026024d",
-        email: "brian.kim@example.com",
-        status: "Active",
-    },
-    {
-        id: 7,
-        name: "Michael Hunt",
-        role: "Designer",
-        team: "Design",
-        status: "paused",
-        age: "27",
-        avatar: "https://i.pravatar.cc/150?u=a042581f4e29027007d",
-        email: "michael.hunt@example.com",
-    },
 ];
 
-const statusColorMap: Record<string, ChipProps["color"]> = {
-    active: "success",
-    paused: "danger",
-    vacation: "warning",
-};
+const INITIAL_VISIBLE_COLUMNS = ["proveedor", "dias_credito", "monto", "status", "responsable", "actions"];
 
-const INITIAL_VISIBLE_COLUMNS = ["name", "role", "status", "actions"];
-
-type User = (typeof users)[0];
+// type User = (typeof users)[0];
 
 interface Props {
     compras: Compras[]
+    tiposDePago: TipoPago[]
 }
 
-const TablaComprasCredito = ({ compras }: Props) => {
+const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
+    // console.log(compras);
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
     const [visibleColumns, setVisibleColumns] = React.useState<Selection>(
         new Set(INITIAL_VISIBLE_COLUMNS),
     );
     const [statusFilter, setStatusFilter] = React.useState<Selection>("all");
-    const [rowsPerPage, setRowsPerPage] = React.useState(5);
+    const [rowsPerPage, setRowsPerPage] = React.useState(10);
+
     const [sortDescriptor, setSortDescriptor] = React.useState<SortDescriptor>({
         column: "age",
         direction: "ascending",
@@ -254,85 +198,112 @@ const TablaComprasCredito = ({ compras }: Props) => {
 
     const headerColumns = React.useMemo(() => {
         if (visibleColumns === "all") return columns;
-
         return columns.filter((column) => Array.from(visibleColumns).includes(column.uid));
     }, [visibleColumns]);
 
     const filteredItems = React.useMemo(() => {
-        let filteredUsers = [...users];
+        let filteredUsers = [...compras];
 
         if (hasSearchFilter) {
             filteredUsers = filteredUsers.filter((user) =>
-                user.name.toLowerCase().includes(filterValue.toLowerCase()),
+                user.usuario.name.toLowerCase().includes(filterValue.toLowerCase()),
             );
         }
         if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
             filteredUsers = filteredUsers.filter((user) =>
-                Array.from(statusFilter).includes(user.status),
+                Array.from(statusFilter).includes(user.estado as string),
             );
         }
 
         return filteredUsers;
-    }, [users, filterValue, statusFilter]);
+    }, [compras, filterValue, statusFilter]);
 
     const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
 
     const items = React.useMemo(() => {
         const start = (page - 1) * rowsPerPage;
         const end = start + rowsPerPage;
-
         return filteredItems.slice(start, end);
     }, [page, filteredItems, rowsPerPage]);
 
     const sortedItems = React.useMemo(() => {
-        return [...items].sort((a: User, b: User) => {
-            const first = a[sortDescriptor.column as keyof User] as number;
-            const second = b[sortDescriptor.column as keyof User] as number;
+        return [...items].sort((a: Compras, b: Compras) => {
+            const first = a[sortDescriptor.column as keyof Compras] as number;
+            const second = b[sortDescriptor.column as keyof Compras] as number;
             const cmp = first < second ? -1 : first > second ? 1 : 0;
 
             return sortDescriptor.direction === "descending" ? -cmp : cmp;
         });
     }, [sortDescriptor, items]);
 
-    const renderCell = React.useCallback((user: User, columnKey: React.Key) => {
-        const cellValue = user[columnKey as keyof User];
+    const renderCell = React.useCallback((user: Compras, columnKey: React.Key) => {
+        const cellValue = user[columnKey as keyof Compras];
 
         switch (columnKey) {
-            case "name":
+            case "proveedor":
                 return (
-                    <User
-                        avatarProps={{ radius: "lg", src: user.avatar }}
-                        description={user.email}
-                        name={cellValue}
-                    >
-                        {user.email}
-                    </User>
-                );
-            case "role":
-                return (
+                    // <User
+                    //     avatarProps={{ radius: "lg", src: user.proveedor }}
+                    //     description={user.proveedor}
+                    //     name={user.proveedor.nombre}
+                    // >
+                    //     {user.proveedor.nombre}
+                    // </User>
                     <div className="flex flex-col">
-                        <p className="text-bold text-small capitalize">{cellValue}</p>
-                        <p className="text-bold text-tiny capitalize text-default-400">{user.team}</p>
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-900">{user.proveedor.nombre}</p>
                     </div>
                 );
+            case "dias_credito":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-900">{user.numeroDiasCredito}</p>
+                    </div>
+                );
+            case "monto":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-900">{user.monto}</p>
+                    </div>
+                );
+            case "monto":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-900">{user.monto}</p>
+                    </div>
+                );
+
             case "status":
                 return (
-                    <Chip className="capitalize" color={statusColorMap[user.status]} size="sm" variant="flat">
-                        {cellValue}
+                    <Chip className="capitalize" color={user.estado === 'pendiente' ? 'warning' : 'success'} size="sm" variant="flat">
+                        {user.estado === 'pendiente' ? 'Pendiente' : 'Pagado'}
                     </Chip>
+                );
+            case "responsable":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-900">{user.usuario.username}</p>
+                    </div>
                 );
             case "actions":
                 return (
                     <Dropdown>
-                        <DropdownTrigger>
+                        {user.estado === 'pendiente' ? <DropdownTrigger>
                             <Button isIconOnly size="sm" variant="light">
-                                <VerticalDotsIcon className="text-default-300" />
+                                <VerticalDotsIcon className="text-default-900" />
                             </Button>
                         </DropdownTrigger>
+                            :
+                            <Button isIconOnly size="sm" variant="light">
+                                <VerticalDotsIcon className="text-default-900" />
+                            </Button>
+                        }
                         <DropdownMenu>
-                            <DropdownItem key="view">View</DropdownItem>
-                            <DropdownItem key="edit">Edit</DropdownItem>
-                            <DropdownItem key="delete">Delete</DropdownItem>
+                            <DropdownItem key="pagado">Realizar Pago</DropdownItem>
                         </DropdownMenu>
                     </Dropdown>
                 );
@@ -379,8 +350,8 @@ const TablaComprasCredito = ({ compras }: Props) => {
                     <Input
                         isClearable
                         className="w-full sm:max-w-[44%]"
-                        placeholder="Search by name..."
-                        startContent={<SearchIcon />}
+                        placeholder="Buscar por nombre..."
+                        startContent={<SearchIcon className="text-white" />}
                         value={filterValue}
                         onClear={() => onClear()}
                         onValueChange={onSearchChange}
@@ -389,13 +360,13 @@ const TablaComprasCredito = ({ compras }: Props) => {
                         <Dropdown>
                             <DropdownTrigger className="hidden sm:flex">
                                 <Button endContent={<ChevronDownIcon className="text-small" />} variant="flat">
-                                    Status
+                                    Estado
                                 </Button>
                             </DropdownTrigger>
                             <DropdownMenu
                                 disallowEmptySelection
                                 aria-label="Table Columns"
-                                closeOnSelect={false}
+                                // closeOnSelect={false}
                                 selectedKeys={statusFilter}
                                 selectionMode="multiple"
                                 onSelectionChange={setStatusFilter}
@@ -407,7 +378,7 @@ const TablaComprasCredito = ({ compras }: Props) => {
                                 ))}
                             </DropdownMenu>
                         </Dropdown>
-                        <Dropdown>
+                        {/* <Dropdown>
                             <DropdownTrigger className="hidden sm:flex">
                                 <Button endContent={<ChevronDownIcon className="text-small" />} variant="flat">
                                     Columns
@@ -428,20 +399,20 @@ const TablaComprasCredito = ({ compras }: Props) => {
                                 ))}
                             </DropdownMenu>
                         </Dropdown>
-                        <Button color="primary" endContent={<PlusIcon />}>
+                        {/* <Button color="primary" endContent={<PlusIcon />}>
                             Add New
-                        </Button>
+                        </Button> */}
                     </div>
                 </div>
                 <div className="flex justify-between items-center">
-                    <span className="text-default-400 text-small">Total {users.length} users</span>
-                    <label className="flex items-center text-default-400 text-small">
-                        Rows per page:
+                    <span className="text-default-900 text-small">Total {compras.length} pago(s)</span>
+                    <label className="flex items-center text-default-900 text-small">
+                        Filas por pagina:
                         <select
-                            className="bg-transparent outline-solid outline-transparent text-default-400 text-small"
+                            className="bg-transparent outline-solid outline-transparent text-default-900 text-small"
                             onChange={onRowsPerPageChange}
                         >
-                            <option value="5">5</option>
+                            {/* <option value="5">5</option> */}
                             <option value="10">10</option>
                             <option value="15">15</option>
                         </select>
@@ -464,65 +435,73 @@ const TablaComprasCredito = ({ compras }: Props) => {
             <div className="py-2 px-2 flex justify-between items-center">
                 <span className="w-[30%] text-small text-default-400">
                     {selectedKeys === "all"
-                        ? "All items selected"
-                        : `${selectedKeys.size} of ${filteredItems.length} selected`}
+                        ? "Todos los items seleccionados"
+                        : `${selectedKeys.size} de ${filteredItems.length} seleccionados`}
                 </span>
                 <Pagination
                     isCompact
                     showControls
                     showShadow
-                    color="primary"
+                    color="success"
                     page={page}
                     total={pages}
                     onChange={setPage}
                 />
                 <div className="hidden sm:flex w-[30%] justify-end gap-2">
                     <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onPreviousPage}>
-                        Previous
+                        anterior
                     </Button>
                     <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onNextPage}>
-                        Next
+                        siguiente
                     </Button>
                 </div>
             </div>
         );
     }, [selectedKeys, items.length, page, pages, hasSearchFilter]);
     return (
-        <Table
-            isHeaderSticky
-            aria-label="Example table with custom cells, pagination and sorting"
-            bottomContent={bottomContent}
-            bottomContentPlacement="outside"
-            classNames={{
-                wrapper: "max-h-[382px]",
-            }}
-            selectedKeys={selectedKeys}
-            selectionMode="multiple"
-            sortDescriptor={sortDescriptor}
-            topContent={topContent}
-            topContentPlacement="outside"
-            onSelectionChange={setSelectedKeys}
-            onSortChange={setSortDescriptor}
-        >
-            <TableHeader columns={headerColumns}>
-                {(column) => (
-                    <TableColumn
-                        key={column.uid}
-                        align={column.uid === "actions" ? "center" : "start"}
-                        allowsSorting={column.sortable}
-                    >
-                        {column.name}
-                    </TableColumn>
-                )}
-            </TableHeader>
-            <TableBody emptyContent={"No users found"} items={sortedItems}>
-                {(item) => (
-                    <TableRow key={item.id}>
-                        {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
-                    </TableRow>
-                )}
-            </TableBody>
-        </Table>
+        <div>
+
+            <div className="mb-4">
+                <h2 className="text-2xl font-semibold text-lime-400">Compras a Crédito</h2>
+                <p className="text-sm text-gray-200">Gestiona las compras realizadas a crédito</p>
+            </div>
+            <Table
+                isHeaderSticky
+                aria-label="Example table with custom cells, pagination and sorting"
+                bottomContent={bottomContent}
+                bottomContentPlacement="outside"
+                classNames={{
+                    wrapper: "max-h-[382px]",
+                }}
+                selectedKeys={selectedKeys}
+                // selectionMode="multiple"
+                // color="success"
+                sortDescriptor={sortDescriptor}
+                topContent={topContent}
+                topContentPlacement="outside"
+                onSelectionChange={setSelectedKeys}
+                onSortChange={setSortDescriptor}
+            >
+                <TableHeader columns={headerColumns}>
+                    {(column) => (
+                        <TableColumn
+                            key={column.uid}
+                            align={column.uid === "actions" ? "center" : "start"}
+                            allowsSorting={column.sortable}
+                        >
+                            {column.name}
+                        </TableColumn>
+                    )}
+                </TableHeader>
+                <TableBody emptyContent={"Ninguna compra encontrada"} items={sortedItems}>
+                    {(item) => (
+                        <TableRow key={item.id}>
+                            {(columnKey) => <TableCell>{renderCell(item, columnKey) as React.ReactNode}</TableCell>}
+                        </TableRow>
+                    )}
+                </TableBody>
+            </Table>
+        </div>
 
     )
 }

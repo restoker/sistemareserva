@@ -7,6 +7,11 @@ import { adelantoHabitacion, clienteReservante, reserva } from "../schema";
 import { auth } from "../auth";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+//calcular la data mayor a las 4:59 am
+//checkout 10 a.m
+//checkin 11 a.m
+// early de 5 a 11 a.m
+// late de 12 a 19
 
 export const crearReservaAction = actionClient
     .inputSchema(crearReservaSchema)
@@ -17,7 +22,7 @@ export const crearReservaAction = actionClient
         // return { ok: true, msg: 'Reserva creada correctamente', formattedTime };
         try {
             const session = await auth();
-            if (!session) return { ok: false, msg: 'No tiene permiso para realizar esta opración' };
+            if (!session) return { ok: false, msg: 'No tiene permiso para realizar esta operación' };
             const userReservanteId = session.user.id;
 
             const cajaExiste = await db.query.caja.findFirst({
@@ -29,7 +34,7 @@ export const crearReservaAction = actionClient
                 where: (habitacion, { eq }) => eq(habitacion.id, habitacionId)
             });
 
-            if (!habitaionExiste) return { ok: false, msg: 'La habitacion ingresada no existe' };
+            if (!habitaionExiste) return { ok: false, msg: 'La habitación ingresada no existe' };
 
             const tipoPagoExiste = await db.query.tipoPago.findFirst({
                 where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoId),
@@ -78,7 +83,7 @@ export const crearReservaAction = actionClient
                     ...(fechaSalida && { fechaSalida: fechaSalida }),
                     ...(horaRecojoNormlz && { horaRecojo: horaRecojoNormlz }),
                     ...(estadoReserva && { estado: estadoReserva }),
-                    ...(total && { pago: total }),
+                    ...(total && { pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total) }),
                     ...(adelanto && { adelanto: adelanto }),
                     ...(precioRecojo && { precioRecojo: precioRecojo }),
                 }).where(eq(reserva.id, id));
@@ -122,7 +127,7 @@ export const crearReservaAction = actionClient
                     tipoPagoId: tipoPagoId,
                     userId: userReservanteId,
                     clienteReservanteId: newClienteReservante[0].id,
-                    pago: dataRange.end.hour >= 12 || dataRange.end.hour <= 18 || dataRange.start.hour >= 4 || dataRange.start.hour <= 9 ? Number(total) + precioHabitacion / 2 : Number(total),
+                    pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total),
                     adelanto: Number(adelanto),
                     estado: estadoReserva,
                     fechaEntrada: fechaEntrada as Date,
@@ -164,7 +169,8 @@ export const crearReservaAction = actionClient
                     tipoPagoId: tipoPagoId,
                     userId: userReservanteId,
                     clienteReservanteId: usuarioExiste.id,
-                    pago: Number(total),
+                    // pago: Number(total),
+                    pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total),
                     adelanto: Number(adelanto),
                     estado: estadoReserva,
                     fechaEntrada: fechaEntrada as Date,

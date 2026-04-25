@@ -30,9 +30,7 @@ export default async function HabitacionPage({ params }: { params: Promise<{ id:
     const hospedaje = await db.query.estadia.findFirst({
         where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, id), eq(estadia.estadia, 'normal'), eq(estadia.checkOut, false)),
     })
-
     // console.log({ room });
-
     if (!hospedaje) {
         redirect('/dashboard/recepcion');
         // redirect('/dashboard/recepcion', RedirectType.replace);

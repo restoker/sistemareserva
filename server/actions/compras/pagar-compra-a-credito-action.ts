@@ -18,7 +18,7 @@ export const pagarCompraACreditoAction = actionClient
 
             // verificar si la caja existe
             const cajaExiste = await db.query.caja.findFirst({
-                where: (caja, { eq }) => eq(caja.id, cajaId)
+                where: (caja, { eq }) => eq(caja.id, cajaId!)
             })
 
             if (!cajaExiste) return { ok: false, msg: 'Debe aperturar una caja para realizar esta operación' };
@@ -38,7 +38,7 @@ export const pagarCompraACreditoAction = actionClient
 
             if (compraExiste.isACredito === false) return { ok: false, msg: 'La compra ya fue pagada' };
 
-            if (compraExiste.monto > monto) return { ok: false, msg: 'El monto ingresado es menor al saldo pendiente' };
+            if (compraExiste.monto > monto!) return { ok: false, msg: 'El monto ingresado es menor al saldo pendiente' };
 
             // actualizar compra
             await db.update(compras).set({

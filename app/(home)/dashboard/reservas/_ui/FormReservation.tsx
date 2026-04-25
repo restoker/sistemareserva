@@ -1,6 +1,6 @@
 'use client';
 
-import { getLocalTimeZone, now, parseAbsoluteToLocal, today } from '@internationalized/date'
+import { CalendarDateTime, getLocalTimeZone, now, parseAbsoluteToLocal, today, ZonedDateTime } from '@internationalized/date'
 import { addToast, button, cn, DateRangePicker, Input, Radio, RadioGroup, TimeInput } from '@heroui/react'
 import { Reserva, TipoDocumento, TipoPago } from '@/interfaces'
 import { reservationStore } from '@/store/reservationStore';
@@ -263,8 +263,9 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
         data.indice = indice;
         data.duracion = duracion;
         // data.color = '#FF0000';
+        // console.log(data);
+        // setLoading(false);
         execute(data);
-        // Handle form submission here
     };
 
     // console.log(errors);
@@ -358,6 +359,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                                 onChange({
                                                     start: range.start ? range.start : '',
                                                     end: range.end ? range.end : '',
+                                                    // end: range.end ? new CalendarDateTime(range.end.year, range.end.month, range.end.day, 11, 0) : '',
                                                 });
                                                 // calculate the new price
                                                 const days = daysBetween(new Date(`${range.start.year}-${range.start.month}-${range.start.day}`), new Date(`${range.end.year}-${range.end.month}-${range.end.day}`));
@@ -829,7 +831,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                     </div>
                 </div>
 
-                <div className="mt-5 sm:mt-6 sm:grid sm:grid-flow-row-dense sm:grid-cols-2 sm:gap-3">
+                <div className="mt-5 sm:mt-6 sm:grid sm:grid-flow-row-dense py-5">
                     {/* Todo modificar el estilo de los botones para cancelar o eliminar las reservas*/}
                     {/* <button
                         type="submit"
@@ -839,10 +841,10 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                         {editMode ? 'Actualizar Reserva' : 'Crear Reserva'}
                     </button> */}
                     {/* {editMode && ( */}
-                    <div className='w-full'>
+                    <div className='w-full flex justify-evenly'>
                         <button
                             type="button"
-                            className="relative inline-flex items-center rounded-l-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10 dark:bg-lime-400/10 dark:text-white dark:inset-ring-gray-700 dark:hover:bg-white/20"
+                            className="relative inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10 dark:bg-blue-500 dark:text-white dark:inset-ring-gray-700 dark:hover:bg-blue-500 cursor-pointer"
                             onClick={() => {
                                 cleanCurrentRoom();
                                 cleanRoomNumber();
@@ -855,15 +857,15 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                         </button>
                         {editMode ? <button
                             type="button"
-                            className="relative -ml-px inline-flex items-center bg-white px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10 dark:bg-white/10 dark:text-white dark:inset-ring-gray-700 dark:hover:bg-white/20"
+                            className="relative -ml-px inline-flex items-center bg-white px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10 dark:bg-red-500 dark:text-white dark:inset-ring-gray-700 dark:hover:bg-red-600 rounded-md cursor-pointer"
                         >
                             Eliminar
                         </button> : null}
                         <button
-                            type="button"
+                            type="submit"
                             className={clsx(
-                                'relative -ml-px inline-flex items-center rounded-r-md px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10  dark:text-white dark:inset-ring-gray-700 dark:hover:bg-white/20',
-                                editMode ? 'bg-blue-500 text-white' : 'bg-green-500 text-white'
+                                'relative -ml-px inline-flex items-center rounded-md px-3 py-2 text-sm font-semibold dark:text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10  dark:inset-ring-gray-700 dark:hover:bg-lime-600 cursor-pointer',
+                                editMode ? 'bg-lime-500 text-white' : 'bg-lime-500 text-white'
                             )}
                         >
                             {editMode ? 'Actualizar Reserva' : 'Crear Reserva'}

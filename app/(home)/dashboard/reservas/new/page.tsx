@@ -42,7 +42,6 @@ export default async function NewReservation({ searchParams }: { searchParams: P
 
     const tiposDocumento = await db.query.tipoDocumento.findMany();
     const tiposPago = await db.query.tipoPago.findMany();
-
     const ocupacion = await db.query.estadia.findMany({
         where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, room), eq(estadia.checkOut, false)),
     });

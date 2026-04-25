@@ -3,7 +3,7 @@
 import { crearReservaSchema } from "@/types/crear-reserva-schema";
 import { actionClient } from "@/types/safe-action";
 import db from "..";
-import { adelantoHabitacion, clienteReservante, reserva, tipoDocumento } from "../schema";
+import { adelantoHabitacion, clienteReservante, reserva } from "../schema";
 import { auth } from "../auth";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -122,7 +122,7 @@ export const crearReservaAction = actionClient
                     tipoPagoId: tipoPagoId,
                     userId: userReservanteId,
                     clienteReservanteId: newClienteReservante[0].id,
-                    pago: Number(total),
+                    pago: dataRange.end.hour >= 12 || dataRange.end.hour <= 18 || dataRange.start.hour >= 4 || dataRange.start.hour <= 9 ? Number(total) + precioHabitacion / 2 : Number(total),
                     adelanto: Number(adelanto),
                     estado: estadoReserva,
                     fechaEntrada: fechaEntrada as Date,

@@ -3,7 +3,7 @@
 import type { SVGProps } from "react";
 import type { Selection, ChipProps, SortDescriptor } from "@heroui/react";
 
-import React from "react";
+import React, { useState } from "react";
 import {
     Table,
     TableHeader,
@@ -22,6 +22,7 @@ import {
     Pagination,
 } from "@heroui/react";
 import { Compras, TipoPago } from "@/interfaces";
+import ModalPagarCompraCredito from "./ModalPagarCompraCredito";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -156,16 +157,6 @@ export const users = [
         avatar: "https://i.pravatar.cc/150?u=a042581f4e29026024d",
         email: "tony.reichert@example.com",
     },
-    {
-        id: 2,
-        name: "Zoey Lang",
-        role: "Tech Lead",
-        team: "Development",
-        status: "paused",
-        age: "25",
-        avatar: "https://i.pravatar.cc/150?u=a042581f4e29026704d",
-        email: "zoey.lang@example.com",
-    },
 ];
 
 const INITIAL_VISIBLE_COLUMNS = ["proveedor", "dias_credito", "monto", "status", "responsable", "actions"];
@@ -179,6 +170,9 @@ interface Props {
 
 const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
     // console.log(compras);
+    const [currentMonto, setCurrentMonto] = useState(0);
+    const [open, setOpen] = useState(false);
+    const [currentCompra, setCurrentCompra] = useState('');
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
     const [visibleColumns, setVisibleColumns] = React.useState<Selection>(
@@ -303,7 +297,16 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
                             </Button>
                         }
                         <DropdownMenu>
-                            <DropdownItem key="pagado">Realizar Pago</DropdownItem>
+                            <DropdownItem
+                                key="pagado"
+                                onPress={() => {
+                                    setOpen(true);
+                                    setCurrentCompra(user.id);
+                                    setCurrentMonto(user.monto);
+                                }}
+                            >
+                                Realizar Pago
+                            </DropdownItem>
                         </DropdownMenu>
                     </Dropdown>
                 );
@@ -458,9 +461,17 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
             </div>
         );
     }, [selectedKeys, items.length, page, pages, hasSearchFilter]);
+
     return (
         <div>
-
+            <ModalPagarCompraCredito
+                tiposDePago={tiposDePago}
+                open={open}
+                setOpen={setOpen}
+                setCurrentCompra={setCurrentCompra}
+                currentCompra={currentCompra}
+                monto={currentMonto}
+            />
             <div className="mb-4">
                 <h2 className="text-2xl font-semibold text-lime-400">Compras a Crédito</h2>
                 <p className="text-sm text-gray-200">Gestiona las compras realizadas a crédito</p>

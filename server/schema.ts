@@ -349,6 +349,7 @@ export const adelantoHabitacion = pgTable('adelantoHabitacion', {
     monto: real('monto').notNull(),
     descripcion: text('descripcion').notNull(),
     activo: boolean('activo').default(true),
+    reservaId: text('reservaId').references(() => reserva.id),
     createdAt: timestamp('createdAt', { mode: 'date', withTimezone: true }).defaultNow(),
     cajaId: text('cajaId').notNull().references(() => caja.id),
     roomId: text('roomId').notNull().references(() => habitacion.id),

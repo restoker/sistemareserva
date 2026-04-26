@@ -110,17 +110,6 @@ export const crearReservaAction = actionClient
                     // habitacionId: habitacionId,
                 }).returning();
 
-                // Crear adelanto
-                if (adelanto > 0) {
-                    await db.insert(adelantoHabitacion).values({
-                        roomId: habitacionId,
-                        monto: Number(adelanto),
-                        cajaId: cajaExiste.id,
-                        descripcion: 'Adelanto por reservación',
-                        tipoPagoId: tipoPagoExiste.id,
-                        createdByUserId: userReservanteId,
-                    });
-                }
                 // TODO: crear la reserva
                 const newReserva = await db.insert(reserva).values({
                     habitacionId: habitacionId,
@@ -140,7 +129,21 @@ export const crearReservaAction = actionClient
                     ...(precioRecojo > 0 && { horaRecojo: horaRecojoNormlz }),
                     ...(observation && { observacion: observation }),
                     ...(direccion && { direccion: direccion }),
-                });
+                }).returning();
+
+                // Crear adelanto
+                if (adelanto > 0) {
+                    await db.insert(adelantoHabitacion).values({
+                        roomId: habitacionId,
+                        monto: Number(adelanto),
+                        cajaId: cajaExiste.id,
+                        descripcion: 'Adelanto por reservación',
+                        tipoPagoId: tipoPagoExiste.id,
+                        createdByUserId: userReservanteId,
+                        reservaId: newReserva[0].id,
+                    });
+                }
+
                 revalidatePath('/dashboard/reservas');
                 return { ok: true, msg: 'Reserva creada correctamente' };
             } else {
@@ -152,17 +155,6 @@ export const crearReservaAction = actionClient
                     ...(email && { email: email.toLowerCase() }),
                 }).where(eq(clienteReservante.id, usuarioExiste.id));
 
-                // Crear adelanto
-                if (adelanto > 0) {
-                    await db.insert(adelantoHabitacion).values({
-                        roomId: habitacionId,
-                        monto: Number(adelanto),
-                        cajaId: cajaExiste.id,
-                        descripcion: 'Adelanto por reservación',
-                        tipoPagoId: tipoPagoExiste.id,
-                        createdByUserId: userReservanteId,
-                    });
-                }
                 // TODO: crear la reserva
                 const newReserva = await db.insert(reserva).values({
                     habitacionId: habitacionId,
@@ -183,7 +175,31 @@ export const crearReservaAction = actionClient
                     ...(horaRecojoNormlz && { horaRecojo: horaRecojoNormlz }),
                     ...(observation && { observacion: observation }),
                     ...(direccion && { direccion: direccion }),
-                });
+                }).returning();
+
+                // Crear adelanto
+                // if (adelanto > 0) {
+                //     await db.insert(adelantoHabitacion).values({
+                //         roomId: habitacionId,
+                //         monto: Number(adelanto),
+                //         cajaId: cajaExiste.id,
+                //         descripcion: 'Adelanto por reservación',
+                //         tipoPagoId: tipoPagoExiste.id,
+                //         createdByUserId: userReservanteId,
+                //     });
+                // }
+                // TODO: genera comprobante al pagar la reservación
+                if (adelanto > 0) {
+                    await db.insert(adelantoHabitacion).values({
+                        roomId: habitacionId,
+                        monto: Number(adelanto),
+                        cajaId: cajaExiste.id,
+                        descripcion: 'Adelanto por reservación',
+                        tipoPagoId: tipoPagoExiste.id,
+                        createdByUserId: userReservanteId,
+                        reservaId: newReserva[0].id,
+                    });
+                }
                 return { ok: true, msg: 'Reserva creada correctamente' };
             }
         } catch (e) {

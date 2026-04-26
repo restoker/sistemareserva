@@ -20,9 +20,11 @@ import { getReservaAction } from '@/server/actions/get-reserva-action';
 import Compact from '@uiw/react-color-compact';
 import { Ocupacion } from '@/interfaces/ocupation';
 import clsx from 'clsx';
+import ModalDeleteReservation from './ModalDeleteReservation';
 
 const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, ocupacion }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[], habitaciones: Habitacion[], reservas: Reserva[], ocupacion: Ocupacion[] }) => {
     const [loading, setLoading] = useState(false);
+    const [open, setOpen] = useState(false);
     const [duracion, setDuracion] = useState(0);
     const [chargeReserva, setChargeReserva] = useState(false);
     const { roomNumber, cleanCurrentRoom, cleanRoomNumber, setOpenForm, cleanPrecio, currentIdRoom, precio, indice, cleanIndice } = reservationStore();
@@ -274,6 +276,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
             {loading && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
                 <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white"></div>
             </div>}
+            <ModalDeleteReservation open={open} setOpen={setOpen} />
             <form onSubmit={handleSubmit(onSubmit)}>
                 <div className="h-full mx-auto max-w-lg">
                     <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-zinc-100">
@@ -855,12 +858,15 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                         >
                             Cancelar
                         </button>
-                        {editMode ? <button
-                            type="button"
-                            className="relative -ml-px inline-flex items-center bg-white px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10 dark:bg-red-500 dark:text-white dark:inset-ring-gray-700 dark:hover:bg-red-600 rounded-md cursor-pointer"
-                        >
-                            Eliminar
-                        </button> : null}
+                        {editMode
+                            ?
+                            <button
+                                type="button"
+                                className="relative -ml-px inline-flex items-center bg-white px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10 dark:bg-red-500 dark:text-white dark:inset-ring-gray-700 dark:hover:bg-red-600 rounded-md cursor-pointer"
+                                onClick={() => { setOpen(false) }}
+                            >
+                                Cancelar reservación
+                            </button> : null}
                         <button
                             type="submit"
                             className={clsx(

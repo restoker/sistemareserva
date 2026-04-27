@@ -6,6 +6,7 @@ import db from "..";
 import { auth } from "../auth";
 import { adelantoHabitacion, reserva } from "../schema";
 import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 
 export const eliminarReservacionAction = actionClient
     .inputSchema(z.object({
@@ -33,7 +34,7 @@ export const eliminarReservacionAction = actionClient
             // buscar si la reserva tiene adelanto
 
             const adelantoExiste = await db.query.adelantoHabitacion.findMany({
-                where: (adelanto, { eq }) => eq(adelanto.reservaId, reservationId),
+                where: (adelantoHabitacion, { eq }) => eq(adelantoHabitacion.reservaId, reservaExiste.id),
             });
 
             // TODO: eliminar los adelantos y restar a la caja
@@ -53,7 +54,10 @@ export const eliminarReservacionAction = actionClient
                 return { ok: false, msg: 'No tiene permiso par realizar esta operación' };
             }
 
+            revalidatePath('/dashboard/reservas');
+            revalidatePath('/dashboard/caja');
             return { ok: true, msg: 'La reserva se eliminó correctamente' };
+
 
         } catch (error) {
             // console.log(error);

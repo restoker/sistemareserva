@@ -1,0 +1,2 @@
+ALTER TABLE "adelantoHabitacion" ADD COLUMN "reservaId" text;--> statement-breakpoint
+ALTER TABLE "adelantoHabitacion" ADD CONSTRAINT "adelantoHabitacion_reservaId_reserva_id_fk" FOREIGN KEY ("reservaId") REFERENCES "public"."reserva"("id") ON DELETE no action ON UPDATE no action;

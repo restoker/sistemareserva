@@ -2,7 +2,7 @@
 
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { compras, egreso, producto, productoCompra } from "@/server/schema";
+import { compras, egreso, kardex, producto, productoCompra } from "@/server/schema";
 import { compraSchema } from "@/types/compra-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
@@ -172,6 +172,31 @@ export const compraAction = actionClient
                             tx.rollback();
                             return false;
                         }
+                        const productoInKardex = await tx.query.kardex.findFirst({
+                            where: (kardex, { eq }) => eq(kardex.productId, productoExiste.id)
+                        });
+
+                        if (!productoInKardex) {
+                            // TODO: crear el kardex
+                            await tx.insert(kardex).values({
+                                productId: productoExiste.id,
+                                quantity: prodct.cantidad,
+                                precio: prodct.precioCompra,
+                                valance: prodct.cantidad,
+                                type: 'IN',
+                                reference: numeroComprobante,
+                            });
+                        } else {
+                            await tx.insert(kardex).values({
+                                productId: productoExiste.id,
+                                quantity: prodct.cantidad,
+                                precio: prodct.precioCompra,
+                                valance: productoInKardex.quantity + prodct.cantidad,
+                                type: 'IN',
+                                reference: numeroComprobante,
+                            });
+                        }
+
                         total += (prodct.cantidad * prodct.precioCompra);
                         await tx.update(producto).set({
                             stock: productoExiste.stock + prodct.cantidad,
@@ -192,6 +217,7 @@ export const compraAction = actionClient
                     }).returning();
 
                     for await (const prodct of idsProductos!) {
+
                         // TODO: crear la compra detalle
                         await tx.insert(productoCompra).values({
                             productoId: prodct.productoId,
@@ -225,6 +251,32 @@ export const compraAction = actionClient
                         if (!productoExiste) {
                             tx.rollback();
                             return { ok: false, msg: 'Producto no encontrado' };
+                        }
+
+                        const productoInKardex = await tx.query.kardex.findFirst({
+                            where: (kardex, { eq }) => eq(kardex.productId, productoExiste.id)
+                        });
+
+                        if (!productoInKardex) {
+                            // TODO: crear el kardex
+                            await tx.insert(kardex).values({
+                                productId: productoExiste.id,
+                                quantity: prodct.cantidad,
+                                precio: prodct.precioCompra,
+                                valance: prodct.cantidad,
+                                type: 'IN',
+                                reference: numeroComprobante,
+                            });
+                        } else {
+
+                            await tx.insert(kardex).values({
+                                productId: productoExiste.id,
+                                quantity: prodct.cantidad,
+                                precio: prodct.precioCompra,
+                                valance: productoInKardex.quantity + prodct.cantidad,
+                                type: 'IN',
+                                reference: numeroComprobante,
+                            });
                         }
 
                         total += (prodct.cantidad * prodct.precioCompra);

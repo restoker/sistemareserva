@@ -68,6 +68,7 @@
     "react-phone-number-input": "^3.4.14",
     "react-thermal-printer": "^0.22.0",
     "recharts": "^3.5.0",
+    "resend": "^6.12.2",
     "usehooks-ts": "^3.1.1",
     "zod": "^4.1.13",
     "zustand": "^5.0.8"

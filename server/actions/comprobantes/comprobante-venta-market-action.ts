@@ -2,7 +2,7 @@
 
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { adicional, comprobantePago, producto, productoVenta, tipoComprobantePago, venta } from "@/server/schema";
+import { adicional, comprobantePago, kardex, producto, productoVenta, tipoComprobantePago, venta } from "@/server/schema";
 import { actionClient } from "@/types/safe-action";
 import { ventaMarketSchema } from "@/types/venta-market-schema";
 import { eq } from "drizzle-orm";
@@ -66,6 +66,7 @@ export const comprobanteVentaMarketAction = actionClient
                 producto.cantidad = product.cantidad;
                 return producto;
             });
+            const productosResolves = await Promise.all([...productos]);
             //console.log(await Promise.all(productos));
             // calcular el total de ventas
             let realTotal = 0;
@@ -88,7 +89,7 @@ export const comprobanteVentaMarketAction = actionClient
             let nuevanVentaCreada;
 
             if (habitacion) {
-                await db.transaction(async (tx) => {
+                const response = await db.transaction(async (tx) => {
                     tipoComprobanteExiste.correlative += 1;
 
                     await tx.update(tipoComprobantePago).set({
@@ -127,33 +128,68 @@ export const comprobanteVentaMarketAction = actionClient
                              ventaId: nuevaVenta[0].id,
                          });
                      }); */
-                    productos.map(async (prod) => {
-                        if ((await prod).stock < (await prod).cantidad) return { ok: false, msg: `No hay stock suficiente, su stock es de: ${(await prod).stock} unidades` };
+                    productosResolves.map(async (prod) => {
+                        if (prod.stock < prod.cantidad) {
+                            tx.rollback();
+                            return { ok: false, msg: `No hay stock suficiente, su stock es de: ${prod.stock} unidades` };
+                        }
+
+                        const productoInKardex = await tx.query.kardex.findFirst({
+                            where: (kardex, { eq }) => eq(kardex.productId, prod.id)
+                        });
+
+                        if (!productoInKardex) {
+                            // TODO: crear el kardex
+                            await tx.insert(kardex).values({
+                                productId: prod.id,
+                                quantity: prod.cantidad,
+                                precio: prod.precioTurista as number,
+                                valance: prod.cantidad,
+                                type: 'OUT',
+                                reference: nuevoComprobante[0].numero,
+                            });
+                        } else {
+                            await tx.insert(kardex).values({
+                                productId: prod.id,
+                                quantity: prod.cantidad,
+                                precio: prod.precioTurista as number,
+                                valance: productoInKardex.quantity + prod.cantidad,
+                                type: 'OUT',
+                                reference: nuevoComprobante[0].numero,
+                            });
+                        }
 
                         await tx.update(producto).set({
-                            stock: (await prod).stock - (await prod).cantidad,
-                        }).where(eq(producto.id, (await prod).id));
+                            stock: prod.stock - prod.cantidad,
+                        }).where(eq(producto.id, prod.id));
 
                         await tx.insert(adicional).values({
                             observacion: `Cargado a la ${habitacion.nombre}`,
-                            cantidad: (await prod).cantidad,
-                            precio: (await prod).precioTurista || (await prod).precioVenta || (await prod).precioPersonal || 0,
+                            cantidad: prod.cantidad,
+                            precio: prod.precioTurista || prod.precioVenta || prod.precioPersonal || 0,
                             habitacionId: habitacion.id,
                             createdAt: new Date(),
                             createdByUserId: userId,
                             ventaId: nuevaVenta[0].id,
-                            total: (await prod).cantidad * ((await prod).precioTurista || (await prod).precioVenta || (await prod).precioPersonal || 0),
-                            productoId: (await prod).id,
-                        })
+                            total: prod.cantidad * (prod.precioTurista || prod.precioVenta || prod.precioPersonal || 0),
+                            productoId: prod.id,
+                        });
+
                     });
+                    return { ok: true, msg: 'Todo bien' };
                 });
 
-                revalidatePath('/dashboard/recivos');
-                revalidatePath('/dashboard/market');
-                return { ok: true, msg: 'Se creo la venta correctamente', data: { id: nuevanVentaCreada } }
+                if (response.ok) {
+                    revalidatePath('/dashboard/recivos');
+                    revalidatePath('/dashboard/market');
+                    return { ok: true, msg: 'Se creo la venta correctamente', data: { id: nuevanVentaCreada } }
+                } else {
+                    return { ok: false, msg: 'Ocurrio un error al insertar al data' }
+                }
+
             }
 
-            await db.transaction(async (tx) => {
+            const response = await db.transaction(async (tx) => {
                 tipoComprobanteExiste.correlative = tipoComprobanteExiste.correlative + 1;
                 await tx.update(tipoComprobantePago).set({
                     correlative: tipoComprobanteExiste.correlative,
@@ -186,26 +222,59 @@ export const comprobanteVentaMarketAction = actionClient
 
                 nuevanVentaCreada = nuevaVenta[0].id;
 
-                productos.map(async (prod) => {
-                    if ((await prod).stock < (await prod).cantidad) return { ok: false, msg: `No hay stock suficiente, su stock es de: ${(await prod).stock} unidades` };
+                productosResolves.map(async (prod) => {
+                    if (prod.stock < prod.cantidad) return { ok: false, msg: `No hay stock suficiente, su stock es de: ${prod.stock} unidades` };
+
+                    const productoInKardex = await tx.query.kardex.findFirst({
+                        where: (kardex, { eq }) => eq(kardex.productId, prod.id)
+                    });
+
+                    if (!productoInKardex) {
+                        // TODO: crear el kardex
+                        await tx.insert(kardex).values({
+                            productId: prod.id,
+                            quantity: prod.cantidad,
+                            precio: prod.precioTurista as number,
+                            valance: prod.cantidad,
+                            type: 'OUT',
+                            reference: nuevoComprobante[0].numero,
+                        });
+
+                    } else {
+                        await tx.insert(kardex).values({
+                            productId: prod.id,
+                            quantity: prod.cantidad,
+                            precio: prod.precioTurista as number,
+                            valance: productoInKardex.quantity + prod.cantidad,
+                            type: 'OUT',
+                            reference: nuevoComprobante[0].numero,
+                        });
+                    }
 
                     await tx.update(producto).set({
-                        stock: (await prod).stock - (await prod).cantidad,
-                    }).where(eq(producto.id, (await prod).id));
+                        stock: prod.stock - prod.cantidad,
+                    }).where(eq(producto.id, prod.id));
 
                     await tx.insert(productoVenta).values({
-                        cantidad: (await prod).cantidad,
-                        precio: (await prod).precioTurista || (await prod).precioVenta || (await prod).precioPersonal || 0,
-                        productoId: (await prod).id,
+                        cantidad: prod.cantidad,
+                        precio: prod.precioTurista || prod.precioVenta || prod.precioPersonal || 0,
+                        productoId: prod.id,
                         createdAt: new Date(),
                         createdByUserId: userId,
                         ventaId: nuevaVenta[0].id,
                     });
                 });
+
+                return { ok: true, msg: 'Todo bien' }
             });
 
-            return { ok: true, msg: 'Venta creada correctamente', data: { id: nuevanVentaCreada } };
+            if (response.ok) {
+                return { ok: true, msg: 'Venta creada correctamente', data: { id: nuevanVentaCreada } };
+            } else {
+                return { ok: false, msg: 'No se pudo crear la venta' }
+            }
         } catch (e) {
+            console.log(e);
             return { ok: false, msg: 'Error al crear la venta' };
         }
     })

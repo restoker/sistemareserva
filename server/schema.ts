@@ -27,6 +27,7 @@ export const motivoEgresoEnum = pgEnum("motivo_egreso", ["compras", "servicios",
 export const estadoIngresoEnum = pgEnum("estado_ingreso", ["activo", "anulado"]);
 export const estadoEgresoEnum = pgEnum("estado_egreso", ["activo", "anulado"]);
 export const estadoCajaEnum = pgEnum("estado_caja", ["abierto", "cerrado"]);
+export const tipeTransactionEnum = pgEnum('typeTransaction', ['IN', 'OUT']);
 
 export const users = pgTable('user', {
     id: text("id")
@@ -41,6 +42,21 @@ export const users = pgTable('user', {
     is_active: boolean('is_active').default(true),
     role: RoleEnum('role').default('recepcionista'),
 })
+
+export const twoFactorTokens = pgTable("twoFactorToken",
+    {
+        id: text("id").notNull().$defaultFn(() => crypto.randomUUID()),
+        token: text("token").notNull(),
+        expires: timestamp("expires", { mode: "date" }).notNull(),
+        email: text('email').notNull(),
+        userId: text('userId').references(() => users.id, { onDelete: 'cascade' }),
+    },
+    (vt) => [
+        primaryKey({
+            columns: [vt.id, vt.token],
+        })
+    ],
+);
 
 export const tipoHabitacion = pgTable('tipo_habitacion', {
     id: text("id")
@@ -269,6 +285,10 @@ export const producto = pgTable('producto', {
     stock: integer('stock').notNull(),
     activo: boolean('activo').default(true),
     imagen: text('imagen'),
+    // marca: text('marca'),
+    // detalle: text('detalle'),
+    // egreso: integer('egreso').default(0),
+    // ingreso: integer('ingreso').default(0),
     lugarVentaId: text('lugarVentaId').notNull().references(() => lugarVenta.id),
     proveedorId: text('proveedorId').notNull().references(() => proveedores.id),
     categoriaId: text('categoriaId').notNull().references(() => categoriaProducto.id),
@@ -397,6 +417,19 @@ export const habitacionAlquiler = pgTable('habitacionAlquiler', {
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
     cajaId: text('cajaId').notNull().references(() => caja.id),
     createdByUserId: text('createdByUserId').references(() => users.id),
+});
+
+export const kardex = pgTable('kardex', {
+    id: text("id")
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID()),
+    quantity: integer('quantity').notNull(), // Positive for incoming, negative for outgoing
+    valance: integer('valance').notNull(),
+    precio: real('precio').notNull(),
+    type: tipeTransactionEnum('type').notNull(), // 'IN' or 'OUT'
+    reference: text('reference'), // e.g., Invoice #
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    productId: text('product_id').references(() => producto.id),
 });
 
 export const tipoComprobantePago = pgTable('tipoComprobantePago', {
@@ -655,6 +688,9 @@ export const productosRelation = relations(producto, ({ one, many }) => ({
     adicional: many(adicional, {
         relationName: 'adicional_producto',
     }),
+    kardex: many(kardex, {
+        relationName: 'kardex_producto',
+    }),
 }))
 
 export const ingresosRelation = relations(ingreso, ({ one }) => ({
@@ -717,7 +753,7 @@ export const ventaRelation = relations(venta, ({ one, many }) => ({
     })
 }))
 
-export const productoVentaRelation = relations(productoVenta, ({ one }) => ({
+export const productoVentaRelation = relations(productoVenta, ({ one, many }) => ({
     venta: one(venta, {
         fields: [productoVenta.ventaId],
         references: [venta.id],
@@ -728,6 +764,7 @@ export const productoVentaRelation = relations(productoVenta, ({ one }) => ({
         references: [producto.id],
         relationName: 'productoVenta_producto',
     }),
+
 }))
 
 export const tipoComprobantePagoRelation = relations(tipoComprobantePago, ({ many }) => ({
@@ -822,5 +859,14 @@ export const comprasRelation = relations(compras, ({ one }) => ({
         fields: [compras.proveedor],
         references: [proveedores.id],
         relationName: 'compras_proveedor',
+    }),
+}))
+
+
+export const kardexrelation = relations(kardex, ({ one }) => ({
+    producto: one(producto, {
+        fields: [kardex.productId],
+        references: [producto.id],
+        relationName: 'kardex_producto',
     }),
 }))

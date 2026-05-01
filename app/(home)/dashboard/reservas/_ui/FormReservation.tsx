@@ -21,6 +21,7 @@ import Compact from '@uiw/react-color-compact';
 import { Ocupacion } from '@/interfaces/ocupation';
 import clsx from 'clsx';
 import ModalDeleteReservation from './ModalDeleteReservation';
+import { priceBaseOnDate } from '@/lib/priceBaseOnDate';
 
 const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, ocupacion }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[], habitaciones: Habitacion[], reservas: Reserva[], ocupacion: Ocupacion[] }) => {
     const [loading, setLoading] = useState(false);
@@ -197,7 +198,8 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
     // console.log(watch('dataRange'));
     // update price when date range change
     const calculatePrice = (days: number) => {
-        const totalPrice = days * watch('precioHabitacion');
+        // const totalPrice = days * watch('precioHabitacion');
+        const totalPrice = days * watch('precioHabitacion') + priceBaseOnDate(watch('dataRange'), watch('precioHabitacion'))
         setValue('total', totalPrice);
     }
 

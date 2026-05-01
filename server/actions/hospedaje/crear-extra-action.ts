@@ -2,7 +2,7 @@
 
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { adicional, comprobantePago, producto, productoVenta, tipoComprobantePago, venta } from "@/server/schema";
+import { adicional, comprobantePago, kardex, producto, productoVenta, tipoComprobantePago, venta } from "@/server/schema";
 import { crearExtraSchema } from "@/types/crear-extra-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
@@ -94,6 +94,31 @@ export const crearExtraAction = actionClient
                     cajaId: cajaExiste.id,
                     isTemporal: true,
                 }).returning();
+
+                const productoInKardex = await tx.query.kardex.findFirst({
+                    where: (kardex, { eq }) => eq(kardex.productId, productoExiste.id)
+                });
+
+                if (!productoInKardex) {
+                    // TODO: crear el kardex
+                    await tx.insert(kardex).values({
+                        productId: productoExiste.id,
+                        quantity: cantidad,
+                        precio: productoExiste.precioTurista,
+                        valance: cantidad,
+                        type: 'OUT',
+                        reference: nuevoComprobante[0].numero,
+                    });
+                } else {
+                    await tx.insert(kardex).values({
+                        productId: productoExiste.id,
+                        quantity: cantidad,
+                        precio: productoExiste.precioTurista,
+                        valance: productoInKardex.quantity + cantidad,
+                        type: 'OUT',
+                        reference: nuevoComprobante[0].numero,
+                    });
+                }
 
                 const nuevanVentaCreada = nuevaVenta[0].id;
 

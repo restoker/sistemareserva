@@ -21,7 +21,7 @@ import {
     User,
     Pagination,
 } from "@heroui/react";
-import { Producto } from "@/interfaces";
+import { Compras, Producto, Venta } from "@/interfaces";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -132,13 +132,13 @@ export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgPro
 };
 
 export const columns = [
-    { name: "ID", uid: "id", sortable: true },
-    { name: "NAME", uid: "name", sortable: true },
-    { name: "AGE", uid: "age", sortable: true },
-    { name: "ROLE", uid: "role", sortable: true },
-    { name: "TEAM", uid: "team" },
-    { name: "EMAIL", uid: "email" },
-    { name: "STATUS", uid: "status", sortable: true },
+    { name: "IMAGEN", uid: "imagen", sortable: true },
+    { name: "NOMBRE", uid: "nombre", sortable: true },
+    { name: "PRECIO", uid: "precio", sortable: true },
+    { name: "CANTIDAD", uid: "cantidad", sortable: true },
+    { name: "TOTAL", uid: "total" },
+    { name: "PROVEEDOR", uid: "proveedor" },
+    // { name: "STATUS", uid: "status", sortable: true },
     { name: "ACTIONS", uid: "actions" },
 ];
 
@@ -162,18 +162,13 @@ export const users = [
 
 ];
 
-const statusColorMap: Record<string, ChipProps["color"]> = {
-    active: "success",
-    paused: "danger",
-    vacation: "warning",
-};
+const INITIAL_VISIBLE_COLUMNS = ["imagen", "nombre", "precio", "cantidad", "total", "actions"];
 
-const INITIAL_VISIBLE_COLUMNS = ["name", "role", "status", "actions"];
+// type User = (typeof users)[0];
 
-type User = (typeof users)[0];
-
-const TablaResumen = ({ productos }: { productos: Producto[] }) => {
-    console.log(productos);
+const TablaResumen = ({ productos, ventas, compras }: { productos: Producto[]; ventas: Venta[]; compras: Compras[] }) => {
+    console.log(ventas);
+    // console.log(compras);
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
     const [visibleColumns, setVisibleColumns] = React.useState<Selection>(
@@ -197,21 +192,21 @@ const TablaResumen = ({ productos }: { productos: Producto[] }) => {
     }, [visibleColumns]);
 
     const filteredItems = React.useMemo(() => {
-        let filteredUsers = [...users];
+        let filteredUsers = [...productos];
 
         if (hasSearchFilter) {
             filteredUsers = filteredUsers.filter((user) =>
-                user.name.toLowerCase().includes(filterValue.toLowerCase()),
+                user.nombre.toLowerCase().includes(filterValue.toLowerCase()),
             );
         }
-        if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
-            filteredUsers = filteredUsers.filter((user) =>
-                Array.from(statusFilter).includes(user.status),
-            );
-        }
+        // if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
+        //     filteredUsers = filteredUsers.filter((user) =>
+        //         Array.from(statusFilter).includes(user.activo),
+        //     );
+        // }
 
         return filteredUsers;
-    }, [users, filterValue, statusFilter]);
+    }, [productos, filterValue, statusFilter]);
 
     const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
 
@@ -223,42 +218,60 @@ const TablaResumen = ({ productos }: { productos: Producto[] }) => {
     }, [page, filteredItems, rowsPerPage]);
 
     const sortedItems = React.useMemo(() => {
-        return [...items].sort((a: User, b: User) => {
-            const first = a[sortDescriptor.column as keyof User] as number;
-            const second = b[sortDescriptor.column as keyof User] as number;
+        return [...items].sort((a: Producto, b: Producto) => {
+            const first = a[sortDescriptor.column as keyof Producto] as number;
+            const second = b[sortDescriptor.column as keyof Producto] as number;
             const cmp = first < second ? -1 : first > second ? 1 : 0;
 
             return sortDescriptor.direction === "descending" ? -cmp : cmp;
         });
     }, [sortDescriptor, items]);
 
-    const renderCell = React.useCallback((user: User, columnKey: React.Key) => {
-        const cellValue = user[columnKey as keyof User];
+    const renderCell = React.useCallback((user: Producto, columnKey: React.Key) => {
+        const cellValue = user[columnKey as keyof Producto];
 
         switch (columnKey) {
-            case "name":
+            case "imagen":
                 return (
-                    <User
-                        avatarProps={{ radius: "lg", src: user.avatar }}
-                        description={user.email}
-                        name={cellValue}
-                    >
-                        {user.email}
-                    </User>
+                    <img
+                        src={user.imagen || ''}
+                        className="object-contain w-5"
+                    />
                 );
-            case "role":
+            case "nombre":
                 return (
                     <div className="flex flex-col">
-                        <p className="text-bold text-small capitalize">{cellValue}</p>
-                        <p className="text-bold text-tiny capitalize text-default-400">{user.team}</p>
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-900">{user.nombre}</p>
                     </div>
                 );
-            case "status":
+            case "precio":
                 return (
-                    <Chip className="capitalize" color={statusColorMap[user.status]} size="sm" variant="flat">
-                        {cellValue}
-                    </Chip>
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-900">{user.precioCompra}</p>
+                    </div>
                 );
+            case "cantidad":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-900">{user.stock}</p>
+                    </div>
+                );
+            case "total":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-900">{user.nombre}</p>
+                    </div>
+                );
+            // case "status":
+            //     return (
+            //         <Chip className="capitalize" color={statusColorMap[user.status]} size="sm" variant="flat">
+            //             {cellValue}
+            //         </Chip>
+            //     );
             case "actions":
                 return (
                     <Dropdown>
@@ -317,7 +330,7 @@ const TablaResumen = ({ productos }: { productos: Producto[] }) => {
                     <Input
                         isClearable
                         className="w-full sm:max-w-[44%]"
-                        placeholder="Search by name..."
+                        placeholder="Buscar por nombre..."
                         startContent={<SearchIcon />}
                         value={filterValue}
                         onClear={() => onClear()}
@@ -367,14 +380,14 @@ const TablaResumen = ({ productos }: { productos: Producto[] }) => {
                             </DropdownMenu>
                         </Dropdown>
                         <Button color="primary" endContent={<PlusIcon />}>
-                            Add New
+                            Agregar
                         </Button>
                     </div>
                 </div>
                 <div className="flex justify-between items-center">
-                    <span className="text-default-400 text-small">Total {users.length} users</span>
+                    <span className="text-default-400 text-small">Total {productos.length} users</span>
                     <label className="flex items-center text-default-400 text-small">
-                        Rows per page:
+                        Filas por pagina:
                         <select
                             className="bg-transparent outline-solid outline-transparent text-default-400 text-small"
                             onChange={onRowsPerPageChange}
@@ -393,7 +406,7 @@ const TablaResumen = ({ productos }: { productos: Producto[] }) => {
         visibleColumns,
         onSearchChange,
         onRowsPerPageChange,
-        users.length,
+        productos.length,
         hasSearchFilter,
     ]);
 
@@ -416,10 +429,10 @@ const TablaResumen = ({ productos }: { productos: Producto[] }) => {
                 />
                 <div className="hidden sm:flex w-[30%] justify-end gap-2">
                     <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onPreviousPage}>
-                        Previous
+                        Anterior
                     </Button>
                     <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onNextPage}>
-                        Next
+                        Siguiente
                     </Button>
                 </div>
             </div>
@@ -457,7 +470,7 @@ const TablaResumen = ({ productos }: { productos: Producto[] }) => {
                 <TableBody emptyContent={"No users found"} items={sortedItems}>
                     {(item) => (
                         <TableRow key={item.id}>
-                            {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
+                            {(columnKey) => <TableCell>{renderCell(item, columnKey) as React.ReactNode}</TableCell>}
                         </TableRow>
                     )}
                 </TableBody>

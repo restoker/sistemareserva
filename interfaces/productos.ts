@@ -27,4 +27,14 @@ export interface Producto {
         productoId: string;
         ventaId: number;
     }[] | null;
+    kardex: {
+        id: string;
+        type: "IN" | "OUT";
+        precio: number;
+        createdAt: Date;
+        quantity: number;
+        valance: number;
+        reference: string | null;
+        productId: string | null;
+    }[] | null
 }

@@ -136,7 +136,9 @@ export const columns = [
     { name: "NOMBRE", uid: "nombre", sortable: true },
     { name: "PRECIO", uid: "precio", sortable: true },
     { name: "CANTIDAD", uid: "cantidad", sortable: true },
-    { name: "TOTAL", uid: "total" },
+    { name: "STOCK", uid: "stock" },
+    { name: "ENTRADAS", uid: "entrada" },
+    { name: "SALIDAS", uid: "salida" },
     { name: "PROVEEDOR", uid: "proveedor" },
     // { name: "STATUS", uid: "status", sortable: true },
     { name: "ACTIONS", uid: "actions" },
@@ -162,12 +164,11 @@ export const users = [
 
 ];
 
-const INITIAL_VISIBLE_COLUMNS = ["imagen", "nombre", "precio", "cantidad", "total", "actions"];
+const INITIAL_VISIBLE_COLUMNS = ["imagen", "nombre", "precio", "cantidad", "entrada", "salida", "actions"];
 
 // type User = (typeof users)[0];
 
-const TablaResumen = ({ productos, ventas, compras }: { productos: Producto[]; ventas: Venta[]; compras: Compras[] }) => {
-    console.log(ventas);
+const TablaResumen = ({ productos, }: { productos: Producto[] }) => {
     // console.log(compras);
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
@@ -259,11 +260,18 @@ const TablaResumen = ({ productos, ventas, compras }: { productos: Producto[]; v
                         <p className="text-bold text-tiny capitalize text-default-900">{user.stock}</p>
                     </div>
                 );
-            case "total":
+            case "entrada":
                 return (
                     <div className="flex flex-col">
                         {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-900">{user.nombre}</p>
+                        <p className="text-bold text-tiny capitalize text-default-900">{user.kardex?.findLast((el) => el.type === "IN")?.valance ?? 0}</p>
+                    </div>
+                );
+            case "salida":
+                return (
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-900">{user.kardex?.findLast((el) => el.type === "OUT")?.valance ?? 0}</p>
                     </div>
                 );
             // case "status":

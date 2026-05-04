@@ -231,6 +231,7 @@ export const reserva = pgTable('reserva', {
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
     userId: text('userId').notNull().references(() => users.id),
+    tipoComprobanteId: integer('tipoComprobanteId').references(() => tipoComprobantePago.id),
 });
 
 export const estadia = pgTable('estadia', {

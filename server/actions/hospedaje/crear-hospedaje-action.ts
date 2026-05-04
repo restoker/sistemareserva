@@ -1,5 +1,6 @@
 'use server';
 
+import { Reserva } from "@/interfaces";
 import db from "@/server";
 import { auth } from "@/server/auth";
 import { adelantoHabitacion, estadia, habitacion, huesped, ingreso, reserva } from "@/server/schema";
@@ -37,6 +38,14 @@ export const crearHospedajeAction = actionClient
             });
 
             if (!cajaExiste) return { ok: false, mag: 'No hay ninguna caja abierta' };
+            let reservaExiste: Reserva | object = {};
+            if (fromReserva) {
+                const reservaExist = await db.query.reserva.findFirst({
+                    where: (reserva, { eq }) => eq(reserva.id, reservaId as string)
+                });
+                if (!reservaExist) return { ok: false, msg: 'La reserva no existe' };
+                reservaExiste = reservaExist;
+            }
 
             if (id) {
                 // actualizar hospedaje

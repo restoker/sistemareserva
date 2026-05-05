@@ -231,7 +231,7 @@ export const reserva = pgTable('reserva', {
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
     userId: text('userId').notNull().references(() => users.id),
-    tipoComprobanteId: integer('tipoComprobanteId').references(() => tipoComprobantePago.id),
+    comprobantePagoId: integer('comprobantePagoId').references(() => comprobantePago.id),
 });
 
 export const estadia = pgTable('estadia', {
@@ -255,6 +255,7 @@ export const estadia = pgTable('estadia', {
     createdByUserId: text('createdByUserId').references(() => users.id),
     modifiedByUserId: text('modifiedByUserId').references(() => users.id),
     clienteReservanteId: text('clienteReservanteId').references(() => clienteReservante.id),
+    comprobantePagoId: integer('comprobantePagoId').references(() => comprobantePago.id),
 });
 
 export const categoriaProducto = pgTable('categoria_producto', { //bazar(gaseosas, cervezas, dulces, etc) - restaurante - Bar - lavanderia - gimnasio - farmacia 
@@ -458,6 +459,7 @@ export const comprobantePago = pgTable('comprobantePago', {
     tipoDocumentoId: text('tipoDocumentoId').references(() => tipoDocumento.id),
     tipoComprobantePagoId: integer('tipoComprobantePagoId').notNull().references(() => tipoComprobantePago.id),
 });
+
 //comment this code
 /*
 export const cajero = pgTable('cajero', {
@@ -507,11 +509,18 @@ export const productoCompra = pgTable('productoCompra', {
     precioCompra: real('precioCompra').notNull(),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
 });
-//     id: text("id")
-//         .primaryKey()
-//         .$defaultFn(() => crypto.randomUUID()),
-//     nombre: text('nombre').notNull(),
-// })
+
+export const recojo = pgTable('recojo', {
+    id: text("id")
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID()),
+    hora: timestamp('hora').notNull(),
+    cliente: text('cliente').notNull(),
+    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
+    isActive: boolean('isActive').default(true),
+    roomId: text('roomId').notNull().references(() => habitacion.id),
+    comprobantePagoId: integer('comprobantePagoId').references(() => comprobantePago.id),
+});
 // export const tipoProcesoVenta = pgTable('tipoProcesoVenta', {
 //     id: text("id")
 //         .primaryKey()

@@ -1,1 +1,0 @@
-ALTER TABLE "habitacionAlquiler" DROP COLUMN "montoCorriente";

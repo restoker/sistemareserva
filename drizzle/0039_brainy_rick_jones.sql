@@ -1,1 +1,0 @@
-ALTER TABLE "tipoVoleta" ADD COLUMN "correlative" integer NOT NULL;

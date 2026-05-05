@@ -1,1 +1,0 @@
-ALTER TABLE "venta" ALTER COLUMN "tipoComprobantePagoId" SET DATA TYPE integer;

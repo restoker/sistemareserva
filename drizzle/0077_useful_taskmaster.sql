@@ -1,2 +1,0 @@
-ALTER TABLE "caja" RENAME COLUMN "id_usuario" TO "userId";--> statement-breakpoint
-ALTER TABLE "caja" ADD CONSTRAINT "caja_userId_user_id_fk" FOREIGN KEY ("userId") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;

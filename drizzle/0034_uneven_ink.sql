@@ -1,1 +1,0 @@
-ALTER TABLE "adicional" ADD COLUMN "isPaid" boolean DEFAULT false;

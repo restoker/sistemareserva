@@ -1,1 +1,0 @@
-ALTER TABLE "tipo_habitacion" ADD COLUMN "imagen" text;

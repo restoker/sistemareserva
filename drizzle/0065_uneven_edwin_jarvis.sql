@@ -1,1 +1,0 @@
-ALTER TABLE "tipoComprobantePago" RENAME COLUMN "series" TO "serie";

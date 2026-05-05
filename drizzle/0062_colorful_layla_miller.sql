@@ -1,1 +1,0 @@
-ALTER TABLE "productoVenta" ALTER COLUMN "productoId" SET DATA TYPE text;

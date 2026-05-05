@@ -1,2 +1,0 @@
-ALTER TABLE "tipoComprobantePago" ADD COLUMN "nombreSunat" text;--> statement-breakpoint
-ALTER TABLE "tipoComprobantePago" ADD CONSTRAINT "tipoComprobantePago_correlative_unique" UNIQUE("correlative");

@@ -1,1 +1,0 @@
-ALTER TABLE "producto" RENAME COLUMN "estado" TO "activo";

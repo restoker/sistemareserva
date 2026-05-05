@@ -1,1 +1,0 @@
-ALTER TABLE "kardex" ALTER COLUMN "id" SET DATA TYPE text;

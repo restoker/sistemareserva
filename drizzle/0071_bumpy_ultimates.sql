@@ -1,2 +1,0 @@
-ALTER TABLE "adicional" ADD COLUMN "ventaId" integer NOT NULL;--> statement-breakpoint
-ALTER TABLE "adicional" ADD CONSTRAINT "adicional_ventaId_venta_id_fk" FOREIGN KEY ("ventaId") REFERENCES "public"."venta"("id") ON DELETE no action ON UPDATE no action;

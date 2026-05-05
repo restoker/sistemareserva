@@ -1,1 +1,0 @@
-ALTER TABLE "estadia" ADD COLUMN "adelanto" real DEFAULT 0;

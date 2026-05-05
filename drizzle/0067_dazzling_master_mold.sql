@@ -1,1 +1,0 @@
-ALTER TABLE "tipoComprobantePago" RENAME COLUMN "nombreSunat" TO "nombre_sunat";

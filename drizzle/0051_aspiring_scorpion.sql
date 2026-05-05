@@ -1,1 +1,0 @@
-ALTER TABLE "empresa" DROP COLUMN "passwordCertificado";

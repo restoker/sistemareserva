@@ -1,11 +1,11 @@
 {
-  "id": "b1250d84-ca90-47b2-9eed-978194f5b4b8",
+  "id": "fad126a6-1184-4a87-81cb-22d1c8c2ac5a",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.adicional": {
-      "name": "adicional",
+    "public.adelantoHabitacion": {
+      "name": "adelantoHabitacion",
       "schema": "",
       "columns": {
         "id": {
@@ -13,6 +13,148 @@
           "type": "text",
           "primaryKey": true,
           "notNull": true
+        },
+        "monto": {
+          "name": "monto",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descripcion": {
+          "name": "descripcion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "reservaId": {
+          "name": "reservaId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "createdAt": {
+          "name": "createdAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "cajaId": {
+          "name": "cajaId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "roomId": {
+          "name": "roomId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "createdByUserId": {
+          "name": "createdByUserId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tipoPagoId": {
+          "name": "tipoPagoId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "adelantoHabitacion_reservaId_reserva_id_fk": {
+          "name": "adelantoHabitacion_reservaId_reserva_id_fk",
+          "tableFrom": "adelantoHabitacion",
+          "tableTo": "reserva",
+          "columnsFrom": [
+            "reservaId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "adelantoHabitacion_cajaId_caja_id_fk": {
+          "name": "adelantoHabitacion_cajaId_caja_id_fk",
+          "tableFrom": "adelantoHabitacion",
+          "tableTo": "caja",
+          "columnsFrom": [
+            "cajaId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "adelantoHabitacion_roomId_habitacion_id_fk": {
+          "name": "adelantoHabitacion_roomId_habitacion_id_fk",
+          "tableFrom": "adelantoHabitacion",
+          "tableTo": "habitacion",
+          "columnsFrom": [
+            "roomId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "adelantoHabitacion_createdByUserId_user_id_fk": {
+          "name": "adelantoHabitacion_createdByUserId_user_id_fk",
+          "tableFrom": "adelantoHabitacion",
+          "tableTo": "user",
+          "columnsFrom": [
+            "createdByUserId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "adelantoHabitacion_tipoPagoId_tipoPago_id_fk": {
+          "name": "adelantoHabitacion_tipoPagoId_tipoPago_id_fk",
+          "tableFrom": "adelantoHabitacion",
+          "tableTo": "tipoPago",
+          "columnsFrom": [
+            "tipoPagoId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.adicional": {
+      "name": "adicional",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
         },
         "observacion": {
           "name": "observacion",
@@ -32,6 +174,26 @@
           "primaryKey": false,
           "notNull": true
         },
+        "isActive": {
+          "name": "isActive",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "isPaid": {
+          "name": "isPaid",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "total": {
+          "name": "total",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
         "habitacionId": {
           "name": "habitacionId",
           "type": "text",
@@ -42,7 +204,32 @@
           "name": "productoId",
           "type": "text",
           "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "createdByUserId": {
+          "name": "createdByUserId",
+          "type": "text",
+          "primaryKey": false,
           "notNull": false
+        },
+        "habitacionAlquilerId": {
+          "name": "habitacionAlquilerId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ventaId": {
+          "name": "ventaId",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
         }
       },
       "indexes": {},
@@ -66,6 +253,45 @@
           "tableTo": "producto",
           "columnsFrom": [
             "productoId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "adicional_createdByUserId_user_id_fk": {
+          "name": "adicional_createdByUserId_user_id_fk",
+          "tableFrom": "adicional",
+          "tableTo": "user",
+          "columnsFrom": [
+            "createdByUserId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "adicional_habitacionAlquilerId_habitacionAlquiler_id_fk": {
+          "name": "adicional_habitacionAlquilerId_habitacionAlquiler_id_fk",
+          "tableFrom": "adicional",
+          "tableTo": "habitacionAlquiler",
+          "columnsFrom": [
+            "habitacionAlquilerId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "adicional_ventaId_venta_id_fk": {
+          "name": "adicional_ventaId_venta_id_fk",
+          "tableFrom": "adicional",
+          "tableTo": "venta",
+          "columnsFrom": [
+            "ventaId"
           ],
           "columnsTo": [
             "id"
@@ -96,6 +322,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "ruc": {
+          "name": "ruc",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "color": {
           "name": "color",
           "type": "text",
@@ -105,6 +337,189 @@
       },
       "indexes": {},
       "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "agencias_ruc_unique": {
+          "name": "agencias_ruc_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "ruc"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.amenities": {
+      "name": "amenities",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "imagen": {
+          "name": "imagen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "amenities_nombre_unique": {
+          "name": "amenities_nombre_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "nombre"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.amenities_habitacion": {
+      "name": "amenities_habitacion",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "habitacionId": {
+          "name": "habitacionId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amenitiesId": {
+          "name": "amenitiesId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "amenities_habitacion_habitacionId_habitacion_id_fk": {
+          "name": "amenities_habitacion_habitacionId_habitacion_id_fk",
+          "tableFrom": "amenities_habitacion",
+          "tableTo": "habitacion",
+          "columnsFrom": [
+            "habitacionId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "amenities_habitacion_amenitiesId_amenities_id_fk": {
+          "name": "amenities_habitacion_amenitiesId_amenities_id_fk",
+          "tableFrom": "amenities_habitacion",
+          "tableTo": "amenities",
+          "columnsFrom": [
+            "amenitiesId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.caja": {
+      "name": "caja",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "fecha_apertura": {
+          "name": "fecha_apertura",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "fecha_cierre": {
+          "name": "fecha_cierre",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "monto_apertura": {
+          "name": "monto_apertura",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monto_cierre": {
+          "name": "monto_cierre",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estado": {
+          "name": "estado",
+          "type": "estado_caja",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'cerrado'"
+        },
+        "userId": {
+          "name": "userId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha_creada": {
+          "name": "fecha_creada",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "caja_userId_user_id_fk": {
+          "name": "caja_userId_user_id_fk",
+          "tableFrom": "caja",
+          "tableTo": "user",
+          "columnsFrom": [
+            "userId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -127,14 +542,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "imagen": {
-          "name": "imagen",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "estado": {
-          "name": "estado",
+        "activo": {
+          "name": "activo",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
@@ -144,7 +553,15 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "categoria_producto_nombre_unique": {
+          "name": "categoria_producto_nombre_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "nombre"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -189,22 +606,10 @@
           "name": "direccion",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "email": {
           "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pais": {
-          "name": "pais",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "observation": {
-          "name": "observation",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -215,21 +620,21 @@
           "primaryKey": false,
           "notNull": false
         },
-        "adicional": {
-          "name": "adicional",
-          "type": "real",
+        "habitualidad": {
+          "name": "habitualidad",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false,
           "default": 0
         },
-        "tipoDocumento": {
-          "name": "tipoDocumento",
+        "observation": {
+          "name": "observation",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
-        "habitacion": {
-          "name": "habitacion",
+        "tipoDocumento": {
+          "name": "tipoDocumento",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -249,13 +654,138 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "cliente_reservante_numeroDocumento_unique": {
+          "name": "cliente_reservante_numeroDocumento_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "numeroDocumento"
+          ]
         },
-        "cliente_reservante_habitacion_habitacion_id_fk": {
-          "name": "cliente_reservante_habitacion_habitacion_id_fk",
-          "tableFrom": "cliente_reservante",
-          "tableTo": "habitacion",
+        "cliente_reservante_telefono_unique": {
+          "name": "cliente_reservante_telefono_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "telefono"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.compras": {
+      "name": "compras",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "monto": {
+          "name": "monto",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numeroComprobante": {
+          "name": "numeroComprobante",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "isACredito": {
+          "name": "isACredito",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "numeroDiasCredito": {
+          "name": "numeroDiasCredito",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fechaComprobante": {
+          "name": "fechaComprobante",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "userId": {
+          "name": "userId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "proveedor": {
+          "name": "proveedor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cajaId": {
+          "name": "cajaId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "estado_compra",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'pendiente'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "compras_userId_user_id_fk": {
+          "name": "compras_userId_user_id_fk",
+          "tableFrom": "compras",
+          "tableTo": "user",
           "columnsFrom": [
-            "habitacion"
+            "userId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "compras_proveedor_proveedores_id_fk": {
+          "name": "compras_proveedor_proveedores_id_fk",
+          "tableFrom": "compras",
+          "tableTo": "proveedores",
+          "columnsFrom": [
+            "proveedor"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "compras_cajaId_caja_id_fk": {
+          "name": "compras_cajaId_caja_id_fk",
+          "tableFrom": "compras",
+          "tableTo": "caja",
+          "columnsFrom": [
+            "cajaId"
           ],
           "columnsTo": [
             "id"
@@ -266,6 +796,389 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.comprobantePago": {
+      "name": "comprobantePago",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monto": {
+          "name": "monto",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "direccion": {
+          "name": "direccion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telefono": {
+          "name": "telefono",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "numeroDocumento": {
+          "name": "numeroDocumento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "createdByUserId": {
+          "name": "createdByUserId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tipoDocumentoId": {
+          "name": "tipoDocumentoId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tipoComprobantePagoId": {
+          "name": "tipoComprobantePagoId",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "comprobantePago_createdByUserId_user_id_fk": {
+          "name": "comprobantePago_createdByUserId_user_id_fk",
+          "tableFrom": "comprobantePago",
+          "tableTo": "user",
+          "columnsFrom": [
+            "createdByUserId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "comprobantePago_tipoDocumentoId_tipo_documento_id_fk": {
+          "name": "comprobantePago_tipoDocumentoId_tipo_documento_id_fk",
+          "tableFrom": "comprobantePago",
+          "tableTo": "tipo_documento",
+          "columnsFrom": [
+            "tipoDocumentoId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "comprobantePago_tipoComprobantePagoId_tipoComprobantePago_id_fk": {
+          "name": "comprobantePago_tipoComprobantePagoId_tipoComprobantePago_id_fk",
+          "tableFrom": "comprobantePago",
+          "tableTo": "tipoComprobantePago",
+          "columnsFrom": [
+            "tipoComprobantePagoId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.egreso": {
+      "name": "egreso",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "motivo_egreso",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipoDocumento": {
+          "name": "tipoDocumento",
+          "type": "tipo_comprobante_pago",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "serie": {
+          "name": "serie",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "numero": {
+          "name": "numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha": {
+          "name": "fecha",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "descripcion": {
+          "name": "descripcion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monto": {
+          "name": "monto",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "estado_egreso",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'activo'"
+        },
+        "cajaId": {
+          "name": "cajaId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "createdByUserId": {
+          "name": "createdByUserId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "egreso_cajaId_caja_id_fk": {
+          "name": "egreso_cajaId_caja_id_fk",
+          "tableFrom": "egreso",
+          "tableTo": "caja",
+          "columnsFrom": [
+            "cajaId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "egreso_createdByUserId_user_id_fk": {
+          "name": "egreso_createdByUserId_user_id_fk",
+          "tableFrom": "egreso",
+          "tableTo": "user",
+          "columnsFrom": [
+            "createdByUserId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.empresa": {
+      "name": "empresa",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "direccion": {
+          "name": "direccion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "razonSocial": {
+          "name": "razonSocial",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ruc": {
+          "name": "ruc",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "telefono": {
+          "name": "telefono",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "igv": {
+          "name": "igv",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ciudad": {
+          "name": "ciudad",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "usuarioSol": {
+          "name": "usuarioSol",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "claveSol": {
+          "name": "claveSol",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "passwordCertificadoDigital": {
+          "name": "passwordCertificadoDigital",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "produccion": {
+          "name": "produccion",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "color": {
+          "name": "color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rubro": {
+          "name": "rubro",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "logo": {
+          "name": "logo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "isActive": {
+          "name": "isActive",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "createdAt": {
+          "name": "createdAt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "empresa_direccion_unique": {
+          "name": "empresa_direccion_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "direccion"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -282,32 +1195,33 @@
         },
         "fechaEntrada": {
           "name": "fechaEntrada",
-          "type": "date",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
         },
         "fechaSalida": {
           "name": "fechaSalida",
-          "type": "date",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
         },
-        "horaEntrada": {
-          "name": "horaEntrada",
-          "type": "time",
+        "adelanto": {
+          "name": "adelanto",
+          "type": "real",
           "primaryKey": false,
-          "notNull": true
-        },
-        "horaSalida": {
-          "name": "horaSalida",
-          "type": "time",
-          "primaryKey": false,
-          "notNull": true
+          "notNull": false,
+          "default": 0
         },
         "estado": {
           "name": "estado",
           "type": "estado_pago_estadia",
           "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "precioAcordado": {
+          "name": "precioAcordado",
+          "type": "real",
           "primaryKey": false,
           "notNull": true
         },
@@ -317,7 +1231,7 @@
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": false,
-          "default": "'definida'"
+          "default": "'normal'"
         },
         "observation": {
           "name": "observation",
@@ -356,17 +1270,29 @@
           "primaryKey": false,
           "notNull": true
         },
-        "userId": {
-          "name": "userId",
+        "createdByUserId": {
+          "name": "createdByUserId",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "modifiedByUserId": {
+          "name": "modifiedByUserId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "clienteReservanteId": {
           "name": "clienteReservanteId",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "comprobantePagoId": {
+          "name": "comprobantePagoId",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -397,10 +1323,10 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "estadia_tipoPagoId_tipo_pago_id_fk": {
-          "name": "estadia_tipoPagoId_tipo_pago_id_fk",
+        "estadia_tipoPagoId_tipoPago_id_fk": {
+          "name": "estadia_tipoPagoId_tipoPago_id_fk",
           "tableFrom": "estadia",
-          "tableTo": "tipo_pago",
+          "tableTo": "tipoPago",
           "columnsFrom": [
             "tipoPagoId"
           ],
@@ -410,12 +1336,25 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "estadia_userId_user_id_fk": {
-          "name": "estadia_userId_user_id_fk",
+        "estadia_createdByUserId_user_id_fk": {
+          "name": "estadia_createdByUserId_user_id_fk",
           "tableFrom": "estadia",
           "tableTo": "user",
           "columnsFrom": [
-            "userId"
+            "createdByUserId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "estadia_modifiedByUserId_user_id_fk": {
+          "name": "estadia_modifiedByUserId_user_id_fk",
+          "tableFrom": "estadia",
+          "tableTo": "user",
+          "columnsFrom": [
+            "modifiedByUserId"
           ],
           "columnsTo": [
             "id"
@@ -429,6 +1368,19 @@
           "tableTo": "cliente_reservante",
           "columnsFrom": [
             "clienteReservanteId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "estadia_comprobantePagoId_comprobantePago_id_fk": {
+          "name": "estadia_comprobantePagoId_comprobantePago_id_fk",
+          "tableFrom": "estadia",
+          "tableTo": "comprobantePago",
+          "columnsFrom": [
+            "comprobantePagoId"
           ],
           "columnsTo": [
             "id"
@@ -457,13 +1409,13 @@
           "name": "nombre",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "descripcion": {
           "name": "descripcion",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "precio": {
           "name": "precio",
@@ -517,12 +1469,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "idNivel": {
-          "name": "idNivel",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
         }
       },
       "indexes": {},
@@ -539,13 +1485,155 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "habitacion_numero_unique": {
+          "name": "habitacion_numero_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "numero"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.habitacionAlquiler": {
+      "name": "habitacionAlquiler",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
         },
-        "habitacion_idNivel_nivel_hotel_id_fk": {
-          "name": "habitacion_idNivel_nivel_hotel_id_fk",
-          "tableFrom": "habitacion",
-          "tableTo": "nivel_hotel",
+        "total": {
+          "name": "total",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recivio": {
+          "name": "recivio",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descuento": {
+          "name": "descuento",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "comprobantePagoId": {
+          "name": "comprobantePagoId",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "habitacionId": {
+          "name": "habitacionId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipoPagoId": {
+          "name": "tipoPagoId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cajaId": {
+          "name": "cajaId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "createdByUserId": {
+          "name": "createdByUserId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "habitacionAlquiler_comprobantePagoId_comprobantePago_id_fk": {
+          "name": "habitacionAlquiler_comprobantePagoId_comprobantePago_id_fk",
+          "tableFrom": "habitacionAlquiler",
+          "tableTo": "comprobantePago",
           "columnsFrom": [
-            "idNivel"
+            "comprobantePagoId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "habitacionAlquiler_habitacionId_habitacion_id_fk": {
+          "name": "habitacionAlquiler_habitacionId_habitacion_id_fk",
+          "tableFrom": "habitacionAlquiler",
+          "tableTo": "habitacion",
+          "columnsFrom": [
+            "habitacionId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "habitacionAlquiler_tipoPagoId_tipoPago_id_fk": {
+          "name": "habitacionAlquiler_tipoPagoId_tipoPago_id_fk",
+          "tableFrom": "habitacionAlquiler",
+          "tableTo": "tipoPago",
+          "columnsFrom": [
+            "tipoPagoId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "habitacionAlquiler_cajaId_caja_id_fk": {
+          "name": "habitacionAlquiler_cajaId_caja_id_fk",
+          "tableFrom": "habitacionAlquiler",
+          "tableTo": "caja",
+          "columnsFrom": [
+            "cajaId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "habitacionAlquiler_createdByUserId_user_id_fk": {
+          "name": "habitacionAlquiler_createdByUserId_user_id_fk",
+          "tableFrom": "habitacionAlquiler",
+          "tableTo": "user",
+          "columnsFrom": [
+            "createdByUserId"
           ],
           "columnsTo": [
             "id"
@@ -594,7 +1682,7 @@
           "name": "telefono",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "direccion": {
           "name": "direccion",
@@ -606,13 +1694,14 @@
           "name": "email",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
-        "pais": {
-          "name": "pais",
-          "type": "text",
+        "saldo": {
+          "name": "saldo",
+          "type": "real",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false,
+          "default": 0
         },
         "agenciaViaje": {
           "name": "agenciaViaje",
@@ -633,6 +1722,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "pais": {
+          "name": "pais",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "tipoDocumento": {
           "name": "tipoDocumento",
           "type": "text",
@@ -646,8 +1741,37 @@
           "notNull": true
         }
       },
-      "indexes": {},
+      "indexes": {
+        "huesped_numeroDocumento": {
+          "name": "huesped_numeroDocumento",
+          "columns": [
+            {
+              "expression": "numeroDocumento",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
+        "huesped_pais_pais_id_fk": {
+          "name": "huesped_pais_pais_id_fk",
+          "tableFrom": "huesped",
+          "tableTo": "pais",
+          "columnsFrom": [
+            "pais"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "huesped_tipoDocumento_tipo_documento_id_fk": {
           "name": "huesped_tipoDocumento_tipo_documento_id_fk",
           "tableFrom": "huesped",
@@ -676,7 +1800,250 @@
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "huesped_numeroDocumento_unique": {
+          "name": "huesped_numeroDocumento_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "numeroDocumento"
+          ]
+        },
+        "huesped_email_unique": {
+          "name": "huesped_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.ingreso": {
+      "name": "ingreso",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "monto": {
+          "name": "monto",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descripcion": {
+          "name": "descripcion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "estado": {
+          "name": "estado",
+          "type": "estado_ingreso",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'activo'"
+        },
+        "otros": {
+          "name": "otros",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "cajaId": {
+          "name": "cajaId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "createdByUserId": {
+          "name": "createdByUserId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tipoPagoId": {
+          "name": "tipoPagoId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "ingreso_cajaId_caja_id_fk": {
+          "name": "ingreso_cajaId_caja_id_fk",
+          "tableFrom": "ingreso",
+          "tableTo": "caja",
+          "columnsFrom": [
+            "cajaId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "ingreso_createdByUserId_user_id_fk": {
+          "name": "ingreso_createdByUserId_user_id_fk",
+          "tableFrom": "ingreso",
+          "tableTo": "user",
+          "columnsFrom": [
+            "createdByUserId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "ingreso_tipoPagoId_tipoPago_id_fk": {
+          "name": "ingreso_tipoPagoId_tipoPago_id_fk",
+          "tableFrom": "ingreso",
+          "tableTo": "tipoPago",
+          "columnsFrom": [
+            "tipoPagoId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.kardex": {
+      "name": "kardex",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "quantity": {
+          "name": "quantity",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valance": {
+          "name": "valance",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "precio": {
+          "name": "precio",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "typeTransaction",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reference": {
+          "name": "reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "kardex_product_id_producto_id_fk": {
+          "name": "kardex_product_id_producto_id_fk",
+          "tableFrom": "kardex",
+          "tableTo": "producto",
+          "columnsFrom": [
+            "product_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.lugarVenta": {
+      "name": "lugarVenta",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "lugarVenta_nombre_unique": {
+          "name": "lugarVenta_nombre_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "nombre"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -706,6 +2073,31 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.pais": {
+      "name": "pais",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.producto": {
       "name": "producto",
       "schema": "",
@@ -722,8 +2114,26 @@
           "primaryKey": false,
           "notNull": true
         },
-        "precio": {
-          "name": "precio",
+        "precioVenta": {
+          "name": "precioVenta",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "precioTurista": {
+          "name": "precioTurista",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "precioPersonal": {
+          "name": "precioPersonal",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "precioCompra": {
+          "name": "precioCompra",
           "type": "real",
           "primaryKey": false,
           "notNull": true
@@ -732,30 +2142,474 @@
           "name": "stock",
           "type": "integer",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
-        "estado": {
-          "name": "estado",
+        "activo": {
+          "name": "activo",
           "type": "boolean",
           "primaryKey": false,
           "notNull": false,
           "default": true
+        },
+        "imagen": {
+          "name": "imagen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lugarVentaId": {
+          "name": "lugarVentaId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "proveedorId": {
+          "name": "proveedorId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
         },
         "categoriaId": {
           "name": "categoriaId",
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "createdByUserId": {
+          "name": "createdByUserId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "modifiedByUserId": {
+          "name": "modifiedByUserId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
       "foreignKeys": {
+        "producto_lugarVentaId_lugarVenta_id_fk": {
+          "name": "producto_lugarVentaId_lugarVenta_id_fk",
+          "tableFrom": "producto",
+          "tableTo": "lugarVenta",
+          "columnsFrom": [
+            "lugarVentaId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "producto_proveedorId_proveedores_id_fk": {
+          "name": "producto_proveedorId_proveedores_id_fk",
+          "tableFrom": "producto",
+          "tableTo": "proveedores",
+          "columnsFrom": [
+            "proveedorId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "producto_categoriaId_categoria_producto_id_fk": {
           "name": "producto_categoriaId_categoria_producto_id_fk",
           "tableFrom": "producto",
           "tableTo": "categoria_producto",
           "columnsFrom": [
             "categoriaId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "producto_createdByUserId_user_id_fk": {
+          "name": "producto_createdByUserId_user_id_fk",
+          "tableFrom": "producto",
+          "tableTo": "user",
+          "columnsFrom": [
+            "createdByUserId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "producto_modifiedByUserId_user_id_fk": {
+          "name": "producto_modifiedByUserId_user_id_fk",
+          "tableFrom": "producto",
+          "tableTo": "user",
+          "columnsFrom": [
+            "modifiedByUserId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "producto_nombre_unique": {
+          "name": "producto_nombre_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "nombre"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.productoCompra": {
+      "name": "productoCompra",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "productoId": {
+          "name": "productoId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "compraId": {
+          "name": "compraId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cantidad": {
+          "name": "cantidad",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "precioCompra": {
+          "name": "precioCompra",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "productoCompra_productoId_producto_id_fk": {
+          "name": "productoCompra_productoId_producto_id_fk",
+          "tableFrom": "productoCompra",
+          "tableTo": "producto",
+          "columnsFrom": [
+            "productoId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "productoCompra_compraId_compras_id_fk": {
+          "name": "productoCompra_compraId_compras_id_fk",
+          "tableFrom": "productoCompra",
+          "tableTo": "compras",
+          "columnsFrom": [
+            "compraId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.productoVenta": {
+      "name": "productoVenta",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "cantidad": {
+          "name": "cantidad",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "precio": {
+          "name": "precio",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "productoId": {
+          "name": "productoId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ventaId": {
+          "name": "ventaId",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "createdByUserId": {
+          "name": "createdByUserId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "productoVenta_productoId_producto_id_fk": {
+          "name": "productoVenta_productoId_producto_id_fk",
+          "tableFrom": "productoVenta",
+          "tableTo": "producto",
+          "columnsFrom": [
+            "productoId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "productoVenta_ventaId_venta_id_fk": {
+          "name": "productoVenta_ventaId_venta_id_fk",
+          "tableFrom": "productoVenta",
+          "tableTo": "venta",
+          "columnsFrom": [
+            "ventaId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "productoVenta_createdByUserId_user_id_fk": {
+          "name": "productoVenta_createdByUserId_user_id_fk",
+          "tableFrom": "productoVenta",
+          "tableTo": "user",
+          "columnsFrom": [
+            "createdByUserId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.proveedores": {
+      "name": "proveedores",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "numeroDocumento": {
+          "name": "numeroDocumento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "direccion": {
+          "name": "direccion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "razonSocial": {
+          "name": "razonSocial",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "telefono": {
+          "name": "telefono",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "tipoDocumento": {
+          "name": "tipoDocumento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "proveedores_tipoDocumento_tipo_documento_id_fk": {
+          "name": "proveedores_tipoDocumento_tipo_documento_id_fk",
+          "tableFrom": "proveedores",
+          "tableTo": "tipo_documento",
+          "columnsFrom": [
+            "tipoDocumento"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "proveedores_numeroDocumento_unique": {
+          "name": "proveedores_numeroDocumento_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "numeroDocumento"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.recojo": {
+      "name": "recojo",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "hora": {
+          "name": "hora",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cliente": {
+          "name": "cliente",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "isActive": {
+          "name": "isActive",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "roomId": {
+          "name": "roomId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "comprobantePagoId": {
+          "name": "comprobantePagoId",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "recojo_roomId_habitacion_id_fk": {
+          "name": "recojo_roomId_habitacion_id_fk",
+          "tableFrom": "recojo",
+          "tableTo": "habitacion",
+          "columnsFrom": [
+            "roomId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "recojo_comprobantePagoId_comprobantePago_id_fk": {
+          "name": "recojo_comprobantePagoId_comprobantePago_id_fk",
+          "tableFrom": "recojo",
+          "tableTo": "comprobantePago",
+          "columnsFrom": [
+            "comprobantePagoId"
           ],
           "columnsTo": [
             "id"
@@ -780,22 +2634,21 @@
           "primaryKey": true,
           "notNull": true
         },
-        "checkIn": {
-          "name": "checkIn",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
         "fechaEntrada": {
           "name": "fechaEntrada",
-          "type": "date",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
         },
         "fechaSalida": {
           "name": "fechaSalida",
-          "type": "date",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "indice": {
+          "name": "indice",
+          "type": "real",
           "primaryKey": false,
           "notNull": true
         },
@@ -820,18 +2673,49 @@
           "notNull": false,
           "default": 0
         },
-        "pagado": {
-          "name": "pagado",
-          "type": "boolean",
+        "precioAcordado": {
+          "name": "precioAcordado",
+          "type": "real",
           "primaryKey": false,
-          "notNull": false,
-          "default": false
+          "notNull": true
+        },
+        "duracion": {
+          "name": "duracion",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "color": {
+          "name": "color",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "pago": {
           "name": "pago",
           "type": "real",
           "primaryKey": false,
           "notNull": true
+        },
+        "precioRecojo": {
+          "name": "precioRecojo",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 0
+        },
+        "precioTraslado": {
+          "name": "precioTraslado",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 0
+        },
+        "horaRecojo": {
+          "name": "horaRecojo",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "clienteReservanteId": {
           "name": "clienteReservanteId",
@@ -856,6 +2740,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "comprobantePagoId": {
+          "name": "comprobantePagoId",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -886,10 +2776,10 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "reserva_tipoPagoId_tipo_pago_id_fk": {
-          "name": "reserva_tipoPagoId_tipo_pago_id_fk",
+        "reserva_tipoPagoId_tipoPago_id_fk": {
+          "name": "reserva_tipoPagoId_tipoPago_id_fk",
           "tableFrom": "reserva",
-          "tableTo": "tipo_pago",
+          "tableTo": "tipoPago",
           "columnsFrom": [
             "tipoPagoId"
           ],
@@ -911,8 +2801,77 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "reserva_comprobantePagoId_comprobantePago_id_fk": {
+          "name": "reserva_comprobantePagoId_comprobantePago_id_fk",
+          "tableFrom": "reserva",
+          "tableTo": "comprobantePago",
+          "columnsFrom": [
+            "comprobantePagoId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.tipoComprobantePago": {
+      "name": "tipoComprobantePago",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "series": {
+          "name": "series",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero": {
+          "name": "numero",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nombre_sunat": {
+          "name": "nombre_sunat",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "correlative": {
+          "name": "correlative",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -965,24 +2924,26 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "precio": {
-          "name": "precio",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": true
         }
       },
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "tipo_habitacion_nombre_unique": {
+          "name": "tipo_habitacion_nombre_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "nombre"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.tipo_pago": {
-      "name": "tipo_pago",
+    "public.tipoPago": {
+      "name": "tipoPago",
       "schema": "",
       "columns": {
         "id": {
@@ -1008,6 +2969,71 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.twoFactorToken": {
+      "name": "twoFactorToken",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token": {
+          "name": "token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires": {
+          "name": "expires",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "userId": {
+          "name": "userId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "twoFactorToken_userId_user_id_fk": {
+          "name": "twoFactorToken_userId_user_id_fk",
+          "tableFrom": "twoFactorToken",
+          "tableTo": "user",
+          "columnsFrom": [
+            "userId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "twoFactorToken_id_token_pk": {
+          "name": "twoFactorToken_id_token_pk",
+          "columns": [
+            "id",
+            "token"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -1078,6 +3104,187 @@
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "user_username_unique": {
+          "name": "user_username_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "username"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.venta": {
+      "name": "venta",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "cliente": {
+          "name": "cliente",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "numeroDocumento": {
+          "name": "numeroDocumento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "direccion": {
+          "name": "direccion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "isTemporal": {
+          "name": "isTemporal",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "cajaId": {
+          "name": "cajaId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipoDocumento": {
+          "name": "tipoDocumento",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tipoDePago": {
+          "name": "tipoDePago",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lugarVentaId": {
+          "name": "lugarVentaId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "comprobantePagoId": {
+          "name": "comprobantePagoId",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "now()"
+        },
+        "createdByUserId": {
+          "name": "createdByUserId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "venta_cajaId_caja_id_fk": {
+          "name": "venta_cajaId_caja_id_fk",
+          "tableFrom": "venta",
+          "tableTo": "caja",
+          "columnsFrom": [
+            "cajaId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "venta_tipoDocumento_tipo_documento_id_fk": {
+          "name": "venta_tipoDocumento_tipo_documento_id_fk",
+          "tableFrom": "venta",
+          "tableTo": "tipo_documento",
+          "columnsFrom": [
+            "tipoDocumento"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "venta_tipoDePago_tipoPago_id_fk": {
+          "name": "venta_tipoDePago_tipoPago_id_fk",
+          "tableFrom": "venta",
+          "tableTo": "tipoPago",
+          "columnsFrom": [
+            "tipoDePago"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "venta_lugarVentaId_lugarVenta_id_fk": {
+          "name": "venta_lugarVentaId_lugarVenta_id_fk",
+          "tableFrom": "venta",
+          "tableTo": "lugarVenta",
+          "columnsFrom": [
+            "lugarVentaId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "venta_comprobantePagoId_comprobantePago_id_fk": {
+          "name": "venta_comprobantePagoId_comprobantePago_id_fk",
+          "tableFrom": "venta",
+          "tableTo": "comprobantePago",
+          "columnsFrom": [
+            "comprobantePagoId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "venta_createdByUserId_user_id_fk": {
+          "name": "venta_createdByUserId_user_id_fk",
+          "tableFrom": "venta",
+          "tableTo": "user",
+          "columnsFrom": [
+            "createdByUserId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -1085,12 +3292,21 @@
     }
   },
   "enums": {
+    "public.estado_compra": {
+      "name": "estado_compra",
+      "schema": "public",
+      "values": [
+        "pagado",
+        "pendiente"
+      ]
+    },
     "public.estado_estadia": {
       "name": "estado_estadia",
       "schema": "public",
       "values": [
-        "definida",
-        "indefinida"
+        "normal",
+        "transferencia",
+        "cancelada"
       ]
     },
     "public.estado": {
@@ -1119,7 +3335,8 @@
         "no-confirmado",
         "confirmado",
         "confirmado-recojo",
-        "cancelado"
+        "cancelado",
+        "tomado"
       ]
     },
     "public.roles": {
@@ -1129,7 +3346,72 @@
         "saler",
         "admin",
         "superadmin",
-        "recepcionista"
+        "recepcionista",
+        "encargado"
+      ]
+    },
+    "public.estado_caja": {
+      "name": "estado_caja",
+      "schema": "public",
+      "values": [
+        "abierto",
+        "cerrado"
+      ]
+    },
+    "public.estado_egreso": {
+      "name": "estado_egreso",
+      "schema": "public",
+      "values": [
+        "activo",
+        "anulado"
+      ]
+    },
+    "public.estado_ingreso": {
+      "name": "estado_ingreso",
+      "schema": "public",
+      "values": [
+        "activo",
+        "anulado"
+      ]
+    },
+    "public.lugar_venta": {
+      "name": "lugar_venta",
+      "schema": "public",
+      "values": [
+        "botica",
+        "restaurante",
+        "bar",
+        "lavanderia",
+        "market"
+      ]
+    },
+    "public.motivo_egreso": {
+      "name": "motivo_egreso",
+      "schema": "public",
+      "values": [
+        "compras",
+        "servicios",
+        "remuneracion",
+        "administrativo",
+        "caja-fuerte"
+      ]
+    },
+    "public.typeTransaction": {
+      "name": "typeTransaction",
+      "schema": "public",
+      "values": [
+        "IN",
+        "OUT"
+      ]
+    },
+    "public.tipo_comprobante_pago": {
+      "name": "tipo_comprobante_pago",
+      "schema": "public",
+      "values": [
+        "ticket",
+        "boleta",
+        "factura",
+        "recivo-honorario"
       ]
     },
     "public.tipo_huesped": {

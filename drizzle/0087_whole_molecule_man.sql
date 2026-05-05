@@ -1,1 +1,0 @@
-ALTER TABLE "habitacionAlquiler" RENAME COLUMN "recivo" TO "recivio";

@@ -1,2 +1,0 @@
-ALTER TABLE "reserva" ADD COLUMN "tipoComprobanteId" text;--> statement-breakpoint
-ALTER TABLE "reserva" ADD CONSTRAINT "reserva_tipoComprobanteId_tipoComprobantePago_id_fk" FOREIGN KEY ("tipoComprobanteId") REFERENCES "public"."tipoComprobantePago"("id") ON DELETE no action ON UPDATE no action;

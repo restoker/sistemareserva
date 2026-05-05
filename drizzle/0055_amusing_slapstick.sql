@@ -1,1 +1,0 @@
-ALTER TABLE "empresa" ALTER COLUMN "email" SET NOT NULL;

@@ -25,7 +25,7 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
     //     { value: 'personal', label: 'Personal' },
     //     { value: 'turista', label: 'Turista' },
     // ]
-    console.log(room.amenitiesHabitacion);
+    // console.log(room.amenitiesHabitacion);
     // const [loading, setLoading] = useState(false);
     // console.log(room);
     const [isOpen, setIsOpen] = React.useState<boolean>(false);

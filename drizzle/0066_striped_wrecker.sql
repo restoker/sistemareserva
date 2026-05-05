@@ -1,1 +1,0 @@
-ALTER TABLE "tipoComprobantePago" DROP CONSTRAINT "tipoComprobantePago_correlative_unique";

@@ -1,1 +1,0 @@
-ALTER TABLE "estadia" ALTER COLUMN "clienteReservanteId" DROP NOT NULL;

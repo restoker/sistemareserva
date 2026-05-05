@@ -1,1 +1,0 @@
-ALTER TABLE "tipo_habitacion" DROP COLUMN "imagen";

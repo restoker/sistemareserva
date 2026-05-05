@@ -1,0 +1,2 @@
+ALTER TABLE "estadia" ADD COLUMN "comprobantePagoId" integer;--> statement-breakpoint
+ALTER TABLE "estadia" ADD CONSTRAINT "estadia_comprobantePagoId_comprobantePago_id_fk" FOREIGN KEY ("comprobantePagoId") REFERENCES "public"."comprobantePago"("id") ON DELETE no action ON UPDATE no action;

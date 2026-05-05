@@ -1,1 +1,0 @@
-ALTER TABLE "comprobanteHabitacion" ALTER COLUMN "habitacionId" SET DATA TYPE text;

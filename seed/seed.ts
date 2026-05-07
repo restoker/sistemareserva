@@ -18,7 +18,7 @@ export const initialUserData: User[] = [
         name: "roberto",
         lastname: "Admin",
         username: "roberto",
-        email: "roberto@gmail.com",
+        email: "roberto.vela.m@gmail.com",
         password: "roberto",
         image: "",
         role: "admin",

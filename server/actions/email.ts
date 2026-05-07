@@ -9,7 +9,7 @@ export const sendTwoFactorTokenByEmail = async (
     const { data, error } = await resend.emails.send({
         from: "HotelSolDelOrienteCusco@resend.dev",
         to: email,
-        subject: "HotelSolOriente - Your 2 Factor Token",
+        subject: "HotelSolOriente - Código de confirmación",
         html: `<p>Tu código de confirmación es: ${token}</p>`,
     })
     if (error) return console.log(error);

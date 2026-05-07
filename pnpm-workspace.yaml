@@ -1,0 +1,6 @@
+allowBuilds:
+  '@heroui/shared-utils': false
+  esbuild: false
+  husky: false
+  sharp: false
+  unrs-resolver: false

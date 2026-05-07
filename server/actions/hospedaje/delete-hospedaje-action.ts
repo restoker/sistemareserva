@@ -2,18 +2,21 @@
 
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { estadia, habitacion } from "@/server/schema";
+import { estadia, habitacion, twoFactorTokens } from "@/server/schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { object, z } from "zod";
+import { generateTwoFactorToken, getTwoFactorTokenByEmail } from "../tokens";
+import { sendTwoFactorTokenByEmail } from "../email";
 
 export const deleteHospedajeAction = actionClient
     .inputSchema(z.object({
         id: z.string(),
         habitacionId: z.string(),
+        code: z.string().optional(),
     }))
-    .action(async ({ parsedInput: { id, habitacionId } }) => {
+    .action(async ({ parsedInput: { id, habitacionId, code = '' } }) => {
         try {
             const session = await auth();
             if (!session) return { ok: false, msg: 'No tiene autorización para esta operación' };

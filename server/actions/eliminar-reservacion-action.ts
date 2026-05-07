@@ -11,8 +11,9 @@ import { revalidatePath } from "next/cache";
 export const eliminarReservacionAction = actionClient
     .inputSchema(z.object({
         reservationId: z.string(),
+        code: z.string().optional(),
     }))
-    .action(async ({ parsedInput: { reservationId } }) => {
+    .action(async ({ parsedInput: { reservationId, code = '' } }) => {
         try {
             const session = await auth();
             if (!session) return { ok: false, msg: 'No tiene permiso para realizar esta operación' };
@@ -32,7 +33,6 @@ export const eliminarReservacionAction = actionClient
             if (!cajaExiste) return { ok: false, msg: 'No hay ninguna caja abierta' };
 
             // buscar si la reserva tiene adelanto
-
             const adelantoExiste = await db.query.adelantoHabitacion.findMany({
                 where: (adelantoHabitacion, { eq }) => eq(adelantoHabitacion.reservaId, reservaExiste.id),
             });
@@ -41,14 +41,17 @@ export const eliminarReservacionAction = actionClient
             if (adelantoExiste.length > 0) {
                 for (const adelanto of adelantoExiste) {
                     // eliminar el adelanto
-                    await db.update(adelantoHabitacion).set({
-                        activo: false,
-                    }).where(eq(adelantoHabitacion.reservaId, reservaExiste.id));
+                    // await db.update(adelantoHabitacion).set({
+                    //     activo: false,
+                    // }).where(eq(adelantoHabitacion.reservaId, reservaExiste.id));
+
+                    await db.delete(adelantoHabitacion).where(eq(adelantoHabitacion.id, adelanto.id));
+
                 }
             }
 
             //TODO: eliminar reserva
-            if (session.user.role === 'admin' || session.user.role === 'encargado') {
+            if (session.user.role === 'admin' || session.user.role === 'encargado' || session.user.role === 'superadmin') {
                 await db.delete(reserva).where(eq(reserva.id, reservaExiste.id));
             } else {
                 return { ok: false, msg: 'No tiene permiso par realizar esta operación' };

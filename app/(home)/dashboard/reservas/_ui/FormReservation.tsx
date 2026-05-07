@@ -22,6 +22,8 @@ import { Ocupacion } from '@/interfaces/ocupation';
 import clsx from 'clsx';
 import ModalDeleteReservation from './ModalDeleteReservation';
 import { priceBaseOnDate } from '@/lib/priceBaseOnDate';
+import Image from 'next/image';
+import { validatCodeAction } from '@/server/actions/validate-code-for-action';
 
 const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, ocupacion }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[], habitaciones: Habitacion[], reservas: Reserva[], ocupacion: Ocupacion[] }) => {
     const [loading, setLoading] = useState(false);
@@ -148,6 +150,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
     // actualiza los datos de la reserva
     const checkReserva = async () => {
         if (editMode) {
+            setCurrentReservation(editMode);
             setChargeReserva(true);
             const { ok, data: reserva, msg } = await getReservaAction(editMode);
             setChargeReserva(false);
@@ -273,6 +276,30 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
         execute(data);
     };
 
+
+    const sendVerificationCode = async () => {
+        if (currentReservation.length === 0 || currentReservation === '') {
+            addToast({
+                title: 'Error',
+                description: 'No se ha seleccionado una reserva',
+                color: 'danger',
+                shouldShowTimeoutProgress: true,
+            });
+            return;
+        }
+        setLoading(true);
+        const result = await validatCodeAction('send');
+        setLoading(false);
+        if (result.ok && result.type === 'send') {
+            addToast({
+                title: 'Codigo enviado',
+                description: result.msg,
+                color: 'secondary'
+            });
+            setOpen(true);
+        }
+    }
+
     // console.log(errors);
     return (
         <>
@@ -283,7 +310,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
             <form onSubmit={handleSubmit(onSubmit)}>
                 <div className="h-full mx-auto max-w-lg">
                     <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-zinc-100">
-                        <img src="/img/logo.svg" alt="" className='size-10' />
+                        <Image height={0} width={0} sizes='100vw' src="/img/logo.svg" alt="" className='size-10' />
                     </div>
                     <h1 className="text-base text-center font-semibold text-white py-5">
                         Reservando la habitación {roomNumber}
@@ -866,9 +893,9 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                             <button
                                 type="button"
                                 className="relative -ml-px inline-flex items-center bg-white px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10 dark:bg-red-500 dark:text-white dark:inset-ring-gray-700 dark:hover:bg-red-600 rounded-md cursor-pointer"
-                                onClick={() => {
-                                    setCurrentReservation(editMode);
-                                    setOpen(true);
+                                onClick={async () => {
+                                    // enviar token al servidor para cancelar la reservacion
+                                    await sendVerificationCode();
                                 }}
                             >
                                 Cancelar reservación

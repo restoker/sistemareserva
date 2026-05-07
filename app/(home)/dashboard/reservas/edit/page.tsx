@@ -30,7 +30,8 @@ export default async function EditReservationPage({ searchParams }: { searchPara
                     habitacionId: true,
                     id: true,
                 }
-            }
+            },
+            estadias: true,
         }
     });
 

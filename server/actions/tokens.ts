@@ -10,13 +10,11 @@ export const getTwoFactorTokenByEmail = async (email: string) => {
         const twoFactorToken = await db.query.twoFactorTokens.findFirst({
             where: (twoFactorTokens, { eq }) => eq(twoFactorTokens.email, email),
         });
-
         return twoFactorToken;
     } catch (e) {
         return null;
     }
 }
-
 
 export const getTwoFactorTokenByToken = async (token: string) => {
     try {
@@ -28,7 +26,6 @@ export const getTwoFactorTokenByToken = async (token: string) => {
         return null;
     }
 }
-
 
 export const generateTwoFactorToken = async (email: string, userId: string) => {
     try {

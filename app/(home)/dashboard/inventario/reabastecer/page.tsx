@@ -126,6 +126,7 @@ export default async function ReabastecerPage() {
                 }
             },
             productoVenta: true,
+            kardex: true,
         }
     });
 

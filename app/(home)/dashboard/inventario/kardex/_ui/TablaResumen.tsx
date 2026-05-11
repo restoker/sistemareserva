@@ -141,7 +141,8 @@ export const columns = [
     { name: "SALIDAS", uid: "salida" },
     { name: "PROVEEDOR", uid: "proveedor" },
     // { name: "STATUS", uid: "status", sortable: true },
-    { name: "ACTIONS", uid: "actions" },
+    // { name: "ACTIONS", uid: "actions" },
+    { name: "TOTAL", uid: "total" },
 ];
 
 export const statusOptions = [
@@ -164,7 +165,7 @@ export const users = [
 
 ];
 
-const INITIAL_VISIBLE_COLUMNS = ["imagen", "nombre", "precio", "cantidad", "entrada", "salida", "actions"];
+const INITIAL_VISIBLE_COLUMNS = ["imagen", "nombre", "precio", "cantidad", "entrada", "salida", "total"];
 
 // type User = (typeof users)[0];
 
@@ -274,27 +275,28 @@ const TablaResumen = ({ productos, }: { productos: Producto[] }) => {
                         <p className="text-bold text-tiny capitalize text-default-900">{user.kardex?.findLast((el) => el.type === "OUT")?.valance ?? 0}</p>
                     </div>
                 );
-            // case "status":
-            //     return (
-            //         <Chip className="capitalize" color={statusColorMap[user.status]} size="sm" variant="flat">
-            //             {cellValue}
-            //         </Chip>
-            //     );
-            case "actions":
+            case "total":
                 return (
-                    <Dropdown>
-                        <DropdownTrigger>
-                            <Button isIconOnly size="sm" variant="light">
-                                <VerticalDotsIcon className="text-default-300" />
-                            </Button>
-                        </DropdownTrigger>
-                        <DropdownMenu>
-                            <DropdownItem key="view">View</DropdownItem>
-                            <DropdownItem key="edit">Edit</DropdownItem>
-                            <DropdownItem key="delete">Delete</DropdownItem>
-                        </DropdownMenu>
-                    </Dropdown>
+                    <div className="flex flex-col">
+                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
+                        <p className="text-bold text-tiny capitalize text-default-900">{(user.kardex?.findLast((el) => el.type === "IN")?.valance ?? 0) - (user.kardex?.findLast((el) => el.type === "OUT")?.valance ?? 0)}</p>
+                    </div>
                 );
+            // case "actions":
+            //     return (
+            //         <Dropdown>
+            //             <DropdownTrigger>
+            //                 <Button isIconOnly size="sm" variant="light">
+            //                     <VerticalDotsIcon className="text-default-300" />
+            //                 </Button>
+            //             </DropdownTrigger>
+            //             <DropdownMenu>
+            //                 <DropdownItem key="view">View</DropdownItem>
+            //                 <DropdownItem key="edit">Edit</DropdownItem>
+            //                 <DropdownItem key="delete">Delete</DropdownItem>
+            //             </DropdownMenu>
+            //         </Dropdown>
+            //     );
             default:
                 return cellValue;
         }

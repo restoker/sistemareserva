@@ -48,7 +48,7 @@ export const crearEgresoAction = actionClient
                 ...(fecha && { fecha }),
                 ...(numero && { numero }),
                 ...(serie && { serie }),
-                ...(tipo && { tipo }),
+                ...(tipo && { tipo: tipo.toLowerCase() }),
                 createdByUserId: session.user.id,
 
             })

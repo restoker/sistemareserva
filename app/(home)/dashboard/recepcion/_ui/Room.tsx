@@ -1,9 +1,9 @@
 'use client';
 
 //import { Form } from '@heroui/form';
-import { addToast, Autocomplete, AutocompleteItem, Button, Card, CardBody, CardFooter, Chip, cn, Divider, NumberInput, Select, SelectItem, Tooltip } from '@heroui/react';
+import { addToast, Autocomplete, AutocompleteItem, Button, Card, CardBody, CardFooter, Chip, cn, Divider, NumberInput, Tooltip } from '@heroui/react';
 import { Icon } from '@iconify/react';
-import React, { useEffect, useState } from 'react'
+import React, { useEffect } from 'react'
 // import { PlaceItem } from './place-list-item';
 import Image from 'next/image';
 import { Habitacion, Producto, TipoComprobante, TipoPago } from '@/interfaces';
@@ -331,11 +331,19 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
             ) : null}
             <Tooltip
                 content={
-                    <div className="px-1 py-2">
+                    <div className="px-1 py-2 max-w-xl">
                         <div className="text-small font-bold">Precio: S/{room.precio}</div>
-                        <div className="text-tiny">Capacidad: {room.capacidad} persona(s)</div>
-                        <div className="text-tiny">{room.descripcion}</div>
-                        {room.estado === 'ocupado' ? <div className="text-tiny"> Estancia: {room.estadias[0].fechaEntrada.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })} - {room.estadias[0].fechaSalida.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}</div> : null}
+                        <div className="text-tiny font-bold">Capacidad: <span className='font-normal'>{room.capacidad} persona(s)</span></div>
+                        <div className="text-tiny font-bold">Descripción: <span className='font-normal'>{room.descripcion}</span></div>
+                        {room.estado === 'ocupado' ? <div className="text-tiny font-bold"> Estancia: {room.estadias[0].fechaEntrada.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })} - {room.estadias[0].fechaSalida.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}</div> : null}
+                        <div className='font-bold'>Servicios:</div>
+                        <div className='flex gap-1 flex-wrap'>
+                            {room.amenitiesHabitacion?.map((amenity) => (
+                                <Chip className='text-tiny' key={amenity.id} variant="solid" color='success'>
+                                    {amenity.amenities?.nombre || ''}
+                                </Chip>
+                            ))}
+                        </div>
                     </div>
                 }
             >
@@ -378,14 +386,13 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
                             <Icon icon="svg-spinners:clock" width={28} height={28} className='' />
                             limpiando<p className="animate-bounce p-0 m-0 text-xl">...</p>
                         </div> : null}
-                        <div className='absolute bottom-12 z-0'>
+                        {/* <div className='absolute bottom-12 z-0'>
                             {room.amenitiesHabitacion?.map((amenity) => (
                                 <Chip key={amenity.id} variant="faded">
                                     {amenity.amenities?.nombre || ''}
-                                    {/* {amenity.amenities?.imagen && <Icon icon={amenity.amenities.imagen} width={16} height={16} />} */}
                                 </Chip>
                             ))}
-                        </div>
+                        </div> */}
                     </CardBody>
                     <CardFooter
                         className={cn(

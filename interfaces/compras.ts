@@ -9,6 +9,7 @@ export interface Compras {
     isACredito: boolean | null;
     numeroDiasCredito: number | null;
     fechaComprobante: Date | null;
+    tipoComprobantePagoId: number;
     proveedor: string & {
         nombre: string;
     };

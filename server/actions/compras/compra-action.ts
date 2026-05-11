@@ -214,6 +214,7 @@ export const compraAction = actionClient
                         userId: session.user.id,
                         proveedor: proveedorExiste.id,
                         cajaId: cajaExiste.id,
+                        tipoComprobantePagoId: comprobanteExiste.id,
                     }).returning();
 
                     for await (const prodct of idsProductos!) {
@@ -301,6 +302,7 @@ export const compraAction = actionClient
                         userId: session.user.id,
                         proveedor: proveedorExiste.id,
                         cajaId: cajaExiste.id,
+                        tipoComprobantePagoId: comprobanteExiste.id,
                     }).returning();
 
                     for await (const prodct of idsProductos!) {
@@ -320,7 +322,7 @@ export const compraAction = actionClient
                         createdByUserId: session.user.id,
                         cajaId: cajaExiste.id,
                         motivo: 'compras',
-                        tipoDocumento: comprobanteExiste.nombre as 'ticket' | 'boleta' | 'factura' | 'recivo-honorario',
+                        tipoDocumento: comprobanteExiste.nombre.toLowerCase() as 'ticket' | 'boleta' | 'factura' | 'recivo-honorario',
                         numero: numeroComprobante,
                     });
 
@@ -331,6 +333,7 @@ export const compraAction = actionClient
             return response ? { ok: true, msg: 'Compra creada correctamente' } : { ok: false, msg: 'No se pudo realizar la operación' };
 
         } catch (e) {
+            console.log(e);
             return { ok: false, msg: 'No se pudo realizar la operación' }
         }
     })

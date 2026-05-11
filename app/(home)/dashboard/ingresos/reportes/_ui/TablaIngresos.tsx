@@ -446,7 +446,7 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
                 wrapper: "max-h-[382px]",
             }}
             selectedKeys={selectedKeys}
-            selectionMode="multiple"
+            // selectionMode="multiple"
             sortDescriptor={sortDescriptor}
             topContent={topContent}
             topContentPlacement="outside"

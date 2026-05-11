@@ -58,6 +58,7 @@ export default async function RecepcionPage() {
         where: (producto, { eq }) => eq(producto.activo, true),
         with: {
             productoVenta: true,
+            kardex: true,
         }
     });
 

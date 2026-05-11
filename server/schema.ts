@@ -492,10 +492,11 @@ export const compras = pgTable('compras', {
     isACredito: boolean('isACredito').default(false),
     numeroDiasCredito: integer('numeroDiasCredito'),
     fechaComprobante: timestamp('fechaComprobante', { mode: 'date', withTimezone: true }),
-    userId: text('userId').notNull().references(() => users.id),
-    proveedor: text('proveedor').references(() => proveedores.id).notNull(),
-    cajaId: text('cajaId').notNull().references(() => caja.id),
     estado: EstadoCompra('estado').default('pendiente'),
+    tipoComprobantePagoId: integer('tipoComprobantePagoId').notNull().references(() => tipoComprobantePago.id),
+    userId: text('userId').notNull().references(() => users.id),
+    cajaId: text('cajaId').notNull().references(() => caja.id),
+    proveedor: text('proveedor').references(() => proveedores.id).notNull(),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
 });
 
@@ -781,6 +782,9 @@ export const tipoComprobantePagoRelation = relations(tipoComprobantePago, ({ man
     comprobantePago: many(comprobantePago, {
         relationName: 'comprobantePago_tipoComprobantePago',
     }),
+    compras: many(compras, {
+        relationName: 'compras_tipoComprobantePago',
+    }),
 }))
 
 export const comprobantePagoRelation = relations(comprobantePago, ({ one }) => ({
@@ -869,6 +873,11 @@ export const comprasRelation = relations(compras, ({ one }) => ({
         fields: [compras.proveedor],
         references: [proveedores.id],
         relationName: 'compras_proveedor',
+    }),
+    tipoComprobantePago: one(tipoComprobantePago, {
+        fields: [compras.tipoComprobantePagoId],
+        references: [tipoComprobantePago.id],
+        relationName: 'compras_tipoComprobantePago',
     }),
 }))
 

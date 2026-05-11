@@ -49,7 +49,7 @@ const navigation = [
             { name: 'Reabastecer', href: '/dashboard/inventario/reabastecer' },
             { name: 'Compras a crédito', href: '/dashboard/inventario/compras' },
             { name: 'Proveedores', href: '/dashboard/inventario/proveedor' },
-            { name: 'Compra por fecha', href: '#' },
+            { name: 'Compra por fecha', href: '/dashboard/inventario/reporte' },
             { name: 'Reporte proveedor', href: '#' },
         ],
     },

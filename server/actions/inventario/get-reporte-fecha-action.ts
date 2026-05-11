@@ -23,6 +23,12 @@ export const getReporteFechaAction = async ({ fechaInicial, fechaFinal }: { fech
                         nombre: true,
                     }
                 },
+                usuario: {
+                    columns: {
+                        name: true,
+                        id: true,
+                    }
+                }
             }
         });
         // console.log(ingresosByDate); 

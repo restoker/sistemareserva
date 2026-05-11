@@ -28,7 +28,11 @@ export interface Reporte {
     };
     tipoComprobantePago: {
         nombre: string;
-    }
+    };
+    usuario: {
+        id: string;
+        name: string;
+    };
 }[]
 
 const FilterForDate = () => {

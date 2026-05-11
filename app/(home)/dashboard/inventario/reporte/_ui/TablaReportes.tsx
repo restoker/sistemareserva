@@ -1,5 +1,5 @@
 import type { SVGProps } from "react";
-import type { Selection, ChipProps, SortDescriptor } from "@heroui/react";
+import type { Selection, SortDescriptor } from "@heroui/react";
 
 import React from "react";
 import {
@@ -15,8 +15,6 @@ import {
     Dropdown,
     DropdownMenu,
     DropdownItem,
-    Chip,
-    User,
     Pagination,
 } from "@heroui/react";
 import { Reporte } from "./FilterForDate";
@@ -158,18 +156,12 @@ export const users = [
     },
 ];
 
-const statusColorMap: Record<string, ChipProps["color"]> = {
-    active: "success",
-    paused: "danger",
-    vacation: "warning",
-};
+const INITIAL_VISIBLE_COLUMNS = ["comprobante", "numero_comprobante", "fecha", "proveedor", "monto", "responsable", 'actions'];
 
-const INITIAL_VISIBLE_COLUMNS = ["comprobante", "numero comprobante", "fecha", "proveedor", "monto", "responsable", 'actions'];
-
-type User = (typeof users)[0];
+// type User = (typeof users)[0];
 
 const TablaReportes = ({ comprasByDate }: { comprasByDate: Reporte[] }) => {
-    console.log(comprasByDate);
+    // console.log(comprasByDate);
     const [filterValue, setFilterValue] = React.useState("");
     const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
     const [visibleColumns, setVisibleColumns] = React.useState<Selection>(
@@ -233,6 +225,8 @@ const TablaReportes = ({ comprasByDate }: { comprasByDate: Reporte[] }) => {
 
         switch (columnKey) {
 
+
+
             case "comprobante":
                 return (
                     <div className="flex flex-col">
@@ -240,11 +234,11 @@ const TablaReportes = ({ comprasByDate }: { comprasByDate: Reporte[] }) => {
                         <p className="text-bold text-tiny capitalize text-default-900">{user.tipoComprobantePago.nombre}</p>
                     </div>
                 );
-            case "numero comprobante":
+            case "numero_comprobante":
                 return (
                     <div className="flex flex-col">
                         {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-900">{user.tipoComprobantePago.nombre}</p>
+                        <p className="text-bold text-tiny capitalize text-default-900">{user.numeroComprobante}</p>
                     </div>
                 );
             case "fecha":
@@ -258,7 +252,7 @@ const TablaReportes = ({ comprasByDate }: { comprasByDate: Reporte[] }) => {
                 return (
                     <div className="flex flex-col">
                         {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-900">{user.proveedor}</p>
+                        <p className="text-bold text-tiny capitalize text-default-900">{user.proveedor.nombre}</p>
                     </div>
                 );
             case "monto":
@@ -272,7 +266,7 @@ const TablaReportes = ({ comprasByDate }: { comprasByDate: Reporte[] }) => {
                 return (
                     <div className="flex flex-col">
                         {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-900">{user.userId}</p>
+                        <p className="text-bold text-tiny capitalize text-default-900">{user.usuario.name}</p>
                     </div>
                 );
             case "actions":
@@ -284,9 +278,9 @@ const TablaReportes = ({ comprasByDate }: { comprasByDate: Reporte[] }) => {
                             </Button>
                         </DropdownTrigger>
                         <DropdownMenu>
-                            <DropdownItem key="view">View</DropdownItem>
-                            <DropdownItem key="edit">Edit</DropdownItem>
-                            <DropdownItem key="delete">Delete</DropdownItem>
+                            <DropdownItem key="view">Ver</DropdownItem>
+                            {/* <DropdownItem key="edit">Edit</DropdownItem> */}
+                            {/* <DropdownItem key="delete">Delete</DropdownItem> */}
                         </DropdownMenu>
                     </Dropdown>
                 );
@@ -340,7 +334,7 @@ const TablaReportes = ({ comprasByDate }: { comprasByDate: Reporte[] }) => {
                         onValueChange={onSearchChange}
                     />
                     <div className="flex gap-3">
-                        <Dropdown>
+                        {/* <Dropdown>
                             <DropdownTrigger className="hidden sm:flex">
                                 <Button endContent={<ChevronDownIcon className="text-small" />} variant="flat">
                                     Status
@@ -360,8 +354,8 @@ const TablaReportes = ({ comprasByDate }: { comprasByDate: Reporte[] }) => {
                                     </DropdownItem>
                                 ))}
                             </DropdownMenu>
-                        </Dropdown>
-                        <Dropdown>
+                        </Dropdown> */}
+                        {/* <Dropdown>
                             <DropdownTrigger className="hidden sm:flex">
                                 <Button endContent={<ChevronDownIcon className="text-small" />} variant="flat">
                                     Columns
@@ -381,16 +375,16 @@ const TablaReportes = ({ comprasByDate }: { comprasByDate: Reporte[] }) => {
                                     </DropdownItem>
                                 ))}
                             </DropdownMenu>
-                        </Dropdown>
-                        <Button color="primary" endContent={<PlusIcon />}>
+                        </Dropdown> */}
+                        {/* <Button color="primary" endContent={<PlusIcon />}>
                             Add New
-                        </Button>
+                        </Button> */}
                     </div>
                 </div>
                 <div className="flex justify-between items-center">
-                    <span className="text-default-400 text-small">Total {users.length} users</span>
+                    <span className="text-default-400 text-small">Total {comprasByDate.length} compra(s)</span>
                     <label className="flex items-center text-default-400 text-small">
-                        Rows per page:
+                        Filas por página:
                         <select
                             className="bg-transparent outline-solid outline-transparent text-default-400 text-small"
                             onChange={onRowsPerPageChange}
@@ -409,7 +403,7 @@ const TablaReportes = ({ comprasByDate }: { comprasByDate: Reporte[] }) => {
         visibleColumns,
         onSearchChange,
         onRowsPerPageChange,
-        users.length,
+        comprasByDate.length,
         hasSearchFilter,
     ]);
 
@@ -418,14 +412,14 @@ const TablaReportes = ({ comprasByDate }: { comprasByDate: Reporte[] }) => {
             <div className="py-2 px-2 flex justify-between items-center">
                 <span className="w-[30%] text-small text-default-400">
                     {selectedKeys === "all"
-                        ? "All items selected"
-                        : `${selectedKeys.size} of ${filteredItems.length} selected`}
+                        ? "Todos los items seleccionados"
+                        : `${selectedKeys.size} de ${filteredItems.length} seleccionado(s)`}
                 </span>
                 <Pagination
                     isCompact
                     showControls
                     showShadow
-                    color="primary"
+                    color="success"
                     page={page}
                     total={pages}
                     onChange={setPage}

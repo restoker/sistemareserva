@@ -1,13 +1,15 @@
 'use client';
 
 import React, { useState } from "react";
-import { addToast, DateRangePicker, Input, Radio, RadioGroup } from "@heroui/react";
+import { addToast, DateRangePicker, Input, Radio, RadioGroup, Tooltip } from "@heroui/react";
 import { cn } from "@heroui/react";
 import { Habitacion } from "@/interfaces/habitacion";
 import { Controller, useFormContext } from "react-hook-form";
 import { now, parseAbsoluteToLocal, today } from "@internationalized/date";
-import { ChevronDownIcon } from "@heroicons/react/24/outline";
+import { ChevronDownIcon, PencilIcon } from "@heroicons/react/24/outline";
 import { Reserva, TipoPago } from "@/interfaces";
+import { validatCodeAction } from "@/server/actions/validate-code-for-action";
+import ModalValidateCode from "./ModalValidateCode";
 
 export type SignUpFormProps = React.HTMLAttributes<HTMLDivElement> & {
   roomData: Habitacion;
@@ -18,6 +20,9 @@ export type SignUpFormProps = React.HTMLAttributes<HTMLDivElement> & {
 const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
   ({ className, roomData, tiposPago, reservas, ...props }, ref) => {
     const [duracion, setDuracion] = useState(0);
+    const [isEditable, setIsEditable] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [open, setOpen] = useState(false);
     // const inputProps: Pick<InputProps, "labelPlacement" | "classNames"> = {
     //   labelPlacement: "outside",
     //   classNames: {
@@ -84,8 +89,43 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
       );
     };
 
+    const sendVerificationCode = async () => {
+      // if (currentReservation.length === 0 || currentReservation === '') {
+      //   addToast({
+      //     title: 'Error',
+      //     description: 'No se ha seleccionado una reserva',
+      //     color: 'danger',
+      //     shouldShowTimeoutProgress: true,
+      //   });
+      //   return;
+      // }
+      setLoading(true);
+      const result = await validatCodeAction('send');
+      setLoading(false);
+      if (result.ok && result.type === 'send') {
+        addToast({
+          title: 'Codigo enviado',
+          description: result.msg,
+          color: 'secondary'
+        });
+        setOpen(true);
+      }
+    }
+
     return (
       <>
+        {loading
+          ?
+          // add loader
+          <div className="fixed inset-0 z-40 w-screen overflow-y-auto">
+            <div className="flex min-h-full items-center justify-center p-4 text-center sm:items-center sm:p-0">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-lime-400"></div>
+            </div>
+          </div>
+          :
+          null
+        }
+        <ModalValidateCode open={open} setOpen={setOpen} setIsEditable={setIsEditable} />
         <div className="text-3xl font-bold leading-9 text-default-foreground">
           Check In - habitación {roomData.numero}
         </div>
@@ -123,15 +163,22 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                     type="number"
                     step="0.1"
                     min="0"
+                    readOnly={!isEditable}
                     placeholder="0.0"
                     aria-describedby="price-currency"
                     className="block min-w-0 grow bg-transparent py-2 pr-3 pl-1 text-base text-zinc-950 placeholder:text-gray-500 focus:outline-none sm:text-sm/6"
                   />
                 )}
               />
-              <div id="price-currency" className="shrink-0 text-base text-gray-400 select-none sm:text-sm/6">
-                SOL
-              </div>
+              <Tooltip content="Editar">
+                <div
+                  onClick={() => sendVerificationCode()}
+                  id="price-currency"
+                  className="shrink-0 text-base text-gray-400 select-none sm:text-sm/6"
+                >
+                  <PencilIcon className="text-zinc-950 size-5 cursor-pointer" />
+                </div>
+              </Tooltip>
             </div>
             {/* </div> */}
           </div>

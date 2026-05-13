@@ -516,10 +516,13 @@ export const recojo = pgTable('recojo', {
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
     hora: timestamp('hora').notNull(),
+    precio: real('precio').notNull(),
+    isPaid: boolean('isPaid').default(false),
     cliente: text('cliente').notNull(),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
     isActive: boolean('isActive').default(true),
     roomId: text('roomId').notNull().references(() => habitacion.id),
+    reservaId: text('reservaId').notNull().references(() => reserva.id),
     comprobantePagoId: integer('comprobantePagoId').references(() => comprobantePago.id),
 });
 // export const tipoProcesoVenta = pgTable('tipoProcesoVenta', {

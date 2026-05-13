@@ -44,9 +44,7 @@ export const eliminarReservacionAction = actionClient
                     // await db.update(adelantoHabitacion).set({
                     //     activo: false,
                     // }).where(eq(adelantoHabitacion.reservaId, reservaExiste.id));
-
                     await db.delete(adelantoHabitacion).where(eq(adelantoHabitacion.id, adelanto.id));
-
                 }
             }
 

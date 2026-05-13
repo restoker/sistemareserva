@@ -43,6 +43,7 @@ export const crearReservaSchema = z.object({
     horaRecojo: z.custom<ZonedDateTime>().optional(),
     cancelado: z.boolean().default(false).optional(),
     precioAcordado: z.number().optional(),
+    esConRecojo: z.boolean().optional().default(false),
 });
 
 export type CrearReservaInput = z.input<typeof crearReservaSchema>;

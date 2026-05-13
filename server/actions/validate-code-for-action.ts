@@ -7,7 +7,7 @@ import { sendTwoFactorTokenByEmail } from "./email";
 import { generateTwoFactorToken, getTwoFactorTokenByEmail } from "./tokens";
 
 export const validatCodeAction = async (type: 'send' | 'verify' | 'authorized', code: string = '') => {
-
+    console.log({ code });
     try {
         const userAdmin = await db.query.users.findFirst({
             where: (users, { eq }) => eq(users.email, process.env.EMAIL_ADMIN || '')
@@ -41,6 +41,7 @@ export const validatCodeAction = async (type: 'send' | 'verify' | 'authorized', 
 
         return { ok: true, msg: 'Codigo valido', type: 'authorized' }
     } catch (e) {
+        console.log(e);
         return { ok: false, msg: 'Error en el servidor' };
     }
 

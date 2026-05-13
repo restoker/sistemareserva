@@ -1,20 +1,14 @@
 'use client';
 
-import { eliminarReservacionAction } from '@/server/actions/eliminar-reservacion-action'
 import { validatCodeAction } from '@/server/actions/validate-code-for-action'
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react'
-import { ExclamationTriangleIcon } from '@heroicons/react/24/outline'
 import { addToast, Button, InputOtp } from '@heroui/react'
-import { useAction } from 'next-safe-action/hooks'
-import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 const ModalValidateCode = ({ open, setOpen, setIsEditable }: { open: boolean, setOpen: (open: boolean) => void, setIsEditable: (editable: boolean) => void }) => {
     const [codevalue, setCodevalue] = useState('');
 
     const sendVerificationCode = async () => {
-        // console.log(codevalue);
-        // return;
         // if (currentReservation.length === 0 || currentReservation === '' || codevalue === '' || codevalue.length === 0 || codevalue.trim().length !== 6) {
         //     addToast({
         //         title: 'Error',
@@ -50,6 +44,7 @@ const ModalValidateCode = ({ open, setOpen, setIsEditable }: { open: boolean, se
                 open={open}
                 onClose={() => {
                     setOpen(false);
+                    setCodevalue('');
                 }}
                 className="relative z-10"
             >

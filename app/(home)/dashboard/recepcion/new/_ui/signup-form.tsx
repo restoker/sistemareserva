@@ -117,7 +117,7 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
         {loading
           ?
           // add loader
-          <div className="fixed inset-0 z-40 w-screen overflow-y-auto">
+          <div className="fixed inset-0 z-40 w-screen overflow-y-auto bg-black/5 backdrop-blur-2xl">
             <div className="flex min-h-full items-center justify-center p-4 text-center sm:items-center sm:p-0">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-lime-400"></div>
             </div>
@@ -170,7 +170,7 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                   />
                 )}
               />
-              <Tooltip content="Editar">
+              {!isEditable ? <Tooltip content="Editar">
                 <div
                   onClick={() => sendVerificationCode()}
                   id="price-currency"
@@ -178,7 +178,7 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                 >
                   <PencilIcon className="text-zinc-950 size-5 cursor-pointer" />
                 </div>
-              </Tooltip>
+              </Tooltip> : null}
             </div>
             {/* </div> */}
           </div>

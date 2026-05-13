@@ -1,10 +1,10 @@
 'use client';
 
 import { CalendarDateTime, getLocalTimeZone, now, parseAbsoluteToLocal, today, ZonedDateTime } from '@internationalized/date'
-import { addToast, button, cn, DateRangePicker, Input, Radio, RadioGroup, TimeInput } from '@heroui/react'
+import { addToast, button, cn, DateRangePicker, Input, Radio, RadioGroup, TimeInput, Tooltip } from '@heroui/react'
 import { Reserva, TipoDocumento, TipoPago } from '@/interfaces'
 import { reservationStore } from '@/store/reservationStore';
-import { ChevronDownIcon, MagnifyingGlassIcon, UsersIcon } from '@heroicons/react/24/outline';
+import { ChevronDownIcon, MagnifyingGlassIcon, PencilIcon, UsersIcon } from '@heroicons/react/24/outline';
 import { Controller, useForm } from 'react-hook-form';
 // import type { Resolver } from 'react-hook-form';
 import { CrearReservaInput, crearReservaSchema } from '@/types/crear-reserva-schema';
@@ -24,6 +24,7 @@ import ModalDeleteReservation from './ModalDeleteReservation';
 import { priceBaseOnDate } from '@/lib/priceBaseOnDate';
 import Image from 'next/image';
 import { validatCodeAction } from '@/server/actions/validate-code-for-action';
+import ModalValidCode from './ModalValidCode';
 
 const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, ocupacion }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[], habitaciones: Habitacion[], reservas: Reserva[], ocupacion: Ocupacion[] }) => {
     const [loading, setLoading] = useState(false);
@@ -31,6 +32,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
     const [open, setOpen] = useState(false);
     const [duracion, setDuracion] = useState(0);
     const [chargeReserva, setChargeReserva] = useState(false);
+    const [isEditable, setIsEditable] = useState(false);
     const { roomNumber, cleanCurrentRoom, cleanRoomNumber, setOpenForm, cleanPrecio, currentIdRoom, precio, indice, cleanIndice } = reservationStore();
     const router = useRouter()
 
@@ -276,27 +278,40 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
         execute(data);
     };
 
-
-    const sendVerificationCode = async () => {
-        if (currentReservation.length === 0 || currentReservation === '') {
-            addToast({
-                title: 'Error',
-                description: 'No se ha seleccionado una reserva',
-                color: 'danger',
-                shouldShowTimeoutProgress: true,
-            });
-            return;
-        }
-        setLoading(true);
-        const result = await validatCodeAction('send');
-        setLoading(false);
-        if (result.ok && result.type === 'send') {
-            addToast({
-                title: 'Codigo enviado',
-                description: result.msg,
-                color: 'secondary'
-            });
-            setOpen(true);
+    const sendVerificationCode = async (isPrice: boolean) => {
+        if (isPrice) {
+            setLoading(true);
+            const result = await validatCodeAction('send');
+            setLoading(false);
+            if (result.ok && result.type === 'send') {
+                addToast({
+                    title: 'Codigo enviado',
+                    description: result.msg,
+                    color: 'secondary'
+                });
+                setOpen(true);
+            }
+        } else {
+            if (currentReservation.length === 0 || currentReservation === '') {
+                addToast({
+                    title: 'Error',
+                    description: 'No se ha seleccionado una reserva',
+                    color: 'danger',
+                    shouldShowTimeoutProgress: true,
+                });
+                return;
+            }
+            setLoading(true);
+            const result = await validatCodeAction('send');
+            setLoading(false);
+            if (result.ok && result.type === 'send') {
+                addToast({
+                    title: 'Codigo enviado',
+                    description: result.msg,
+                    color: 'secondary'
+                });
+                setOpen(true);
+            }
         }
     }
 
@@ -306,7 +321,8 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
             {loading && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
                 <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white"></div>
             </div>}
-            <ModalDeleteReservation open={open} setOpen={setOpen} currentReservation={currentReservation} setCurrentReservation={setCurrentReservation} />
+            {editMode ? <ModalDeleteReservation open={open} setOpen={setOpen} currentReservation={currentReservation} setCurrentReservation={setCurrentReservation} /> : <ModalValidCode open={open} setOpen={setOpen} setIsEditable={setIsEditable} />
+            }
             <form onSubmit={handleSubmit(onSubmit)}>
                 <div className="h-full mx-auto max-w-lg">
                     <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-zinc-100">
@@ -341,15 +357,25 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                         type="number"
                                         step="0.1"
                                         min="0"
+                                        readOnly={!isEditable}
                                         placeholder="0.0"
                                         aria-describedby="price-currency"
                                         className="block min-w-0 grow bg-transparent py-2 pr-3 pl-1 text-base text-zinc-950 placeholder:text-gray-500 focus:outline-none sm:text-sm/6"
                                     />
                                 )}
                             />
-                            <div id="price-currency" className="shrink-0 text-base text-gray-400 select-none sm:text-sm/6">
-                                SOL
-                            </div>
+                            {!isEditable ? <Tooltip content="Editar">
+                                <div
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        sendVerificationCode(true)
+                                    }}
+                                    id="price-currency"
+                                    className="shrink-0 text-base text-gray-400 select-none sm:text-sm/6"
+                                >
+                                    <PencilIcon className="text-zinc-950 size-5 cursor-pointer" />
+                                </div>
+                            </Tooltip> : null}
                         </div>
                     </div>
 
@@ -893,9 +919,10 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                             <button
                                 type="button"
                                 className="relative -ml-px inline-flex items-center bg-white px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10 dark:bg-red-500 dark:text-white dark:inset-ring-gray-700 dark:hover:bg-red-600 rounded-md cursor-pointer"
-                                onClick={async () => {
+                                onClick={async (e) => {
                                     // enviar token al servidor para cancelar la reservacion
-                                    await sendVerificationCode();
+                                    e.preventDefault();
+                                    await sendVerificationCode(false);
                                 }}
                             >
                                 Cancelar reservación

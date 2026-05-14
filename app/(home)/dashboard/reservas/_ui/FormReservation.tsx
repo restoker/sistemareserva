@@ -199,7 +199,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                 if (Object.keys(reserva.recojo).length > 0) {
                     setRecojo(true);
                     setValue('esConRecojo', true);
-                    setValue('precioRecojo', reserva.recojo.precio);
+                    // setValue('precioRecojo', reserva.recojo.precio);
                     setValue('observation', reserva.recojo.observacion);
                     setValue('recojoPagado', reserva.recojo.isPaid as boolean);
                 }
@@ -911,7 +911,10 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                             <Switch
                                                 name='recojoPagado'
                                                 isSelected={value}
-                                                onValueChange={onChange}
+                                                onValueChange={(e) => {
+                                                    console.log(e);
+                                                    onChange(e)
+                                                }}
                                                 color='success'
                                                 // onBeforeInput={() => <p className='text-white'>No</p>}
                                                 thumbIcon={({ isSelected }) =>

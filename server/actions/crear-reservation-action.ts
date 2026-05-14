@@ -17,9 +17,12 @@ export const crearReservaAction = actionClient
     .inputSchema(crearReservaSchema)
     .action(async ({ parsedInput: { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation, total, habitacionId, dataRange, id, tipoPagoId, fechaEntrada, fechaSalida, horaRecojoNormlz, cancelado, indice, duracion, precioHabitacion, color, esConRecojo, recojoPagado } }) => {
         // console.log('Creating reservation with data:', { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation });
+        // console.log({recojoPagado});
+        // console.log({esConRecojo});
         // agregar los ingresos a la caja
         // const date = new Date(horaRecojo!.hour, horaRecojo!.minute);
         // return { ok: true, msg: 'Reserva creada correctamente', formattedTime };
+        // return { ok: true, msG: 'Todo bien :D' }
         try {
             const session = await auth();
             if (!session) return { ok: false, msg: 'No tiene permiso para realizar esta operación' };
@@ -62,6 +65,15 @@ export const crearReservaAction = actionClient
             let estadoReserva: 'no-confirmado' | 'confirmado' | 'confirmado-recojo' | 'cancelado' = 'no-confirmado';
 
             if (id) {
+                const reservaExiste = await db.query.reserva.findFirst({
+                    where: (reserva, { eq }) => eq(reserva.id, id)
+                })
+                if (!reservaExiste) return { ok: false, msg: 'La reserva seleccionada no existe' };
+
+                const recojoExiste = await db.query.recojo.findFirst({
+                    where: (recojo, { eq }) => eq(recojo.reservaId, id)
+                })
+
                 if (!usuarioExiste) return { ok: false, msg: 'Usuario no encontrado' };
                 if (cancelado) {
                     await db.delete(reserva).where(eq(reserva.id, id));
@@ -89,10 +101,31 @@ export const crearReservaAction = actionClient
                     ...(fechaSalida && { fechaSalida: fechaSalida }),
                     ...(horaRecojoNormlz && { horaRecojo: horaRecojoNormlz }),
                     ...(estadoReserva && { estado: estadoReserva }),
-                    ...(total && { pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total) }),
+                    ...(total && { pago: total }),
+                    // ...(total && { pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total) }),
                     ...(adelanto && { adelanto: adelanto }),
                     ...(precioRecojo && { precioRecojo: precioRecojo }),
                 }).where(eq(reserva.id, id));
+
+                if (recojoExiste) {
+                    if (esConRecojo) {
+                        // if (recojoPagado === undefined) {
+                        //     await db.update(recojo).set({
+                        //         ...(precioRecojo && { precio: Number(precioRecojo) }),
+                        //         ...(horaRecojoNormlz && { hora: horaRecojoNormlz }),
+                        //     }).where(eq(recojo.id, recojoExiste.id));
+                        // } else {
+                        await db.update(recojo).set({
+                            ...(precioRecojo && { precio: Number(precioRecojo) }),
+                            ...(horaRecojoNormlz && { hora: horaRecojoNormlz }),
+                            ...(recojoPagado !== undefined && { isPaid: recojoPagado }),
+                        }).where(eq(recojo.id, recojoExiste.id));
+                        // }
+                    } else {
+                        await db.delete(recojo).where(eq(recojo.id, recojoExiste.id));
+                    }
+                }
+
                 revalidatePath('/dashboard/reservas');
                 return { ok: true, msg: 'Reserva actualizada correctamente' };
             }
@@ -400,7 +433,7 @@ export const crearReservaAction = actionClient
                 return { ok: true, msg: 'Reserva creada correctamente' };
             }
         } catch (e) {
-            // console.log(e);
+            console.log(e);
             return { ok: false, msg: 'Error al crear la reserva' }
         }
     });

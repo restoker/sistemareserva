@@ -913,13 +913,15 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                                 isSelected={value}
                                                 onValueChange={onChange}
                                                 color='success'
-                                                onBeforeInput={() => <p className='text-white'>No</p>}
+                                                // onBeforeInput={() => <p className='text-white'>No</p>}
                                                 thumbIcon={({ isSelected }) =>
                                                     isSelected ? <CheckCircleIcon className="h-6 w-6 text-zinc-950" /> : <XCircleIcon className="h-6 w-6 text-red-500" />
                                                 }
-                                                className='text-white'
+                                                classNames={{
+                                                    label: 'text-white!'
+                                                }}
                                             >
-                                                Recibido
+                                                Recibí
                                             </Switch>
                                         )}
                                     />

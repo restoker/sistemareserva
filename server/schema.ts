@@ -518,7 +518,8 @@ export const recojo = pgTable('recojo', {
     hora: timestamp('hora').notNull(),
     precio: real('precio').notNull(),
     isPaid: boolean('isPaid').default(false),
-    cliente: text('cliente').notNull(),
+    // cliente: text('cliente').notNull(),
+    observacion: text('observacion').notNull(),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
     isActive: boolean('isActive').default(true),
     roomId: text('roomId').notNull().references(() => habitacion.id),
@@ -610,7 +611,12 @@ export const reservaRelations = relations(reserva, ({ one, many }) => ({
         fields: [reserva.clienteReservanteId],
         references: [clienteReservante.id],
         relationName: 'clienteReservante_reservas',
-    })
+    }),
+    recojo: one(recojo, {
+        fields: [reserva.id],
+        references: [recojo.reservaId],
+        relationName: 'recojo_reserva',
+    }),
 }));
 
 export const estadiaRelations = relations(estadia, ({ one }) => ({
@@ -890,5 +896,18 @@ export const kardexrelation = relations(kardex, ({ one }) => ({
         fields: [kardex.productId],
         references: [producto.id],
         relationName: 'kardex_producto',
+    }),
+}))
+
+export const recojoRelation = relations(recojo, ({ one }) => ({
+    reserva: one(reserva, {
+        fields: [recojo.reservaId],
+        references: [reserva.id],
+        relationName: 'recojo_reserva',
+    }),
+    habitacion: one(habitacion, {
+        fields: [recojo.roomId],
+        references: [habitacion.id],
+        relationName: 'recojo_habitacion',
     }),
 }))

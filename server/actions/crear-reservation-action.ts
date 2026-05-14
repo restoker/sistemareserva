@@ -3,7 +3,7 @@
 import { crearReservaSchema } from "@/types/crear-reserva-schema";
 import { actionClient } from "@/types/safe-action";
 import db from "..";
-import { adelantoHabitacion, clienteReservante, comprobantePago, ingreso, reserva, tipoComprobantePago } from "../schema";
+import { adelantoHabitacion, clienteReservante, comprobantePago, ingreso, recojo, reserva, tipoComprobantePago } from "../schema";
 import { auth } from "../auth";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -15,7 +15,7 @@ import { revalidatePath } from "next/cache";
 
 export const crearReservaAction = actionClient
     .inputSchema(crearReservaSchema)
-    .action(async ({ parsedInput: { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation, total, habitacionId, dataRange, id, tipoPagoId, fechaEntrada, fechaSalida, horaRecojoNormlz, cancelado, indice, duracion, precioHabitacion, color } }) => {
+    .action(async ({ parsedInput: { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation, total, habitacionId, dataRange, id, tipoPagoId, fechaEntrada, fechaSalida, horaRecojoNormlz, cancelado, indice, duracion, precioHabitacion, color, esConRecojo, recojoPagado } }) => {
         // console.log('Creating reservation with data:', { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation });
         // agregar los ingresos a la caja
         // const date = new Date(horaRecojo!.hour, horaRecojo!.minute);
@@ -158,6 +158,19 @@ export const crearReservaAction = actionClient
                         ...(direccion && { direccion: direccion }),
                     }).returning();
 
+                    if (esConRecojo) {
+                        // crear recojo
+                        await db.insert(recojo).values({
+                            precio: precioRecojo as number,
+                            // cliente: '',
+                            observacion: observation || 'Recojo sin ninguna observación',
+                            reservaId: newReserva[0].id,
+                            hora: horaRecojoNormlz!,
+                            roomId: habitaionExiste.id,
+                            isPaid: recojoPagado!,
+                        });
+                    }
+
                     await db.insert(ingreso).values({
                         monto: adelanto,
                         descripcion: `Adelanto de la ${habitaionExiste.nombre}`,
@@ -193,7 +206,7 @@ export const crearReservaAction = actionClient
                 }).returning();
 
                 // TODO: crear la reserva
-                await db.insert(reserva).values({
+                const newReserva = await db.insert(reserva).values({
                     habitacionId: habitacionId,
                     tipoPagoId: tipoPagoId,
                     userId: userReservanteId,
@@ -212,7 +225,20 @@ export const crearReservaAction = actionClient
                     ...(precioRecojo > 0 && { horaRecojo: horaRecojoNormlz }),
                     ...(observation && { observacion: observation }),
                     ...(direccion && { direccion: direccion }),
-                });
+                }).returning();
+
+                if (esConRecojo) {
+                    // crear recojo
+                    await db.insert(recojo).values({
+                        precio: precioRecojo as number,
+                        // cliente: '',
+                        observacion: observation || 'Recojo sin ninguna observación',
+                        reservaId: newReserva[0].id,
+                        hora: horaRecojoNormlz!,
+                        roomId: habitaionExiste.id,
+                        isPaid: recojoPagado!,
+                    });
+                }
 
                 // Crear adelanto
                 // if (adelanto > 0) {
@@ -280,6 +306,19 @@ export const crearReservaAction = actionClient
                         ...(direccion && { direccion: direccion }),
                     }).returning();
 
+                    if (esConRecojo) {
+                        // crear recojo
+                        await db.insert(recojo).values({
+                            precio: precioRecojo as number,
+                            // cliente: '',
+                            observacion: observation || 'Recojo sin ninguna observación',
+                            reservaId: newReserva[0].id,
+                            hora: horaRecojoNormlz!,
+                            roomId: habitaionExiste.id,
+                            isPaid: recojoPagado!,
+                        });
+                    }
+
                     // Crear adelanto
                     // if (adelanto > 0) {
                     //     await db.insert(adelantoHabitacion).values({
@@ -313,7 +352,7 @@ export const crearReservaAction = actionClient
                     return { ok: true, msg: 'Reserva creada correctamente' };
                 }
                 // TODO: crear la reserva
-                await db.insert(reserva).values({
+                const newReserva = await db.insert(reserva).values({
                     habitacionId: habitacionId,
                     tipoPagoId: tipoPagoId,
                     userId: userReservanteId,
@@ -332,7 +371,20 @@ export const crearReservaAction = actionClient
                     ...(horaRecojoNormlz && { horaRecojo: horaRecojoNormlz }),
                     ...(observation && { observacion: observation }),
                     ...(direccion && { direccion: direccion }),
-                });
+                }).returning();
+
+                if (esConRecojo) {
+                    // crear recojo
+                    await db.insert(recojo).values({
+                        precio: precioRecojo as number,
+                        // cliente: '',
+                        observacion: observation || 'Recojo sin ninguna observación',
+                        reservaId: newReserva[0].id,
+                        hora: horaRecojoNormlz!,
+                        roomId: habitaionExiste.id,
+                        isPaid: recojoPagado!,
+                    });
+                }
                 // TODO: genera comprobante al pagar la reservación
                 // if (adelanto > 0) {
                 //     await db.insert(adelantoHabitacion).values({

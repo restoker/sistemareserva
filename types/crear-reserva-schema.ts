@@ -44,6 +44,7 @@ export const crearReservaSchema = z.object({
     cancelado: z.boolean().default(false).optional(),
     precioAcordado: z.number().optional(),
     esConRecojo: z.boolean().optional().default(false),
+    recojoPagado: z.boolean().optional().default(false),
 });
 
 export type CrearReservaInput = z.input<typeof crearReservaSchema>;

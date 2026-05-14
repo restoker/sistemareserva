@@ -1,10 +1,10 @@
 'use client';
 
 import { getLocalTimeZone, now, parseAbsoluteToLocal, today } from '@internationalized/date'
-import { addToast, cn, DateRangePicker, Input, Radio, RadioGroup, TimeInput, Tooltip } from '@heroui/react'
+import { addToast, cn, DateRangePicker, Input, Radio, RadioGroup, Switch, TimeInput, Tooltip } from '@heroui/react'
 import { Reserva, TipoDocumento, TipoPago } from '@/interfaces'
 import { reservationStore } from '@/store/reservationStore';
-import { ChevronDownIcon, MagnifyingGlassIcon, PencilIcon, UsersIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon, ChevronDownIcon, MagnifyingGlassIcon, NoSymbolIcon, PencilIcon, UsersIcon, XCircleIcon } from '@heroicons/react/24/outline';
 import { Controller, useForm } from 'react-hook-form';
 // import type { Resolver } from 'react-hook-form';
 import { CrearReservaInput, crearReservaSchema } from '@/types/crear-reserva-schema';
@@ -29,6 +29,11 @@ import ModalValidCode from './ModalValidCode';
 const sides = [
     { id: 1, name: 'Sin Recojo' },
     { id: 2, name: 'Con Recojo' },
+];
+
+const notificationMethods = [
+    { id: 'pagado', title: 'Pagado' },
+    { id: 'falta-pagar', title: 'Falta pagar' },
 ]
 
 const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, ocupacion }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[], habitaciones: Habitacion[], reservas: Reserva[], ocupacion: Ocupacion[] }) => {
@@ -91,6 +96,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
             horaRecojo: '',
             precioHabitacion: precio,
             color: '#FFF',
+            recojoPagado: false,
         }
     });
 
@@ -190,6 +196,14 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                 setValue('id', editMode);
                 setValue('color', reserva.color ?? '#fff');
                 setValue('duracion', reserva.duracion!);
+                if (Object.keys(reserva.recojo).length > 0) {
+                    setRecojo(true);
+                    setValue('esConRecojo', true);
+                    setValue('precioRecojo', reserva.recojo.precio);
+                    setValue('observation', reserva.recojo.observacion);
+                    setValue('recojoPagado', reserva.recojo.isPaid as boolean);
+                }
+
                 if (reserva.duracion) setDuracion(reserva.duracion);
             }
         }
@@ -280,9 +294,9 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
         data.indice = indice;
         data.duracion = duracion;
         // data.color = '#FF0000';
-        console.log(data);
+        // console.log(data);
         // setLoading(false);
-        // execute(data);
+        execute(data);
     };
 
     const sendVerificationCode = async (isPrice: boolean) => {
@@ -808,35 +822,48 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                     </div>
                     <fieldset className='mt-5 bg-zinc-800 border border-dotted border-white/60 py-5 px-4 relative rounded-2xl'>
                         <legend className="text-md font-bold text-gray-900 dark:text-white absolute top-1">Agregar recojo</legend>
-                        <div className="mt-2 divide-y divide-gray-200 border-t border-b border-gray-200 dark:divide-white/10 dark:border-white/10">
-                            {sides.map((side, sideIdx) => (
-                                <div key={sideIdx} className="relative flex items-start py-4">
-                                    <div className="min-w-0 flex-1 text-sm/6">
-                                        <label htmlFor={`side-${side.id}`} className="font-medium text-gray-900 select-none dark:text-white">
-                                            {side.name}
-                                        </label>
+                        <Controller
+                            control={control}
+                            name='esConRecojo'
+                            render={({ field: { value, onChange } }) => {
+                                return (
+                                    <div className="mt-2 divide-y divide-gray-200 border-t border-b border-gray-200 dark:divide-white/10 dark:border-white/10">
+                                        {sides.map((side, sideIdx) => (
+                                            <div key={sideIdx} className="relative flex items-start py-4">
+                                                <div className="min-w-0 flex-1 text-sm/6">
+                                                    <label htmlFor={`side-${side.id}`} className="font-medium text-gray-900 select-none dark:text-white">
+                                                        {side.name}
+                                                    </label>
+                                                </div>
+                                                <div className="ml-3 flex h-6 items-center">
+                                                    <input
+                                                        value={side.id}
+                                                        checked={value ? side.id === 2 : side.id === 1}
+                                                        // defaultChecked={side.id === 1}
+                                                        id={`side-${side.id}`}
+                                                        onChange={() => {
+                                                            if (side.id === 1) {
+                                                                setRecojo(false);
+                                                                setValue('esConRecojo', false);
+                                                                setValue('recojoPagado', false);
+                                                                onChange(false);
+                                                            } else {
+                                                                setRecojo(true);
+                                                                setValue('esConRecojo', true);
+                                                                onChange(true);
+                                                            }
+                                                        }}
+                                                        name="plan"
+                                                        type="radio"
+                                                        className="relative size-4 appearance-none rounded-full border border-gray-300 bg-white before:absolute before:inset-1 before:rounded-full before:bg-white not-checked:before:hidden checked:border-lime-600 checked:bg-lime-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 disabled:border-gray-300 disabled:bg-gray-100 disabled:before:bg-gray-400 dark:border-white/10 dark:bg-white/5 dark:checked:border-lime-500 dark:checked:bg-lime-500 dark:focus-visible:outline-lime-500 dark:disabled:border-white/5 dark:disabled:bg-white/10 dark:disabled:before:bg-white/20 forced-colors:appearance-auto forced-colors:before:hidden"
+                                                    />
+                                                </div>
+                                            </div>
+                                        ))}
                                     </div>
-                                    <div className="ml-3 flex h-6 items-center">
-                                        <input
-                                            defaultChecked={side.id === 1}
-                                            id={`side-${side.id}`}
-                                            onChange={() => {
-                                                if (side.id === 1) {
-                                                    setRecojo(false);
-                                                    setValue('esConRecojo', false);
-                                                } else {
-                                                    setRecojo(true);
-                                                    setValue('esConRecojo', true);
-                                                }
-                                            }}
-                                            name="plan"
-                                            type="radio"
-                                            className="relative size-4 appearance-none rounded-full border border-gray-300 bg-white before:absolute before:inset-1 before:rounded-full before:bg-white not-checked:before:hidden checked:border-indigo-600 checked:bg-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:border-gray-300 disabled:bg-gray-100 disabled:before:bg-gray-400 dark:border-white/10 dark:bg-white/5 dark:checked:border-indigo-500 dark:checked:bg-indigo-500 dark:focus-visible:outline-indigo-500 dark:disabled:border-white/5 dark:disabled:bg-white/10 dark:disabled:before:bg-white/20 forced-colors:appearance-auto forced-colors:before:hidden"
-                                        />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+                                )
+                            }}
+                        />
                     </fieldset>
                     {
                         recojo
@@ -872,6 +899,32 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                     </div>
                                     {/* </div> */}
                                 </div>
+
+                                {/* pago realizado */}
+                                <fieldset className='my-5'>
+                                    <legend className="text-sm/6 font-semibold text-gray-900 dark:text-white">Pago realizado</legend>
+                                    <p className="mt-1 text-sm/6 text-gray-600 dark:text-gray-300">¿Recibió el pago por el transporte?</p>
+                                    <Controller
+                                        control={control}
+                                        name='recojoPagado'
+                                        render={({ field: { value, onChange } }) => (
+                                            <Switch
+                                                name='recojoPagado'
+                                                isSelected={value}
+                                                onValueChange={onChange}
+                                                color='success'
+                                                onBeforeInput={() => <p className='text-white'>No</p>}
+                                                thumbIcon={({ isSelected }) =>
+                                                    isSelected ? <CheckCircleIcon className="h-6 w-6 text-zinc-950" /> : <XCircleIcon className="h-6 w-6 text-red-500" />
+                                                }
+                                                className='text-white'
+                                            >
+                                                Recibido
+                                            </Switch>
+                                        )}
+                                    />
+                                </fieldset>
+
                                 {/* hora recojo */}
                                 <div className='flex w-full flex-wrap md:flex-nowrap gap-4'>
                                     <Controller
@@ -966,10 +1019,10 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                             <button
                                 type="button"
                                 className="relative -ml-px inline-flex items-center bg-white px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10 dark:bg-red-500 dark:text-white dark:inset-ring-gray-700 dark:hover:bg-red-600 rounded-md cursor-pointer"
-                                onClick={async (e) => {
+                                onClick={(e) => {
                                     // enviar token al servidor para cancelar la reservacion
                                     e.preventDefault();
-                                    await sendVerificationCode(false);
+                                    sendVerificationCode(false);
                                 }}
                             >
                                 Cancelar reservación

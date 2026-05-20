@@ -617,6 +617,21 @@ export const reservaRelations = relations(reserva, ({ one, many }) => ({
         references: [recojo.reservaId],
         relationName: 'recojo_reserva',
     }),
+    comprobantePago: one(comprobantePago, {
+        fields: [reserva.comprobantePagoId],
+        references: [comprobantePago.id],
+        relationName: 'comprobantePago_reserva',
+    }),
+    tipoPago: one(tipoPago, {
+        fields: [reserva.tipoPagoId],
+        references: [tipoPago.id],
+        relationName: 'tipoPago_reserva',
+    }),
+    userReservante: one(users, {
+        fields: [reserva.userId],
+        references: [users.id],
+        relationName: 'user_reserva',
+    }),
 }));
 
 export const estadiaRelations = relations(estadia, ({ one }) => ({

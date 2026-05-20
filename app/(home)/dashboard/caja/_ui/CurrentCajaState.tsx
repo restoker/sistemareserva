@@ -44,7 +44,6 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
     //     }, 0);
     //     setTotal(state => state + total);
     // }, [otrosIngresos]);
-
     const totalOtrosIngresos = useMemo(() => {
         // console.log("Calculating total...");
         return otrosIngresos.reduce((sum, ingreso) => {

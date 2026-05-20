@@ -9,7 +9,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "seed": "ts-node seed/seed-database.ts",
+    "seed": "tsx seed/seed-database.ts",
     "db:studio": "npx drizzle-kit studio",
     "db:push": "npx drizzle-kit push",
     "db:generate": "npx drizzle-kit generate",

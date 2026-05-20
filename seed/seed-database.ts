@@ -2,9 +2,9 @@ import bcrypt from "bcryptjs";
 // import { initialUserData } from "./seed.ts";
 // import db from '../server/index.ts';
 // import { users } from '../server/schema.ts';
-import { initialUserData, amenitiesData, countries, seedTipoPago, seedTipoDocumento, seedTipoComprobante } from "./seed.ts";
-import db from '../server/index.ts';
-import { amenities, users, pais, tipoPago, tipoDocumento, tipoComprobantePago } from '../server/schema.ts';
+import { initialUserData, amenitiesData, countries, seedTipoPago, seedTipoDocumento, seedTipoComprobante } from "./seed.js";
+import db from '../server/index.js';
+import { amenities, users, pais, tipoPago, tipoDocumento, tipoComprobantePago } from '../server/schema.js';
 
 async function main() {
     try {

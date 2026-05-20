@@ -1,6 +1,7 @@
 import db from "@/server";
 import Dashboard from "../../_ui/Dashboard";
-import FormReservation from "../_ui/FormReservation";
+import FormReservation, { ReservaAux } from "../_ui/FormReservation";
+import { Reserva } from "@/interfaces";
 
 export default async function EditReservationPage({ searchParams }: { searchParams: Promise<{ id: string, room: string }> }) {
     const { id, room } = await searchParams;
@@ -35,11 +36,57 @@ export default async function EditReservationPage({ searchParams }: { searchPara
         }
     });
 
+    const empresaSearch = await db.query.empresa.findMany();
+
+
     const tiposDocumento = await db.query.tipoDocumento.findMany();
     const tiposPago = await db.query.tipoPago.findMany();
     const ocupacion = await db.query.estadia.findMany({
         where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, room), eq(estadia.checkOut, false)),
     });
+    let reserva: ReservaAux | undefined;
+    if (id) {
+        reserva = await db.query.reserva.findFirst({
+            where: (reserva, { eq }) => eq(reserva.id, id),
+            with: {
+                comprobantePago: {
+                    columns: {
+                        id: true,
+                        numero: true,
+                        monto: true,
+                        createdAt: true,
+                    },
+                    with: {
+                        tipoComprobantePago: {
+                            columns: {
+                                nombre: true,
+                                serie: true,
+                            }
+                        },
+                    }
+                },
+                userReservante: {
+                    columns: {
+                        id: true,
+                        name: true,
+                        lastname: true,
+                        username: true,
+                    }
+                },
+                habitacion: {
+                    columns: {
+                        nombre: true,
+                        numero: true,
+                    }
+                },
+                tipoPago: {
+                    columns: {
+                        nombre: true,
+                    }
+                }
+            }
+        });
+    }
     // console.log(idReserva);
     // console.log(room);
     return (
@@ -52,6 +99,8 @@ export default async function EditReservationPage({ searchParams }: { searchPara
                     tiposPago={tiposPago}
                     habitaciones={habitaciones}
                     ocupacion={ocupacion}
+                    empresa={empresaSearch[0]}
+                    reserva={reserva}
                 //dataUnAvailable={dataUnAvailable}
                 />
             </div>

@@ -272,7 +272,6 @@ export const crearReservaAction = actionClient
                         isPaid: recojoPagado!,
                     });
                 }
-
                 // Crear adelanto
                 // if (adelanto > 0) {
                 //     await db.insert(adelantoHabitacion).values({
@@ -285,7 +284,6 @@ export const crearReservaAction = actionClient
                 //         reservaId: newReserva[0].id,
                 //     });
                 // }
-
                 revalidatePath('/dashboard/reservas');
                 return { ok: true, msg: 'Reserva creada correctamente' };
             } else {

@@ -2,9 +2,9 @@
 
 import { getLocalTimeZone, now, parseAbsoluteToLocal, today } from '@internationalized/date'
 import { addToast, cn, DateRangePicker, Input, Radio, RadioGroup, Switch, TimeInput, Tooltip } from '@heroui/react'
-import { Reserva, TipoDocumento, TipoPago } from '@/interfaces'
+import { Empresa, Reserva, TipoDocumento, TipoPago } from '@/interfaces'
 import { reservationStore } from '@/store/reservationStore';
-import { CheckCircleIcon, ChevronDownIcon, MagnifyingGlassIcon, NoSymbolIcon, PencilIcon, UsersIcon, XCircleIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon, ChevronDownIcon, MagnifyingGlassIcon, NoSymbolIcon, PencilIcon, PrinterIcon, UsersIcon, XCircleIcon } from '@heroicons/react/24/outline';
 import { Controller, useForm } from 'react-hook-form';
 // import type { Resolver } from 'react-hook-form';
 import { CrearReservaInput, crearReservaSchema } from '@/types/crear-reserva-schema';
@@ -25,21 +25,68 @@ import { priceBaseOnDate } from '@/lib/priceBaseOnDate';
 import Image from 'next/image';
 import { validatCodeAction } from '@/server/actions/validate-code-for-action';
 import ModalValidCode from './ModalValidCode';
+import ModalRecivo from '../edit/_ui/ModalRecivo';
 
 const sides = [
     { id: 1, name: 'Sin Recojo' },
     { id: 2, name: 'Con Recojo' },
 ];
 
-const notificationMethods = [
-    { id: 'pagado', title: 'Pagado' },
-    { id: 'falta-pagar', title: 'Falta pagar' },
-]
+// const notificationMethods = [
+//     { id: 'pagado', title: 'Pagado' },
+//     { id: 'falta-pagar', title: 'Falta pagar' },
+// ]
 
-const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, ocupacion }: { tiposDocumento: TipoDocumento[], tiposPago: TipoPago[], habitaciones: Habitacion[], reservas: Reserva[], ocupacion: Ocupacion[] }) => {
+export interface ReservaAux {
+    estado: "no-confirmado" | "confirmado" | "confirmado-recojo" | "cancelado" | "tomado" | null;
+    id: string;
+    userId: string;
+    color: string | null;
+    habitacionId: string;
+    fechaEntrada: Date;
+    fechaSalida: Date;
+    indice: number;
+    observacion: string | null;
+    adelanto: number | null;
+    precioAcordado: number;
+    duracion: number | null;
+    pago: number;
+    precioRecojo: number | null;
+    precioTraslado: number | null;
+    horaRecojo: Date | null;
+    clienteReservanteId: string;
+    tipoPagoId: string;
+    comprobantePagoId: number | null;
+    comprobantePago: {
+        id: number;
+        numero: string;
+        createdAt: Date;
+        monto: number;
+        tipoComprobantePago: {
+            nombre: string;
+            serie: string;
+        };
+    } | null;
+    userReservante: {
+        id: string;
+        name: string;
+        lastname: string;
+        username: string;
+    };
+    habitacion: {
+        nombre: string | null,
+        numero: number,
+    };
+    tipoPago: {
+        nombre: string;
+    }
+};
+
+const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, ocupacion, empresa, reserva }: { tiposDocumento: TipoDocumento[]; tiposPago: TipoPago[]; habitaciones: Habitacion[]; reservas: Reserva[]; ocupacion: Ocupacion[]; empresa: Empresa; reserva?: ReservaAux | undefined }) => {
     const [loading, setLoading] = useState(false);
     const [currentReservation, setCurrentReservation] = useState('');
     const [open, setOpen] = useState(false);
+    const [openTicketModal, setOpenTicketModal] = useState(false);
     const [duracion, setDuracion] = useState(0);
     const [chargeReserva, setChargeReserva] = useState(false);
     const [isEditable, setIsEditable] = useState(false);
@@ -344,11 +391,23 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
             </div>}
             {editMode ? <ModalDeleteReservation open={open} setOpen={setOpen} currentReservation={currentReservation} setCurrentReservation={setCurrentReservation} /> : <ModalValidCode open={open} setOpen={setOpen} setIsEditable={setIsEditable} />
             }
+            {editMode ? <ModalRecivo open={openTicketModal} setOpen={setOpenTicketModal} empresa={empresa} reserva={reserva as ReservaAux} /> : null}
             <form onSubmit={handleSubmit(onSubmit)}>
-                <div className="h-full mx-auto max-w-lg">
+                <div className="h-full mx-auto max-w-lg relative">
                     <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-zinc-100">
                         <Image height={0} width={0} sizes='100vw' src="/img/logo.svg" alt="" className='size-10' />
                     </div>
+                    {editMode
+                        ?
+                        <PrinterIcon
+                            className='size-8 text-white absolute top-0 right-0 cursor-pointer hover:scale-95 transition-all duration-500 hover:text-lime-400'
+                            onClick={() => {
+                                // TODO: Implement print functionality
+                                setOpenTicketModal(true);
+                            }}
+                        />
+                        :
+                        null}
                     <h1 className="text-base text-center font-semibold text-white py-5">
                         Reservando la habitación {roomNumber}
                     </h1>

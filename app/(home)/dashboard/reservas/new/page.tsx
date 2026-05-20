@@ -62,6 +62,13 @@ export default async function NewReservation({ searchParams }: { searchParams: P
             </Dashboard>
         )
     }
+
+    // if (id) {
+    //     const reserva = await db.query.reserva.findFirst({
+    //         where: (reserva, { eq }) => eq(reserva.id, id),
+    //     });
+    //     console.log(reserva);
+    // }
     // console.log(ocupacion);
     return (
         <Dashboard>

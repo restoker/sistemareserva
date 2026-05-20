@@ -15,6 +15,7 @@ interface IProps {
 
 const ModalRecivo = ({ open, setOpen, empresa, reserva }: IProps) => {
     const [base64, setBase64] = useState('');
+    const [total, setTotal] = useState(0);
     const [productos, setProductos] = useState<Array<{
         precio_venta: number;
         cantidad: number;
@@ -27,9 +28,11 @@ const ModalRecivo = ({ open, setOpen, empresa, reserva }: IProps) => {
         }
     }>>([])
     // console.log(recivo);
-    // console.log(reserva);
+    console.log(reserva);
 
     useEffect(() => {
+        let total = 0;
+
         const dataToSend = [
             {
                 precio_venta: reserva.precioAcordado,
@@ -43,6 +46,7 @@ const ModalRecivo = ({ open, setOpen, empresa, reserva }: IProps) => {
                 }
             }
         ]
+        total += reserva.pago;
         if (reserva.precioRecojo && reserva.precioRecojo > 0) {
             dataToSend.push({
                 precio_venta: reserva.precioRecojo,
@@ -55,8 +59,10 @@ const ModalRecivo = ({ open, setOpen, empresa, reserva }: IProps) => {
                     nombre: 'Recojo aeropuerto',//unidad de los items
                 }
             });
+            total += reserva.precioRecojo;
         }
         setProductos(dataToSend);
+        setTotal(total);
     }, [reserva]);
 
     // console.log(productos);
@@ -105,10 +111,10 @@ const ModalRecivo = ({ open, setOpen, empresa, reserva }: IProps) => {
             },
             dataventas: {
                 fecha: reserva.comprobantePago!.createdAt.toISOString(),
-                monto_total: reserva.comprobantePago?.monto || 0,
+                monto_total: total,
                 nro_comprobante: `${reserva.comprobantePago!.tipoComprobantePago.serie}-${reserva.comprobantePago!.numero}`,
-                sub_total: parseFloat((reserva.pago / 1.18).toFixed(2)),
-                total_impuestos: parseFloat((reserva.pago - (reserva.pago / 1.18)).toFixed(2)),
+                sub_total: parseFloat((total / 1.18).toFixed(2)),
+                total_impuestos: parseFloat((total - (total / 1.18)).toFixed(2)),
             },
             // productos: produtosVenta,
             productos: productos,

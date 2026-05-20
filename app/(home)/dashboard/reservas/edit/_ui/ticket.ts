@@ -1,5 +1,5 @@
 import { createPdf } from "@/components/createPdf";
-import { numeroALetras, urlToBase64 } from "@/lib/Conversiones";
+import { numeroALetras, numeroALetras2, urlToBase64 } from "@/lib/Conversiones";
 
 export interface DataEmpresa {
     dataempresa: {
@@ -46,6 +46,8 @@ export interface DataEmpresa {
     }[];
 }
 
+// ejemplo extraido de: https://stackblitz.com/edit/stackblitz-starters-jcuher?file=src%2Futils%2Fticket.js
+
 export const ticket = async (output: string, data: DataEmpresa) => {
     const logoempresa = await urlToBase64(
         data.dataempresa?.logo === "-"
@@ -55,10 +57,11 @@ export const ticket = async (output: string, data: DataEmpresa) => {
     const simboloMoneda = data.dataempresa?.simbolo_moneda;
     const fechaCompleta = data.dataventas?.fecha;
     const fechaObj = new Date(fechaCompleta);
-    const textoTotal = numeroALetras(
-        data.dataventas?.monto_total,
-        data.dataempresa?.nombre_moneda
-    );
+    // const textoTotal = numeroALetras(
+    //     data.dataventas?.monto_total,
+    //     data.dataempresa?.nombre_moneda
+    // );
+    const textoTotal = numeroALetras2(`${data.dataventas.monto_total}`, "soles", "sol");
 
     const fecha = fechaObj.toLocaleDateString("es-PE", {
         day: "2-digit",
@@ -75,7 +78,7 @@ export const ticket = async (output: string, data: DataEmpresa) => {
     const formasPagoTableBody = [
         [
             {
-                text: "FORMA DE PAGO: " + data.metodosPago.map((item) => item.tipo).join(", "),
+                text: "FORMA DE PAGO: " + data.metodosPago.map((item) => item.metodo).join(", "),
                 style: "tTotals",
                 alignment: "right",
                 colSpan: 4,
@@ -120,16 +123,16 @@ export const ticket = async (output: string, data: DataEmpresa) => {
                 ]
                 :
                 [
-                    [
-                        {
-                            text: `${item.tipo}: ${simboloMoneda}`,
-                            style: "tTotals",
-                            colSpan: 2,
-                        },
-                        {},
-                        { text: item.monto, style: "tTotals", colSpan: 2 },
-                        {},
-                    ],
+                    // [
+                    //     {
+                    //         text: `${item.tipo}: ${simboloMoneda}`,
+                    //         style: "tTotals",
+                    //         colSpan: 2,
+                    //     },
+                    //     {},
+                    //     { text: item.monto, style: "tTotals", colSpan: 2 },
+                    //     {},
+                    // ],
                 ]
 
         ),
@@ -397,27 +400,6 @@ export const ticket = async (output: string, data: DataEmpresa) => {
             margin: [0, 5],
         },
         //QR FACTURA
-        {
-            stack: [
-                {
-                    qr: '20603831404|03|B002|000131|724.94|4,752.30|30/09/2023|1|70477554|v2Ez4sKStje4NiqcXiuTcmTtPwgbrqgnXpWPltJKEhk=|',
-                    fit: 115,
-                    alignment: 'center',
-                    eccLevel: 'Q',
-                    margin: [0, 10, 0, 3],
-                },
-                {
-                    text: 'Representación impresa del comprobante original. Consulta tu comprobante aquí:',
-                    style: 'text',
-                },
-                {
-                    text: 'https://x.microsoft.pse.pe/cpe/ace72300-0dfb-42d2-9ed7-0ba6e3cee01f',
-                    link: 'https://x.microsoft.pse.pe/cpe/ace72300-0dfb-42d2-9ed7-0ba6e3cee01f',
-                    style: 'link',
-                },
-            ],
-        },
-        //QR PROYECTO
         // {
         //     stack: [
         //         {
@@ -428,16 +410,37 @@ export const ticket = async (output: string, data: DataEmpresa) => {
         //             margin: [0, 10, 0, 3],
         //         },
         //         {
-        //             text: 'Consulta el estado de tu proyecto, escanea el QR o ingrese al siguiente link:',
+        //             text: 'Representación impresa del comprobante original. Consulta tu comprobante aquí:',
         //             style: 'text',
         //         },
         //         {
-        //             text: 'https://x.microsoft/ace72300-0dfb-42d2-9ed7-0ba6e3cee01f',
-        //             link: 'https://x.microsoft/cpe/ace72300-0dfb-42d2-9ed7-0ba6e3cee01f',
+        //             text: 'https://x.microsoft.pse.pe/cpe/ace72300-0dfb-42d2-9ed7-0ba6e3cee01f',
+        //             link: 'https://x.microsoft.pse.pe/cpe/ace72300-0dfb-42d2-9ed7-0ba6e3cee01f',
         //             style: 'link',
         //         },
         //     ],
         // },
+        //QR PROYECTO
+        {
+            stack: [
+                {
+                    qr: `${data.dataempresa?.id_fiscal}|${data.dataventas?.nro_comprobante}|${data.dataventas.monto_total}|${data.dataventas?.sub_total}|${data.dataventas?.total_impuestos}|${fecha}${hora}|`,
+                    fit: 115,
+                    alignment: "center",
+                    eccLevel: "Q",
+                    margin: [0, 10, 0, 3],
+                },
+                {
+                    text: "Representación impresa del comprobante original. Consulta tu comprobante aquí:",
+                    style: "text",
+                },
+                {
+                    text: "https://intipaccha.com/sistemahotel/",
+                    link: "https://intipaccha.com/sistemahotel/",
+                    style: "link",
+                },
+            ],
+        },
     ];
 
     const styles = {

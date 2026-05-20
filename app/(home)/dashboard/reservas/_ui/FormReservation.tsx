@@ -79,7 +79,14 @@ export interface ReservaAux {
     };
     tipoPago: {
         nombre: string;
+    };
+    clienteReservante: {
+        direccion: string | null;
+        nombreCompleto: string;
+        numeroDocumento: string;
+        telefono: string;
     }
+
 };
 
 const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, ocupacion, empresa, reserva }: { tiposDocumento: TipoDocumento[]; tiposPago: TipoPago[]; habitaciones: Habitacion[]; reservas: Reserva[]; ocupacion: Ocupacion[]; empresa: Empresa; reserva?: ReservaAux | undefined }) => {

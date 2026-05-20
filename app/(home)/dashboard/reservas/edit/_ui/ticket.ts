@@ -450,11 +450,11 @@ export const ticket = async (output: string, data: DataEmpresa) => {
             alignment: "center",
         },
         tHeaderLabel: {
-            fontSize: 6,
+            fontSize: 8,
             alignment: "right",
         },
         tHeaderValue: {
-            fontSize: 6,
+            fontSize: 8,
             bold: true,
         },
         tProductsHeader: {

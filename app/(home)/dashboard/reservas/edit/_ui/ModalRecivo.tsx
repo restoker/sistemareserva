@@ -61,6 +61,21 @@ const ModalRecivo = ({ open, setOpen, empresa, reserva }: IProps) => {
             });
             total += reserva.precioRecojo;
         }
+
+        if (reserva.adelanto && reserva.adelanto > 0) {
+            dataToSend.push({
+                precio_venta: reserva.adelanto,
+                cantidad: 1,
+                precio: reserva.adelanto,
+                total: -reserva.adelanto,
+                codigo_barras: '23458',
+                productos: {
+                    codigo_barras: `${3}`,// cantidad del item
+                    nombre: 'Adelanto',//unidad de los items
+                }
+            });
+            total -= reserva.adelanto;
+        }
         setProductos(dataToSend);
         setTotal(total);
     }, [reserva]);
@@ -83,10 +98,10 @@ const ModalRecivo = ({ open, setOpen, empresa, reserva }: IProps) => {
         // console.log(empresa[0].logo);
         const dataEmpresa: DataEmpresa = {
             dataCliente: {
-                nombres: 'Cliente',
-                direccion: 'Direccion',
-                telefono: 'Telefono',
-                identificador_fiscal: 'Identificador fiscal',
+                nombres: reserva.clienteReservante.nombreCompleto,
+                direccion: reserva.clienteReservante.direccion || 'N.A.',
+                telefono: reserva.clienteReservante.telefono || 'Telefono',
+                identificador_fiscal: reserva.clienteReservante.numeroDocumento || 'Identificador fiscal',
             },
             nombrecajero: reserva.userReservante?.username || '',
             // nombreComprobante: recivo.comprobantePago.tipoComprobantePago.nombre,

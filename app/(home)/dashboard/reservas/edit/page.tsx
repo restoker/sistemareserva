@@ -83,6 +83,14 @@ export default async function EditReservationPage({ searchParams }: { searchPara
                     columns: {
                         nombre: true,
                     }
+                },
+                clienteReservante: {
+                    columns: {
+                        nombreCompleto: true,
+                        telefono: true,
+                        numeroDocumento: true,
+                        direccion: true,
+                    }
                 }
             }
         });

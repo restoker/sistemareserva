@@ -57,6 +57,7 @@ export interface ReservaAux {
     clienteReservanteId: string;
     tipoPagoId: string;
     comprobantePagoId: number | null;
+    recojoPagado?: boolean;
     comprobantePago: {
         id: number;
         numero: string;

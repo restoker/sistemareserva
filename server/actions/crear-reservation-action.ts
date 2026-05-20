@@ -120,6 +120,8 @@ export const crearReservaAction = actionClient
                             ...(horaRecojoNormlz && { hora: horaRecojoNormlz }),
                             ...(recojoPagado !== undefined && { isPaid: recojoPagado }),
                         }).where(eq(recojo.id, recojoExiste.id));
+                        // TODO: quitar del saldo actual de la caja, si el cliente pide que se le devuelva su pago por recojo
+
                         // }
                     } else {
                         await db.delete(recojo).where(eq(recojo.id, recojoExiste.id));

@@ -358,7 +358,7 @@ export const ticket = async (output: string, data: DataEmpresa) => {
                         // {},
                     ],
                     [
-                        { text: `TOTAL: ${simboloMoneda}`, style: "tTotals", colSpan: 2 },
+                        { text: `DEUDA TOTAL: ${simboloMoneda}`, style: "tTotals", colSpan: 2 },
                         {},
                         { text: data.dataventas.monto_total, style: "tTotals", colSpan: 2 },
                         {},

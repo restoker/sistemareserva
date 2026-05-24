@@ -4,7 +4,7 @@ import { actionClient } from "@/types/safe-action";
 import z from "zod";
 import db from "..";
 import { auth } from "../auth";
-import { adelantoHabitacion, egreso, recojo, reserva } from "../schema";
+import { adelantoHabitacion, comprobantePago, egreso, recojo, reserva, tipoComprobantePago } from "../schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
@@ -25,6 +25,19 @@ export const eliminarReservacionAction = actionClient
             });
 
             if (!reservaExiste) return { ok: false, msg: 'Reserva no encontrada' };
+
+            const recivoExiste = await db.query.comprobantePago.findFirst({
+                where: (comprobantePago, { eq }) => eq(comprobantePago.id, reservaExiste.comprobantePagoId!),
+                with: {
+                    tipoComprobantePago: {
+                        columns: {
+                            id: true,
+                            nombre: true,
+                            correlative: true,
+                        }
+                    }
+                }
+            });
 
             const cajaExiste = await db.query.caja.findFirst({
                 where: (caja, { eq }) => eq(caja.estado, 'abierto'),
@@ -74,6 +87,13 @@ export const eliminarReservacionAction = actionClient
             //TODO: eliminar reserva
             if (session.user.role === 'admin' || session.user.role === 'encargado' || session.user.role === 'superadmin') {
                 await db.delete(reserva).where(eq(reserva.id, reservaExiste.id));
+                // eliminar el tipo de comprobante y rebertir el comprobange
+                if (reservaExiste.comprobantePagoId) {
+                    await db.delete(comprobantePago).where(eq(comprobantePago.id, reservaExiste.comprobantePagoId));
+                    await db.update(tipoComprobantePago).set({
+                        correlative: recivoExiste!.tipoComprobantePago.correlative - 1,
+                    }).where(eq(tipoComprobantePago.id, recivoExiste!.tipoComprobantePagoId));
+                }
             } else {
                 return { ok: false, msg: 'No tiene permiso par realizar esta operación' };
             }

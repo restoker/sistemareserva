@@ -24,7 +24,8 @@ const ModalDeleteReservation = ({ open, setOpen, currentReservation, setCurrentR
                     })
                     setCurrentReservation('');
                     setOpen(false);
-                    router.back();
+                    router.refresh();
+                    router.replace('/dashboard/reservas');
                 } else {
                     addToast({
                         title: 'Error',

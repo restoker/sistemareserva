@@ -4,7 +4,7 @@ import { actionClient } from "@/types/safe-action";
 import z from "zod";
 import db from "..";
 import { auth } from "../auth";
-import { adelantoHabitacion, reserva } from "../schema";
+import { adelantoHabitacion, egreso, recojo, reserva } from "../schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
@@ -31,11 +31,30 @@ export const eliminarReservacionAction = actionClient
             });
 
             if (!cajaExiste) return { ok: false, msg: 'No hay ninguna caja abierta' };
+            // verificar si la reserva tien un recojo
+            const recojoExiste = await db.query.recojo.findFirst({
+                where: (recojo, { eq }) => eq(recojo.reservaId, reservaExiste.id)
+            })
 
             // buscar si la reserva tiene adelanto
             const adelantoExiste = await db.query.adelantoHabitacion.findMany({
                 where: (adelantoHabitacion, { eq }) => eq(adelantoHabitacion.reservaId, reservaExiste.id),
             });
+
+            if (recojoExiste) {
+                if (recojoExiste.isPaid) {
+                    await db.insert(egreso).values({
+                        monto: recojoExiste.precio,
+                        cajaId: cajaExiste.id,
+                        motivo: 'administrativo',
+                        descripcion: 'Eliminación de reserva',
+                    });
+                    await db.delete(recojo).where(eq(recojo.id, recojoExiste.id));
+                } else {
+                    await db.delete(recojo).where(eq(recojo.id, recojoExiste.id));
+                }
+
+            }
 
             // TODO: eliminar los adelantos y restar a la caja
             if (adelantoExiste.length > 0) {
@@ -48,6 +67,10 @@ export const eliminarReservacionAction = actionClient
                 }
             }
 
+            if (recojoExiste) {
+                await db.delete(recojo).where(eq(recojo.id, recojoExiste.id));
+            }
+
             //TODO: eliminar reserva
             if (session.user.role === 'admin' || session.user.role === 'encargado' || session.user.role === 'superadmin') {
                 await db.delete(reserva).where(eq(reserva.id, reservaExiste.id));
@@ -55,12 +78,12 @@ export const eliminarReservacionAction = actionClient
                 return { ok: false, msg: 'No tiene permiso par realizar esta operación' };
             }
 
-            revalidatePath('/dashboard/reservas');
+            revalidatePath('/dashboard/reservas/edit');
             revalidatePath('/dashboard/caja');
             return { ok: true, msg: 'La reserva se eliminó correctamente' };
 
         } catch (error) {
-            // console.log(error);
+            console.log(error);
             return { ok: false, msg: 'Error al eliminar la reserva' };
         }
     })

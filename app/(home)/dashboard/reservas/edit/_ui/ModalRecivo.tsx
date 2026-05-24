@@ -29,9 +29,10 @@ const ModalRecivo = ({ open, setOpen, empresa, reserva }: IProps) => {
     }>>([])
     // console.log(recivo);
     // console.log(reserva);
-    console.log(typeof reserva.precioRecojo);
+    // console.log(typeof reserva.precioRecojo);
 
     useEffect(() => {
+        if (!reserva) return;
         let total = 0;
 
         const dataToSend = [
@@ -60,11 +61,11 @@ const ModalRecivo = ({ open, setOpen, empresa, reserva }: IProps) => {
                     nombre: 'Recojo aeropuerto',//unidad de los items
                 }
             });
-            if (reserva.recojoPagado) {
-                total += 0;
-            } else {
-                total += reserva.precioRecojo;
-            }
+            // if (reserva.recojoPagado) {
+            //     total += 0;
+            // } else {
+            total += reserva.precioRecojo;
+            // }
         }
 
         if (reserva.adelanto && reserva.adelanto > 0) {
@@ -79,7 +80,7 @@ const ModalRecivo = ({ open, setOpen, empresa, reserva }: IProps) => {
                     nombre: 'Recibió de Adelanto',//unidad de los items
                 }
             });
-            total -= reserva.adelanto;
+            // total -= reserva.adelanto;
         }
         setProductos(dataToSend);
         setTotal(total);

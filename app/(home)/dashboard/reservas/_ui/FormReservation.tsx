@@ -90,7 +90,7 @@ export interface ReservaAux {
 
 };
 
-const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, ocupacion, empresa, reserva }: { tiposDocumento: TipoDocumento[]; tiposPago: TipoPago[]; habitaciones: Habitacion[]; reservas: Reserva[]; ocupacion: Ocupacion[]; empresa: Empresa; reserva?: ReservaAux | undefined }) => {
+const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, ocupacion, empresa, reserva }: { tiposDocumento: TipoDocumento[]; tiposPago: TipoPago[]; habitaciones: Habitacion[]; reservas: Reserva[]; ocupacion: Ocupacion[]; empresa?: Empresa; reserva?: ReservaAux | undefined }) => {
     const [loading, setLoading] = useState(false);
     const [currentReservation, setCurrentReservation] = useState('');
     const [open, setOpen] = useState(false);
@@ -251,7 +251,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                 setValue('id', editMode);
                 setValue('color', reserva.color ?? '#fff');
                 setValue('duracion', reserva.duracion!);
-                if (Object.keys(reserva.recojo).length > 0) {
+                if (reserva?.recojo && Object.keys(reserva.recojo).length > 0) {
                     setRecojo(true);
                     setValue('esConRecojo', true);
                     // setValue('precioRecojo', reserva.recojo.precio);
@@ -399,7 +399,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
             </div>}
             {editMode ? <ModalDeleteReservation open={open} setOpen={setOpen} currentReservation={currentReservation} setCurrentReservation={setCurrentReservation} /> : <ModalValidCode open={open} setOpen={setOpen} setIsEditable={setIsEditable} />
             }
-            {editMode ? <ModalRecivo open={openTicketModal} setOpen={setOpenTicketModal} empresa={empresa} reserva={reserva as ReservaAux} /> : null}
+            {editMode ? <ModalRecivo open={openTicketModal} setOpen={setOpenTicketModal} empresa={empresa!} reserva={reserva as ReservaAux} /> : null}
             <form onSubmit={handleSubmit(onSubmit)}>
                 <div className="h-full mx-auto max-w-lg relative">
                     <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-zinc-100">
@@ -481,6 +481,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                 return (
                                     <DateRangePicker
                                         value={value}
+                                        isRequired
                                         labelPlacement='outside-top'
                                         pageBehavior="single"
                                         aria-label="Select dates"
@@ -620,7 +621,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                     {/* tipo de pago */}
                     <div className="flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2">
                         <label htmlFor="tipoPagoId" className="block text-sm/6 font-bold text-white">
-                            Seleccione el tipo de pago
+                            Seleccione el tipo de pago  <span className="text-red-500 text-xl">*</span>
                         </label>
                         <Controller
                             control={control}
@@ -696,7 +697,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                     {/* tipo documento */}
                     <div className="flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2">
                         <label htmlFor="tipoDocumentoId" className="block text-sm/6 font-bold text-white">
-                            Tipo de documento
+                            Tipo de documento  <span className="text-red-500 text-xl">*</span>
                         </label>
                         <Controller
                             control={control}
@@ -726,7 +727,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                     {/* número de documento */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
                         <label htmlFor="numeroDocumento" className="block text-sm/6 font-medium text-white">
-                            Número de documento
+                            Número de documento <span className="text-red-500 text-xl">*</span>
                         </label>
                         <div className="mt-2 flex">
                             <Controller
@@ -832,7 +833,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                     {/* teléfono */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
                         <label htmlFor="telefono" className="block text-sm/6 font-bold text-white">
-                            Teléfono
+                            Teléfono <span className="text-red-500 text-xl">*</span>
                         </label>
                         <Controller
                             control={control}

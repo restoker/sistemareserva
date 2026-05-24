@@ -3,7 +3,7 @@
 import { crearReservaSchema } from "@/types/crear-reserva-schema";
 import { actionClient } from "@/types/safe-action";
 import db from "..";
-import { adelantoHabitacion, clienteReservante, comprobantePago, ingreso, recojo, reserva, tipoComprobantePago } from "../schema";
+import { adelantoHabitacion, caja, clienteReservante, comprobantePago, ingreso, recojo, reserva, tipoComprobantePago } from "../schema";
 import { auth } from "../auth";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -121,6 +121,9 @@ export const crearReservaAction = actionClient
                             ...(recojoPagado !== undefined && { isPaid: recojoPagado }),
                         }).where(eq(recojo.id, recojoExiste.id));
                         // TODO: quitar del saldo actual de la caja, si el cliente pide que se le devuelva su pago por recojo
+                        await db.update(caja).set({
+
+                        })
 
                         // }
                     } else {

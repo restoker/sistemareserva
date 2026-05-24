@@ -483,6 +483,31 @@ export const caja = pgTable('caja', {
     fechaCreada: timestamp('fecha_creada', { mode: 'date', withTimezone: true }),
 });
 
+// export const cajaOptimized = pgTable('caja_optimized', {
+//     id: text("id")
+//         .primaryKey()
+//         .$defaultFn(() => crypto.randomUUID()),
+//     fechaApertura: timestamp('fecha_apertura', { mode: 'date', withTimezone: true }).defaultNow(),
+//     fechaCierre: timestamp('fecha_cierre', { mode: 'date', withTimezone: true }),
+//     montoApertura: real('monto_apertura').notNull(),
+//     montoCierre: real('monto_cierre'),
+//     ingresos: real('ingresos').default(0),
+//     egresos: real('egresos').default(0),
+//     ingresosYape: real('ingresos_yape').default(0),
+//     egresosYape: real('egresos_yape').default(0),
+//     ingresosEfectivo: real('ingresos_efectivo').default(0),
+//     egresosEfectivo: real('egresos_efectivo').default(0),
+//     ingresosTarjeta: real('ingresos_tarjeta').default(0),
+//     egresosTarjeta: real('egresos_tarjeta').default(0),
+//     otrosIngresos: real('otros_ingresos').default(0),
+//     otrosEgresos: real('otros_egresos').default(0),
+//     ingresosPlin: real('ingresos_plin').default(0),
+//     egresosPlin: real('egresos_plin').default(0),
+//     estado: estadoCajaEnum('estado').default('cerrado'),
+//     userId: text('userId').notNull().references(() => users.id),
+//     fechaCreada: timestamp('fecha_creada', { mode: 'date', withTimezone: true }),
+// })
+
 export const compras = pgTable('compras', {
     id: text("id")
         .primaryKey()

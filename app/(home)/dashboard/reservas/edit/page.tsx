@@ -95,16 +95,18 @@ export default async function EditReservationPage({ searchParams }: { searchPara
             }
         });
 
-        const recojo = await db.query.recojo.findFirst({
-            where: (recojo, { eq }) => eq(recojo.reservaId, id),
-        });
-        if (!recojo) {
-            reserva!.recojoPagado = false;
-        } else {
-            if (recojo.isPaid) {
-                reserva!.recojoPagado = true;
-            } else {
+        if (reserva) {
+            const recojo = await db.query.recojo.findFirst({
+                where: (recojo, { eq }) => eq(recojo.reservaId, id),
+            });
+            if (!recojo) {
                 reserva!.recojoPagado = false;
+            } else {
+                if (recojo.isPaid) {
+                    reserva!.recojoPagado = true;
+                } else {
+                    reserva!.recojoPagado = false;
+                }
             }
         }
     }

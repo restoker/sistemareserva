@@ -18,9 +18,11 @@ interface PreOrderStore {
     open: boolean;
     isRoom: boolean;
     pagototal: number;
+    fee: number;
     dataRoom: DataNormalizada[];
     dataExtra: DataNormalizada[];
     dataToProcess: DataNormalizada[];
+    handleFee: (monto: number) => void,
     setInitalDataRoom: (data: DataNormalizada[]) => void;
     setInitialDataExtra: (data: DataNormalizada[]) => void;
     setDataToProcess: (data: DataNormalizada[]) => void;
@@ -37,10 +39,12 @@ interface PreOrderStore {
 export const usePreOrderStore = create<PreOrderStore>((set) => ({
     open: false,
     isRoom: false,
+    fee: 0,
     dataRoom: [],
     dataExtra: [],
     dataToProcess: [],
     pagototal: 0,
+    handleFee: (monto: number) => set((state) => ({ fee: monto })),
     setInitalDataRoom: (data: DataNormalizada[]) => set((state) => ({ dataRoom: data })),
     setInitialDataExtra: (data: DataNormalizada[]) => set((state) => ({ dataExtra: data })),
     setDataRoom: (data: number[]) => set((state) => ({

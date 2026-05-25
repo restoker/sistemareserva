@@ -16,7 +16,7 @@ interface TablaHabitacionProps {
 }
 
 const TablaHabitacion = ({ tiposDePago, tiposDocumento, idRoom, tipoComprobante, estadia }: TablaHabitacionProps) => {
-    const { dataRoom, setDataExtra, setOpen, setDataToProcess, setTotalPayment, setIsRoom, dataExtra } = usePreOrderStore();
+    const { dataRoom, setDataExtra, setOpen, setDataToProcess, setTotalPayment, setIsRoom, dataExtra, fee } = usePreOrderStore();
     const checkbox = useRef<HTMLInputElement>(null);
     const [checked, setChecked] = useState(false);
     const [subtotal, setSubtotal] = useState<number>(0);
@@ -300,6 +300,23 @@ const TablaHabitacion = ({ tiposDePago, tiposDocumento, idRoom, tipoComprobante,
                                             </th>
 
                                             <td colSpan={2} className="pt-6 pr-4 pl-3 text-right text-sm text-red-500 sm:pr-2 dark:text-red-400">-{formatPrice(Number(estadia.adelanto))}</td>
+                                        </tr>
+                                        <tr>
+                                            <th
+                                                scope="row"
+                                                colSpan={7}
+                                                className="hidden pt-6 pl-4 text-right text-sm font-normal text-gray-500 sm:table-cell sm:pl-0 dark:text-gray-300"
+                                            >
+                                                Fee (<span className="text-xs italic">Adicional aplicado, por tiempo extendido de hospedaje</span>)
+                                            </th>
+                                            <th
+                                                scope="row"
+                                                className="pt-6 pr-3 pl-4 text-left text-sm font-normal text-gray-300 sm:hidden dark:text-gray-400"
+                                            >
+                                                Fee
+                                            </th>
+
+                                            <td colSpan={2} className="pt-6 pr-4 pl-3 text-right text-sm text-lime-500 sm:pr-2 dark:text-lime-400">+{formatPrice(Number(fee))}</td>
                                         </tr>
                                         <tr>
                                             <th

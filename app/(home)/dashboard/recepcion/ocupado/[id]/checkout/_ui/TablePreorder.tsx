@@ -33,7 +33,7 @@ interface TableProOrderProps {
 }
 
 const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tiposDocumento, adelantos, tipoComprobante }: TableProOrderProps) => {
-    const { setInitalDataRoom, setInitialDataExtra } = usePreOrderStore();
+    const { setInitalDataRoom, setInitialDataExtra, handleFee } = usePreOrderStore();
     const [goblaTotal, setGoblaTotal] = useState(0);
     // console.log(extrasHabitacion);
     // TODO: crear la interfaza o modificar la existente para permitir los extras de la habitacion ocupada
@@ -63,9 +63,9 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tip
         setGoblaTotal(() => total + estadia[0].pago);
     }, [extrasHabitacion])
 
-    const claculateExtraFee = (fechaEntrada: Date): number => {
+    const calculateExtraFee = (fechaSalida: Date): number => {
         // TODO: calcular el fee de los extras
-        const hour = fechaEntrada.getHours();
+        const hour = fechaSalida.getHours();
         const actuallTime = new Date().getHours();
         if (hour > actuallTime) {
             // si la hora de salida es mayor a la hora actual, entonces no se cobra el fee
@@ -74,13 +74,17 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tip
 
         if (hour + 1 < actuallTime) {
             // si la hora de salida es menor a la hora actual, entonces se cobra el fee
+            handleFee(Number((estadia[0].precioAcordado / 2).toFixed(2)))
             return Number((estadia[0].precioAcordado / 2).toFixed(2));
         }
+
         return 0;
     }
-
+    console.log(calculateExtraFee(estadia[0].fechaSalida));
     //crear una interfaz de habitacionNormalizada
     useEffect(() => {
+
+        // console.log(calculateExtraFee(estadia[0].fechaSalida));
         const habitacionNormalizada: DataNormalizada[] = [
             {
                 id: 0,
@@ -89,7 +93,7 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tip
                 fecha: new Date(estadia[0].fechaEntrada).toLocaleString(),
                 estado: estadia[0].estadoPago,
                 precioUnidad: habitacion.precio,
-                total: estadia[0].precioAcordado! * getDaysBetweenDates(new Date(estadia[0].fechaEntrada), new Date(estadia[0].fechaSalida)) + claculateExtraFee(estadia[0].fechaSalida),
+                total: estadia[0].precioAcordado! * getDaysBetweenDates(new Date(estadia[0].fechaEntrada), new Date(estadia[0].fechaSalida)) + calculateExtraFee(estadia[0].fechaSalida),
                 cantidad: getDaysBetweenDates(new Date(estadia[0].fechaEntrada), new Date(estadia[0].fechaSalida)),
                 resumen: estadia[0].observation || 'Sin observación',
                 isHospedaje: true,

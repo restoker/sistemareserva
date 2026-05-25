@@ -17,6 +17,8 @@ import { addToast, Button } from '@heroui/react';
 import { useAction } from 'next-safe-action/hooks';
 import { crearHospedajeAction } from '@/server/actions/hospedaje/crear-hospedaje-action';
 import { useRouter } from 'next/navigation';
+import { useFormContext } from "react-hook-form";
+
 // import { getInfoDocumento } from '@/server/actions/get-info-reservante';
 // pnpm add -D @types/lodash
 //  pnpm add @react-stately/utils
@@ -42,6 +44,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
     const [[page, direction], setPage] = useState([0, 0]);
     const [loading, setLoading] = useState(false);
     const router = useRouter();
+    const methods = useFormContext();
 
     const paginate = useCallback((newDirection: number) => {
         setPage((prev) => {
@@ -176,7 +179,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
         data.fechaSalidaNormlz = fechaSalidaNormalized;
         execute(data);
     };
-
+    console.log(form.formState.errors);
     return (
         <>
             {loading && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
@@ -189,7 +192,10 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                 onNext={onNext}
             >
                 <FormProvider {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="relative flex h-fit w-full flex-col pt-6 text-center lg:h-full lg:justify-center lg:pt-0">
+                    <form
+                        onSubmit={form.handleSubmit(onSubmit)}
+                        className="relative flex h-fit w-full flex-col pt-6 text-center lg:h-full lg:justify-center lg:pt-0"
+                    >
                         {/*<form className="relative flex h-fit w-full flex-col pt-6 text-center lg:h-full lg:justify-center lg:pt-0">*/}
                         {content}
                         {form.watch('numHuespedes') === 0
@@ -205,6 +211,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                                         type='submit'
                                         className='w-full bg-lime-400 cursor-pointer py-2 px-3 rounded-2xl text-black font-bold'
                                     // onPress={() => form.handleSubmit(onSubmit)()}
+                                    // onPress={() => methods.handleSubmit(onSubmit)()}
                                     >
                                         Crear Alojamiento
                                     </button>

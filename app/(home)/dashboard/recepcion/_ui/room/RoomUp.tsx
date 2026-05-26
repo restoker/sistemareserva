@@ -1,6 +1,6 @@
 import db from "@/server";
 import RoomDown from "./roomDown";
-import { notFound } from "next/navigation";
+// import { notFound } from "next/navigation";
 import { Reserva } from "@/interfaces";
 
 interface IProps {
@@ -59,8 +59,11 @@ const RoomUp = async ({ roomId }: IProps) => {
     // });
 
     // reserva del dia
+
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
     const reservaOfDay = await db.query.reserva.findFirst({
-        where: (reserva, { eq, and, or }) => and(eq(reserva.fechaEntrada, new Date()), eq(reserva.habitacionId, roomId), or(eq(reserva.estado, 'confirmado'), eq(reserva.estado, 'confirmado-recojo'), eq(reserva.estado, 'no-confirmado'))),
+        where: (reserva, { eq, and, or }) => and(eq(reserva.habitacionId, roomId), or(eq(reserva.estado, 'confirmado-recojo'), eq(reserva.estado, 'confirmado-recojo'), eq(reserva.estado, 'confirmado'))),
         with: {
             clienteReservante: {
                 columns: {
@@ -75,12 +78,14 @@ const RoomUp = async ({ roomId }: IProps) => {
         }
     });
 
+
+
     // if (!room) {
     //     notFound();
     // }
 
     // if ()
-    console.log(room);
+    // console.log(reservaOfDay);
 
     return (
         <div>

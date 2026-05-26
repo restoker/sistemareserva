@@ -66,7 +66,6 @@ export const eliminarReservacionAction = actionClient
                 } else {
                     await db.delete(recojo).where(eq(recojo.id, recojoExiste.id));
                 }
-
             }
 
             // TODO: eliminar los adelantos y restar a la caja

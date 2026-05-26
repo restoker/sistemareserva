@@ -14,12 +14,16 @@ import { Controller, useForm } from 'react-hook-form';
 import z from 'zod';
 import MaintainButton from '../MaintainButton';
 import { UserCircleIcon } from '@heroicons/react/24/outline';
+import { format, formatDistance, subDays } from 'date-fns'
+import { es } from "date-fns/locale";
+import { TruckIcon } from './IconRecojo';
 
 const RoomDown = ({ room, productos, reserva }: { room: Habitacion & { estadias?: { huesped?: { nombreCompleto?: string } }[] }; productos: Producto[]; reserva: Reserva }) => {
 
     const [isOpen, setIsOpen] = React.useState<boolean>(false);
     const [isReservadaHoy, setisReservadaHoy] = React.useState(false);
     const router = useRouter();
+
 
     const { execute, status } = useAction(crearExtraAction, {
         onSuccess: ({ data }) => {
@@ -63,7 +67,7 @@ const RoomDown = ({ room, productos, reserva }: { room: Habitacion & { estadias?
             productoId: '',
         }
     })
-
+    // console.log(reserva.horaRecojo?.toLocaleString());
     const onSubmit = (data: z.infer<typeof crearExtraSchema>) => {
         // console.log(data);
         execute(data);
@@ -322,6 +326,7 @@ const RoomDown = ({ room, productos, reserva }: { room: Habitacion & { estadias?
                 content={
                     <div className="px-1 py-2 max-w-xl">
                         <div className="text-small font-bold">Precio: S/{room.precio}</div>
+                        <div className="text-small font-bold">Tipo: {room.tipoHabitacion.nombre}</div>
                         <div className="text-tiny font-bold">Capacidad: <span className='font-normal'>{room.capacidad} persona(s)</span></div>
                         <div className="text-tiny font-bold">Descripción: <span className='font-normal'>{room.descripcion}</span></div>
                         {room.estado === 'ocupado' ? <div className="text-tiny font-bold"> Estancia: {room.estadias[0].fechaEntrada.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })} - {room.estadias[0].fechaSalida.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}</div> : null}
@@ -369,20 +374,37 @@ const RoomDown = ({ room, productos, reserva }: { room: Habitacion & { estadias?
                             <Image loading='eager' width={0} height={0} sizes='100vw' src="/img/room-nobg.png" alt="habitacion" className='size-full rounded-2xl absolute top-0 left-0 z-0' />
                             {room.estado === 'ocupado'
                                 ?
-                                <div className="absolute text-black text-xs top-30 left-0 z-0 bg-white backdrop-blur-lg px-2 w-full overflow-y-hidden ">
+                                <div className="absolute text-black text-xs top-30 left-0 z-0 bg-white px-2 w-full overflow-y-hidden rounded-md py-3">
                                     <div className='flex flex-col items-center justify-center h-full'>
                                         <div className='flex items-center gap-2 font-bold'><UserCircleIcon className='size-6' /> {room.estadias[0].huesped?.nombreCompleto}</div>
+                                        {/* <span> {formatDuration({ months: room.estadias[0].fechaSalida.getMonth() - room.estadias[0].fechaEntrada.getMonth(), days: room.estadias[0].fechaSalida.getDate() - room.estadias[0].fechaEntrada.getDate() })}</span> */}
+                                        <div className='font-bold flex justify-center items-center'>Restante:<span className='font-semibold'>{formatDistance(subDays(room.estadias[0].fechaSalida, 0), new Date(), { addSuffix: true, locale: es })}</span></div>
                                         <div className='flex-col gap-2'>
-                                            <p className='font-bold'>LLegada:
-                                                <span className='font-normal'>{room.estadias[0].fechaEntrada.toLocaleDateString()}</span>{' '}-{' '}
-                                                <span className='font-normal'>{room.estadias[0].fechaEntrada.toLocaleTimeString('pe', { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
+                                            <p className='font-bold'>Check-In:
+                                                <span className='font-semibold'>{' '}{room.estadias[0].fechaEntrada.toLocaleDateString()}</span>{' '}-{' '}
+                                                <span className='font-semibold'>{' '}{room.estadias[0].fechaEntrada.toLocaleTimeString('pe', { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
                                             </p>
-                                            <p className='font-bold'>Salida:
-                                                <span className='font-normal'>{room.estadias[0].fechaSalida.toLocaleDateString()}</span>{' '}-{' '}
-                                                <span className='font-normal'>{room.estadias[0].fechaSalida.toLocaleTimeString('pe', { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
+                                            <p className='font-bold'>Check-Out:
+                                                <span className='font-semibold'>{' '}{room.estadias[0].fechaSalida.toLocaleDateString()}</span>{' '}-{' '}
+                                                <span className='font-semibold'>{' '}{room.estadias[0].fechaSalida.toLocaleTimeString('pe', { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
                                             </p>
                                         </div>
                                         <div></div>
+                                    </div>
+                                </div>
+                                :
+                                null
+                            }
+
+                            {isReservadaHoy
+                                ?
+                                <div className='absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 text-zinc-950 flex gap-2 items-center bg-zinc-50 px-2 py-1 rounded-2xl justify-start w-1/2'>
+                                    {/* <Icon icon="svg-spinners:clock" width={28} height={28} className='' /> */}
+                                    <div className='flex flex-col items-center w-full'>
+                                        <p className='font-semibold'>Recojo</p>
+                                        <div className='text-sm font-bold'>Hora: <span className='font-semibold'>{reserva.horaRecojo ? format(reserva.horaRecojo, 'hh:mm a') : 'N/A'}</span></div>
+                                        {reserva.horaRecojo ? <p className="animate-bounce p-0 m-0 text-xl">...</p> : null}
+                                        {reserva.precioRecojo && reserva.precioRecojo > 0 ? <TruckIcon className='text-black' /> : null}
                                     </div>
                                 </div>
                                 :

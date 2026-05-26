@@ -39,6 +39,7 @@ export default async function RecepcionPage() {
     habitaciones.sort((a, b) => a.numero - b.numero);
     // get reservas with day of entrada is now
     const reservas = await db.query.reserva.findMany({
+        where: (reserva, { eq, or }) => or(eq(reserva.estado, 'confirmado'), eq(reserva.estado, 'confirmado-recojo'), eq(reserva.estado, 'no-confirmado')),
         with: {
             habitacion: true,
         },

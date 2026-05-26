@@ -163,18 +163,20 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
         }
     }
 
-    const content = isOpen ? (
-        <div className="h-full w-full items-start justify-center overflow-auto px-4 pb-24 pt-20 ">
-            <div className="flex flex-col gap-2">
-                <h1 className="text-medium font-semibold text-white">N° {room.numero}</h1>
-                <Divider className="mb-1 mt-1" />
-                {/* <Form
+    const content = isOpen
+        ?
+        (
+            <div className="h-full w-full items-start justify-center overflow-auto px-4 pb-24 pt-20 ">
+                <div className="flex flex-col gap-2">
+                    <h1 className="text-medium font-semibold text-white">N° {room.numero}</h1>
+                    <Divider className="mb-1 mt-1" />
+                    {/* <Form
                     {...form}
                     className="w-full"
                     validationBehavior="native"
                 > */}
-                <form className='space-y-5' onSubmit={form.handleSubmit(onSubmit)}>
-                    {/* <Input
+                    <form className='space-y-5' onSubmit={form.handleSubmit(onSubmit)}>
+                        {/* <Input
                         autoFocus
                         fullWidth
                         isRequired
@@ -188,82 +190,82 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
                         labelPlacement="outside"
                         placeholder="P.e. Coca-Cola"
                     /> */}
-                    <Controller
-                        control={form.control}
-                        name='productoId'
-                        render={({ field: { value, onChange } }) => {
-                            return (
-                                <Autocomplete
-                                    className="max-w-xs"
-                                    defaultItems={productos}
-                                    label="Seleccione un producto"
-                                    labelPlacement="inside"
-                                    placeholder="Seleccione un producto"
-                                    variant="flat"
-                                    value={value}
-                                    // onChange={onChange}
-                                    onSelectionChange={(value) => onChange(value)}
-                                >
-                                    {(producto) => (
-                                        <AutocompleteItem
-                                            key={producto.id}
-                                            textValue={producto.nombre}
-                                        >
-                                            <div className="flex gap-2 items-center">
-                                                <Image
-                                                    alt={producto.nombre}
-                                                    className="shrink-0 size-8 object-contain"
-                                                    width={0}
-                                                    height={0}
-                                                    sizes='100vw'
-                                                    src={producto.imagen!}
-                                                />
-                                                <div className="flex flex-col">
-                                                    <span className="text-small">{producto.nombre}</span>
-                                                    {/* <span className="text-tiny text-default-400">{user.email}</span> */}
-                                                </div>
-                                            </div>
-                                        </AutocompleteItem>
-                                    )}
-                                </Autocomplete>
-                            )
-                        }}
-                    />
-                    <Divider className="mb-1 mt-1" />
-                    <Controller
-                        control={form.control}
-                        name='cantidad'
-                        render={({ field: { value, onChange } }) => {
-                            return (
-                                <>
-                                    <NumberInput
+                        <Controller
+                            control={form.control}
+                            name='productoId'
+                            render={({ field: { value, onChange } }) => {
+                                return (
+                                    <Autocomplete
+                                        className="max-w-xs"
+                                        defaultItems={productos}
+                                        label="Seleccione un producto"
+                                        labelPlacement="inside"
+                                        placeholder="Seleccione un producto"
+                                        variant="flat"
                                         value={value}
-                                        onChange={(value) => onChange(Number(value))}
-                                        isClearable
-                                        isRequired
-                                        isWheelDisabled
-                                        label="Cantidad"
-                                        labelPlacement='outside'
-                                        placeholder='P.e. 2'
-                                        classNames={{
-                                            inputWrapper: "group-data-[focus-visible=true]:outline-foreground",
-                                            label: "dark:text-default-800",
-                                            input: "dark:text-default-800",
-                                            clearButton: "dark:text-red-400",
-                                            errorMessage: "dark:text-red-400",
-                                        }}
-                                    />
-                                    {form.formState.errors.cantidad && (
-                                        <p className="text-red-500 text-xs mt-1">
-                                            {form.formState.errors.cantidad.message}
-                                        </p>
-                                    )}
-                                </>
-                            )
-                        }}
-                    />
-                    <Divider className="mb-1 mt-1" />
-                    {/* <Controller
+                                        // onChange={onChange}
+                                        onSelectionChange={(value) => onChange(value)}
+                                    >
+                                        {(producto) => (
+                                            <AutocompleteItem
+                                                key={producto.id}
+                                                textValue={producto.nombre}
+                                            >
+                                                <div className="flex gap-2 items-center">
+                                                    <Image
+                                                        alt={producto.nombre}
+                                                        className="shrink-0 size-8 object-contain"
+                                                        width={0}
+                                                        height={0}
+                                                        sizes='100vw'
+                                                        src={producto.imagen!}
+                                                    />
+                                                    <div className="flex flex-col">
+                                                        <span className="text-small">{producto.nombre}</span>
+                                                        {/* <span className="text-tiny text-default-400">{user.email}</span> */}
+                                                    </div>
+                                                </div>
+                                            </AutocompleteItem>
+                                        )}
+                                    </Autocomplete>
+                                )
+                            }}
+                        />
+                        <Divider className="mb-1 mt-1" />
+                        <Controller
+                            control={form.control}
+                            name='cantidad'
+                            render={({ field: { value, onChange } }) => {
+                                return (
+                                    <>
+                                        <NumberInput
+                                            value={value}
+                                            onChange={(value) => onChange(Number(value))}
+                                            isClearable
+                                            isRequired
+                                            isWheelDisabled
+                                            label="Cantidad"
+                                            labelPlacement='outside'
+                                            placeholder='P.e. 2'
+                                            classNames={{
+                                                inputWrapper: "group-data-[focus-visible=true]:outline-foreground",
+                                                label: "dark:text-default-800",
+                                                input: "dark:text-default-800",
+                                                clearButton: "dark:text-red-400",
+                                                errorMessage: "dark:text-red-400",
+                                            }}
+                                        />
+                                        {form.formState.errors.cantidad && (
+                                            <p className="text-red-500 text-xs mt-1">
+                                                {form.formState.errors.cantidad.message}
+                                            </p>
+                                        )}
+                                    </>
+                                )
+                            }}
+                        />
+                        <Divider className="mb-1 mt-1" />
+                        {/* <Controller
                         control={form.control}
                         name='tipoPagoId'
                         render={({ field: { value, onChange } }) => {
@@ -282,8 +284,8 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
                             )
                         }}
                     /> */}
-                    {/* <Divider className="mb-1 mt-1" /> */}
-                    {/* <Controller
+                        {/* <Divider className="mb-1 mt-1" /> */}
+                        {/* <Controller
                         control={form.control}
                         name='tipoComprobanteId'
                         render={({ field: { value, onChange } }) => {
@@ -302,23 +304,25 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Ha
                             )
                         }}
                     /> */}
-                    <Button className="mt-6 w-full" type="submit" variant='solid' color='success'>
-                        Agregar a la cuenta
-                    </Button>
-                </form>
-                {/* </Form> */}
+                        <Button className="mt-6 w-full" type="submit" variant='solid' color='success'>
+                            Agregar a la cuenta
+                        </Button>
+                    </form>
+                    {/* </Form> */}
+                </div>
             </div>
-        </div>
-    ) : (
-        // TODO: cambiar los botones dependiendo de la condicion de la habitacion
-        // habitacion esta disponible
-        // ?
-        renderButton(room.estado!, isReservadaHoy)
-        //     <Button fullWidth variant="solid" color="success">
-        //         Pagar
-        //     </Button>
-        // </>
-    );
+        )
+        :
+        (
+            // TODO: cambiar los botones dependiendo de la condicion de la habitacion
+            // habitacion esta disponible
+            // ?
+            renderButton(room.estado!, isReservadaHoy)
+            //     <Button fullWidth variant="solid" color="success">
+            //         Pagar
+            //     </Button>
+            // </>
+        );
     // console.log(form.formState.errors);
     // console.log(props);
     return (

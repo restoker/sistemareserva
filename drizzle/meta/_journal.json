@@ -43,6 +43,13 @@
       "when": 1778772414229,
       "tag": "0005_chief_demogoblin",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1779744456763,
+      "tag": "0006_easy_old_lace",
+      "breakpoints": true
     }
   ]
 }

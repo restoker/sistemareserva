@@ -1,0 +1,96 @@
+import db from "@/server";
+import RoomDown from "./roomDown";
+import { notFound } from "next/navigation";
+import { Reserva } from "@/interfaces";
+
+interface IProps {
+    roomId: string;
+}
+
+const RoomUp = async ({ roomId }: IProps) => {
+
+    const productos = await db.query.producto.findMany({
+        where: (producto, { eq }) => eq(producto.activo, true),
+        with: {
+            productoVenta: true,
+            kardex: true,
+        }
+    });
+
+    const room = await db.query.habitacion.findFirst({
+        where: (habitacion, { eq }) => eq(habitacion.id, roomId),
+        with: {
+            tipoHabitacion: {
+                columns: {
+                    imagen: true,
+                    nombre: true,
+                }
+            },
+            amenitiesHabitacion: {
+                with: {
+                    amenities: {
+                        columns: {
+                            nombre: true,
+                            imagen: true,
+                        }
+                    }
+                },
+                columns: {
+                    amenitiesId: true,
+                    habitacionId: true,
+                    id: true,
+                }
+            },
+            estadias: {
+                where: (estadia, { eq }) => eq(estadia.checkOut, false),
+                with: {
+                    huesped: {
+                        columns: {
+                            nombreCompleto: true,
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // const reserva = await db.query.reserva.findMany({
+    //     where: (reserva, { eq, and }) => and(eq(reserva.habitacionId, roomId), eq()),
+    // });
+
+    // reserva del dia
+    const reservaOfDay = await db.query.reserva.findFirst({
+        where: (reserva, { eq, and, or }) => and(eq(reserva.fechaEntrada, new Date()), eq(reserva.habitacionId, roomId), or(eq(reserva.estado, 'confirmado'), eq(reserva.estado, 'confirmado-recojo'), eq(reserva.estado, 'no-confirmado'))),
+        with: {
+            clienteReservante: {
+                columns: {
+                    nombreCompleto: true,
+                }
+            },
+            habitacion: {
+                columns: {
+                    numero: true,
+                }
+            },
+        }
+    });
+
+    // if (!room) {
+    //     notFound();
+    // }
+
+    // if ()
+    console.log(room);
+
+    return (
+        <div>
+            <RoomDown
+                productos={productos}
+                room={room!}
+                reserva={reservaOfDay || {} as Reserva}
+            />
+        </div>
+    )
+}
+
+export default RoomUp

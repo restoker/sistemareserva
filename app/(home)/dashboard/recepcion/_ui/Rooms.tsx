@@ -1,9 +1,10 @@
-"use client";
+// "use client";
 
 // import React from "react";
 import { cn } from "@heroui/react";
 import Room from "./Room";
 import { Habitacion, Producto, TipoComprobante, TipoPago } from "@/interfaces";
+import RoomUp from "./room/RoomUp";
 // import PlaceListItem from "./place-list-item";
 const Rooms = ({
     rooms, className, reservadasHoy, reservasIdWithRoom, productos, tiposDePago, comprobantesPago
@@ -22,15 +23,22 @@ const Rooms = ({
         >
             {rooms.map((room) => (
                 // <PlaceListItem key={place.id} {...place} />
-                <Room
+                // <Room
+                //     key={room.id}
+                //     room={room}
+                //     reservadasHoy={reservadasHoy}
+                //     reservasIdWithRoom={reservasIdWithRoom}
+                //     productos={productos}
+                //     tiposDePago={tiposDePago}
+                //     comprobantesPago={comprobantesPago}
+                // />
+                <div
                     key={room.id}
-                    room={room}
-                    reservadasHoy={reservadasHoy}
-                    reservasIdWithRoom={reservasIdWithRoom}
-                    productos={productos}
-                    tiposDePago={tiposDePago}
-                    comprobantesPago={comprobantesPago}
-                />
+                >
+                    <RoomUp
+                        roomId={room.id}
+                    />
+                </div>
             ))}
         </div>
     )

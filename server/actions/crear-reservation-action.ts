@@ -3,7 +3,7 @@
 import { crearReservaSchema } from "@/types/crear-reserva-schema";
 import { actionClient } from "@/types/safe-action";
 import db from "..";
-import { adelantoHabitacion, caja, clienteReservante, comprobantePago, ingreso, recojo, reserva, tipoComprobantePago } from "../schema";
+import { adelantoHabitacion, caja, clienteReservante, comprobantePago, egreso, ingreso, recojo, reserva, tipoComprobantePago } from "../schema";
 import { auth } from "../auth";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -119,11 +119,23 @@ export const crearReservaAction = actionClient
                             ...(precioRecojo && { precio: Number(precioRecojo) }),
                             ...(horaRecojoNormlz && { hora: horaRecojoNormlz }),
                             ...(recojoPagado !== undefined && { isPaid: recojoPagado }),
+                            ...(recojoPagado !== undefined && { cajaId: recojoPagado ? cajaExiste.id : null }),
                         }).where(eq(recojo.id, recojoExiste.id));
-                        // TODO: quitar del saldo actual de la caja, si el cliente pide que se le devuelva su pago por recojo
-                        await db.update(caja).set({
 
-                        })
+                        if (recojoPagado !== undefined && !recojoPagado) {
+                            // TODO: quitar del saldo actual de la caja, si el cliente pide que se le devuelva su pago por recojo
+                            // crear egreso
+                            await db.insert(egreso).values({
+                                descripcion: "Reembolso de recojo",
+                                monto: Number(precioRecojo),
+                                cajaId: cajaExiste.id,
+                                motivo: "caja-fuerte",
+                            })
+                        }
+                        // TODO: quitar del saldo actual de la caja, si el cliente pide que se le devuelva su pago por recojo
+                        // await db.update(caja).set({
+
+                        // })
 
                         // }
                     } else {
@@ -206,6 +218,7 @@ export const crearReservaAction = actionClient
                             hora: horaRecojoNormlz!,
                             roomId: habitaionExiste.id,
                             isPaid: recojoPagado!,
+                            ...(recojoPagado && { cajaId: cajaExiste.id }),
                         });
                     }
 
@@ -275,6 +288,7 @@ export const crearReservaAction = actionClient
                         hora: horaRecojoNormlz!,
                         roomId: habitaionExiste.id,
                         isPaid: recojoPagado!,
+                        ...(!!recojoPagado && { cajaId: cajaExiste.id }),
                     });
                 }
                 // Crear adelanto
@@ -352,6 +366,7 @@ export const crearReservaAction = actionClient
                             hora: horaRecojoNormlz!,
                             roomId: habitaionExiste.id,
                             isPaid: recojoPagado!,
+                            ...(!!recojoPagado && { cajaId: cajaExiste.id }),
                         });
                     }
 
@@ -419,6 +434,7 @@ export const crearReservaAction = actionClient
                         hora: horaRecojoNormlz!,
                         roomId: habitaionExiste.id,
                         isPaid: recojoPagado!,
+                        ...(!!recojoPagado && { cajaId: cajaExiste.id }),
                     });
                 }
                 // TODO: genera comprobante al pagar la reservación

@@ -112,6 +112,10 @@ export default async function CajaPage() {
         where: (egreso, { eq }) => eq(egreso.cajaId, caja.id),
     });
 
+    const recojos = await db.query.recojo.findMany({
+        where: (recojo, { eq }) => eq(recojo.cajaId, caja.id),
+    })
+
     // console.log(ventas);
     return (
         <Dashboard>

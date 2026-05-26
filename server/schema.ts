@@ -550,6 +550,7 @@ export const recojo = pgTable('recojo', {
     roomId: text('roomId').notNull().references(() => habitacion.id),
     reservaId: text('reservaId').notNull().references(() => reserva.id),
     comprobantePagoId: integer('comprobantePagoId').references(() => comprobantePago.id),
+    cajaId: text('cajaId').references(() => caja.id),
 });
 // export const tipoProcesoVenta = pgTable('tipoProcesoVenta', {
 //     id: text("id")

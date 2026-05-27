@@ -50,6 +50,13 @@
       "when": 1779744456763,
       "tag": "0006_easy_old_lace",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1779840356284,
+      "tag": "0007_fixed_red_ghost",
+      "breakpoints": true
     }
   ]
 }

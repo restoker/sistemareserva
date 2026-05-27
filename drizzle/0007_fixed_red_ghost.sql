@@ -1,0 +1,2 @@
+ALTER TABLE "recojo" ADD COLUMN "tipoPagoRecojoId" text;--> statement-breakpoint
+ALTER TABLE "recojo" ADD CONSTRAINT "recojo_tipoPagoRecojoId_tipoPago_id_fk" FOREIGN KEY ("tipoPagoRecojoId") REFERENCES "public"."tipoPago"("id") ON DELETE no action ON UPDATE no action;

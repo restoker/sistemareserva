@@ -27,3 +27,4 @@ export * from './caja';
 export * from './alquileres';
 export * from './compras';
 export * from './productosVentas';
+export * from './recojo';

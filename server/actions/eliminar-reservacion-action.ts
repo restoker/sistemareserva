@@ -102,7 +102,7 @@ export const eliminarReservacionAction = actionClient
             return { ok: true, msg: 'La reserva se eliminó correctamente' };
 
         } catch (error) {
-            console.log(error);
+            // console.log(error);
             return { ok: false, msg: 'Error al eliminar la reserva' };
         }
     })

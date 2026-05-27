@@ -114,8 +114,10 @@ export default async function CajaPage() {
 
     const recojos = await db.query.recojo.findMany({
         where: (recojo, { eq }) => eq(recojo.cajaId, caja.id),
-    })
+        with: {
 
+        }
+    })
     // console.log(ventas);
     return (
         <Dashboard>
@@ -127,6 +129,7 @@ export default async function CajaPage() {
                 ingresosVenta={ingresos}
                 alquileres={alquileres}
                 ventas={ventas}
+                recojos={recojos}
             />
         </Dashboard>
     )

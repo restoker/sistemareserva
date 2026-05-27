@@ -15,7 +15,7 @@ import { revalidatePath } from "next/cache";
 
 export const crearReservaAction = actionClient
     .inputSchema(crearReservaSchema)
-    .action(async ({ parsedInput: { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation, total, habitacionId, dataRange, id, tipoPagoId, fechaEntrada, fechaSalida, horaRecojoNormlz, cancelado, indice, duracion, precioHabitacion, color, esConRecojo, recojoPagado } }) => {
+    .action(async ({ parsedInput: { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation, total, habitacionId, dataRange, id, tipoPagoId, fechaEntrada, fechaSalida, horaRecojoNormlz, cancelado, indice, duracion, precioHabitacion, color, esConRecojo, recojoPagado, tipoPagoRecojoId } }) => {
         // console.log('Creating reservation with data:', { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation });
         // console.log({recojoPagado});
         // console.log({esConRecojo});
@@ -115,11 +115,20 @@ export const crearReservaAction = actionClient
                         //         ...(horaRecojoNormlz && { hora: horaRecojoNormlz }),
                         //     }).where(eq(recojo.id, recojoExiste.id));
                         // } else {
+
+                        let tipoPagoRecojoExiste;
+                        if (tipoPagoRecojoId && recojoPagado && tipoPagoRecojoId.trim().length > 0) {
+                            tipoPagoRecojoExiste = await db.query.tipoPago.findFirst({
+                                where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoId),
+                            });
+                        }
+
                         await db.update(recojo).set({
                             ...(precioRecojo && { precio: Number(precioRecojo) }),
                             ...(horaRecojoNormlz && { hora: horaRecojoNormlz }),
                             ...(recojoPagado !== undefined && { isPaid: recojoPagado }),
                             ...(recojoPagado !== undefined && { cajaId: recojoPagado ? cajaExiste.id : null }),
+                            ...(recojoPagado !== undefined && { tipoPagoId: recojoPagado && tipoPagoRecojoExiste ? tipoPagoRecojoExiste.id : null }),
                         }).where(eq(recojo.id, recojoExiste.id));
 
                         if (recojoPagado !== undefined && !recojoPagado) {
@@ -130,6 +139,7 @@ export const crearReservaAction = actionClient
                                 monto: Number(precioRecojo),
                                 cajaId: cajaExiste.id,
                                 motivo: "caja-fuerte",
+
                             })
                         }
                         // TODO: quitar del saldo actual de la caja, si el cliente pide que se le devuelva su pago por recojo
@@ -209,6 +219,13 @@ export const crearReservaAction = actionClient
                     }).returning();
 
                     if (esConRecojo) {
+
+                        let tipoPagoRecojoExiste;
+                        if (tipoPagoRecojoId && recojoPagado && tipoPagoRecojoId.trim().length > 0) {
+                            tipoPagoRecojoExiste = await db.query.tipoPago.findFirst({
+                                where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoId),
+                            });
+                        }
                         // crear recojo
                         await db.insert(recojo).values({
                             precio: precioRecojo as number,
@@ -218,7 +235,8 @@ export const crearReservaAction = actionClient
                             hora: horaRecojoNormlz!,
                             roomId: habitaionExiste.id,
                             isPaid: recojoPagado!,
-                            ...(recojoPagado && { cajaId: cajaExiste.id }),
+                            ...(!!recojoPagado && { cajaId: cajaExiste.id }),
+                            ...(!!recojoPagado && tipoPagoRecojoExiste && { tipoPagoId: tipoPagoRecojoExiste.id }),
                         });
                     }
 
@@ -279,6 +297,13 @@ export const crearReservaAction = actionClient
                 }).returning();
 
                 if (esConRecojo) {
+
+                    let tipoPagoRecojoExiste;
+                    if (tipoPagoRecojoId && recojoPagado && tipoPagoRecojoId.trim().length > 0) {
+                        tipoPagoRecojoExiste = await db.query.tipoPago.findFirst({
+                            where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoId),
+                        });
+                    }
                     // crear recojo
                     await db.insert(recojo).values({
                         precio: precioRecojo as number,
@@ -289,6 +314,7 @@ export const crearReservaAction = actionClient
                         roomId: habitaionExiste.id,
                         isPaid: recojoPagado!,
                         ...(!!recojoPagado && { cajaId: cajaExiste.id }),
+                        ...(!!recojoPagado && tipoPagoRecojoExiste && { tipoPagoId: tipoPagoRecojoExiste.id }),
                     });
                 }
                 // Crear adelanto
@@ -357,6 +383,12 @@ export const crearReservaAction = actionClient
                     }).returning();
 
                     if (esConRecojo) {
+                        let tipoPagoRecojoExiste;
+                        if (tipoPagoRecojoId && recojoPagado && tipoPagoRecojoId.trim().length > 0) {
+                            tipoPagoRecojoExiste = await db.query.tipoPago.findFirst({
+                                where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoId),
+                            });
+                        }
                         // crear recojo
                         await db.insert(recojo).values({
                             precio: precioRecojo as number,
@@ -367,6 +399,7 @@ export const crearReservaAction = actionClient
                             roomId: habitaionExiste.id,
                             isPaid: recojoPagado!,
                             ...(!!recojoPagado && { cajaId: cajaExiste.id }),
+                            ...(!!recojoPagado && tipoPagoRecojoExiste && { tipoPagoId: tipoPagoRecojoExiste.id }),
                         });
                     }
 
@@ -425,6 +458,12 @@ export const crearReservaAction = actionClient
                 }).returning();
 
                 if (esConRecojo) {
+                    let tipoPagoRecojoExiste;
+                    if (tipoPagoRecojoId && recojoPagado && tipoPagoRecojoId.trim().length > 0) {
+                        tipoPagoRecojoExiste = await db.query.tipoPago.findFirst({
+                            where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoId),
+                        });
+                    }
                     // crear recojo
                     await db.insert(recojo).values({
                         precio: precioRecojo as number,
@@ -435,6 +474,7 @@ export const crearReservaAction = actionClient
                         roomId: habitaionExiste.id,
                         isPaid: recojoPagado!,
                         ...(!!recojoPagado && { cajaId: cajaExiste.id }),
+                        ...(!!recojoPagado && tipoPagoRecojoExiste && { tipoPagoId: tipoPagoRecojoExiste.id }),
                     });
                 }
                 // TODO: genera comprobante al pagar la reservación

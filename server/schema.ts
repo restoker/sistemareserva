@@ -548,6 +548,7 @@ export const recojo = pgTable('recojo', {
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
     isActive: boolean('isActive').default(true),
     roomId: text('roomId').notNull().references(() => habitacion.id),
+    tipoPagoRecojoId: text('tipoPagoRecojoId').references(() => tipoPago.id),
     reservaId: text('reservaId').notNull().references(() => reserva.id),
     comprobantePagoId: integer('comprobantePagoId').references(() => comprobantePago.id),
     cajaId: text('cajaId').references(() => caja.id),

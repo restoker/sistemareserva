@@ -19,7 +19,7 @@ export const validatCodeAction = async (type: 'send' | 'verify' | 'authorized', 
             const token = await generateTwoFactorToken(userAdmin.email, userAdmin.id);
             if (!token) return { ok: false, msg: 'Token not generated' };
             await sendTwoFactorTokenByEmail(token[0].email, token[0].token);
-            return { ok: true, msg: 'Se envio un token de autenticación a su correo', type: 'send' };
+            return { ok: true, msg: 'Se envio un token de validación a su correo', type: 'send' };
         } else if (type === 'verify') {
             const twoFactorToken = await getTwoFactorTokenByEmail(process.env.EMAIL_ADMIN || '');
             if (!twoFactorToken) return { ok: false, msg: 'Token no válido' };

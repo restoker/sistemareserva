@@ -2,6 +2,7 @@ import db from "@/server";
 import Dashboard from "../../_ui/Dashboard";
 import FormReservation, { ReservaAux } from "../_ui/FormReservation";
 import { Reserva } from "@/interfaces";
+import { notFound, redirect } from "next/navigation";
 
 export default async function EditReservationPage({ searchParams }: { searchParams: Promise<{ id: string, room: string }> }) {
     const { id, room } = await searchParams;
@@ -110,6 +111,11 @@ export default async function EditReservationPage({ searchParams }: { searchPara
             }
         }
     }
+
+    if (!reserva) {
+        redirect('/dashboard/reservas');
+    }
+
     // console.log(idReserva);
     // console.log(room);
     return (

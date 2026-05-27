@@ -395,14 +395,28 @@ const RoomDown = ({ room, productos, reserva }: { room: Habitacion & { estadias?
                                 :
                                 null
                             }
-
+                            {
+                                isReservadaHoy
+                                    ?
+                                    <Image
+                                        className='size-16 absolute bottom-2 right-5'
+                                        src={'/img/reservado.png'}
+                                        height={0}
+                                        width={0}
+                                        sizes='100vw'
+                                        alt='reservado'
+                                    />
+                                    :
+                                    null
+                            }
                             {isReservadaHoy
                                 ?
-                                <div className='absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 text-zinc-950 flex gap-2 items-center bg-zinc-50 px-2 py-1 rounded-2xl justify-start w-1/2'>
+                                <div className='absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 text-zinc-950 flex gap-2 items-center bg-zinc-50 px-2 py-1 rounded-2xl justify-start w-2/3'>
                                     {/* <Icon icon="svg-spinners:clock" width={28} height={28} className='' /> */}
                                     <div className='flex flex-col items-center w-full'>
-                                        <p className='font-semibold'>Recojo</p>
-                                        <div className='text-sm font-bold'>Hora: <span className='font-semibold'>{reserva.horaRecojo ? format(reserva.horaRecojo, 'hh:mm a') : 'N/A'}</span></div>
+                                        <p className='text-center text-medium font-bold'>Habitacion Reservada</p>
+                                        {/* <p className='font-semibold'>Recojo</p> */}
+                                        <div className='text-sm font-bold'>Hora recojo: <span className='font-semibold'>{reserva.horaRecojo ? format(reserva.horaRecojo, 'hh:mm a') : 'N/A'}</span></div>
                                         {reserva.horaRecojo ? <p className="animate-bounce p-0 m-0 text-xl">...</p> : null}
                                         {reserva.precioRecojo && reserva.precioRecojo > 0 ? <TruckIcon className='text-black' /> : null}
                                     </div>

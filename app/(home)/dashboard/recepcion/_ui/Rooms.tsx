@@ -9,7 +9,10 @@ import RoomUp from "./room/RoomUp";
 const Rooms = ({
     rooms, className, reservadasHoy, reservasIdWithRoom, productos, tiposDePago, comprobantesPago
 }: {
-    rooms: Habitacion[]; className?: string; reservadasHoy?: number[]; reservasIdWithRoom?: { room: number, id: string }[];
+    rooms: Habitacion[];
+    className?: string;
+    reservadasHoy?: number[];
+    reservasIdWithRoom?: { room: number, id: string }[];
     productos: Producto[];
     tiposDePago: TipoPago[];
     comprobantesPago: TipoComprobante[];

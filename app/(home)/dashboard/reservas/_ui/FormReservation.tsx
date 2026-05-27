@@ -152,6 +152,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
             precioHabitacion: precio,
             color: '#FFF',
             recojoPagado: false,
+            tipoPagoRecojoId: '',
         }
     });
 
@@ -218,6 +219,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
     }
     // actualiza los datos de la reserva
     const checkReserva = async () => {
+        setLoading(true);
         if (editMode) {
             setCurrentReservation(editMode);
             setChargeReserva(true);
@@ -257,11 +259,13 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                     // setValue('precioRecojo', reserva.recojo.precio);
                     setValue('observation', reserva.recojo.observacion);
                     setValue('recojoPagado', reserva.recojo.isPaid as boolean);
+                    setValue('tipoPagoRecojoId', reserva.recojo.tipoPagoRecojoId || '');
                 }
 
                 if (reserva.duracion) setDuracion(reserva.duracion);
             }
         }
+        setLoading(false);
     }
 
     const daysBetween = (date1: Date, date2: Date) => {
@@ -980,7 +984,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                                 name='recojoPagado'
                                                 isSelected={value}
                                                 onValueChange={(e) => {
-                                                    console.log(e);
+                                                    // console.log(e);
                                                     onChange(e)
                                                 }}
                                                 color='success'
@@ -997,6 +1001,43 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                         )}
                                     />
                                 </fieldset>
+
+                                {/* tipo de pago */}
+                                {watch('recojoPagado') ?
+                                    < div className="flex w-full flex-col flex-wrap md:flex-nowrap gap-1 pb-2">
+                                        <label htmlFor="tipoPagoRecojoId" className="block text-sm/6 font-bold text-white">
+                                            Seleccione el tipo de pago  <span className="text-red-500 text-xl">*</span>
+                                        </label>
+                                        <Controller
+                                            control={control}
+                                            name='tipoPagoRecojoId'
+                                            render={({ field: { value, onChange } }) => {
+                                                return (
+                                                    <div className="grid grid-cols-1">
+                                                        <select
+                                                            onChange={onChange}
+                                                            value={value}
+                                                            id="tipoPagoRecojoId"
+                                                            name="tipoPagoRecojoId"
+                                                            className="col-start-1 row-start-1 w-full appearance-none rounded-xl py-2 pr-8 pl-3 text-base text-zinc-950 outline-1 -outline-offset-1 outline-white/10 *:bg-gray-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime-400 sm:text-sm/6 bg-white hover:bg-gray-100"
+                                                        >
+                                                            <option value="">Seleccione un tipo de pago</option>
+                                                            {tiposPago.map((tipo) => (
+                                                                <option key={tipo.id} value={tipo.id}>{tipo.nombre}</option>
+                                                            ))}
+                                                        </select>
+                                                        <ChevronDownIcon
+                                                            aria-hidden="true"
+                                                            className="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end text-gray-950 sm:size-4"
+                                                        />
+                                                    </div>
+                                                )
+                                            }}
+                                        />
+                                    </div>
+                                    :
+                                    null
+                                }
 
                                 {/* hora recojo */}
                                 <div className='flex w-full flex-wrap md:flex-nowrap gap-4'>
@@ -1061,7 +1102,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                             :
                             null
                     }
-                </div>
+                </div >
 
                 <div className="mt-5 sm:mt-6 sm:grid sm:grid-flow-row-dense py-5">
                     {/* Todo modificar el estilo de los botones para cancelar o eliminar las reservas*/}

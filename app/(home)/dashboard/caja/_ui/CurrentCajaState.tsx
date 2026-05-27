@@ -1,5 +1,5 @@
 'use client';
-import { Alquileres, Caja, Egresos, Ingresos, Venta } from '@/interfaces'
+import { Alquileres, Caja, Egresos, Ingresos, Recojo, Venta } from '@/interfaces'
 import formatPrice from '@/lib/format-price';
 // import { set } from 'lodash';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -14,9 +14,10 @@ interface IProps {
     ingresosVenta: Ingresos[];
     alquileres: Alquileres[];
     ventas: Venta[]
+    recojos: Recojo[];
 }
 
-const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquileres, ventas }: IProps) => {
+const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquileres, ventas, recojos }: IProps) => {
     const [egresosResumen, setegresosResumen] = useState(0);
     const [closemodal, setClosemodal] = useState(false);
     // const [otros, setOtros] = useState(0);
@@ -136,6 +137,24 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
         }, 0);
     }, [alquileres]);
 
+    const recojosTotal = useMemo(() => {
+        // return recojos.reduce((acc, recojo) => {
+        //     if (recojo.tipoPago.nombre.toLowerCase() === 'plin') {
+        //         setPlin((state) => state + recojo.recivio);
+        //     }
+        //     if (recojo.tipoPago.nombre.includes('YAPE')) {
+        //         setYape((state) => state + recojo.recivio);
+        //     }
+        //     if (recojo.tipoPago.nombre.includes('Tarjeta')) {
+        //         setTarjeta((state) => state + recojo.recivio);
+        //     }
+        //     if (recojo.tipoPago.nombre.toLowerCase() === 'efectivo') {
+        //         setEfectivo((state) => state + recojo.recivio);
+        //     }
+        //     return acc + recojo.recivio;
+        // }, 0);
+    }, [recojos]);
+
 
     // useEffect(() => {
     //     if (egresos.length === 0) return;
@@ -185,8 +204,9 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
 
     return (
         <>
-            <ModalCerrarCaja open={closemodal} setOpen={setClosemodal} idCaja={caja.id} monto={caja.montoApertura + totalOtrosIngresos + ingresosVentaTotal + alquileresTotal - egresosTotal} />
-            {/* <div className="bg-gray-50 py-2 dark:bg-zinc-800">
+            <div className="bg-gray-50 py-5 dark:bg-zinc-800">
+                <ModalCerrarCaja open={closemodal} setOpen={setClosemodal} idCaja={caja.id} monto={caja.montoApertura + totalOtrosIngresos + ingresosVentaTotal + alquileresTotal - egresosTotal} />
+                {/* <div className="bg-gray-50 py-2 dark:bg-zinc-800">
                 <div className="mx-auto max-w-2xl px-6 lg:max-w-7xl lg:px-8">
                     <div className='flex justify-between'>
                         <h2 className="text-3xl font-bold text-lime-600 dark:text-lime-400">Caja de: {caja.usuario.name}</h2>
@@ -327,76 +347,89 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
                     </div>
                 </div>
             </div> */}
-            <dl className="grid w-full grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3">
-                {data.map(({ title, value, change, changeType, iconName, trendChipPosition }, index) => (
-                    <Card key={index} className="dark:border-default-100 border border-transparent">
-                        <div className="flex p-4">
-                            <div
-                                className={cn("mt-1 flex h-8 w-8 items-center justify-center rounded-md", {
-                                    "bg-success-50": changeType === "positive",
-                                    "bg-warning-50": changeType === "neutral",
-                                    "bg-danger-50": changeType === "negative",
-                                })}
-                            >
-                                {changeType === "positive" ? (
-                                    <Icon className="text-success" icon={iconName} width={20} />
-                                ) : changeType === "neutral" ? (
-                                    <Icon className="text-warning" icon={iconName} width={20} />
-                                ) : (
-                                    <Icon className="text-danger" icon={iconName} width={20} />
-                                )}
-                            </div>
 
-                            <div className="flex flex-col gap-y-2">
-                                <dt className="text-small text-default-500 mx-4 font-medium">{title}</dt>
-                                <dd className="text-default-700 px-4 text-2xl font-semibold">{value}</dd>
-                            </div>
-
-                            <Chip
-                                className={cn("absolute right-4", {
-                                    "top-4": trendChipPosition === "top",
-                                    "bottom-4": trendChipPosition === "bottom",
-                                })}
-                                classNames={{
-                                    content: "font-semibold text-[0.65rem]",
-                                }}
-                                color={
-                                    changeType === "positive"
-                                        ? "success"
-                                        : changeType === "neutral"
-                                            ? "warning"
-                                            : "danger"
-                                }
-                                radius="sm"
-                                size="sm"
-                                startContent={
-                                    changeType === "positive" ? (
-                                        <Icon height={12} icon={"solar:arrow-right-up-linear"} width={12} />
+                <div className='flex justify-between'>
+                    <h2 className="text-3xl font-bold text-lime-600 dark:text-lime-400">Caja de: {caja.usuario.name}</h2>
+                    <div>
+                        <button
+                            className="bg-red-500 text-white px-4 py-2 rounded cursor-pointer font-bold hover:bg-red-400"
+                            onClick={() => handleCajaChange()}
+                        >
+                            Cerrar caja
+                        </button>
+                    </div>
+                </div>
+                <dl className="grid w-full grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 pt-4">
+                    {data.map(({ title, value, change, changeType, iconName, trendChipPosition }, index) => (
+                        <Card key={index} className="dark:border-default-100 border border-transparent">
+                            <div className="flex p-4">
+                                <div
+                                    className={cn("mt-1 flex h-8 w-8 items-center justify-center rounded-md", {
+                                        "bg-success-50": changeType === "positive",
+                                        "bg-warning-50": changeType === "neutral",
+                                        "bg-danger-50": changeType === "negative",
+                                    })}
+                                >
+                                    {changeType === "positive" ? (
+                                        <Icon className="text-success" icon={iconName} width={20} />
                                     ) : changeType === "neutral" ? (
-                                        <Icon height={12} icon={"solar:arrow-right-linear"} width={12} />
+                                        <Icon className="text-warning" icon={iconName} width={20} />
                                     ) : (
-                                        <Icon height={12} icon={"solar:arrow-right-down-linear"} width={12} />
-                                    )
-                                }
-                                variant="flat"
-                            >
-                                {change}
-                            </Chip>
-                        </div>
+                                        <Icon className="text-danger" icon={iconName} width={20} />
+                                    )}
+                                </div>
 
-                        <div className="bg-default-100">
-                            <Button
-                                fullWidth
-                                className="text-default-500 flex justify-start text-xs data-pressed:scale-100"
-                                radius="none"
-                                variant="light"
-                            >
-                                View All
-                            </Button>
-                        </div>
-                    </Card>
-                ))}
-            </dl>
+                                <div className="flex flex-col gap-y-2">
+                                    <dt className="text-small text-default-500 mx-4 font-medium">{title}</dt>
+                                    <dd className="text-default-700 px-4 text-2xl font-semibold">{value}</dd>
+                                </div>
+
+                                <Chip
+                                    className={cn("absolute right-4", {
+                                        "top-4": trendChipPosition === "top",
+                                        "bottom-4": trendChipPosition === "bottom",
+                                    })}
+                                    classNames={{
+                                        content: "font-semibold text-[0.65rem]",
+                                    }}
+                                    color={
+                                        changeType === "positive"
+                                            ? "success"
+                                            : changeType === "neutral"
+                                                ? "warning"
+                                                : "danger"
+                                    }
+                                    radius="sm"
+                                    size="sm"
+                                    startContent={
+                                        changeType === "positive" ? (
+                                            <Icon height={12} icon={"solar:arrow-right-up-linear"} width={12} />
+                                        ) : changeType === "neutral" ? (
+                                            <Icon height={12} icon={"solar:arrow-right-linear"} width={12} />
+                                        ) : (
+                                            <Icon height={12} icon={"solar:arrow-right-down-linear"} width={12} />
+                                        )
+                                    }
+                                    variant="flat"
+                                >
+                                    {change}
+                                </Chip>
+                            </div>
+
+                            <div className="bg-default-100">
+                                <Button
+                                    fullWidth
+                                    className="text-default-500 flex justify-start text-xs data-pressed:scale-100"
+                                    radius="none"
+                                    variant="light"
+                                >
+                                    View All
+                                </Button>
+                            </div>
+                        </Card>
+                    ))}
+                </dl>
+            </div>
         </>
     )
 }

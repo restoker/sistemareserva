@@ -1,22 +1,32 @@
 'use client';
 
-import { useState } from "react";
 import { adelantoRoomAction } from "@/server/actions/room-ocuped/adelanto-room-action";
 import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
 import z from "zod";
 import { adelantoFormSchema } from "@/types/adelanto-form-schema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { addToast, Button, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader, NumberInput, Select, SelectItem, Textarea, useDisclosure } from "@heroui/react";
+import { addToast, Button, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader, NumberInput, Select, SelectItem, Textarea } from "@heroui/react";
 import { CurrencyDollarIcon } from "@heroicons/react/24/outline";
 // import { useParams } from "next/navigation";
-import { Hospedaje, TipoPago } from "@/interfaces";
+import { Hospedaje, TipoComprobante, TipoPago } from "@/interfaces";
 // import { crearIngresoSchema } from "@/types/crear-ingreso-schema";
 
-const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago }: { isOpen: boolean; onOpen: () => void; onOpenChange: () => void; hospedaje: Hospedaje; tiposPago: TipoPago[] }) => {
+interface IProps {
+    isOpen: boolean;
+    onOpen: () => void;
+    onOpenChange: () => void;
+    hospedaje: Hospedaje;
+    tiposPago: TipoPago[];
+    tipoComprobantes: TipoComprobante[];
+}
+
+const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago, tipoComprobantes }: IProps) => {
     // const { isOpen, onOpen, onOpenChange } = useDisclosure();
     // const { id } = useParams<{ id: string }>();
     // const [loading, setLoading] = useState(false);
+    const tiposNormalized = tiposPago.filter(pago => pago.nombre !== 'Falta pagar');
+
     const form = useForm<z.infer<typeof adelantoFormSchema>>({
         mode: 'onSubmit',
         resolver: zodResolver(adelantoFormSchema),
@@ -25,6 +35,7 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago 
             monto: 0,
             descripcion: '',
             tipoPagoId: '',
+            tipoComprobanteId: '',
         }
     });
 
@@ -116,6 +127,7 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago 
                                             <p className="text-red-500 text-sm">{form.formState.errors.monto.message}</p>
                                         )}
                                     </div>
+
                                     <div>
                                         <Controller
                                             control={form.control}
@@ -131,11 +143,40 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago 
                                                     label="Tipo de pago"
                                                     value={value}
                                                     onChange={onChange}
-                                                    disabledKeys={["7d8b60ff-c651-4cec-8ebf-6615155e98f9"]}
+                                                    // disabledKeys={["7d8b60ff-c651-4cec-8ebf-6615155e98f9"]}
                                                     variant="bordered"
                                                 >
-                                                    {tiposPago.map((pago) => (
+                                                    {tiposNormalized.map((pago) => (
                                                         <SelectItem key={pago.id}>{pago.nombre}</SelectItem>
+                                                    ))}
+                                                </Select>
+                                            )}
+                                        />
+                                        {form.formState.errors.tipoPagoId && (
+                                            <p className="text-red-500 text-sm">{form.formState.errors.tipoPagoId.message}</p>
+                                        )}
+                                    </div>
+
+                                    <div>
+                                        <Controller
+                                            control={form.control}
+                                            name="tipoComprobanteId"
+                                            render={({ field: { onChange, value } }) => (
+                                                <Select
+                                                    classNames={{
+                                                        label: '!text-zinc-500'
+                                                    }}
+                                                    aria-label="Tipo de comprobante"
+                                                    name="tipoComprobanteId"
+                                                    className="w-full"
+                                                    label="Tipo de comprobante"
+                                                    value={value}
+                                                    onChange={onChange}
+                                                    // disabledKeys={["7d8b60ff-c651-4cec-8ebf-6615155e98f9"]}
+                                                    variant="bordered"
+                                                >
+                                                    {tipoComprobantes.map((comprobante) => (
+                                                        <SelectItem key={comprobante.id}>{comprobante.nombre}</SelectItem>
                                                     ))}
                                                 </Select>
                                             )}
@@ -166,6 +207,7 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago 
                                             <p className="text-red-500 text-sm">{form.formState.errors.descripcion.message}</p>
                                         )}
                                     </div>
+
                                 </div>
                             </ModalBody>
                             <ModalFooter>

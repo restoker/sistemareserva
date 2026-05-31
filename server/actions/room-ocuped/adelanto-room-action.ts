@@ -2,7 +2,7 @@
 
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { adelantoHabitacion, estadia, ingreso } from "@/server/schema";
+import { adelantoHabitacion, comprobantePago, estadia, ingreso, tipoComprobantePago } from "@/server/schema";
 import { adelantoFormSchema } from "@/types/adelanto-form-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
@@ -10,7 +10,7 @@ import { revalidatePath } from "next/cache";
 
 export const adelantoRoomAction = actionClient
     .inputSchema(adelantoFormSchema)
-    .action(async ({ parsedInput: { id, monto, tipoPagoId, descripcion } }) => {
+    .action(async ({ parsedInput: { id, monto, tipoPagoId, descripcion, tipoComprobanteId } }) => {
         // return { ok: true, msg: 'Todo bien 😎' };
         try {
             const session = await auth();
@@ -27,6 +27,12 @@ export const adelantoRoomAction = actionClient
             });
 
             if (!cajaExiste) return { ok: false, mag: 'No hay ninguna caja abierta' };
+
+            const tipoComprobanteExiste = await db.query.tipoComprobantePago.findFirst({
+                where: (tipoComprobante, { eq }) => eq(tipoComprobante.id, Number(tipoComprobanteId)),
+            });
+
+            if (!tipoComprobanteExiste) return { ok: false, mag: 'El tipo de comprobante no existe' };
 
             const estadiasHabitacion = await db.query.estadia.findMany({
                 where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, estadiaExiste.habitacionId), eq(estadia.checkOut, false)),
@@ -47,6 +53,25 @@ export const adelantoRoomAction = actionClient
                     // pago: nuevoPago,
                 }).where(eq(estadia.id, est.id));
             }
+            // generar comprobante
+            tipoComprobanteExiste.correlative = tipoComprobanteExiste.correlative + 1;
+
+            await db.update(tipoComprobantePago).set({
+                correlative: tipoComprobanteExiste.correlative,
+            }).where(eq(tipoComprobantePago.id, tipoComprobanteExiste.id));
+
+            const newNumero = String(tipoComprobanteExiste.correlative).padStart(9, '0');
+
+            const nuevoComprobante = await db.insert(comprobantePago).values({
+                numero: newNumero,
+                monto: Number(monto),
+                estado: true,
+                createdAt: new Date(),
+                updateAt: new Date(),
+                createdByUserId: userId,
+                tipoComprobantePagoId: tipoComprobanteExiste.id,
+            }).returning();
+
             // crear ingreso
             await db.insert(ingreso).values({
                 monto,

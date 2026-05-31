@@ -11,4 +11,8 @@ export interface Recojo {
     roomId: string;
     hora: Date;
     tipoPagoRecojoId: string | null;
+    tipoPagoRecojo: {
+        id: string;
+        nombre: string;
+    } | null;
 }

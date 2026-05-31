@@ -28,9 +28,6 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
     const [tarjeta, setTarjeta] = useState(0);
     const [efectivo, setEfectivo] = useState(0);
     const [total, setTotal] = useState(0);
-
-
-
     // useEffect(() => {
     //     if (otrosIngresos.length === 0) return;
     //     const total = otrosIngresos.reduce((acc, ingreso) => {
@@ -138,21 +135,21 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
     }, [alquileres]);
 
     const recojosTotal = useMemo(() => {
-        // return recojos.reduce((acc, recojo) => {
-        //     if (recojo.tipoPago.nombre.toLowerCase() === 'plin') {
-        //         setPlin((state) => state + recojo.recivio);
-        //     }
-        //     if (recojo.tipoPago.nombre.includes('YAPE')) {
-        //         setYape((state) => state + recojo.recivio);
-        //     }
-        //     if (recojo.tipoPago.nombre.includes('Tarjeta')) {
-        //         setTarjeta((state) => state + recojo.recivio);
-        //     }
-        //     if (recojo.tipoPago.nombre.toLowerCase() === 'efectivo') {
-        //         setEfectivo((state) => state + recojo.recivio);
-        //     }
-        //     return acc + recojo.recivio;
-        // }, 0);
+        return recojos.reduce((acc, recojo) => {
+            if (recojo.tipoPagoRecojo!.nombre.toLowerCase() === 'plin') {
+                setPlin((state) => state + recojo.precio);
+            }
+            if (recojo.tipoPagoRecojo!.nombre.includes('YAPE')) {
+                setYape((state) => state + recojo.precio);
+            }
+            if (recojo.tipoPagoRecojo!.nombre.includes('Tarjeta')) {
+                setTarjeta((state) => state + recojo.precio);
+            }
+            if (recojo.tipoPagoRecojo!.nombre.toLowerCase() === 'efectivo') {
+                setEfectivo((state) => state + recojo.precio);
+            }
+            return acc + recojo.precio;
+        }, 0);
     }, [recojos]);
 
 
@@ -205,7 +202,7 @@ const CurrentCajaState = ({ caja, egresos, otrosIngresos, ingresosVenta, alquile
     return (
         <>
             <div className="bg-gray-50 py-5 dark:bg-zinc-800">
-                <ModalCerrarCaja open={closemodal} setOpen={setClosemodal} idCaja={caja.id} monto={caja.montoApertura + totalOtrosIngresos + ingresosVentaTotal + alquileresTotal - egresosTotal} />
+                <ModalCerrarCaja open={closemodal} setOpen={setClosemodal} idCaja={caja.id} monto={caja.montoApertura + totalOtrosIngresos + ingresosVentaTotal + alquileresTotal - egresosTotal + recojosTotal} />
                 {/* <div className="bg-gray-50 py-2 dark:bg-zinc-800">
                 <div className="mx-auto max-w-2xl px-6 lg:max-w-7xl lg:px-8">
                     <div className='flex justify-between'>

@@ -115,10 +115,15 @@ export default async function CajaPage() {
     const recojos = await db.query.recojo.findMany({
         where: (recojo, { eq }) => eq(recojo.cajaId, caja.id),
         with: {
-
+            tipoPagoRecojo: {
+                columns: {
+                    id: true,
+                    nombre: true,
+                }
+            }
         }
     })
-    // console.log(ventas);
+    console.log(recojos);
     return (
         <Dashboard>
             {/* <h1 className="text-white">Caja Page</h1> */}

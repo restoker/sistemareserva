@@ -952,4 +952,9 @@ export const recojoRelation = relations(recojo, ({ one }) => ({
         references: [habitacion.id],
         relationName: 'recojo_habitacion',
     }),
+    tipoPagoRecojo: one(tipoPago, {
+        fields: [recojo.tipoPagoRecojoId],
+        references: [tipoPago.id],
+        relationName: 'recojo_tipoPago',
+    }),
 }))

@@ -2,18 +2,18 @@
 import { cn, useDisclosure } from "@heroui/react";
 import Image from "next/image";
 import DejarAdelantoForm from "./DejarAdelantoForm";
-import { Habitacion, Hospedaje, TipoPago } from "@/interfaces";
+import { Habitacion, Hospedaje, TipoComprobante, TipoPago } from "@/interfaces";
 import { useState } from "react";
 import ModalDeleteEstadia from "./ModalDeleteEstadia";
 import { useRouter } from "next/navigation";
 
-const Administration = ({ room, hospedaje, tiposPago }: { room: Habitacion, hospedaje: Hospedaje, tiposPago: TipoPago[] }) => {
+const Administration = ({ room, hospedaje, tiposPago, tipoComprobantes }: { room: Habitacion, hospedaje: Hospedaje, tiposPago: TipoPago[], tipoComprobantes: TipoComprobante[] }) => {
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
     const [open, setOpen] = useState(false)
     const router = useRouter();
     return (
         <>
-            <DejarAdelantoForm hospedaje={hospedaje} isOpen={isOpen} onOpen={onOpen} onOpenChange={onOpenChange} tiposPago={tiposPago} />
+            <DejarAdelantoForm hospedaje={hospedaje} isOpen={isOpen} onOpen={onOpen} onOpenChange={onOpenChange} tiposPago={tiposPago} tipoComprobantes={tipoComprobantes} />
             <ModalDeleteEstadia open={open} setOpen={setOpen} hospedaje={hospedaje} room={room} />
             <main>
                 <div className="relative isolate overflow-hidden">

@@ -3,7 +3,7 @@
 // import { Reserva } from "@/interfaces";
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { adelantoHabitacion, adicional, comprobantePago, estadia, habitacion, huesped, ingreso, recojo, reserva, tipoComprobantePago } from "@/server/schema";
+import { adelantoHabitacion, comprobantePago, estadia, habitacion, huesped, ingreso, recojo, reserva, tipoComprobantePago } from "@/server/schema";
 import { hospedajeSchema } from "@/types/hospedaje-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
@@ -83,6 +83,7 @@ export const crearHospedajeAction = actionClient
                 // await db.transaction(async (tx) => {
                 const result = await db.transaction(async (tx) => {
                     if (adelanto > 0) {
+
                         // crear ingreso
                         await tx.insert(ingreso).values({
                             monto: adelanto,
@@ -90,16 +91,6 @@ export const crearHospedajeAction = actionClient
                             tipoPagoId: tipoPagoExist.id,
                             createdByUserId: usuarioId!,
                             cajaId: cajaExiste.id,
-                        });
-
-                        await tx.insert(adelantoHabitacion).values({
-                            descripcion: `Adelanto de la ${hab.nombre}`,
-                            cajaId: cajaExiste.id,
-                            roomId: hab.id,
-                            createdByUserId: usuarioId,
-                            tipoPagoId: tipoPagoExist.id,
-                            monto: adelanto as number,
-                            createdAt: new Date(),
                         });
 
                         ticketComprobanteExiste.correlative = ticketComprobanteExiste.correlative + 1;
@@ -119,6 +110,17 @@ export const crearHospedajeAction = actionClient
                             createdByUserId: usuarioId,
                             tipoComprobantePagoId: ticketComprobanteExiste.id,
                         }).returning();
+
+                        await tx.insert(adelantoHabitacion).values({
+                            descripcion: `Adelanto de la ${hab.nombre}`,
+                            cajaId: cajaExiste.id,
+                            roomId: hab.id,
+                            createdByUserId: usuarioId,
+                            tipoPagoId: tipoPagoExist.id,
+                            monto: adelanto as number,
+                            createdAt: new Date(),
+                            comprobantePagoId: nuevoComprobante[0].id,
+                        });
 
                         for await (const [i, huesp] of huespedes.entries()) {
                             // return { ok: true, msg: 'Todo salio bien' };

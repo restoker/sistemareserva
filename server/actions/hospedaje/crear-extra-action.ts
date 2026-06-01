@@ -43,7 +43,7 @@ export const crearExtraAction = actionClient
             if (!tipoComprobanteExiste) return { ok: false, msg: 'El tipo de comprobante de pago no existe' };
 
             const tipoDePagoExiste = await db.query.tipoPago.findFirst({
-                where: (tipoPago, { eq }) => eq(tipoPago.nombre, 'Falta pagar'),
+                where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoId),
             });
 
             if (!tipoDePagoExiste) return { ok: false, msg: 'El tipo de pago no existe' };
@@ -63,6 +63,7 @@ export const crearExtraAction = actionClient
             // }
             const totalAPagar = productoExiste.precioTurista * cantidad;
             await db.transaction(async (tx) => {
+
                 if (productoExiste.stock < cantidad) {
                     return { ok: false, msg: `No hay stock suficiente, su stock es de: ${productoExiste.stock} unidades` };
                 }
@@ -141,7 +142,7 @@ export const crearExtraAction = actionClient
                     productoId: productoExiste.id,
                     observacion: 'Cargado a la habitación',
                     isActive: true,
-                    isPaid: false,
+                    isPaid: tipoDePagoExiste.nombre === 'Falta pagar' ? false : true,
                     createdByUserId: userId,
                     total: totalAPagar,
                     ventaId: nuevanVentaCreada,

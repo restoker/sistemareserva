@@ -377,6 +377,7 @@ export const adelantoHabitacion = pgTable('adelantoHabitacion', {
     roomId: text('roomId').notNull().references(() => habitacion.id),
     createdByUserId: text('createdByUserId').references(() => users.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
+    comprobantePagoId: integer('comprobantePagoId').references(() => comprobantePago.id),
 });
 
 export const venta = pgTable('venta', {
@@ -871,6 +872,11 @@ export const adelantoHabitacionRelation = relations(adelantoHabitacion, ({ one, 
         fields: [adelantoHabitacion.roomId],
         references: [habitacion.id],
         relationName: 'adelantoHabitacion_habitacion',
+    }),
+    comprobantePago: one(comprobantePago, {
+        fields: [adelantoHabitacion.comprobantePagoId],
+        references: [comprobantePago.id],
+        relationName: 'adelantoHabitacion_comprobantePago',
     }),
 }));
 

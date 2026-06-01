@@ -54,6 +54,8 @@ const RoomUp = async ({ roomId }: IProps) => {
         }
     });
 
+    const tiposDePago = await db.query.tipoPago.findMany();
+
     // const reserva = await db.query.reserva.findMany({
     //     where: (reserva, { eq, and }) => and(eq(reserva.habitacionId, roomId), eq()),
     // });
@@ -90,6 +92,7 @@ const RoomUp = async ({ roomId }: IProps) => {
     return (
         <div>
             <RoomDown
+                tiposDePago={tiposDePago}
                 productos={productos}
                 room={room!}
                 reserva={reservaOfDay || {} as Reserva}

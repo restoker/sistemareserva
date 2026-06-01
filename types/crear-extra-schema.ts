@@ -5,7 +5,7 @@ export const crearExtraSchema = z.object({
     productoId: z.uuid().optional(),
     cantidad: z.int().positive(),
     habitacionId: z.string(),
-    tipoPagoId: z.string().optional(),
+    tipoPagoId: z.string(),
     tipoComprobanteId: z.number().optional(),
     // tipoCliente: z.enum(['local', 'personal', 'turista']),
 });

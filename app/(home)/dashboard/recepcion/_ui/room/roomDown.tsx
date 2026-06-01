@@ -1,9 +1,9 @@
 'use client';
 
-import { Habitacion, Producto, Reserva } from '@/interfaces';
+import { Habitacion, Producto, Reserva, TipoPago } from '@/interfaces';
 import { crearExtraAction } from '@/server/actions/hospedaje/crear-extra-action';
 import { crearExtraSchema } from '@/types/crear-extra-schema';
-import { addToast, Autocomplete, AutocompleteItem, Button, Card, CardBody, CardFooter, Chip, cn, Divider, NumberInput, Tooltip } from '@heroui/react';
+import { addToast, Autocomplete, AutocompleteItem, Button, Card, CardBody, CardFooter, Chip, cn, Divider, NumberInput, Select, SelectItem, Tooltip } from '@heroui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Icon } from '@iconify/react';
 import { useAction } from 'next-safe-action/hooks';
@@ -18,12 +18,18 @@ import { format, formatDistance, subDays } from 'date-fns'
 import { es } from "date-fns/locale";
 import { TruckIcon } from './IconRecojo';
 
-const RoomDown = ({ room, productos, reserva }: { room: Habitacion & { estadias?: { huesped?: { nombreCompleto?: string } }[] }; productos: Producto[]; reserva: Reserva }) => {
+interface IProps {
+    room: Habitacion & { estadias?: { huesped?: { nombreCompleto?: string } }[] };
+    productos: Producto[];
+    reserva: Reserva,
+    tiposDePago: TipoPago[]
+}
+
+const RoomDown = ({ room, productos, reserva, tiposDePago }: IProps) => {
 
     const [isOpen, setIsOpen] = React.useState<boolean>(false);
     const [isReservadaHoy, setisReservadaHoy] = React.useState(false);
     const router = useRouter();
-
 
     const { execute, status } = useAction(crearExtraAction, {
         onSuccess: ({ data }) => {
@@ -151,8 +157,8 @@ const RoomDown = ({ room, productos, reserva }: { room: Habitacion & { estadias?
         (
             <div className="h-full w-full items-start justify-center overflow-auto px-4 pb-24 pt-20 ">
                 <div className="flex flex-col gap-2">
-                    <h1 className="text-medium font-semibold text-white">N° {room.numero}</h1>
-                    <Divider className="mb-1 mt-1" />
+                    {/* <h1 className="text-medium font-semibold text-white">N° {room.numero}</h1> */}
+                    {/* <Divider className="mb-1 mt-1" /> */}
                     {/* <Form
                         {...form}
                         className="w-full"
@@ -228,7 +234,7 @@ const RoomDown = ({ room, productos, reserva }: { room: Habitacion & { estadias?
                                             isRequired
                                             isWheelDisabled
                                             label="Cantidad"
-                                            labelPlacement='outside'
+                                            labelPlacement='inside'
                                             placeholder='P.e. 2'
                                             classNames={{
                                                 inputWrapper: "group-data-[focus-visible=true]:outline-foreground",
@@ -248,7 +254,7 @@ const RoomDown = ({ room, productos, reserva }: { room: Habitacion & { estadias?
                             }}
                         />
                         <Divider className="mb-1 mt-1" />
-                        {/* <Controller
+                        <Controller
                             control={form.control}
                             name='tipoPagoId'
                             render={({ field: { value, onChange } }) => {
@@ -266,7 +272,7 @@ const RoomDown = ({ room, productos, reserva }: { room: Habitacion & { estadias?
                                     </Select>
                                 )
                             }}
-                        /> */}
+                        />
                         {/* <Divider className="mb-1 mt-1" /> */}
                         {/* <Controller
                             control={form.control}

@@ -1,0 +1,2 @@
+ALTER TABLE "adelantoHabitacion" ADD COLUMN "comprobantePagoId" integer;--> statement-breakpoint
+ALTER TABLE "adelantoHabitacion" ADD CONSTRAINT "adelantoHabitacion_comprobantePagoId_comprobantePago_id_fk" FOREIGN KEY ("comprobantePagoId") REFERENCES "public"."comprobantePago"("id") ON DELETE no action ON UPDATE no action;

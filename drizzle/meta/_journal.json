@@ -57,6 +57,13 @@
       "when": 1779840356284,
       "tag": "0007_fixed_red_ghost",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1780322209336,
+      "tag": "0008_purple_captain_marvel",
+      "breakpoints": true
     }
   ]
 }

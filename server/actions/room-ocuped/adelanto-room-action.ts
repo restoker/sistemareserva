@@ -53,6 +53,17 @@ export const adelantoRoomAction = actionClient
                     // pago: nuevoPago,
                 }).where(eq(estadia.id, est.id));
             }
+
+            // crear ingreso
+            await db.insert(ingreso).values({
+                monto,
+                descripcion,
+                tipoPagoId,
+                cajaId: cajaExiste.id,
+                // createdAt: new Date(),
+                createdByUserId: userId,
+            });
+
             // generar comprobante
             tipoComprobanteExiste.correlative = tipoComprobanteExiste.correlative + 1;
 
@@ -72,16 +83,6 @@ export const adelantoRoomAction = actionClient
                 tipoComprobantePagoId: tipoComprobanteExiste.id,
             }).returning();
 
-            // crear ingreso
-            await db.insert(ingreso).values({
-                monto,
-                descripcion,
-                tipoPagoId,
-                cajaId: cajaExiste.id,
-                // createdAt: new Date(),
-                createdByUserId: userId,
-            });
-
             await db.insert(adelantoHabitacion).values({
                 monto,
                 cajaId: cajaExiste.id,
@@ -89,6 +90,7 @@ export const adelantoRoomAction = actionClient
                 tipoPagoId,
                 roomId: estadiaExiste.habitacionId,
                 createdByUserId: userId,
+                comprobantePagoId: nuevoComprobante[0].id,
             })
             // })
 

@@ -19,9 +19,15 @@ export default async function ReservasPage() {
                     id: true,
                 }
             },
-            estadias: true,
+            estadias: {
+                where: (estadia, { eq }) => eq(estadia.checkOut, false)
+            },
         }
     });
+    // console.log(habitaciones.map(h => h.estadias));
+    // const reservas = await db.query.reserva.findMany({
+    //     where: (reserva, { eq, or }) => or(eq(reserva.estado, "no-confirmado"), eq(reserva.estado, "confirmado"), eq(reserva.estado, "confirmado-recojo"))
+    // });
     // const tiposDocumento = await db.query.tipoDocumento.findMany();
     // const tiposPago = await db.query.tipoPago.findMany();
     return (

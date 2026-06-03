@@ -19,13 +19,22 @@ const TablaReservas = async ({ rooms }: { rooms: Habitacion[] }) => {
                 columns: {
                     nombreCompleto: true,
                 }
-            }
+            },
         }
     });
 
+    // const estadias = await db.query.estadia.findMany({
+    //     where: (estadia, { ne, and }) => ne(estadia.checkOut, true)
+    // });
+    // console.log(estadias);
+
     return (
         <div className='overflow-hidden'>
-            <SvarGantt rooms={rooms} reservas={reservas} />
+            <SvarGantt
+                rooms={rooms}
+                reservas={reservas}
+            // estadias={estadias}
+            />
         </div>
     )
 }

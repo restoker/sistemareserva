@@ -179,7 +179,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
         data.fechaSalidaNormlz = fechaSalidaNormalized;
         execute(data);
     };
-    console.log(form.formState.errors);
+    // console.log(form.formState.errors);
     return (
         <>
             {loading && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">

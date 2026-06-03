@@ -5,12 +5,16 @@ import Timeline, { CustomMarker, DateHeader, SidebarHeader, TimelineHeaders, } f
 // make sure you include the timeline stylesheet or the timeline will not be styled
 import 'react-calendar-timeline/dist/style.css';
 import moment from 'moment';
-import { Caja, Habitacion, Reserva } from "@/interfaces";
+import { Habitacion, Reserva } from "@/interfaces";
 import { reservationStore } from "@/store/reservationStore";
 import { useRouter } from "next/navigation";
+import { Tooltip } from "@heroui/react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import { TruckIcon } from "@/components/IconRecojo";
 
 const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Reserva[] }) => {
-    const { setOpenForm, setCurrentIdRoom, setRoomNumber, setPrecio, setIndice } = reservationStore();
+    const { setCurrentIdRoom, setRoomNumber, setPrecio, setIndice } = reservationStore();
     const router = useRouter();
     const sortRooms = rooms.sort((a, b) => a.numero - b.numero);
     // las habitaciones q se tiene
@@ -18,6 +22,42 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
         return {
             id: index,
             title: `${room.numero} - ${room.tipoHabitacion.nombre}`,
+        }
+    });
+
+
+    // const estadiasNormalized = estadias.map((estadia, index) => ({
+    //     id: estadia.id,
+    //     group: index,
+    //     title: 'OCUPADO',
+    //     start_time: moment(estadia.fechaEntrada),
+    //     end_time: moment(estadia.fechaSalida),
+    //     color: '#ff0000',
+    //     numeroHabitacion: estadia.habitacionId,
+    //     isReserva: false,
+    //     itemProps: {
+    //         'data-custom-attribute': 'Hola',
+    //         'aria-hidden': true,
+    //     },
+    // }));
+    const estadiasNormalized = sortRooms.filter((room) => {
+        return room.estadias.length !== 0;
+    }).map((room, index) => {
+        const estadia = room.estadias[0];
+        return {
+            id: room.id,
+            group: index,
+            title: 'OCUPADO',
+            start_time: moment(estadia.fechaEntrada),
+            end_time: moment(estadia.fechaSalida),
+            color: '#ff0000',
+            numeroHabitacion: room.id,
+            recojo: '',
+            isReserva: false,
+            itemProps: {
+                'data-custom-attribute': 'Hola',
+                'aria-hidden': true,
+            },
         }
     });
     // las reservas que se hicieron
@@ -29,6 +69,8 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
         end_time: moment(reserva.fechaSalida),
         color: reserva.color,
         numeroHabitacion: reserva.habitacion?.numero,
+        recojo: reserva.horaRecojo ? format(new Date(reserva.horaRecojo.toString()), "hh:mm a", { locale: es }) : '',
+        isReserva: true,
         itemProps: {
             // these optional attributes are passed to the root <div /> of each item as <div {...itemProps} />
             'data-custom-attribute': `${reserva.color}`,
@@ -42,6 +84,9 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
         }
     }));
 
+    const itemsNormalized = [...estadiasNormalized, ...items];
+
+    // console.log(items);
     // useEffect(() => {
     //     const scrollElement = document.querySelector('.rct-scroll');
     //     if (!scrollElement) return;
@@ -87,7 +132,8 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                 // itemRenderer={({ item }) => <div className="text-white bg-red-400 w-full h-full flex items-center justify-center absolute top-0 left-0">{item.title}</div>}
                 // itemTouchSendsClick
                 itemRenderer={({ item, getItemProps, itemContext, getResizeProps, timelineContext }) => {
-                    // console.log(item);
+                    // console.log({ item });
+                    // return
                     const { left: leftResizeProps, right: rightResizeProps } = getResizeProps();
                     const backgroundColor = itemContext.selected ? (itemContext.dragging ? "red" : 'blue') : `${item.color ?? '#fff'}`;//establece el color de la reserva
                     // const backgroundColor = item.itemProps && item.itemProps["data-custom-attribute"] ? `${item.itemProps["data-custom-attribute"]}` : 'white';
@@ -108,6 +154,7 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                                     borderRightWidth: itemContext.selected ? 3 : 1
                                 },
                                 onMouseDown: () => {
+                                    if (!item.isReserva) return;
                                     // crear ruta para editar la reserva
                                     // console.log("on item click", item);
                                     // router.push(`/dashboard/reservas/new?id=${item.id}&room=${sortRooms[item.group].id}`);
@@ -131,7 +178,24 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                                     whiteSpace: "nowrap"
                                 }}
                             >
-                                {itemContext.title}
+                                {/* <Tooltip content={`${format(new Date(item.start_time.toDate()), "d 'de' MMMM 'a las' hh:mm a", { locale: es })} - ${format(new Date(item.end_time.toDate()), "d 'de' MMMM 'a las' hh:mm a", { locale: es })}`}> */}
+                                <Tooltip content={
+                                    <div className="px-1 py-2">
+                                        <div className="text-small font-bold">{item.isReserva ? "Reserva" : "Ocupado"}</div>
+                                        <div className="text-tiny">{`${format(new Date(item.start_time.toDate()), "d 'de' MMMM 'a las' hh:mm a", { locale: es })} - ${format(new Date(item.end_time.toDate()), "d 'de' MMMM 'a las' hh:mm a", { locale: es })}`}</div>
+                                        {item.recojo && item.recojo.toString() !== ""
+                                            ?
+                                            <div className="flex gap-5">
+                                                <p className="text-red-400">Hora Recojo: <span className="font-bold"> {item.recojo}</span></p>
+                                                <TruckIcon />
+                                            </div>
+                                            :
+                                            null
+                                        }
+                                    </div>
+                                }>
+                                    {itemContext.title}
+                                </Tooltip>
                             </div>
 
                             {itemContext.useResizeHandle ? <div {...rightResizeProps} /> : null}
@@ -141,7 +205,8 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                 // keys={keys}
                 canMove={false}
                 groups={groups}
-                items={items}
+                items={itemsNormalized}
+                // items={items}
                 key={groups.length}
                 defaultTimeStart={Number(moment().add(-20, 'day'))}//tamaño en dias de la visualizacion de el calendario
                 defaultTimeEnd={Number(moment().add(20, 'day'))}//tamaño en dias de la visualizacion de el calendario
@@ -149,7 +214,6 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                 traditionalZoom={true}
                 sidebarWidth={200}
                 onCanvasDoubleClick={(item, time, e) => {
-                    //console.log(item);
                     setCurrentIdRoom(sortRooms[item as number].id);
                     setRoomNumber(sortRooms[item as number].numero);
                     setIndice(item as number);

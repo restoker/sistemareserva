@@ -65,7 +65,7 @@ const RoomUp = async ({ roomId }: IProps) => {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
     const reservaOfDay = await db.query.reserva.findFirst({
-        where: (reserva, { eq, and, or }) => and(eq(reserva.habitacionId, roomId), or(eq(reserva.estado, 'confirmado-recojo'), eq(reserva.estado, 'confirmado-recojo'), eq(reserva.estado, 'confirmado'))),
+        where: (reserva, { eq, and, or }) => and(eq(reserva.habitacionId, roomId), or(eq(reserva.estado, 'confirmado-recojo'), eq(reserva.estado, 'confirmado-recojo'), eq(reserva.estado, 'confirmado')), eq(reserva.fechaEntrada, new Date())),
         with: {
             clienteReservante: {
                 columns: {
@@ -80,7 +80,7 @@ const RoomUp = async ({ roomId }: IProps) => {
         }
     });
 
-
+    // console.log(reservaOfDay);
 
     // if (!room) {
     //     notFound();

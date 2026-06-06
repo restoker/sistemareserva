@@ -26,6 +26,8 @@ import Image from 'next/image';
 import { validatCodeAction } from '@/server/actions/validate-code-for-action';
 import ModalValidCode from './ModalValidCode';
 import ModalRecivo from '../edit/_ui/ModalRecivo';
+import { TruckIcon } from '@/components/IconRecojo';
+import ModalPagarRecojo from './ModalPagarRecojo';
 
 const sides = [
     { id: 1, name: 'Sin Recojo' },
@@ -87,6 +89,13 @@ export interface ReservaAux {
         numeroDocumento: string;
         telefono: string;
     }
+    recojo: {
+        id: string;
+        hora: Date;
+        isPaid: boolean | null;
+        isActive: boolean | null;
+        precio: number;
+    };
 
 };
 
@@ -95,6 +104,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
     const [currentReservation, setCurrentReservation] = useState('');
     const [open, setOpen] = useState(false);
     const [openTicketModal, setOpenTicketModal] = useState(false);
+    const [openPagarRecojoModal, setOpenPagarRecojoModal] = useState(false);
     const [duracion, setDuracion] = useState(0);
     const [chargeReserva, setChargeReserva] = useState(false);
     const [isEditable, setIsEditable] = useState(false);
@@ -404,6 +414,9 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
             {editMode ? <ModalDeleteReservation open={open} setOpen={setOpen} currentReservation={currentReservation} setCurrentReservation={setCurrentReservation} /> : <ModalValidCode open={open} setOpen={setOpen} setIsEditable={setIsEditable} />
             }
             {editMode ? <ModalRecivo open={openTicketModal} setOpen={setOpenTicketModal} empresa={empresa!} reserva={reserva as ReservaAux} /> : null}
+
+            {editMode && reserva && reserva.recojo && !reserva.recojoPagado ? <ModalPagarRecojo open={openPagarRecojoModal} setOpen={setOpenPagarRecojoModal} idRecojo={reserva.recojo.id} tiposPago={tiposPago} precio={reserva.recojo.precio} /> : null}
+
             <form onSubmit={handleSubmit(onSubmit)}>
                 <div className="h-full mx-auto max-w-lg relative">
                     <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-zinc-100">
@@ -420,6 +433,20 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                         />
                         :
                         null}
+                    {editMode && reserva && !reserva.recojoPagado
+                        ?
+                        <Tooltip content='Pagar recojo'>
+                            <div
+                                className='text-white absolute top-0 w-fit cursor-pointer hover:scale-95 transition-all duration-300 hover:text-lime-400'
+                                onClick={() => {
+                                    setOpenPagarRecojoModal(true);
+                                }}
+                            >
+                                <TruckIcon className='size-8' />
+                            </div>
+                        </Tooltip>
+                        : null
+                    }
                     <h1 className="text-base text-center font-semibold text-white py-5">
                         Reservando la habitación {roomNumber}
                     </h1>

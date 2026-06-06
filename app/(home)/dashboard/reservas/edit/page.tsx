@@ -92,6 +92,15 @@ export default async function EditReservationPage({ searchParams }: { searchPara
                         numeroDocumento: true,
                         direccion: true,
                     }
+                },
+                recojo: {
+                    columns: {
+                        id: true,
+                        hora: true,
+                        isPaid: true,
+                        isActive: true,
+                        precio: true,
+                    }
                 }
             }
         });
@@ -115,13 +124,13 @@ export default async function EditReservationPage({ searchParams }: { searchPara
     if (!reserva) {
         redirect('/dashboard/reservas');
     }
-
+    // console.log(reserva);
     // console.log(idReserva);
     // console.log(room);
     return (
         <Dashboard>
             <div className="p-4 max-w-5xl mx-auto">
-                <h1 className="text-3xl font-bold text-white">Editar Reserva</h1>
+                <h1 className="text-3xl font-bold text-lime-400">Editar Reserva</h1>
                 <FormReservation
                     reservas={reservas}
                     tiposDocumento={tiposDocumento}

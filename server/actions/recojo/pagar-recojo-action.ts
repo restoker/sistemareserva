@@ -30,8 +30,12 @@ export const pagarRecojoAction = actionClient
                 where: (recojo, { eq }) => eq(recojo.id, recojoId),
                 with: {
                     reserva: {
-                        columns: {
-                            id: true,
+                        with: {
+                            habitacion: {
+                                columns: {
+                                    id: true,
+                                }
+                            }
                         }
                     }
                 }
@@ -70,15 +74,15 @@ export const pagarRecojoAction = actionClient
                 tipoComprobantePagoId: tipoComprobanteExiste.id,
             }).returning();
 
-
             await db.update(recojo).set({
                 cajaId: cajaExiste.id,
                 isPaid: true,
                 comprobantePagoId: nuevoComprobante[0].id,
+                roomId: recojoExiste.reserva.habitacion.id,
             }).where(eq(recojo.id, recojoId));
 
             revalidatePath('/dashboard/reservas');
-            return { ok: true, msg: 'Recojo pagado' };
+            return { ok: true, msg: 'Recojo pagado', ticketId: nuevoComprobante[0].id };
 
         } catch (e) {
             return { ok: false, msg: 'Error en el servidor' };

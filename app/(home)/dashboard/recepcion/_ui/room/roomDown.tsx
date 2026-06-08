@@ -23,10 +23,13 @@ interface IProps {
     productos: Producto[];
     reserva: Reserva,
     tiposDePago: TipoPago[]
+    reservadasHoy?: number[];
+    reservasIdWithRoom?: { room: number, id: string }[];
 }
 
-const RoomDown = ({ room, productos, reserva, tiposDePago }: IProps) => {
-
+const RoomDown = ({ room, productos, reserva, tiposDePago, reservadasHoy, reservasIdWithRoom }: IProps) => {
+    console.log(reservadasHoy);
+    // const isReservadaHoy = reservadasHoy?.includes(room.numero) && room.estado !== 'ocupado';
     const [isOpen, setIsOpen] = React.useState<boolean>(false);
     const [isReservadaHoy, setisReservadaHoy] = React.useState(false);
     const router = useRouter();

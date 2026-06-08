@@ -202,6 +202,8 @@ export const checkoutHospedajeAction = actionClient
                 }).where(eq(adicional.id, ext.id));
             }
             // TODO: Implement checkout hospedaje logic
+            revalidatePath('/dashboard/reservas')
+            revalidatePath('/dashboard/recepcion')
             revalidatePath('/dashboard/recepcion/ocupado', 'page');
             //TODO: cambiar el campo checkout de la estadia a true
             return { ok: true, msg: 'El checkout se realizó correctamente' };

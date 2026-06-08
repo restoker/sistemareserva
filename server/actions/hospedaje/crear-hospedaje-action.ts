@@ -54,7 +54,7 @@ export const crearHospedajeAction = actionClient
             const reservaExist = await db.query.reserva.findFirst({
                 where: (reserva, { eq }) => eq(reserva.id, reservaId as string)
             });
-
+            let estadiasCreadas: string[] = [];
             if (id) {
                 // actualizar hospedaje
                 const estadiaExist = await db.query.estadia.findFirst({
@@ -83,7 +83,6 @@ export const crearHospedajeAction = actionClient
                 // await db.transaction(async (tx) => {
                 const result = await db.transaction(async (tx) => {
                     if (adelanto > 0) {
-
                         // crear ingreso
                         await tx.insert(ingreso).values({
                             monto: adelanto,
@@ -141,12 +140,13 @@ export const crearHospedajeAction = actionClient
                                     tipoHuesped: huesp.tipoHuesped,
                                     habitacionId: hab.id,
                                 }).returning();
+
                                 if (!newHuesped) {
                                     tx.rollback();
                                     return { ok: false, msg: 'Error en transaccion' };
                                 }
                                 // crear el hospedaje
-                                await tx.insert(estadia).values({
+                                const newEstadia = await tx.insert(estadia).values({
                                     fechaEntrada: fechaEntradaNormlz as Date,
                                     fechaSalida: fechaSalidaNormlz as Date,
                                     tipoPagoId: tipoPagoId,
@@ -159,7 +159,9 @@ export const crearHospedajeAction = actionClient
                                     precioAcordado: precioHabitacion,
                                     adelanto,
                                     comprobantePagoId: nuevoComprobante[0].id,
-                                });
+                                }).returning();
+
+                                estadiasCreadas = [...estadiasCreadas, newEstadia[0].id];
                                 // cambiar el estado de la habitación
                                 // if (i === huespedes.length - 1) {
                                 //     // actualizar el estado de la habitación
@@ -182,7 +184,7 @@ export const crearHospedajeAction = actionClient
                                     ...(huesp.tipoHuesped && { tipoHuesped: huesp.tipoHuesped }),
                                 }).where(eq(huesped.id, huespedExist.id));
                                 // crear el hospedaje
-                                await tx.insert(estadia).values({
+                                const newEstadia = await tx.insert(estadia).values({
                                     fechaEntrada: fechaEntradaNormlz as Date,
                                     fechaSalida: fechaSalidaNormlz as Date,
                                     tipoPagoId: tipoPagoId,
@@ -195,7 +197,9 @@ export const crearHospedajeAction = actionClient
                                     precioAcordado: precioHabitacion,
                                     adelanto,
                                     comprobantePagoId: nuevoComprobante[0].id,
-                                });
+                                }).returning();
+
+                                estadiasCreadas = [...estadiasCreadas, newEstadia[0].id];
                                 // // cambiar el estado de la habitación
                                 // if (i === huespedes.length - 1) {
                                 //     // actualizar el estado de la habitación
@@ -272,7 +276,7 @@ export const crearHospedajeAction = actionClient
                                     return { ok: false, msg: 'Error en transaccion' };
                                 }
                                 // crear el hospedaje
-                                await tx.insert(estadia).values({
+                                const newEstadia = await tx.insert(estadia).values({
                                     fechaEntrada: fechaEntradaNormlz as Date,
                                     fechaSalida: fechaSalidaNormlz as Date,
                                     tipoPagoId: tipoPagoId,
@@ -284,7 +288,9 @@ export const crearHospedajeAction = actionClient
                                     pago: Number(total),
                                     precioAcordado: precioHabitacion,
                                     adelanto,
-                                });
+                                }).returning();
+
+                                estadiasCreadas = [...estadiasCreadas, newEstadia[0].id];
                                 // cambiar el estado de la habitación
                                 // if (i === huespedes.length - 1) {
                                 //     // actualizar el estado de la habitación
@@ -307,7 +313,7 @@ export const crearHospedajeAction = actionClient
                                     ...(huesp.tipoHuesped && { tipoHuesped: huesp.tipoHuesped }),
                                 }).where(eq(huesped.id, huespedExist.id));
                                 // crear el hospedaje
-                                await tx.insert(estadia).values({
+                                const newEstadia = await tx.insert(estadia).values({
                                     fechaEntrada: fechaEntradaNormlz as Date,
                                     fechaSalida: fechaSalidaNormlz as Date,
                                     tipoPagoId: tipoPagoId,
@@ -319,7 +325,9 @@ export const crearHospedajeAction = actionClient
                                     pago: Number(total),
                                     precioAcordado: precioHabitacion,
                                     adelanto,
-                                });
+                                }).returning();
+
+                                estadiasCreadas = [...estadiasCreadas, newEstadia[0].id];
                                 // // cambiar el estado de la habitación
                                 // if (i === huespedes.length - 1) {
                                 //     // actualizar el estado de la habitación
@@ -344,6 +352,17 @@ export const crearHospedajeAction = actionClient
                             where: (reserva, { eq }) => eq(reserva.id, reservaId!),
                         });
                         if (!reservaExist) return { ok: false, msg: 'La reserva no existe' };
+
+                        const recojoExiste = await tx.query.recojo.findFirst({
+                            where: (recojo, { eq }) => eq(recojo.reservaId, reservaId!),
+                        });
+
+                        if (recojoExiste) {
+                            await tx.update(recojo).set({
+                                estanciaId: estadiasCreadas[0],
+                            }).where(eq(recojo.id, recojoExiste.id));
+                        }
+
                         await tx.update(reserva).set({
                             estado: 'tomado',
                         }).where(eq(reserva.id, reservaId!));

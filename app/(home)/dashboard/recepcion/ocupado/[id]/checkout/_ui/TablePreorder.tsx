@@ -80,7 +80,7 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tip
 
         return 0;
     }
-    console.log(calculateExtraFee(estadia[0].fechaSalida));
+    // console.log(calculateExtraFee(estadia[0].fechaSalida));
     //crear una interfaz de habitacionNormalizada
     useEffect(() => {
 

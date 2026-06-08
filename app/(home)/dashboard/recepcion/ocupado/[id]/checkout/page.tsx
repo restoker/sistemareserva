@@ -47,6 +47,13 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
         }
     });
     const tipoComprobante = await db.query.tipoComprobantePago.findMany();
+
+    const recojo = await db.query.recojo.findFirst({
+        where: (recojo, { eq, and }) => and(eq(recojo.estanciaId, id))
+    });
+
+    console.log(recojo);
+
     return (
         <Dashboard>
             <h1 className="text-lime-400 text-4xl py-5 font-bold">Pre-cuenta</h1>
@@ -62,5 +69,3 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
         </Dashboard>
     )
 }
-
-// https://www.falabella.com.pe/falabella-pe/product/150647667/jaulas-portatiles-de-vallas-para-mascotas-pequenas-vallas-para-mascotas/150647668?kid=shopp71fc&gclsrc=aw.ds&gad_source=1&gad_campaignid=17924953815&gbraid=0AAAAADs9MO3NJpDRqm7yf2muRCs57mlOt&gclid=EAIaIQobChMIoIbMw47zkgMVs6FaBR1MMw7YEAQYASABEgKQFvD_BwE

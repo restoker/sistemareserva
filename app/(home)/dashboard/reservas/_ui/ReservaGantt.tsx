@@ -20,7 +20,7 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
     // las habitaciones q se tiene
     const groups = sortRooms.map((room, index) => {
         return {
-            id: index,
+            id: room.id,
             title: `${room.numero} - ${room.tipoHabitacion.nombre}`,
         }
     });
@@ -40,13 +40,13 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
     //         'aria-hidden': true,
     //     },
     // }));
-    const estadiasNormalized = sortRooms.filter((room) => {
+    const estadiasNormalized = sortRooms.filter((room, i) => {
         return room.estadias.length !== 0;
     }).map((room, index) => {
         const estadia = room.estadias[0];
         return {
             id: room.id,
-            group: index,
+            group: room.id,
             title: 'OCUPADO',
             start_time: moment(estadia.fechaEntrada),
             end_time: moment(estadia.fechaSalida),
@@ -60,10 +60,13 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
             },
         }
     });
+
+    // console.log(estadiasNormalized);
+
     // las reservas que se hicieron
     const items = reservas.map((reserva, index) => ({
         id: reserva.id,
-        group: reserva.indice,
+        group: reserva.habitacionId,
         title: reserva.clienteReservante.nombreCompleto,
         start_time: moment(reserva.fechaEntrada),
         end_time: moment(reserva.fechaSalida),
@@ -85,6 +88,8 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
     }));
 
     const itemsNormalized = [...estadiasNormalized, ...items];
+
+    // console.log(itemsNormalized);
 
     // console.log(items);
     // useEffect(() => {
@@ -162,7 +167,7 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                                     setRoomNumber(item.numeroHabitacion as number);
                                     // setIndice(item.group as number);
                                     // setPrecio(sortRooms[item.group as number].precio);
-                                    router.push(`/dashboard/reservas/edit?id=${item.id}&room=${sortRooms[item.group].id}`);
+                                    router.push(`/dashboard/reservas/edit?id=${item.id}&room=${item.group}`);
                                 },
                             })}
                             key={item.id}

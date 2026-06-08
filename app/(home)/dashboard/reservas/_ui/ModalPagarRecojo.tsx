@@ -28,8 +28,10 @@ const ModalPagarRecojo = ({ idRecojo, open, setOpen, tiposPago, precio }: IProps
                         description: data.msg,
                         color: 'success',
                         shouldShowTimeoutProgress: true,
-                    })
+                    });
+                    setValue('');
                     setOpen(false);
+                    window.open(`/dashboard/comprobante/${data.ticketId}`, '_blank');
                 } else {
                     addToast({
                         title: 'Error',
@@ -58,16 +60,17 @@ const ModalPagarRecojo = ({ idRecojo, open, setOpen, tiposPago, precio }: IProps
 
     return (
         <>
-            {status === 'executing'
-                ?
-                // add loader
-                <div className="fixed inset-0 z-40 w-screen overflow-y-auto">
-                    <div className="flex min-h-full items-center justify-center p-4 text-center sm:items-center sm:p-0">
-                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-lime-400"></div>
+            {
+                status === 'executing'
+                    ?
+                    // add loader
+                    <div className="fixed inset-0 z-40 w-screen overflow-y-auto">
+                        <div className="flex min-h-full items-center justify-center p-4 text-center sm:items-center sm:p-0">
+                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-lime-400"></div>
+                        </div>
                     </div>
-                </div>
-                :
-                null
+                    :
+                    null
             }
             <Dialog
                 open={open}

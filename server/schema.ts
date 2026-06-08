@@ -254,7 +254,7 @@ export const estadia = pgTable('estadia', {
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
     createdByUserId: text('createdByUserId').references(() => users.id),
     modifiedByUserId: text('modifiedByUserId').references(() => users.id),
-    clienteReservanteId: text('clienteReservanteId').references(() => clienteReservante.id),
+    clienteReservanteId: text('clienteReservanteId').references(() => clienteReservante.id),// esto no debe existir, se debe de crear primero la estadia y luego establecer al huespedId
     comprobantePagoId: integer('comprobantePagoId').references(() => comprobantePago.id),
 });
 
@@ -551,6 +551,7 @@ export const recojo = pgTable('recojo', {
     roomId: text('roomId').notNull().references(() => habitacion.id),
     tipoPagoRecojoId: text('tipoPagoRecojoId').references(() => tipoPago.id),
     reservaId: text('reservaId').notNull().references(() => reserva.id),
+    estanciaId: text('estanciaId').references(() => estadia.id),
     comprobantePagoId: integer('comprobantePagoId').references(() => comprobantePago.id),
     cajaId: text('cajaId').references(() => caja.id),
 });

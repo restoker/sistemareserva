@@ -2,7 +2,7 @@
 
 // import React from "react";
 import { cn } from "@heroui/react";
-import Room from "./Room";
+// import Room from "./Room";
 import { Habitacion, Producto, TipoComprobante, TipoPago } from "@/interfaces";
 import RoomUp from "./room/RoomUp";
 // import PlaceListItem from "./place-list-item";
@@ -17,6 +17,7 @@ const Rooms = ({
     tiposDePago: TipoPago[];
     comprobantesPago: TipoComprobante[];
 }) => {
+    console.log({ reservadasHoy });
     return (
         <div
             className={cn(
@@ -40,6 +41,8 @@ const Rooms = ({
                 >
                     <RoomUp
                         roomId={room.id}
+                        reservadasHoy={reservadasHoy}
+                        reservasIdWithRoom={reservasIdWithRoom}
                     />
                 </div>
             ))}

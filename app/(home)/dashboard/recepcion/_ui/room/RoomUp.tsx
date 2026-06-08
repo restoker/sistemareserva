@@ -5,10 +5,12 @@ import { Reserva } from "@/interfaces";
 
 interface IProps {
     roomId: string;
+    reservadasHoy?: number[];
+    reservasIdWithRoom?: { room: number, id: string }[];
 }
 
-const RoomUp = async ({ roomId }: IProps) => {
-
+const RoomUp = async ({ roomId, reservadasHoy, reservasIdWithRoom }: IProps) => {
+    // console.log(reservadasHoy);
     const productos = await db.query.producto.findMany({
         where: (producto, { eq }) => eq(producto.activo, true),
         with: {
@@ -96,6 +98,8 @@ const RoomUp = async ({ roomId }: IProps) => {
                 productos={productos}
                 room={room!}
                 reserva={reservaOfDay || {} as Reserva}
+                reservadasHoy={reservadasHoy}
+                reservasIdWithRoom={reservasIdWithRoom}
             />
         </div>
     )

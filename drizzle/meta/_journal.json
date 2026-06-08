@@ -64,6 +64,13 @@
       "when": 1780322209336,
       "tag": "0008_purple_captain_marvel",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1780882039104,
+      "tag": "0009_slim_cyclops",
+      "breakpoints": true
     }
   ]
 }

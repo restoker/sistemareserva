@@ -12,7 +12,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import z from 'zod';
 import { hospedajeSchema } from '@/types/hospedaje-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { now, parseAbsoluteToLocal } from '@internationalized/date';
+import { parseAbsoluteToLocal } from '@internationalized/date';
 import { addToast, Button } from '@heroui/react';
 import { useAction } from 'next-safe-action/hooks';
 import { crearHospedajeAction } from '@/server/actions/hospedaje/crear-hospedaje-action';

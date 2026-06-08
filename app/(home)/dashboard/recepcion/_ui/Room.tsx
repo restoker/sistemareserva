@@ -19,7 +19,16 @@ import { useAction } from 'next-safe-action/hooks';
 import { crearExtraAction } from '@/server/actions/hospedaje/crear-extra-action';
 //import { tipoComprobantePago } from '@/server/schema';
 
-const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: { room: Habitacion; reservadasHoy?: number[]; reservasIdWithRoom?: { room: number, id: string }[]; productos: Producto[]; tiposDePago: TipoPago[]; comprobantesPago: TipoComprobante[] }) => {
+interface IProps {
+    room: Habitacion;
+    reservadasHoy?: number[];
+    reservasIdWithRoom?: { room: number, id: string }[];
+    productos: Producto[];
+    tiposDePago: TipoPago[];
+    comprobantesPago: TipoComprobante[]
+}
+
+const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: IProps) => {
     // const tipoCliente = [
     //     { value: 'local', label: 'Local' },
     //     { value: 'personal', label: 'Personal' },

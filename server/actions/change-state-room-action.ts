@@ -64,7 +64,7 @@ export const changeStateRoomAction = actionClient
             revalidatePath('/dashboard/recepcion')
             return {
                 ok: true,
-                msg: `La habitacion se esta ${currentState}`
+                msg: `El estado de la habitacion: ... ${currentState}`
             };
 
         } catch (e) {

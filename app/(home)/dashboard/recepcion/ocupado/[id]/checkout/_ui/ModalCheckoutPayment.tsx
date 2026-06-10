@@ -14,6 +14,7 @@ import { checkoutSchema } from '@/types/checkout-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAction } from 'next-safe-action/hooks';
 import { checkoutHospedajeAction } from '@/server/actions/hospedaje/checkout-hospedaje-action';
+import { useRouter } from 'next/navigation';
 
 const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento, idRoom, tipoComprobante }: { tiposDePago: TipoPago[], tiposDocumento: TipoDocumento[], idRoom: string, tipoComprobante: TipoComprobante[] }) => {
     const { open, setOpen, dataToProcess, cleanDataToProcess, pagototal, cleanTotalPayment, cleanIsRoom, isRoom, dataRoom, dataExtra } = usePreOrderStore();
@@ -24,6 +25,7 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento, idRoom, tipoComprob
     const [loading, setLoading] = useState(false);
     const [descuento, setDescuento] = useState(0);
     const descuentoRef = useRef<HTMLInputElement>(null);
+    const router = useRouter()
 
     const { execute, status } = useAction(checkoutHospedajeAction, {
         onSuccess: ({ data }) => {
@@ -33,7 +35,8 @@ const ModalCheckoutPayment = ({ tiposDePago, tiposDocumento, idRoom, tipoComprob
                         title: 'Checkout realizado',
                         description: data.msg,
                         color: 'success'
-                    })
+                    });
+                    router.push('/dashboard/recepcion');
                     setOpen(false);
                     // window.location.reload(); 
                 } else {

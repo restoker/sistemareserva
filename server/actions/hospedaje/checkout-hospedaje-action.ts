@@ -74,6 +74,17 @@ export const checkoutHospedajeAction = actionClient
                 where: (adicional, { eq, and }) => and(eq(adicional.habitacionId, roomId as string), eq(adicional.isActive, true)),
             });
 
+            // verificar si hay una reserva para le dia de hoy
+            const startOfToday = new Date();
+            startOfToday.setHours(0, 0, 0, 0);
+
+            const endOfToday = new Date();
+            endOfToday.setHours(23, 59, 59, 999);
+            const reservas = await db.query.reserva.findMany({
+                where: (reserva, { ne, and, eq }) => and(ne(reserva.estado, 'cancelado'), ne(reserva.estado, 'tomado'), eq(reserva.habitacionId, roomId as string), and(eq(reserva.fechaEntrada, startOfToday), eq(reserva.fechaEntrada, endOfToday))),
+
+            });
+
             // console.log(totalAHabitacion);
             // console.log(adicionalesRoom);
             // console.log(monto);
@@ -206,7 +217,7 @@ export const checkoutHospedajeAction = actionClient
             revalidatePath('/dashboard/recepcion')
             revalidatePath('/dashboard/recepcion/ocupado', 'page');
             //TODO: cambiar el campo checkout de la estadia a true
-            return { ok: true, msg: 'El checkout se realizó correctamente' };
+            return { ok: true, msg: 'El checkout se realizó correctamente', comprobanteId: nuevoComprobante[0].id };
         } catch (e) {
             return { ok: false, msg: 'El checkout del hospedaje falló' }
         }

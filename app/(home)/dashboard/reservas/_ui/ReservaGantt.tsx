@@ -40,6 +40,7 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
     //         'aria-hidden': true,
     //     },
     // }));
+    // console.log(sortRooms);
     const estadiasNormalized = sortRooms.filter((room, i) => {
         return room.estadias.length !== 0;
     }).map((room, index) => {
@@ -219,12 +220,13 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                 traditionalZoom={true}
                 sidebarWidth={200}
                 onCanvasDoubleClick={(item, time, e) => {
-                    setCurrentIdRoom(sortRooms[item as number].id);
-                    setRoomNumber(sortRooms[item as number].numero);
-                    setIndice(item as number);
+                    // setCurrentIdRoom(sortRooms[item as number].id);
+                    setCurrentIdRoom(item as string);
+                    setRoomNumber(sortRooms.filter(room => room.id === item)[0].numero);
+                    setIndice(sortRooms.findIndex(room => room.id === item));
                     // setOpenForm(true);
-                    setPrecio(sortRooms[item as number].precio);
-                    router.push(`/dashboard/reservas/new?room=${sortRooms[item as number].id}`);
+                    setPrecio(sortRooms.filter(room => room.id === item)[0].precio);
+                    router.push(`/dashboard/reservas/new?room=${item}`);
                     // router.push(`/dashboard/reservas/new?room=${sortRooms[item as number].id}`);
                     // const html = document.querySelector('html');
                     // const body = document.querySelector('body');

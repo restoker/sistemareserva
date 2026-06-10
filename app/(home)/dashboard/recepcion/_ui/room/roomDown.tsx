@@ -28,7 +28,7 @@ interface IProps {
 }
 
 const RoomDown = ({ room, productos, reserva, tiposDePago, reservadasHoy, reservasIdWithRoom }: IProps) => {
-    console.log(reservadasHoy);
+    console.log(reserva);
     // const isReservadaHoy = reservadasHoy?.includes(room.numero) && room.estado !== 'ocupado';
     const [isOpen, setIsOpen] = React.useState<boolean>(false);
     const [isReservadaHoy, setisReservadaHoy] = React.useState(false);

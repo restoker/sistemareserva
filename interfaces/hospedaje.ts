@@ -9,10 +9,11 @@ export interface Hospedaje {
     observation: string | null;
     pago: number;
     checkOut: boolean | null;
-    huespedId: string;
+    // huespedId: string;
     habitacionId: string;
     tipoPagoId: string;
     createdByUserId: string | null;
     modifiedByUserId: string | null;
     clienteReservanteId: string | null;
+    numeroPersonas: number | null;
 }

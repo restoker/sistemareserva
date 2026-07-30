@@ -8,7 +8,7 @@ export interface Ocupacion {
     fechaEntrada: Date;
     fechaSalida: Date;
     habitacionId: string;
-    huespedId: string;
+    huespedId?: string | null;
     id: string;
     modifiedByUserId: string | null;
     observation: string | null;

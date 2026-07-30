@@ -78,10 +78,11 @@ export const pagarRecojoAction = actionClient
                 cajaId: cajaExiste.id,
                 isPaid: true,
                 comprobantePagoId: nuevoComprobante[0].id,
-                roomId: recojoExiste.reserva.habitacion.id,
+                roomId: recojoExiste.reserva!.habitacion.id,
             }).where(eq(recojo.id, recojoId));
 
             revalidatePath('/dashboard/reservas');
+
             return { ok: true, msg: 'Recojo pagado', ticketId: nuevoComprobante[0].id };
 
         } catch (e) {

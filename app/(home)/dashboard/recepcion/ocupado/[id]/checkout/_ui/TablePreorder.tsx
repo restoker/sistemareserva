@@ -3,7 +3,7 @@
 // import formatPrice from "@/lib/format-price";
 import TablaProducto from "./TablaProducto";
 import TablaHabitacion from "./TablaHabitacion";
-import { AdelantoRoom, Adicional, Habitacion, Hospedaje, TipoComprobante, TipoDocumento, TipoPago } from "@/interfaces";
+import { AdelantoRoom, Adicional, Habitacion, Hospedaje, Recojo, TipoComprobante, TipoDocumento, TipoPago } from "@/interfaces";
 import { usePreOrderStore } from "@/store/preOrderStore";
 import { useEffect, useState } from "react";
 import formatPrice from "@/lib/format-price";
@@ -25,14 +25,15 @@ export interface DataNormalizada {
 interface TableProOrderProps {
     habitacion: Habitacion,
     extrasHabitacion: Adicional[],
-    estadia: Hospedaje[],
+    estadia: Hospedaje,
     tiposDePago: TipoPago[],
     tiposDocumento: TipoDocumento[],
     adelantos: AdelantoRoom[],
     tipoComprobante: TipoComprobante[],
+    recojo?: Recojo,
 }
 
-const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tiposDocumento, adelantos, tipoComprobante }: TableProOrderProps) => {
+const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tiposDocumento, adelantos, tipoComprobante, recojo }: TableProOrderProps) => {
     const { setInitalDataRoom, setInitialDataExtra, handleFee } = usePreOrderStore();
     const [goblaTotal, setGoblaTotal] = useState(0);
     // console.log(extrasHabitacion);
@@ -60,7 +61,7 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tip
         const total = extrasHabitacion.reduce((acc, data) => acc + data.total!, 0);
         // const montoBase = Number((total / 1.18).toFixed(2));
         // const igv = total - montoBase;
-        setGoblaTotal(() => total + estadia[0].pago);
+        setGoblaTotal(() => total + estadia.pago);
     }, [extrasHabitacion])
 
     const calculateExtraFee = (fechaSalida: Date): number => {
@@ -74,8 +75,8 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tip
 
         if (hour + 1 < actuallTime) {
             // si la hora de salida es menor a la hora actual, entonces se cobra el fee
-            handleFee(Number((estadia[0].precioAcordado / 2).toFixed(2)))
-            return Number((estadia[0].precioAcordado / 2).toFixed(2));
+            handleFee(Number((estadia.precioAcordado / 2).toFixed(2)))
+            return Number((estadia.precioAcordado / 2).toFixed(2));
         }
 
         return 0;
@@ -90,12 +91,12 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tip
                 id: 0,
                 realId: habitacion.id,
                 nombre: habitacion.nombre!,
-                fecha: new Date(estadia[0].fechaEntrada).toLocaleString(),
-                estado: estadia[0].estadoPago,
+                fecha: new Date(estadia.fechaEntrada).toLocaleString(),
+                estado: estadia.estadoPago,
                 precioUnidad: habitacion.precio,
-                total: estadia[0].precioAcordado! * getDaysBetweenDates(new Date(estadia[0].fechaEntrada), new Date(estadia[0].fechaSalida)) + calculateExtraFee(estadia[0].fechaSalida),
-                cantidad: getDaysBetweenDates(new Date(estadia[0].fechaEntrada), new Date(estadia[0].fechaSalida)),
-                resumen: estadia[0].observation || 'Sin observación',
+                total: estadia.precioAcordado! * getDaysBetweenDates(new Date(estadia.fechaEntrada), new Date(estadia.fechaSalida)) + calculateExtraFee(estadia.fechaSalida),
+                cantidad: getDaysBetweenDates(new Date(estadia.fechaEntrada), new Date(estadia.fechaSalida)),
+                resumen: estadia.observation || 'Sin observación',
                 isHospedaje: true,
                 imagen: habitacion.tipoHabitacion.imagen,
             }
@@ -115,6 +116,22 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tip
             imagen: extra.producto.imagen,
         }));
 
+        if (recojo) {
+            extrasNormalizados.push({
+                id: extrasNormalizados.length + 1,
+                realId: recojo.id,
+                nombre: recojo.esSoloTraslado ? 'Traslado' : !recojo.esSoloTraslado && !recojo.traslado ? 'Recojo' : 'Recojo y traslado',
+                fecha: new Date(recojo.hora).toLocaleString(),
+                estado: recojo.isPaid ? 'pagado' : 'pendiente',
+                precioUnidad: recojo.precio,
+                total: recojo.precio,
+                cantidad: 1,
+                resumen: recojo.observacion || 'Sin observación',
+                isHospedaje: false,
+                imagen: '',
+            });
+        }
+
         setInitialDataExtra(extrasNormalizados);
         setInitalDataRoom(habitacionNormalizada);
     }, [])
@@ -123,10 +140,10 @@ const TablePreorder = ({ habitacion, extrasHabitacion, estadia, tiposDePago, tip
         <div className="flex flex-col">
             <div className="text-white text-right flex flex-col rounded-xl self-end w-fit border border-zinc-200 p-2">
                 <div>Deuda generada: <span className="font-bold text-xl text-lime-100">{formatPrice(goblaTotal)}</span></div>
-                <div className="border-b-1 border-zinc-200">Adelantos: <span className="font-bold text-xl text-red-100">{formatPrice(estadia[0].adelanto as number)}</span></div>
-                <div className="font-bold">Saldo Neto a pagar: <span className="font-bold text-xl text-red-400">{formatPrice(goblaTotal - (estadia[0].adelanto as number))}</span></div>
+                <div className="border-b-1 border-zinc-200">Adelantos: <span className="font-bold text-xl text-red-100">{formatPrice(estadia.adelanto as number)}</span></div>
+                <div className="font-bold">Saldo Neto a pagar: <span className="font-bold text-xl text-red-400">{formatPrice(goblaTotal - (estadia.adelanto as number))}</span></div>
             </div>
-            <TablaHabitacion estadia={estadia[0]} tipoComprobante={tipoComprobante} idRoom={habitacion.id} tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
+            <TablaHabitacion estadia={estadia} tipoComprobante={tipoComprobante} idRoom={habitacion.id} tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
             <TablaProducto tipoComprobante={tipoComprobante} idRoom={habitacion.id} tiposDePago={tiposDePago} tiposDocumento={tiposDocumento} />
         </div>
     )

@@ -17,7 +17,7 @@ const Rooms = ({
     tiposDePago: TipoPago[];
     comprobantesPago: TipoComprobante[];
 }) => {
-    console.log({ reservadasHoy });
+    // console.log({ reservadasHoy });
     return (
         <div
             className={cn(

@@ -45,13 +45,6 @@ const RoomUp = async ({ roomId, reservadasHoy, reservasIdWithRoom }: IProps) => 
             },
             estadias: {
                 where: (estadia, { eq }) => eq(estadia.checkOut, false),
-                with: {
-                    huesped: {
-                        columns: {
-                            nombreCompleto: true,
-                        }
-                    }
-                }
             }
         }
     });
@@ -91,7 +84,7 @@ const RoomUp = async ({ roomId, reservadasHoy, reservasIdWithRoom }: IProps) => 
         }
     });
 
-    console.log(reservaOfDay);
+    // console.log(reservaOfDay);
 
     // console.log(reservaOfDay);
 

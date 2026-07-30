@@ -101,8 +101,8 @@ export const eliminarReservacionAction = actionClient
             revalidatePath('/dashboard/caja');
             return { ok: true, msg: 'La reserva se eliminó correctamente' };
 
-        } catch (error) {
-            // console.log(error);
+        } catch (e) {
+            console.log(e);
             return { ok: false, msg: 'Error al eliminar la reserva' };
         }
     })

@@ -6,7 +6,6 @@ import { notFound, redirect } from "next/navigation";
 
 export default async function EditReservationPage({ searchParams }: { searchParams: Promise<{ id: string, room: string }> }) {
     const { id, room } = await searchParams;
-
     const reservas = await db.query.reserva.findMany({
         where: (reserva, { eq, and, ne }) => and(ne(reserva.id, id), eq(reserva.habitacionId, room)),
         with: {
@@ -139,6 +138,7 @@ export default async function EditReservationPage({ searchParams }: { searchPara
                     ocupacion={ocupacion}
                     empresa={empresaSearch[0]}
                     reserva={reserva}
+                    roomId={room}
                 //dataUnAvailable={dataUnAvailable}
                 />
             </div>

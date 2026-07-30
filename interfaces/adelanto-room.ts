@@ -8,6 +8,7 @@ export interface AdelantoRoom {
     cajaId: string;
     monto: number;
     roomId: string;
+    estadiaId: string | null;
     habitacion: {
         id: string;
         nombre: string | null;

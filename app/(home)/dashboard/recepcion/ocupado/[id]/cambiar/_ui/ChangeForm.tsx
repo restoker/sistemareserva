@@ -1,8 +1,8 @@
 'use client';
 
 import { Habitacion } from '@/interfaces'
-import formatPrice from '@/lib/format-price';
-import Image from 'next/image';
+// import formatPrice from '@/lib/format-price';
+// import Image from 'next/image';
 import CardElement from './CardElement';
 
 

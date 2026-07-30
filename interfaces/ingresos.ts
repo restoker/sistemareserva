@@ -7,6 +7,7 @@ export interface Ingresos {
     cajaId: string;
     createdByUserId: string | null;
     createdAt: Date | null;
+    comprobantePagoId: number | null;
     tipoPago: {
         id: string;
         nombre: string;

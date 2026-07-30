@@ -7,7 +7,7 @@ export default async function CambiarHabitacionPage({ params, searchParams }: { 
     const { hospedajeId } = await searchParams;
 
     const habitaciones = await db.query.habitacion.findMany({
-        where: (habitacion, { eq, or }) =>
+        where: (habitacion, { eq }) =>
             eq(habitacion.estado, 'libre'),
         // eq(habitacion.estado, 'limpieza'),
         // eq(habitacion.estado, 'mantenimiento'),
@@ -25,6 +25,9 @@ export default async function CambiarHabitacionPage({ params, searchParams }: { 
                     id: true,
                 }
             },
+            estadias: {
+                where: (estadia, { eq }) => eq(estadia.checkOut, false),
+            }
         }
     });
     //console.log(habitaciones);

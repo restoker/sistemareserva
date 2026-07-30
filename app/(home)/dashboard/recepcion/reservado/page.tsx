@@ -26,9 +26,17 @@ export default async function RecepcionReservadoPage({ searchParams }: { searchP
                 columns: {
                     nombreCompleto: true,
                 }
-            }
+            },
+            recojo: {
+                columns: {
+                    id: true,
+                    isPaid: true,
+                    reservaId: true,
+                    estanciaId: true,
+                }
+            },
         }
-    })
+    });
     if (!roomData) {
         notFound();
     }
@@ -46,7 +54,7 @@ export default async function RecepcionReservadoPage({ searchParams }: { searchP
                 columns: {
                     nombreCompleto: true,
                 }
-            }
+            },
         }
     });
     return (

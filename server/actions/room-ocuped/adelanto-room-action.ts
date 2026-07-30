@@ -34,8 +34,8 @@ export const adelantoRoomAction = actionClient
 
             if (!tipoComprobanteExiste) return { ok: false, mag: 'El tipo de comprobante no existe' };
 
-            const estadiasHabitacion = await db.query.estadia.findMany({
-                where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, estadiaExiste.habitacionId), eq(estadia.checkOut, false)),
+            const estadiasHabitacion = await db.query.estadia.findFirst({
+                where: (estadia, { eq, and }) => and(eq(estadia.id, estadiaExiste.id), eq(estadia.checkOut, false)),
             })
 
             const adelantoActual = estadiaExiste.adelanto;
@@ -47,12 +47,12 @@ export const adelantoRoomAction = actionClient
             // const pago = estadiaExiste.pago;
             // const nuevoPago = Number(pago) - Number(cantidad);
             // db.transaction(async (tx) => {
-            for await (const est of estadiasHabitacion) {
-                await db.update(estadia).set({
-                    adelanto: nuevoAdelanto,
-                    // pago: nuevoPago,
-                }).where(eq(estadia.id, est.id));
-            }
+            // for await (const est of estadiasHabitacion) {
+            await db.update(estadia).set({
+                adelanto: nuevoAdelanto,
+                // pago: nuevoPago,
+            }).where(eq(estadia.id, estadiaExiste.id));
+            // }
 
             // crear ingreso
             await db.insert(ingreso).values({

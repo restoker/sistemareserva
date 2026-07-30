@@ -10,6 +10,9 @@ import { ChevronDownIcon, PencilIcon } from "@heroicons/react/24/outline";
 import { Reserva, TipoPago } from "@/interfaces";
 import { validatCodeAction } from "@/server/actions/validate-code-for-action";
 import ModalValidateCode from "./ModalValidateCode";
+import { priceBaseOnDate } from "@/lib/priceBaseOnDate";
+import { hospedajeSchema } from "@/types/hospedaje-schema";
+import z from "zod";
 
 export type SignUpFormProps = React.HTMLAttributes<HTMLDivElement> & {
   roomData: Habitacion;
@@ -35,8 +38,8 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
       const fechaSalida = parseAbsoluteToLocal(new Date(reserva.fechaSalida).toISOString()).add({ days: -1 });
       return [fechaEntrada, fechaSalida]
     })
-
-    const { control, setValue, watch, formState: { errors } } = useFormContext();
+    type FormData = z.infer<typeof hospedajeSchema>;
+    const { control, setValue, watch, formState: { errors } } = useFormContext<FormData>();
 
     const daysBetween = (date1: Date, date2: Date) => {
       // The number of milliseconds in one day
@@ -64,7 +67,9 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
     };
 
     const calculatePrice = (days: number) => {
-      const totalPrice = days * watch('precioHabitacion');
+      //  const totalPrice = days * form.watch('precioHabitacion') + priceBaseOnDate(form.watch('dataRange'), form.watch('precioHabitacion'))
+      // form.setValue('total', totalPrice);
+      const totalPrice = days * watch('precioHabitacion') + priceBaseOnDate(watch('dataRange'), watch('precioHabitacion'));
       setValue('total', totalPrice);
     }
 

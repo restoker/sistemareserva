@@ -1,10 +1,12 @@
 import Dashboard from "@/app/(home)/dashboard/_ui/Dashboard";
 import TablePreorder from "./_ui/TablePreorder";
 import db from "@/server";
+import { notFound } from "next/navigation";
 
 export default async function CheckoutPage({ params }: { params: Promise<{ id: string }> }) {
     // TODO: obtener la habitacion ocupada por el id ademas de los extras o adicionales
     const { id } = await params;
+    // console.log(id);
 
     const habitacion = await db.query.habitacion.findFirst({
         where: (habitacion, { eq }) => eq(habitacion.id, id),
@@ -29,14 +31,14 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
     });
     const tiposDocumento = await db.query.tipoDocumento.findMany();
 
-    const estadia = await db.query.estadia.findMany({
+    const estadia = await db.query.estadia.findFirst({
         where: (estadia, { eq }) => eq(estadia.habitacionId, id),
     });
     // console.log(habitacion);
     const tiposDePago = await db.query.tipoPago.findMany();
 
     const adelantosRoom = await db.query.adelantoHabitacion.findMany({
-        where: (ingreso, { eq, and }) => eq(ingreso.activo, true),
+        where: (adelantoHabitacion, { eq, and }) => and(eq(adelantoHabitacion.activo, true), eq(adelantoHabitacion.estadiaId, id)),
         with: {
             habitacion: {
                 columns: {
@@ -47,12 +49,17 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
         }
     });
     const tipoComprobante = await db.query.tipoComprobantePago.findMany();
-
+    if (!estadia) {
+        notFound();
+    }
     const recojo = await db.query.recojo.findFirst({
-        where: (recojo, { eq, and }) => and(eq(recojo.estanciaId, id))
+        where: (recojo, { eq }) => eq(recojo.estanciaId, estadia.id),
+        with: {
+            tipoPagoRecojo: true,
+        }
     });
 
-    console.log(recojo);
+    // console.log(recojo);
 
     return (
         <Dashboard>
@@ -65,6 +72,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
                 tiposDocumento={tiposDocumento}
                 adelantos={adelantosRoom}
                 tipoComprobante={tipoComprobante}
+                recojo={recojo}
             />
         </Dashboard>
     )

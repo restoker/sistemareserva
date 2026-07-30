@@ -20,6 +20,11 @@ const TablaReservas = async ({ rooms }: { rooms: Habitacion[] }) => {
                     nombreCompleto: true,
                 }
             },
+            userReservante: {
+                columns: {
+                    name: true,
+                }
+            }
         }
     });
 
@@ -27,6 +32,7 @@ const TablaReservas = async ({ rooms }: { rooms: Habitacion[] }) => {
     //     where: (estadia, { ne, and }) => ne(estadia.checkOut, true)
     // });
     // console.log(estadias);
+    // console.log(reservas);
 
     return (
         <div className='overflow-hidden'>

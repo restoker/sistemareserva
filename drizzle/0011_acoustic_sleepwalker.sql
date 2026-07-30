@@ -1,0 +1,1 @@
+ALTER TABLE "recojo" ADD COLUMN "esSoloTraslado" boolean DEFAULT false;

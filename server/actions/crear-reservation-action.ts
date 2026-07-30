@@ -15,10 +15,9 @@ import { revalidatePath } from "next/cache";
 
 export const crearReservaAction = actionClient
     .inputSchema(crearReservaSchema)
-    .action(async ({ parsedInput: { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation, total, habitacionId, dataRange, id, tipoPagoId, fechaEntrada, fechaSalida, horaRecojoNormlz, cancelado, indice, duracion, precioHabitacion, color, esConRecojo, recojoPagado, tipoPagoRecojoId } }) => {
+    .action(async ({ parsedInput: { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation, total, habitacionId, dataRange, id, tipoPagoId, fechaEntrada, fechaSalida, horaRecojoNormlz, cancelado, indice, duracion, precioHabitacion, color, servicioMobilidad, dataRangeReingreso, precioHabitacionReingreso, adelantoReingreso, servicioMobilidadReingreso, precioRecojoReingreso, tipoPagoRecojoReingresoId, horaRecojoReingreso, observacionReingreso, esConRecojo, tipoPagoRecojoId, esConReingreso, fechaEntradaReingreso, fechaSalidaReingreso, duracionReingreso, horaRecojoReingresoNormlz, totalReingreso, recojoReingreso, habitacionIdReingreso } }) => {
+        const uniqueId = crypto.randomUUID();
         // console.log('Creating reservation with data:', { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation });
-        // console.log({recojoPagado});
-        // console.log({esConRecojo});
         // agregar los ingresos a la caja
         // const date = new Date(horaRecojo!.hour, horaRecojo!.minute);
         // return { ok: true, msg: 'Reserva creada correctamente', formattedTime };
@@ -116,22 +115,23 @@ export const crearReservaAction = actionClient
                         //     }).where(eq(recojo.id, recojoExiste.id));
                         // } else {
 
-                        let tipoPagoRecojoExiste;
-                        if (tipoPagoRecojoId && recojoPagado && tipoPagoRecojoId.trim().length > 0) {
-                            tipoPagoRecojoExiste = await db.query.tipoPago.findFirst({
-                                where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoId),
-                            });
+                        const tipoPagoRecojoExiste = await db.query.tipoPago.findFirst({
+                            where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoId ?? ''),
+                        });
+
+                        if (!tipoPagoRecojoExiste) {
+                            return { ok: false, msg: 'El tipo de pago del recojo no existe' };
                         }
 
                         await db.update(recojo).set({
                             ...(precioRecojo && { precio: Number(precioRecojo) }),
                             ...(horaRecojoNormlz && { hora: horaRecojoNormlz }),
-                            ...(recojoPagado !== undefined && { isPaid: recojoPagado }),
-                            ...(recojoPagado !== undefined && { cajaId: recojoPagado ? cajaExiste.id : null }),
-                            ...(recojoPagado !== undefined && { tipoPagoId: recojoPagado && tipoPagoRecojoExiste ? tipoPagoRecojoExiste.id : null }),
+                            ...(tipoPagoRecojoExiste.nombre !== 'Falta pagar' && { isPaid: tipoPagoRecojoExiste.nombre !== 'Falta pagar' ? true : false }),
+                            ...(tipoPagoRecojoExiste.nombre !== 'Falta pagar' && { cajaId: tipoPagoRecojoExiste.nombre !== 'Falta pagar' ? cajaExiste.id : null }),
+                            ...(tipoPagoRecojoExiste.nombre !== 'Falta pagar' && { tipoPagoId: tipoPagoRecojoExiste.nombre !== 'Falta pagar' ? tipoPagoRecojoExiste.id : null }),
                         }).where(eq(recojo.id, recojoExiste.id));
 
-                        if (recojoPagado !== undefined && !recojoPagado) {
+                        if (tipoPagoRecojoExiste.nombre !== 'Falta pagar') {
                             // TODO: quitar del saldo actual de la caja, si el cliente pide que se le devuelva su pago por recojo
                             // crear egreso
                             await db.insert(egreso).values({
@@ -149,8 +149,31 @@ export const crearReservaAction = actionClient
 
                         // }
                     } else {
+
                         await db.delete(recojo).where(eq(recojo.id, recojoExiste.id));
                     }
+                } else {
+                    //  si no hay recojo crear recojo
+                    if (esConRecojo) {
+                        const tipoPagoRecojoExiste = await db.query.tipoPago.findFirst({
+                            where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoId!),
+                        });
+
+                        if (!tipoPagoRecojoExiste) return { ok: false, msg: 'Tipo de pago no valido' };
+                        // crear recojo
+                        await db.insert(recojo).values({
+                            precio: precioRecojo as number,
+                            // cliente: '',
+                            observacion: observation || 'Se agrego recojo a la reserva',
+                            reservaId: reservaExiste.id,
+                            hora: horaRecojoNormlz!,
+                            roomId: habitaionExiste.id,
+                            isPaid: tipoPagoRecojoExiste.nombre !== 'Falta pagar' ? true : false,
+                            ...(tipoPagoRecojoExiste.nombre !== 'Falta pagar' && { cajaId: cajaExiste.id }),
+                            ...(tipoPagoRecojoExiste.nombre !== 'Falta pagar' && { tipoPagoId: tipoPagoRecojoExiste.id }),
+                        });
+                    }
+
                 }
 
                 revalidatePath('/dashboard/reservas');
@@ -176,7 +199,7 @@ export const crearReservaAction = actionClient
 
                     const nuevoComprobante = await db.insert(comprobantePago).values({
                         numero: newNumero,
-                        monto: adelanto,
+                        monto: adelanto + (precioRecojo > 0 ? precioRecojo : 0) + (adelantoReingreso && adelantoReingreso > 0 ? adelantoReingreso : 0) + (precioRecojoReingreso && precioRecojoReingreso > 0 ? precioRecojoReingreso : 0),
                         estado: true,
                         createdAt: new Date(),
                         updateAt: new Date(),
@@ -203,6 +226,7 @@ export const crearReservaAction = actionClient
                         clienteReservanteId: newClienteReservante[0].id,
                         // pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total),
                         pago: Number(total),
+                        reingresoId: esConReingreso ? uniqueId : null,
                         adelanto: Number(adelanto),
                         estado: estadoReserva,
                         fechaEntrada: fechaEntrada as Date,
@@ -220,23 +244,24 @@ export const crearReservaAction = actionClient
 
                     if (esConRecojo) {
 
-                        let tipoPagoRecojoExiste;
-                        if (tipoPagoRecojoId && recojoPagado && tipoPagoRecojoId.trim().length > 0) {
-                            tipoPagoRecojoExiste = await db.query.tipoPago.findFirst({
-                                where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoId),
-                            });
-                        }
+                        const tipoPagoRecojoExiste = await db.query.tipoPago.findFirst({
+                            where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoId!),
+                        });
+
+                        if (!tipoPagoRecojoExiste) return { ok: false, msg: 'Tipo de pago no valido' };
                         // crear recojo
                         await db.insert(recojo).values({
                             precio: precioRecojo as number,
                             // cliente: '',
                             observacion: observation || 'Recojo sin ninguna observación',
+                            esSoloTraslado: servicioMobilidad === 'traslado' ? true : false,
+                            traslado: servicioMobilidad === 'ambos' ? true : false,
                             reservaId: newReserva[0].id,
                             hora: horaRecojoNormlz!,
                             roomId: habitaionExiste.id,
-                            isPaid: recojoPagado!,
-                            ...(!!recojoPagado && { cajaId: cajaExiste.id }),
-                            ...(!!recojoPagado && tipoPagoRecojoExiste && { tipoPagoId: tipoPagoRecojoExiste.id }),
+                            isPaid: tipoPagoRecojoExiste.nombre !== 'Falta pagar' ? true : false,
+                            ...(tipoPagoRecojoExiste.nombre !== 'Falta pagar' && { cajaId: cajaExiste.id }),
+                            ...(tipoPagoRecojoExiste.nombre !== 'Falta pagar' && { tipoPagoId: tipoPagoRecojoExiste.id }),
                         });
                     }
 
@@ -246,6 +271,7 @@ export const crearReservaAction = actionClient
                         tipoPagoId: tipoPagoExiste.id,
                         createdByUserId: userReservanteId,
                         cajaId: cajaExiste.id,
+                        comprobantePagoId: nuevoComprobante[0].id,
                     });
 
                     // Crear adelanto
@@ -258,6 +284,85 @@ export const crearReservaAction = actionClient
                         createdByUserId: userReservanteId,
                         reservaId: newReserva[0].id,
                     });
+
+                    if (esConReingreso) {
+
+                        const habitacionReingresoExiste = await db.query.habitacion.findFirst({
+                            where: (habitacion, { eq }) => eq(habitacion.id, habitacionIdReingreso!),
+                        });
+
+                        if (!habitacionReingresoExiste) return { ok: false, msg: 'La habitacion de reingreso no es valida' };
+                        // crear reserva de reingreso
+                        const newReservaReingreso = await db.insert(reserva).values({
+                            habitacionId: habitacionReingresoExiste.id,
+                            tipoPagoId: tipoPagoId,
+                            userId: userReservanteId,
+                            clienteReservanteId: newClienteReservante[0].id,
+                            // pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total),
+                            pago: Number(totalReingreso),
+                            isReingreso: true,
+                            reingresoId: uniqueId,
+                            adelanto: Number(adelantoReingreso),
+                            estado: +adelantoReingreso! > 0 && recojoReingreso ? 'confirmado-recojo' : +adelantoReingreso! > 0 && !recojoReingreso ? 'confirmado' : 'no-confirmado',
+                            fechaEntrada: fechaEntradaReingreso as Date,
+                            fechaSalida: fechaSalidaReingreso as Date,
+                            indice: Number(indice),
+                            precioAcordado: Number(precioHabitacionReingreso),
+                            color: color,
+                            duracion: Number(duracionReingreso),
+                            comprobantePagoId: nuevoComprobante[0].id,
+                            ...(precioRecojoReingreso! > 0 && { precioRecojo: Number(precioRecojoReingreso) }),
+                            ...(precioRecojoReingreso! > 0 && { horaRecojo: horaRecojoReingresoNormlz }),
+                            ...(observacionReingreso && { observacion: observacionReingreso }),
+                            ...(direccion && { direccion: direccion }),
+                        }).returning();
+
+                        if (recojoReingreso) {
+
+                            const tipoPagoRecojoReingresoExiste = await db.query.tipoPago.findFirst({
+                                where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoReingresoId!),
+                            });
+
+                            if (!tipoPagoRecojoReingresoExiste) return { ok: false, msg: 'Tipo de pago no valido' };
+                            // crear recojo
+                            await db.insert(recojo).values({
+                                precio: precioRecojoReingreso as number,
+                                // cliente: '',
+                                observacion: observacionReingreso || 'Recojo sin ninguna observación',
+                                esSoloTraslado: servicioMobilidadReingreso === 'traslado' ? true : false,
+                                traslado: servicioMobilidadReingreso === 'ambos' ? true : false,
+                                reservaId: newReservaReingreso[0].id,
+                                hora: horaRecojoReingresoNormlz!,
+                                roomId: habitacionReingresoExiste.id,
+                                isPaid: tipoPagoRecojoReingresoExiste.nombre !== 'Falta pagar' ? true : false,
+                                ...(tipoPagoRecojoReingresoExiste.nombre !== 'Falta pagar' && { cajaId: cajaExiste.id }),
+                                ...(tipoPagoRecojoReingresoExiste.nombre !== 'Falta pagar' && { tipoPagoId: tipoPagoRecojoReingresoExiste.id }),
+                            });
+                        }
+
+                        if (+adelantoReingreso! > 0) {
+                            await db.insert(ingreso).values({
+                                monto: Number(adelantoReingreso),
+                                descripcion: `Adelanto de reingreso a ${habitacionReingresoExiste.nombre}`,
+                                tipoPagoId: tipoPagoExiste.id,
+                                createdByUserId: userReservanteId,
+                                cajaId: cajaExiste.id,
+                                comprobantePagoId: nuevoComprobante[0].id,
+                            });
+
+                            // Crear adelanto
+                            await db.insert(adelantoHabitacion).values({
+                                roomId: habitacionReingresoExiste.id,
+                                monto: Number(adelantoReingreso),
+                                cajaId: cajaExiste.id,
+                                descripcion: 'Adelanto por reservación de reingreso',
+                                tipoPagoId: tipoPagoExiste.id,
+                                createdByUserId: userReservanteId,
+                                reservaId: newReservaReingreso[0].id,
+                            });
+                        }
+
+                    }
 
                     revalidatePath('/dashboard/reservas');
                     return { ok: true, msg: 'Reserva creada correctamente' };
@@ -282,6 +387,7 @@ export const crearReservaAction = actionClient
                     clienteReservanteId: newClienteReservante[0].id,
                     // pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total),
                     pago: Number(total),
+                    reingresoId: esConReingreso ? uniqueId : null,
                     adelanto: Number(adelanto),
                     estado: estadoReserva,
                     fechaEntrada: fechaEntrada as Date,
@@ -298,12 +404,11 @@ export const crearReservaAction = actionClient
 
                 if (esConRecojo) {
 
-                    let tipoPagoRecojoExiste;
-                    if (tipoPagoRecojoId && recojoPagado && tipoPagoRecojoId.trim().length > 0) {
-                        tipoPagoRecojoExiste = await db.query.tipoPago.findFirst({
-                            where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoId),
-                        });
-                    }
+                    const tipoPagoRecojoExiste = await db.query.tipoPago.findFirst({
+                        where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoId!),
+                    });
+
+                    if (!tipoPagoRecojoExiste) return { ok: false, msg: 'Tipo de pago no valido' };
                     // crear recojo
                     await db.insert(recojo).values({
                         precio: precioRecojo as number,
@@ -312,11 +417,91 @@ export const crearReservaAction = actionClient
                         reservaId: newReserva[0].id,
                         hora: horaRecojoNormlz!,
                         roomId: habitaionExiste.id,
-                        isPaid: recojoPagado!,
-                        ...(!!recojoPagado && { cajaId: cajaExiste.id }),
-                        ...(!!recojoPagado && tipoPagoRecojoExiste && { tipoPagoId: tipoPagoRecojoExiste.id }),
+                        isPaid: tipoPagoRecojoExiste.nombre !== 'Falta pagar' ? true : false,
+                        ...(tipoPagoRecojoExiste.nombre !== 'Falta pagar' && { cajaId: cajaExiste.id }),
+                        ...(tipoPagoRecojoExiste.nombre !== 'Falta pagar' && { tipoPagoId: tipoPagoRecojoExiste.id }),
                     });
                 }
+
+                if (esConReingreso) {
+                    // crear reserva de reingreso
+
+                    const habitacionReingresoExiste = await db.query.habitacion.findFirst({
+                        where: (habitacion, { eq }) => eq(habitacion.id, habitacionIdReingreso!),
+                    });
+
+                    if (!habitacionReingresoExiste) return { ok: false, msg: 'La habitacion de reingreso no es valida' };
+                    // crear reserva de reingreso
+                    const newReservaReingreso = await db.insert(reserva).values({
+                        habitacionId: habitacionReingresoExiste.id,
+                        tipoPagoId: tipoPagoId,
+                        userId: userReservanteId,
+                        clienteReservanteId: newClienteReservante[0].id,
+                        // pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total),
+                        pago: Number(totalReingreso),
+                        isReingreso: true,
+                        reingresoId: uniqueId,
+                        adelanto: Number(adelantoReingreso),
+                        estado: +adelantoReingreso! > 0 && recojoReingreso ? 'confirmado-recojo' : +adelantoReingreso! > 0 && !recojoReingreso ? 'confirmado' : 'no-confirmado',
+                        fechaEntrada: fechaEntradaReingreso as Date,
+                        fechaSalida: fechaSalidaReingreso as Date,
+                        indice: Number(indice),
+                        precioAcordado: Number(precioHabitacionReingreso),
+                        color: color,
+                        duracion: Number(duracionReingreso),
+                        ...(precioRecojoReingreso! > 0 && { precioRecojo: Number(precioRecojoReingreso) }),
+                        ...(precioRecojoReingreso! > 0 && { horaRecojo: horaRecojoReingresoNormlz }),
+                        ...(observacionReingreso && { observacion: observacionReingreso }),
+                        ...(direccion && { direccion: direccion }),
+                    }).returning();
+
+                    if (recojoReingreso) {
+
+                        const tipoPagoRecojoReingresoExiste = await db.query.tipoPago.findFirst({
+                            where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoReingresoId!),
+                        });
+
+                        if (!tipoPagoRecojoReingresoExiste) return { ok: false, msg: 'Tipo de pago no valido' };
+                        // crear recojo
+                        await db.insert(recojo).values({
+                            precio: precioRecojoReingreso as number,
+                            // cliente: '',
+                            observacion: observacionReingreso || 'Recojo sin ninguna observación',
+                            esSoloTraslado: servicioMobilidadReingreso === 'traslado' ? true : false,
+                            traslado: servicioMobilidadReingreso === 'ambos' ? true : false,
+                            reservaId: newReservaReingreso[0].id,
+                            hora: horaRecojoReingresoNormlz!,
+                            roomId: habitacionReingresoExiste.id,
+                            isPaid: tipoPagoRecojoReingresoExiste.nombre !== 'Falta pagar' ? true : false,
+                            ...(tipoPagoRecojoReingresoExiste.nombre !== 'Falta pagar' && { cajaId: cajaExiste.id }),
+                            ...(tipoPagoRecojoReingresoExiste.nombre !== 'Falta pagar' && { tipoPagoId: tipoPagoRecojoReingresoExiste.id }),
+                        });
+                    }
+
+                    if (+adelantoReingreso! > 0) {
+                        await db.insert(ingreso).values({
+                            monto: Number(adelantoReingreso),
+                            descripcion: `Adelanto de reingreso a ${habitacionReingresoExiste.nombre}`,
+                            tipoPagoId: tipoPagoExiste.id,
+                            createdByUserId: userReservanteId,
+                            cajaId: cajaExiste.id,
+                            // comprobantePagoId: nuevoComprobante[0].id,
+                        });
+
+                        // Crear adelanto
+                        await db.insert(adelantoHabitacion).values({
+                            roomId: habitacionReingresoExiste.id,
+                            monto: Number(adelantoReingreso),
+                            cajaId: cajaExiste.id,
+                            descripcion: 'Adelanto por reservación de reingreso',
+                            tipoPagoId: tipoPagoExiste.id,
+                            createdByUserId: userReservanteId,
+                            reservaId: newReservaReingreso[0].id,
+                        });
+                    }
+
+                }
+
                 // Crear adelanto
                 // if (adelanto > 0) {
                 //     await db.insert(adelantoHabitacion).values({
@@ -351,7 +536,7 @@ export const crearReservaAction = actionClient
 
                     const nuevoComprobante = await db.insert(comprobantePago).values({
                         numero: newNumero,
-                        monto: adelanto,
+                        monto: adelanto + (precioRecojo > 0 ? precioRecojo : 0) + (adelantoReingreso && adelantoReingreso > 0 ? adelantoReingreso : 0) + (precioRecojoReingreso && precioRecojoReingreso > 0 ? precioRecojoReingreso : 0),
                         estado: true,
                         createdAt: new Date(),
                         updateAt: new Date(),
@@ -367,6 +552,7 @@ export const crearReservaAction = actionClient
                         // pago: Number(total),
                         // pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total),
                         pago: Number(total),
+                        reingresoId: esConReingreso ? uniqueId : null,
                         adelanto: Number(adelanto),
                         estado: estadoReserva,
                         fechaEntrada: fechaEntrada as Date,
@@ -383,12 +569,11 @@ export const crearReservaAction = actionClient
                     }).returning();
 
                     if (esConRecojo) {
-                        let tipoPagoRecojoExiste;
-                        if (tipoPagoRecojoId && recojoPagado && tipoPagoRecojoId.trim().length > 0) {
-                            tipoPagoRecojoExiste = await db.query.tipoPago.findFirst({
-                                where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoId),
-                            });
-                        }
+                        const tipoPagoRecojoExiste = await db.query.tipoPago.findFirst({
+                            where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoId!),
+                        });
+
+                        if (!tipoPagoRecojoExiste) return { ok: false, msg: 'Tipo de pago no valido' };
                         // crear recojo
                         await db.insert(recojo).values({
                             precio: precioRecojo as number,
@@ -397,9 +582,9 @@ export const crearReservaAction = actionClient
                             reservaId: newReserva[0].id,
                             hora: horaRecojoNormlz!,
                             roomId: habitaionExiste.id,
-                            isPaid: recojoPagado!,
-                            ...(!!recojoPagado && { cajaId: cajaExiste.id }),
-                            ...(!!recojoPagado && tipoPagoRecojoExiste && { tipoPagoId: tipoPagoRecojoExiste.id }),
+                            isPaid: tipoPagoRecojoExiste.nombre !== 'Falta pagar' ? true : false,
+                            ...(tipoPagoRecojoExiste.nombre !== 'Falta pagar' && { cajaId: cajaExiste.id }),
+                            ...(tipoPagoRecojoExiste.nombre !== 'Falta pagar' && { tipoPagoId: tipoPagoRecojoExiste.id }),
                         });
                     }
 
@@ -421,6 +606,7 @@ export const crearReservaAction = actionClient
                         tipoPagoId: tipoPagoExiste.id,
                         createdByUserId: userReservanteId,
                         cajaId: cajaExiste.id,
+                        comprobantePagoId: nuevoComprobante[0].id,
                     });
                     // TODO: genera comprobante al pagar la reservación
                     await db.insert(adelantoHabitacion).values({
@@ -433,6 +619,86 @@ export const crearReservaAction = actionClient
                         reservaId: newReserva[0].id,
                     });
 
+                    if (esConReingreso) {
+                        // crear reserva de reingreso-
+                        const habitacionReingresoExiste = await db.query.habitacion.findFirst({
+                            where: (habitacion, { eq }) => eq(habitacion.id, habitacionIdReingreso!),
+                        });
+
+                        if (!habitacionReingresoExiste) return { ok: false, msg: 'La habitacion de reingreso no es valida' };
+                        // crear reserva de reingreso
+                        const newReservaReingreso = await db.insert(reserva).values({
+                            habitacionId: habitacionReingresoExiste.id,
+                            tipoPagoId: tipoPagoId,
+                            userId: userReservanteId,
+                            clienteReservanteId: usuarioExiste.id,
+                            // pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total),
+                            pago: Number(totalReingreso),
+                            isReingreso: true,
+                            reingresoId: uniqueId,
+                            adelanto: Number(adelantoReingreso),
+                            estado: +adelantoReingreso! > 0 && recojoReingreso ? 'confirmado-recojo' : +adelantoReingreso! > 0 && !recojoReingreso ? 'confirmado' : 'no-confirmado',
+                            fechaEntrada: fechaEntradaReingreso as Date,
+                            fechaSalida: fechaSalidaReingreso as Date,
+                            indice: Number(indice),
+                            precioAcordado: Number(precioHabitacionReingreso),
+                            color: color,
+                            duracion: Number(duracionReingreso),
+                            comprobantePagoId: nuevoComprobante[0].id,
+                            ...(precioRecojoReingreso! > 0 && { precioRecojo: Number(precioRecojoReingreso) }),
+                            ...(precioRecojoReingreso! > 0 && { horaRecojo: horaRecojoReingresoNormlz }),
+                            ...(observacionReingreso && { observacion: observacionReingreso }),
+                            ...(direccion && { direccion: direccion }),
+                        }).returning();
+
+                        if (recojoReingreso) {
+
+                            const tipoPagoRecojoReingresoExiste = await db.query.tipoPago.findFirst({
+                                where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoReingresoId!),
+                            });
+
+                            if (!tipoPagoRecojoReingresoExiste) return { ok: false, msg: 'Tipo de pago no valido' };
+                            // crear recojo
+                            await db.insert(recojo).values({
+                                precio: precioRecojoReingreso as number,
+                                // cliente: '',
+                                observacion: observacionReingreso || 'Recojo sin ninguna observación',
+                                esSoloTraslado: servicioMobilidadReingreso === 'traslado' ? true : false,
+                                traslado: servicioMobilidadReingreso === 'ambos' ? true : false,
+                                reservaId: newReservaReingreso[0].id,
+                                hora: horaRecojoReingresoNormlz!,
+                                roomId: habitacionReingresoExiste.id,
+                                isPaid: tipoPagoRecojoReingresoExiste.nombre !== 'Falta pagar' ? true : false,
+                                ...(tipoPagoRecojoReingresoExiste.nombre !== 'Falta pagar' && { cajaId: cajaExiste.id }),
+                                ...(tipoPagoRecojoReingresoExiste.nombre !== 'Falta pagar' && { tipoPagoId: tipoPagoRecojoReingresoExiste.id }),
+                            });
+                        }
+
+                        if (+adelantoReingreso! > 0) {
+                            await db.insert(ingreso).values({
+                                monto: Number(adelantoReingreso),
+                                descripcion: `Adelanto de reingreso a ${habitacionReingresoExiste.nombre}`,
+                                tipoPagoId: tipoPagoExiste.id,
+                                createdByUserId: userReservanteId,
+                                cajaId: cajaExiste.id,
+                                comprobantePagoId: nuevoComprobante[0].id,
+                            });
+
+                            // Crear adelanto
+                            await db.insert(adelantoHabitacion).values({
+                                roomId: habitacionReingresoExiste.id,
+                                monto: Number(adelantoReingreso),
+                                cajaId: cajaExiste.id,
+                                descripcion: 'Adelanto por reservación de reingreso',
+                                tipoPagoId: tipoPagoExiste.id,
+                                createdByUserId: userReservanteId,
+                                reservaId: newReservaReingreso[0].id,
+                            });
+                        }
+
+                    }
+
+
                     return { ok: true, msg: 'Reserva creada correctamente' };
                 }
                 // TODO: crear la reserva
@@ -441,8 +707,9 @@ export const crearReservaAction = actionClient
                     tipoPagoId: tipoPagoId,
                     userId: userReservanteId,
                     clienteReservanteId: usuarioExiste.id,
-                    // pago: Number(total),
-                    pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total),
+                    pago: Number(total),
+                    reingresoId: esConReingreso ? uniqueId : null,
+                    // pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total),
                     adelanto: Number(adelanto),
                     estado: estadoReserva,
                     fechaEntrada: fechaEntrada as Date,
@@ -458,12 +725,11 @@ export const crearReservaAction = actionClient
                 }).returning();
 
                 if (esConRecojo) {
-                    let tipoPagoRecojoExiste;
-                    if (tipoPagoRecojoId && recojoPagado && tipoPagoRecojoId.trim().length > 0) {
-                        tipoPagoRecojoExiste = await db.query.tipoPago.findFirst({
-                            where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoId),
-                        });
-                    }
+                    const tipoPagoRecojoExiste = await db.query.tipoPago.findFirst({
+                        where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoId!),
+                    });
+
+                    if (!tipoPagoRecojoExiste) return { ok: false, msg: 'Tipo de pago no valido' };
                     // crear recojo
                     await db.insert(recojo).values({
                         precio: precioRecojo as number,
@@ -472,9 +738,9 @@ export const crearReservaAction = actionClient
                         reservaId: newReserva[0].id,
                         hora: horaRecojoNormlz!,
                         roomId: habitaionExiste.id,
-                        isPaid: recojoPagado!,
-                        ...(!!recojoPagado && { cajaId: cajaExiste.id }),
-                        ...(!!recojoPagado && tipoPagoRecojoExiste && { tipoPagoId: tipoPagoRecojoExiste.id }),
+                        isPaid: tipoPagoRecojoExiste.nombre !== 'Falta pagar' ? true : false,
+                        ...(tipoPagoRecojoExiste.nombre !== 'Falta pagar' && { cajaId: cajaExiste.id }),
+                        ...(tipoPagoRecojoExiste.nombre !== 'Falta pagar' && { tipoPagoId: tipoPagoRecojoExiste.id }),
                     });
                 }
                 // TODO: genera comprobante al pagar la reservación
@@ -489,6 +755,86 @@ export const crearReservaAction = actionClient
                 //         reservaId: newReserva[0].id,
                 //     });
                 // }
+
+                if (esConReingreso) {
+                    // crear reserva de reingreso
+                    // crear reserva de reingreso
+
+                    const habitacionReingresoExiste = await db.query.habitacion.findFirst({
+                        where: (habitacion, { eq }) => eq(habitacion.id, habitacionIdReingreso!),
+                    });
+
+                    if (!habitacionReingresoExiste) return { ok: false, msg: 'La habitacion de reingreso no es valida' };
+                    // crear reserva de reingreso
+                    const newReservaReingreso = await db.insert(reserva).values({
+                        habitacionId: habitacionReingresoExiste.id,
+                        tipoPagoId: tipoPagoId,
+                        userId: userReservanteId,
+                        clienteReservanteId: usuarioExiste.id,
+                        // pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total),
+                        pago: Number(totalReingreso),
+                        isReingreso: true,
+                        reingresoId: uniqueId,
+                        adelanto: Number(adelantoReingreso),
+                        estado: +adelantoReingreso! > 0 && recojoReingreso ? 'confirmado-recojo' : +adelantoReingreso! > 0 && !recojoReingreso ? 'confirmado' : 'no-confirmado',
+                        fechaEntrada: fechaEntradaReingreso as Date,
+                        fechaSalida: fechaSalidaReingreso as Date,
+                        indice: Number(indice),
+                        precioAcordado: Number(precioHabitacionReingreso),
+                        color: color,
+                        duracion: Number(duracionReingreso),
+                        ...(precioRecojoReingreso! > 0 && { precioRecojo: Number(precioRecojoReingreso) }),
+                        ...(precioRecojoReingreso! > 0 && { horaRecojo: horaRecojoReingresoNormlz }),
+                        ...(observacionReingreso && { observacion: observacionReingreso }),
+                        ...(direccion && { direccion: direccion }),
+                    }).returning();
+
+                    if (recojoReingreso) {
+
+                        const tipoPagoRecojoReingresoExiste = await db.query.tipoPago.findFirst({
+                            where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoRecojoReingresoId!),
+                        });
+
+                        if (!tipoPagoRecojoReingresoExiste) return { ok: false, msg: 'Tipo de pago no valido' };
+                        // crear recojo
+                        await db.insert(recojo).values({
+                            precio: precioRecojoReingreso as number,
+                            // cliente: '',
+                            observacion: observacionReingreso || 'Recojo sin ninguna observación',
+                            esSoloTraslado: servicioMobilidadReingreso === 'traslado' ? true : false,
+                            traslado: servicioMobilidadReingreso === 'ambos' ? true : false,
+                            reservaId: newReservaReingreso[0].id,
+                            hora: horaRecojoReingresoNormlz!,
+                            roomId: habitacionReingresoExiste.id,
+                            isPaid: tipoPagoRecojoReingresoExiste.nombre !== 'Falta pagar' ? true : false,
+                            ...(tipoPagoRecojoReingresoExiste.nombre !== 'Falta pagar' && { cajaId: cajaExiste.id }),
+                            ...(tipoPagoRecojoReingresoExiste.nombre !== 'Falta pagar' && { tipoPagoId: tipoPagoRecojoReingresoExiste.id }),
+                        });
+                    }
+
+                    if (+adelantoReingreso! > 0) {
+                        await db.insert(ingreso).values({
+                            monto: Number(adelantoReingreso),
+                            descripcion: `Adelanto de reingreso a ${habitacionReingresoExiste.nombre}`,
+                            tipoPagoId: tipoPagoExiste.id,
+                            createdByUserId: userReservanteId,
+                            cajaId: cajaExiste.id,
+                        });
+
+                        // Crear adelanto
+                        await db.insert(adelantoHabitacion).values({
+                            roomId: habitacionReingresoExiste.id,
+                            monto: Number(adelantoReingreso),
+                            cajaId: cajaExiste.id,
+                            descripcion: 'Adelanto por reservación de reingreso',
+                            tipoPagoId: tipoPagoExiste.id,
+                            createdByUserId: userReservanteId,
+                            reservaId: newReservaReingreso[0].id,
+                        });
+                    }
+
+                }
+
                 return { ok: true, msg: 'Reserva creada correctamente' };
             }
         } catch (e) {

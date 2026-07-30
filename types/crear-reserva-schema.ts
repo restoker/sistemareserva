@@ -44,8 +44,48 @@ export const crearReservaSchema = z.object({
     cancelado: z.boolean().default(false).optional(),
     precioAcordado: z.number().optional(),
     esConRecojo: z.boolean().optional().default(false),
-    recojoPagado: z.boolean().optional(),
-    tipoPagoRecojoId: z.string().optional()
+    /*soloTraslado: z.boolean().optional().default(false), */
+    servicioMobilidad: z.enum(['recojo', 'traslado', 'ambos']).optional(),
+    totalReingreso: z.number().optional(),
+    duracionReingreso: z.number().optional(),
+    // recojoPagado: z.boolean().optional(),
+    tipoPagoRecojoId: z.string().optional(),
+    conTraslado: z.boolean().optional(),
+    esConReingreso: z.boolean().optional(),
+    recojoReingreso: z.boolean().optional(),
+    // soloTrasladoReingreso: z.boolean().optional().default(false),
+    dataRangeReingreso: z.object({
+        start: z.custom<ZonedDateTime>(),
+        end: z.custom<ZonedDateTime>(),
+    }).optional(),
+    fechaEntradaReingreso: z.date().optional(),
+    fechaSalidaReingreso: z.date().optional(),
+    habitacionIdReingreso: z.string().optional(),
+    precioHabitacionReingreso: z.number().optional(),
+    adelantoReingreso: z.number().optional(),
+    horaRecojoReingreso: z.custom<ZonedDateTime>().optional(),
+    horaRecojoReingresoNormlz: z.date().optional(),
+    /* conTrasladoReingreso: z.boolean().optional().default(false), */
+    servicioMobilidadReingreso: z.enum(['recojo', 'traslado', 'ambos']).optional(),
+    // incluyeTrasladoReingreso: z.boolean().optional(),
+    precioRecojoReingreso: z.number().optional(),
+    tipoPagoRecojoReingresoId: z.string().optional(),
+    observacionReingreso: z.string().optional(),
+    reingresoId: z.string().optional(),
+}).refine((data) => {
+    if (data.esConReingreso) {
+        return data.habitacionIdReingreso !== undefined && data.habitacionIdReingreso !== '';
+    }
+    if (data.esConRecojo === false) {
+        return data.horaRecojo === undefined || data.horaRecojo === null;
+    }
+    if (data.recojoReingreso === true) {
+        return data.horaRecojoReingreso !== undefined && data.horaRecojoReingreso !== null;
+    }
+    return true;
+}, {
+    message: 'Llene todos los campos requeridos',
+    path: ['horaRecojo', 'horaRecojoReingreso'],
 });
 
 export type CrearReservaInput = z.input<typeof crearReservaSchema>;

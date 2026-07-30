@@ -1,15 +1,15 @@
 'use client';
 
-import { getLocalTimeZone, now, parseAbsoluteToLocal, today } from '@internationalized/date'
-import { addToast, cn, DateRangePicker, Input, Radio, RadioGroup, Switch, TimeInput, Tooltip } from '@heroui/react'
+import { getLocalTimeZone, now, parseAbsoluteToLocal, today, ZonedDateTime } from '@internationalized/date'
+import { addToast, cn, DateRangePicker, Input, Radio, RadioGroup, Select, SelectItem, Switch, TimeInput, Tooltip } from '@heroui/react'
 import { Empresa, Reserva, TipoDocumento, TipoPago } from '@/interfaces'
 import { reservationStore } from '@/store/reservationStore';
 import { CheckCircleIcon, ChevronDownIcon, MagnifyingGlassIcon, NoSymbolIcon, PencilIcon, PrinterIcon, UsersIcon, XCircleIcon } from '@heroicons/react/24/outline';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, FormProvider, useForm } from 'react-hook-form';
 // import type { Resolver } from 'react-hook-form';
 import { CrearReservaInput, crearReservaSchema } from '@/types/crear-reserva-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { getInfoDocumento } from '@/server/actions/get-info-reservante';
 // import z from 'zod';
 import { useAction } from 'next-safe-action/hooks';
@@ -28,10 +28,11 @@ import ModalValidCode from './ModalValidCode';
 import ModalRecivo from '../edit/_ui/ModalRecivo';
 import { TruckIcon } from '@/components/IconRecojo';
 import ModalPagarRecojo from './ModalPagarRecojo';
+import FormReingreso from './FormReingreso';
 
 const sides = [
-    { id: 1, name: 'Sin Recojo' },
-    { id: 2, name: 'Con Recojo' },
+    { id: 1, name: 'Sin Recojo ni Traslado' },
+    { id: 2, name: 'Con Recojo y/o Traslado' },
 ];
 
 // const notificationMethods = [
@@ -39,8 +40,18 @@ const sides = [
 //     { id: 'falta-pagar', title: 'Falta pagar' },
 // ]
 
+const trasladoOption = [
+    { id: 'recojo', title: 'Solo recojo', description: 'El huesped tiene recojo desde el aeropuerto o terminal terrestre' },
+    {
+        id: 'traslado',
+        title: 'Solo traslado',
+        description: 'El huesped tiene traslado hacia el aeropuerto o terminal terrestre',
+    },
+    { id: 'ambos', title: 'Recojo y Traslado', description: 'El huesped incluye recojo y traslado hacia el aeropuerto o terminal terrestre' },
+]
+
 export interface ReservaAux {
-    estado: "no-confirmado" | "confirmado" | "confirmado-recojo" | "cancelado" | "tomado" | null;
+    estado: "no-confirmado" | "confirmado" | "confirmado-recojo" | "cancelado" | "tomado" | "finalizado" | null;
     id: string;
     userId: string;
     color: string | null;
@@ -53,6 +64,8 @@ export interface ReservaAux {
     precioAcordado: number;
     duracion: number | null;
     pago: number;
+    isReingreso: boolean | null;
+    reingresoId: string | null;
     precioRecojo: number | null;
     precioTraslado: number | null;
     horaRecojo: Date | null;
@@ -99,13 +112,17 @@ export interface ReservaAux {
 
 };
 
-const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, ocupacion, empresa, reserva }: { tiposDocumento: TipoDocumento[]; tiposPago: TipoPago[]; habitaciones: Habitacion[]; reservas: Reserva[]; ocupacion: Ocupacion[]; empresa?: Empresa; reserva?: ReservaAux | undefined }) => {
+const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, ocupacion, empresa, reserva, roomId }: { tiposDocumento: TipoDocumento[]; tiposPago: TipoPago[]; habitaciones: Habitacion[]; reservas: Reserva[]; ocupacion: Ocupacion[]; empresa?: Empresa; reserva?: ReservaAux | undefined; roomId?: string }) => {
+    // const uniqueId = useId();
+    // console.log(uniqueId);
+    // console.log(habitaciones);
     const [loading, setLoading] = useState(false);
     const [currentReservation, setCurrentReservation] = useState('');
     const [open, setOpen] = useState(false);
     const [openTicketModal, setOpenTicketModal] = useState(false);
     const [openPagarRecojoModal, setOpenPagarRecojoModal] = useState(false);
     const [duracion, setDuracion] = useState(0);
+    const [duracionReingreso, setDuracionReingreso] = useState(0);//reingreso
     const [chargeReserva, setChargeReserva] = useState(false);
     const [isEditable, setIsEditable] = useState(false);
     const [recojo, setRecojo] = useState(false);
@@ -128,7 +145,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
     const searchParams = useSearchParams();
     const editMode = searchParams.get('id');
 
-    const { control, handleSubmit, watch, setValue, formState: { errors }, reset } = useForm<CrearReservaInput>({
+    const form = useForm<CrearReservaInput>({
         mode: 'onChange',
         resolver: zodResolver(crearReservaSchema),
         // resolver: zodResolver(crearReservaSchema) as unknown as Resolver<CrearReservaInput>,
@@ -160,11 +177,29 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
             agenciaViaje: '',
             horaRecojo: '',
             precioHabitacion: precio,
+            servicioMobilidad: undefined,
+            // conTraslado: false,
             color: '#FFF',
-            recojoPagado: false,
+            // recojoPagado: false,
             tipoPagoRecojoId: '',
+            esConReingreso: false,
+            // conTrasladoReingreso: false,
+            // esConRecojo: false,
+            totalReingreso: 0,
+            precioHabitacionReingreso: 0,
+            dataRangeReingreso: {
+                start: now('America/Lima'),
+                end: now('America/Lima').add({ minutes: 1 }),
+            },
+            adelantoReingreso: 0,
+            precioRecojoReingreso: 0,
+            observacionReingreso: '',
+            tipoPagoRecojoReingresoId: '',
+            servicioMobilidadReingreso: undefined,
         }
     });
+
+    // console.log(uniqueId);
 
     const CustomRadio = (props: any) => {
         const { children, ...otherProps } = props;
@@ -197,11 +232,17 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
         };
         setLoading(false);
         if (response.ok && response.isDNI) {
-            setValue('nombreCompleto', `${response.data.nombres} ${response.data.apellidos}`);
+            form.setValue('nombreCompleto', `${response.data.nombres} ${response.data.apellidos}`);
         }
         if (response.ok && response.isRuc) {
-            setValue('nombreCompleto', response.data.name);
-            setValue('direccion', response.data.address || '');
+            form.setValue('nombreCompleto', response.data.name);
+            form.setValue('direccion', response.data.address || '');
+        }
+        if (response.ok && response.isCurrent) {
+            form.setValue('nombreCompleto', response.data.nombreCompleto);
+            form.setValue('direccion', response.data.direccion || '');
+            form.setValue('email', response.data.email || '');
+            form.setValue('telefono', response.data.telefono || '');
         }
     };
     // formatea la fecha ingresada y la retorna en formato ISO a las 11 a.m
@@ -234,6 +275,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
             setCurrentReservation(editMode);
             setChargeReserva(true);
             const { ok, data: reserva, msg } = await getReservaAction(editMode);
+            console.log(reserva);
             setChargeReserva(false);
             if (!ok) {
                 addToast({
@@ -245,39 +287,45 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
             }
             // console.log(reserva);
             if (reserva) {
-                setValue('adelanto', reserva.adelanto ?? 0);
-                setValue('telefono', reserva.clienteReservante.telefono);
-                setValue('precioHabitacion', reserva.precioAcordado!);
-                setValue('habitacionId', reserva.habitacion.id);
-                setValue('tipoPagoId', reserva.tipoPagoId);
-                setValue('tipoDocumentoId', reserva.clienteReservante.tipoDocumentoId);
-                setValue('total', reserva.pago);
-                setValue('numeroDocumento', reserva.clienteReservante.numeroDocumento);
-                setValue('nombreCompleto', reserva.clienteReservante.nombreCompleto);
-                setValue('precioRecojo', reserva.precioRecojo ?? 0);
-                setValue('dataRange', {
+                form.setValue('adelanto', reserva.adelanto ?? 0);
+                form.setValue('telefono', reserva.clienteReservante.telefono);
+                form.setValue('precioHabitacion', reserva.precioAcordado!);
+                form.setValue('habitacionId', reserva.habitacion.id);
+                form.setValue('tipoPagoId', reserva.tipoPagoId);
+                form.setValue('tipoDocumentoId', reserva.clienteReservante.tipoDocumentoId);
+                form.setValue('total', reserva.pago);
+                form.setValue('numeroDocumento', reserva.clienteReservante.numeroDocumento);
+                form.setValue('nombreCompleto', reserva.clienteReservante.nombreCompleto);
+                form.setValue('precioRecojo', reserva.precioRecojo ?? 0);
+                form.setValue('dataRange', {
                     start: parseAbsoluteToLocal(new Date(reserva.fechaEntrada).toISOString()),
                     end: parseAbsoluteToLocal(new Date(reserva.fechaSalida).toISOString()),
                 });
-                if (reserva.horaRecojo) setValue('horaRecojo', parseAbsoluteToLocal(new Date(reserva.horaRecojo).toISOString()));
-                setValue('id', editMode);
-                setValue('color', reserva.color ?? '#fff');
-                setValue('duracion', reserva.duracion!);
+                if (reserva.horaRecojo) form.setValue('horaRecojo', parseAbsoluteToLocal(new Date(reserva.horaRecojo).toISOString()));
+                form.setValue('id', editMode);
+                form.setValue('color', reserva.color ?? '#fff');
+                form.setValue('duracion', reserva.duracion!);
                 if (reserva?.recojo && Object.keys(reserva.recojo).length > 0) {
                     setRecojo(true);
-                    setValue('esConRecojo', true);
+                    form.setValue('esConRecojo', true);
+                    if (reserva.reingresoId !== '') {
+                        form.setValue('esConReingreso', true);
+                    }
+                    form.setValue('servicioMobilidad', reserva.recojo.esSoloTraslado ? 'traslado' : reserva.recojo.traslado ? 'ambos' : 'recojo');
+                    // setRecojo(reserva.recojo.traslado || false);
+                    //TODO: falta agregar el precio del recojo
                     // setValue('precioRecojo', reserva.recojo.precio);
-                    setValue('observation', reserva.recojo.observacion);
-                    setValue('recojoPagado', reserva.recojo.isPaid as boolean);
-                    setValue('tipoPagoRecojoId', reserva.recojo.tipoPagoRecojoId || '');
+                    form.setValue('observation', reserva.recojo.observacion);
+                    // setValue('recojoPagado', reserva.recojo.isPaid as boolean);
+                    form.setValue('tipoPagoRecojoId', reserva.recojo.tipoPagoRecojoId || '');
+                    form.setValue('conTraslado', reserva.recojo.traslado || false);
                 }
-
                 if (reserva.duracion) setDuracion(reserva.duracion);
             }
         }
         setLoading(false);
     }
-
+    // console.log(form.watch('servicioMobilidad'));
     const daysBetween = (date1: Date, date2: Date) => {
         // The number of milliseconds in one day
         const ONE_DAY_MS = 1000 * 60 * 60 * 24;
@@ -293,16 +341,16 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
     // update price when date range change
     const calculatePrice = (days: number) => {
         // const totalPrice = days * watch('precioHabitacion');
-        const totalPrice = days * watch('precioHabitacion') + priceBaseOnDate(watch('dataRange'), watch('precioHabitacion'))
-        setValue('total', totalPrice);
+        const totalPrice = days * form.watch('precioHabitacion') + priceBaseOnDate(form.watch('dataRange'), form.watch('precioHabitacion'));
+        form.setValue('total', totalPrice);
     }
 
     const asignDateRange = (numberDays: number) => {
         // Calculate start and end dates based on number of days
-        const startDate = today(getLocalTimeZone());
-        const endDate = today(getLocalTimeZone());
+        // const startDate = today(getLocalTimeZone());
+        // const endDate = today(getLocalTimeZone());
         setDuracion(numberDays);
-        setValue('dataRange', {
+        form.setValue('dataRange', {
             start: now('America/Lima'),
             end: now('America/Lima').add({ days: numberDays }),
         });
@@ -319,7 +367,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                         description: data.msg,
                         color: 'success',
                     });
-                    reset();
+                    form.reset();
                     cleanCurrentRoom();
                     cleanRoomNumber();
                     cleanPrecio();
@@ -346,24 +394,49 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
             checkReserva();
         }
     }, [editMode])
-
-
+    // habilitar estas lineas si quieres que se bloqueen las fechas que ya se han seleccionado en form reingreso
+    // useEffect(() => {
+    //     if (!roomId) return;
+    //     const { unsubscribe } = form.watch((value, { name, type }) => {
+    //         if (name === 'dataRange') {
+    //             console.log(value.dataRange);
+    //             const start = value.dataRange?.start;
+    //             const end = value.dataRange?.end !== undefined ? value.dataRange.end : null;
+    //             if (start && end) {
+    //                 dataUnAvailable.push([start, (end as any).add({ days: -1 })]);
+    //             }
+    //         }
+    //     })
+    //     return () => {
+    //         unsubscribe();
+    //     }
+    // }, [form.watch]);
     const onSubmit = (data: CrearReservaInput) => {
         setLoading(true);
         const copiaData = { ...data };
-        const { dataRange: { start, end }, horaRecojo } = copiaData;
+        const { dataRange: { start, end }, horaRecojo, dataRangeReingreso, horaRecojoReingreso } = copiaData;
         const fechaEntradaNormalized = new Date(Number(start.year), Number(start.month) - 1, Number(start.day), Number(start.hour), Number(start.minute), 0);
         const fechaSalidaNormalized = new Date(Number(end.year), Number(end.month) - 1, Number(end.day), Number(end.hour), Number(end.minute), 0);
         if (horaRecojo) {
             const fechaRecojoNormalized = new Date(Number(start.year), Number(start.month) - 1, Number(start.day), Number(horaRecojo?.hour), Number(horaRecojo?.minute), 0);
             data.horaRecojoNormlz = fechaRecojoNormalized;
         }    // console.log(data.horaRecojo);
+        if (copiaData.esConReingreso) {
+            // TODO: agregar logica para reingreso
+            data.fechaEntradaReingreso = new Date(Number(dataRangeReingreso?.start.year), Number(dataRangeReingreso?.start.month) - 1, Number(dataRangeReingreso?.start.day), Number(dataRangeReingreso?.start.hour), Number(dataRangeReingreso?.start.minute), 0);
+            data.fechaSalidaReingreso = new Date(Number(dataRangeReingreso?.end.year), Number(dataRangeReingreso?.end.month) - 1, Number(dataRangeReingreso?.end.day), Number(dataRangeReingreso?.end.hour), Number(dataRangeReingreso?.end.minute), 0);
+            if (horaRecojoReingreso) {
+                const horaRecojoReingresoNormalized = new Date(Number(dataRangeReingreso?.start.year), Number(dataRangeReingreso?.start.month) - 1, Number(dataRangeReingreso?.start.day), Number(horaRecojoReingreso?.hour), Number(horaRecojoReingreso?.minute), 0);
+                data.horaRecojoReingresoNormlz = horaRecojoReingresoNormalized;
+            }
+            data.duracionReingreso = duracionReingreso;
+        }
         data.fechaEntrada = fechaEntradaNormalized;
         data.fechaSalida = fechaSalidaNormalized;
         data.indice = indice;
         data.duracion = duracion;
         // data.color = '#FF0000';
-        // console.log(data);
+        //console.log(data);
         // setLoading(false);
         execute(data);
     };
@@ -404,10 +477,9 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
             }
         }
     }
-
     // console.log(errors);
     return (
-        <>
+        <FormProvider {...form}>
             {loading && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
                 <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-lime-400"></div>
             </div>}
@@ -417,8 +489,8 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
 
             {editMode && reserva && reserva.recojo && !reserva.recojoPagado ? <ModalPagarRecojo open={openPagarRecojoModal} setOpen={setOpenPagarRecojoModal} idRecojo={reserva.recojo.id} tiposPago={tiposPago} precio={reserva.recojo.precio} /> : null}
 
-            <form onSubmit={handleSubmit(onSubmit)}>
-                <div className="h-full mx-auto max-w-lg relative">
+            <form onSubmit={form.handleSubmit(onSubmit)}>
+                <div className="h-full mx-auto max-w-xl relative">
                     <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-zinc-100">
                         <Image height={0} width={0} sizes='100vw' src="/img/logo.svg" alt="" className='size-10' />
                     </div>
@@ -458,7 +530,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                         <div className="flex items-center rounded-xl bg-white px-3 outline-1 -outline-offset-1 outline-white/10 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-lime-400">
                             <div className="shrink-0 text-base text-zinc-950 select-none sm:text-sm/6">.s/</div>
                             <Controller
-                                control={control}
+                                control={form.control}
                                 name="precioHabitacion"
                                 render={({ field: { value, onChange } }) => (
                                     <input
@@ -467,7 +539,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                             const newValue = parseFloat(e.target.value);
                                             onChange(newValue);
                                             // Update total when price changes
-                                            const range = watch('dataRange');
+                                            const range = form.watch('dataRange');
                                             const days = daysBetween(new Date(`${range.start.year}-${range.start.month}-${range.start.day}`), new Date(`${range.end.year}-${range.end.month}-${range.end.day}`));
                                             calculatePrice(days);
                                         }}
@@ -501,7 +573,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                     {/* date range picker */}
                     <div className="flex w-full flex-wrap md:flex-nowrap gap-4">
                         <Controller
-                            control={control}
+                            control={form.control}
                             name='dataRange'
                             rules={{ required: true }}
                             render={({ field: { value, onChange } }) => {
@@ -596,7 +668,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                         <div className="flex items-center rounded-xl bg-white px-3 outline-1 -outline-offset-1 outline-white/10 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-lime-400">
                             <div className="shrink-0 text-base text-zinc-950 select-none sm:text-sm/6">.s/</div>
                             <Controller
-                                control={control}
+                                control={form.control}
                                 name="total"
                                 render={({ field: { value, onChange } }) => (
                                     <input
@@ -655,7 +727,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                             Seleccione el tipo de pago  <span className="text-red-500 text-xl">*</span>
                         </label>
                         <Controller
-                            control={control}
+                            control={form.control}
                             name='tipoPagoId'
                             render={({ field: { value, onChange } }) => {
                                 return (
@@ -689,13 +761,13 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                         <div className="flex items-center rounded-xl bg-white px-3 outline-1 -outline-offset-1 outline-white/10 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-lime-400">
                             <div className="shrink-0 text-base text-zinc-950 select-none sm:text-sm/6">.s/</div>
                             <Controller
-                                control={control}
+                                control={form.control}
                                 name='adelanto'
                                 render={({ field: { value, onChange } }) => (
                                     <input
                                         value={value}
                                         onChange={(e) => {
-                                            if (watch('tipoPagoId') === '' || watch('tipoPagoId').length === 0) {
+                                            if (form.watch('tipoPagoId') === '' || form.watch('tipoPagoId').length === 0) {
                                                 addToast({
                                                     title: 'Error',
                                                     description: 'Antes de agregar una cantidad debe seleccionar un tipo de pago',
@@ -725,13 +797,68 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                             </div>
                         </div>
                     </div>
+
+                    {editMode
+                        ?
+                        null
+                        :
+                        <fieldset className='my-5'>
+                            <legend className="text-sm/6 font-semibold text-gray-900 dark:text-white">Reingreso</legend>
+                            {/* <p className="mt-1 text-sm/6 text-gray-600 dark:text-gray-300">¿El cliente realizará un reingreso?</p> */}
+                            <Controller
+                                control={form.control}
+                                name='esConReingreso'
+                                render={({ field: { value, onChange } }) => (
+                                    <Switch
+                                        name='esConReingreso'
+                                        isSelected={value}
+                                        onValueChange={(e) => {
+                                            // console.log(e);
+                                            onChange(e)
+                                        }}
+                                        color='success'
+                                        // onBeforeInput={() => <p className='text-white'>No</p>}
+                                        thumbIcon={({ isSelected }) =>
+                                            isSelected ? <CheckCircleIcon className="h-6 w-6 text-zinc-950" /> : <XCircleIcon className="h-6 w-6 text-red-500" />
+                                        }
+                                        classNames={{
+                                            label: 'text-white!'
+                                        }}
+                                    >
+                                        Reingreso
+                                    </Switch>
+                                )}
+                            />
+                        </fieldset>
+                    }
+
+                    {/* reingreso */}
+                    {
+                        !editMode && form.watch('esConReingreso')
+                            ?
+                            <>
+                                <FormReingreso
+                                    durarionReingreso={duracionReingreso}
+                                    roomId={roomId!}
+                                    habitaciones={habitaciones}
+                                    loading={loading}
+                                    setLoading={setLoading}
+                                    setOpen={setOpen}
+                                    tiposPago={tiposPago}
+                                    setDurarionReingreso={setDuracionReingreso}
+                                />
+
+                            </>
+                            : null
+                    }
+
                     {/* tipo documento */}
                     <div className="flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2">
                         <label htmlFor="tipoDocumentoId" className="block text-sm/6 font-bold text-white">
                             Tipo de documento  <span className="text-red-500 text-xl">*</span>
                         </label>
                         <Controller
-                            control={control}
+                            control={form.control}
                             name='tipoDocumentoId'
                             render={({ field: { value, onChange } }) => {
                                 return <div className="grid grid-cols-1">
@@ -762,7 +889,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                         </label>
                         <div className="mt-2 flex">
                             <Controller
-                                control={control}
+                                control={form.control}
                                 name='numeroDocumento'
                                 render={({ field: { value, onChange } }) => {
                                     return (
@@ -775,7 +902,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                                 className="col-start-1 row-start-1 block w-full rounded-l-xl bg-white py-2 pr-3 pl-10 text-base text-zinc-950 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-400 sm:pl-9 sm:text-sm/6"
                                                 value={value}
                                                 onChange={(v) => {
-                                                    if (watch('tipoDocumentoId') === '') {
+                                                    if (form.watch('tipoDocumentoId') === '') {
                                                         addToast({
                                                             title: 'Error',
                                                             description: 'Debe seleccionar un tipo de documento antes de ingresar el número de documento',
@@ -797,7 +924,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                             />
                             <button
                                 onClick={async () => {
-                                    if (watch('tipoDocumentoId').length === 0 || watch('tipoDocumentoId') === '') {
+                                    if (form.watch('tipoDocumentoId').length === 0 || form.watch('tipoDocumentoId') === '') {
                                         addToast({
                                             title: 'Error',
                                             description: 'Debe seleccionar un tipo de documento antes de buscar',
@@ -805,7 +932,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                         });
                                         return;
                                     }
-                                    await searchDocument(watch('tipoDocumentoId'), watch('numeroDocumento'));
+                                    await searchDocument(form.watch('tipoDocumentoId'), form.watch('numeroDocumento'));
                                 }}
                                 type="button"
                                 className="flex shrink-0 items-center gap-x-1.5 rounded-r-xl bg-white px-3 py-2 text-sm font-semibold text-white outline-1 -outline-offset-1 outline-gray-700 hover:bg-gray-100 focus:relative focus:outline-2 focus:-outline-offset-2 focus:outline-lime-400"
@@ -813,7 +940,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                 <MagnifyingGlassIcon aria-hidden="true" className="-ml-0.5 size-4 text-zinc-950" />
                             </button>
                         </div>
-                        {errors.numeroDocumento && <p className="text-red-500 text-sm">{errors.numeroDocumento.message}</p>}
+                        {form.formState.errors.numeroDocumento && <p className="text-red-500 text-sm">{form.formState.errors.numeroDocumento.message}</p>}
                     </div>
                     {/* nombre completo */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
@@ -821,7 +948,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                             Nombre
                         </label>
                         <Controller
-                            control={control}
+                            control={form.control}
                             name='nombreCompleto'
                             render={({ field: { value, onChange } }) => (
                                 <input
@@ -844,7 +971,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                             Dirección
                         </label>
                         <Controller
-                            control={control}
+                            control={form.control}
                             name='direccion'
                             render={({ field: { value, onChange } }) => (
                                 <input
@@ -867,7 +994,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                             Teléfono <span className="text-red-500 text-xl">*</span>
                         </label>
                         <Controller
-                            control={control}
+                            control={form.control}
                             name='telefono'
                             render={({ field: { value, onChange } }) => (
                                 <input
@@ -883,12 +1010,12 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                 />
                             )}
                         />
-                        {errors.telefono && <p className="text-red-500 text-sm">{errors.telefono.message}</p>}
+                        {form.formState.errors.telefono && <p className="text-red-500 text-sm">{form.formState.errors.telefono.message}</p>}
                     </div>
                     {/* color reserva */}
                     <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
                         <Controller
-                            control={control}
+                            control={form.control}
                             name='color'
                             render={({ field: { value, onChange } }) => {
                                 return (
@@ -919,10 +1046,12 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
 
                         />
                     </div>
+
+                    {/* recojo */}
                     <fieldset className='mt-5 bg-zinc-800 border border-dotted border-white/60 py-5 px-4 relative rounded-2xl'>
                         <legend className="text-md font-bold text-gray-900 dark:text-white absolute top-1">Agregar recojo</legend>
                         <Controller
-                            control={control}
+                            control={form.control}
                             name='esConRecojo'
                             render={({ field: { value, onChange } }) => {
                                 return (
@@ -943,12 +1072,12 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                                         onChange={() => {
                                                             if (side.id === 1) {
                                                                 setRecojo(false);
-                                                                setValue('esConRecojo', false);
-                                                                setValue('recojoPagado', false);
+                                                                form.setValue('esConRecojo', false);
+                                                                // setValue('recojoPagado', false);
                                                                 onChange(false);
                                                             } else {
                                                                 setRecojo(true);
-                                                                setValue('esConRecojo', true);
+                                                                form.setValue('esConRecojo', true);
                                                                 onChange(true);
                                                             }
                                                         }}
@@ -964,19 +1093,124 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                             }}
                         />
                     </fieldset>
+
                     {
                         recojo
                             ?
-                            <>
+                            <div className='border border-dashed border-lime-400 rounded-2xl p-4'>
+                                {/*  <fieldset className='my-5'>
+                                    <legend className="text-sm/6 font-semibold text-gray-900 dark:text-white">Incluye traslado al aeropuerto</legend>
+                                    <Controller
+                                        control={form.control}
+                                        name='conTraslado'
+                                        render={({ field: { value, onChange } }) => (
+                                            <Switch
+                                                name='conTraslado'
+                                                isSelected={value}
+                                                onValueChange={(e) => {
+                                                    onChange(e)
+                                                }}
+                                                color='success'
+                                                thumbIcon={({ isSelected }) =>
+                                                    isSelected ? <CheckCircleIcon className="h-6 w-6 text-zinc-950" /> : <XCircleIcon className="h-6 w-6 text-red-500" />
+                                                }
+                                                classNames={{
+                                                    label: 'text-white!'
+                                                }}
+                                            >
+                                                Traslado
+                                            </Switch>
+                                        )}
+                                    />
+                                </fieldset> */}
+
+                                {/* <fieldset className='my-5'>
+                                    <legend className="text-sm/6 font-semibold text-gray-900 dark:text-white">Solo traslado al aeropuerto</legend>
+                                    <Controller
+                                        control={form.control}
+                                        name='soloTraslado'
+                                        render={({ field: { value, onChange } }) => (
+                                            <Switch
+                                                name='soloTraslado'
+                                                isSelected={value}
+                                                onValueChange={(e) => {
+                                                    onChange(e)
+                                                }}
+                                                color='success'
+                                                thumbIcon={({ isSelected }) =>
+                                                    isSelected ? <CheckCircleIcon className="h-6 w-6 text-zinc-950" /> : <XCircleIcon className="h-6 w-6 text-red-500" />
+                                                }
+                                                classNames={{
+                                                    label: 'text-white!'
+                                                }}
+                                            >
+                                                Solo Traslado
+                                            </Switch>
+                                        )}
+                                    />
+                                </fieldset> */}
+
+                                <fieldset className='mt-5'>
+                                    <legend className="text-sm/6 font-semibold text-gray-900 dark:text-white">Servicio de Recojo o Traslado</legend>
+                                    <Controller
+                                        name='servicioMobilidad'
+                                        control={form.control}
+                                        render={({ field: { value, onChange } }) => {
+                                            // console.log(value);
+                                            return (
+                                                <div className="mt-2 grid grid-cols-1 gap-y-6 sm:grid-cols-3 sm:gap-x-4">
+                                                    {trasladoOption.map((traslado, i) => (
+                                                        <label
+                                                            key={traslado.id}
+                                                            aria-label={traslado.title}
+                                                            aria-description={traslado.description}
+                                                            className="group relative flex rounded-lg border border-gray-300 bg-white p-4 has-checked:outline-2 has-checked:-outline-offset-2 has-checked:outline-lime-400 has-focus-visible:outline-3 has-focus-visible:-outline-offset-1 has-disabled:border-gray-400 has-disabled:bg-gray-200 has-disabled:opacity-25 dark:border-white/10 dark:bg-zinc-800/50 dark:has-checked:bg-lime-500/10 dark:has-checked:outline-lime-500 dark:has-disabled:border-white/10 dark:has-disabled:bg-zinc-800"
+                                                        >
+                                                            <input
+                                                                value={value}
+                                                                checked={value === traslado.id}
+                                                                /*  defaultValue={traslado.id} */
+                                                                // defaultChecked={traslado === trasladoOption[0]}
+                                                                onChange={(e) => {
+                                                                    if (i === 0) {
+                                                                        form.setValue('servicioMobilidad', traslado.id as 'recojo' | 'traslado' | 'ambos');
+                                                                    } else if (i === 1) {
+                                                                        form.setValue('servicioMobilidad', traslado.id as 'recojo' | 'traslado' | 'ambos');
+                                                                    } else if (i === 2) {
+                                                                        form.setValue('servicioMobilidad', traslado.id as 'recojo' | 'traslado' | 'ambos');
+                                                                    }
+                                                                }}
+                                                                name="servicioMobilidad"
+                                                                type="radio"
+                                                                className="absolute inset-0 appearance-none focus:outline-none"
+                                                            />
+                                                            <div className="flex-1">
+                                                                <span className="block text-sm font-medium text-gray-900 dark:text-white">{traslado.title}</span>
+                                                                <span className="mt-1 block text-sm text-gray-500 dark:text-gray-400">{traslado.description}</span>
+                                                            </div>
+                                                            <CheckCircleIcon
+                                                                aria-hidden="true"
+                                                                className="invisible size-5 text-lime-500 group-has-checked:visible dark:text-lime-400"
+                                                            />
+                                                        </label>
+                                                    ))}
+                                                </div>
+                                            )
+                                        }}
+                                    />
+                                </fieldset>
+
+
+
                                 {/* precio recojo */}
                                 <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1 py-2'>
                                     <label htmlFor="precioRecojo" className="block text-sm/6 font-bold text-white">
-                                        Precio recojo
+                                        Precio recojo y/o traslado
                                     </label>
                                     <div className="flex items-center rounded-xl bg-white px-3 outline-1 -outline-offset-1 outline-white/10 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-lime-400">
                                         <div className="shrink-0 text-base text-zinc-950 select-none sm:text-sm/6">.s/</div>
                                         <Controller
-                                            control={control}
+                                            control={form.control}
                                             name='precioRecojo'
                                             render={({ field: { value, onChange } }) => (
                                                 <input
@@ -1000,7 +1234,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                 </div>
 
                                 {/* pago realizado */}
-                                <fieldset className='my-5'>
+                                {/* <fieldset className='my-5'>
                                     <legend className="text-sm/6 font-semibold text-gray-900 dark:text-white">Pago realizado</legend>
                                     <p className="mt-1 text-sm/6 text-gray-600 dark:text-gray-300">¿Recibió el pago por el transporte?</p>
                                     <Controller
@@ -1027,49 +1261,46 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                             </Switch>
                                         )}
                                     />
-                                </fieldset>
+                                </fieldset> */}
 
                                 {/* tipo de pago */}
-                                {watch('recojoPagado') ?
-                                    < div className="flex w-full flex-col flex-wrap md:flex-nowrap gap-1 pb-2">
-                                        <label htmlFor="tipoPagoRecojoId" className="block text-sm/6 font-bold text-white">
-                                            Seleccione el tipo de pago  <span className="text-red-500 text-xl">*</span>
-                                        </label>
-                                        <Controller
-                                            control={control}
-                                            name='tipoPagoRecojoId'
-                                            render={({ field: { value, onChange } }) => {
-                                                return (
-                                                    <div className="grid grid-cols-1">
-                                                        <select
-                                                            onChange={onChange}
-                                                            value={value}
-                                                            id="tipoPagoRecojoId"
-                                                            name="tipoPagoRecojoId"
-                                                            className="col-start-1 row-start-1 w-full appearance-none rounded-xl py-2 pr-8 pl-3 text-base text-zinc-950 outline-1 -outline-offset-1 outline-white/10 *:bg-gray-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime-400 sm:text-sm/6 bg-white hover:bg-gray-100"
-                                                        >
-                                                            <option value="">Seleccione un tipo de pago</option>
-                                                            {tiposPago.map((tipo) => (
-                                                                <option key={tipo.id} value={tipo.id}>{tipo.nombre}</option>
-                                                            ))}
-                                                        </select>
-                                                        <ChevronDownIcon
-                                                            aria-hidden="true"
-                                                            className="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end text-gray-950 sm:size-4"
-                                                        />
-                                                    </div>
-                                                )
-                                            }}
-                                        />
-                                    </div>
-                                    :
-                                    null
-                                }
+                                < div className="flex w-full flex-col flex-wrap md:flex-nowrap gap-1 pb-2">
+                                    <label htmlFor="tipoPagoRecojoId" className="block text-sm/6 font-bold text-white">
+                                        Seleccione el tipo de pago  <span className="text-red-500 text-xl">*</span>
+                                    </label>
+                                    <Controller
+                                        control={form.control}
+                                        name='tipoPagoRecojoId'
+                                        render={({ field: { value, onChange } }) => {
+                                            return (
+                                                <div className="grid grid-cols-1">
+                                                    <select
+                                                        onChange={onChange}
+                                                        value={value}
+                                                        id="tipoPagoRecojoId"
+                                                        name="tipoPagoRecojoId"
+                                                        className="col-start-1 row-start-1 w-full appearance-none rounded-xl py-2 pr-8 pl-3 text-base text-zinc-950 outline-1 -outline-offset-1 outline-white/10 *:bg-gray-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime-400 sm:text-sm/6 bg-white hover:bg-gray-100"
+                                                    >
+                                                        <option value="">Seleccione un tipo de pago</option>
+                                                        {tiposPago.map((tipo) => (
+                                                            <option key={tipo.id} value={tipo.id}>{tipo.nombre}</option>
+                                                        ))}
+                                                    </select>
+                                                    <ChevronDownIcon
+                                                        aria-hidden="true"
+                                                        className="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end text-gray-950 sm:size-4"
+                                                    />
+                                                </div>
+                                            )
+                                        }}
+                                    />
+                                </div>
+
 
                                 {/* hora recojo */}
                                 <div className='flex w-full flex-wrap md:flex-nowrap gap-4'>
                                     <Controller
-                                        control={control}
+                                        control={form.control}
                                         name='horaRecojo'
                                         render={({ field: { value, onChange } }) => (
                                             // <DatePicker
@@ -1089,7 +1320,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                             //     }}
                                             // />
                                             <TimeInput
-                                                label="Hora recojo"
+                                                label="Hora recojo/traslado"
                                                 value={value}
                                                 onChange={onChange}
                                                 variant="bordered"
@@ -1102,7 +1333,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                             />
                                         )}
                                     />
-                                    {errors.horaRecojo && <p className="text-red-500 text-sm">{errors.horaRecojo.message}</p>}
+                                    {form.formState.errors.horaRecojo && <p className="text-red-500 text-sm">{form.formState.errors.horaRecojo.message}</p>}
                                     {/* </div> */}
                                 </div>
                                 {/* observación */}
@@ -1111,7 +1342,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                         Observación
                                     </label>
                                     <Controller
-                                        control={control}
+                                        control={form.control}
                                         name='observation'
                                         render={({ field: { value, onChange } }) => (
                                             <textarea
@@ -1125,7 +1356,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                                     />
                                     {/* </div> */}
                                 </div>
-                            </>
+                            </div>
                             :
                             null
                     }
@@ -1195,7 +1426,7 @@ const FormReservation = ({ tiposDocumento, tiposPago, habitaciones, reservas, oc
                     </button>} */}
                 </div>
             </form >
-        </>
+        </FormProvider>
     )
 }
 

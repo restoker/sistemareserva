@@ -176,19 +176,21 @@ export const huesped = pgTable('huesped', {
         .primaryKey()
         .$defaultFn(() => crypto.randomUUID()),
     tipoHuesped: tipoHuespedEnum('tipo_huesped').default('natural'),
-    numeroDocumento: text('numeroDocumento').notNull().unique(),
+    numeroDocumento: text('numeroDocumento').notNull(),
     nombreCompleto: text('nombreCompleto').notNull(),
     // telefono: text('telefono').notNull().unique(),
     telefono: text('telefono'),//tomar en consideracion que este campo no puede ser nulo ni repetido
     direccion: text('direccion').notNull(),
-    email: text('email').unique(),
+    email: text('email'),
     saldo: real('saldo').default(0),
+    times: integer('times').default(0), //cantidad de veces que el huesped se aloja en el hotel
     agenciaViaje: text('agenciaViaje'),
     adicional: real('adicional').default(0),
     observation: text('observation'),
     pais: text('pais').notNull().references(() => pais.id),
     tipoDocumentoId: text('tipoDocumento').notNull().references(() => tipoDocumento.id),
     habitacionId: text('habitacion').notNull().references(() => habitacion.id),
+    estadiaId: text('estadiaId').notNull().references(() => estadia.id),
 }, (table) => [index('huesped_numeroDocumento').on(table.numeroDocumento),]);
 
 export const tipoPago = pgTable('tipoPago', {
@@ -216,6 +218,8 @@ export const reserva = pgTable('reserva', {
     indice: real('indice').notNull(),
     // horaEntrada: time('horaEntrada').notNull(),
     // horaSalida: time('horaSalida').notNull(),
+    isReingreso: boolean('isReingreso').default(false),//indica si la reserva tiene reingreso
+    reingresoId: text('isReingresoId'),//identificador unico de la reserva y el reingreso
     estado: EstadoReservaEnum('estado').default('no-confirmado'),
     observacion: text('observacion'),
     adelanto: real('adelanto').default(0),
@@ -249,7 +253,8 @@ export const estadia = pgTable('estadia', {
     observation: text('observation'),
     pago: real('pago').notNull(),
     checkOut: boolean('checkOut').default(false),
-    huespedId: text('huespedId').notNull().references(() => huesped.id),
+    numeroPersonas: integer('numeroPersonas').default(1),
+    // huespedId: text('huespedId').notNull().references(() => huesped.id),
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
     createdByUserId: text('createdByUserId').references(() => users.id),
@@ -345,6 +350,7 @@ export const ingreso = pgTable('ingreso', {
     cajaId: text('cajaId').notNull().references(() => caja.id),
     createdByUserId: text('createdByUserId').references(() => users.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
+    comprobantePagoId: integer('comprobantePagoId').references(() => comprobantePago.id),
 });
 
 export const egreso = pgTable('egreso', {
@@ -378,6 +384,7 @@ export const adelantoHabitacion = pgTable('adelantoHabitacion', {
     createdByUserId: text('createdByUserId').references(() => users.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
     comprobantePagoId: integer('comprobantePagoId').references(() => comprobantePago.id),
+    estadiaId: text('estadiaId').references(() => estadia.id),
 });
 
 export const venta = pgTable('venta', {
@@ -544,13 +551,15 @@ export const recojo = pgTable('recojo', {
     hora: timestamp('hora').notNull(),
     precio: real('precio').notNull(),
     isPaid: boolean('isPaid').default(false),
+    esSoloTraslado: boolean('esSoloTraslado').default(false), //si el servicio es unicamente traslado
+    traslado: boolean('traslado').default(false),//indica si el recojo es con traslado es decir, traslado y recojo
     // cliente: text('cliente').notNull(),
     observacion: text('observacion').notNull(),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
     isActive: boolean('isActive').default(true),
     roomId: text('roomId').notNull().references(() => habitacion.id),
     tipoPagoRecojoId: text('tipoPagoRecojoId').references(() => tipoPago.id),
-    reservaId: text('reservaId').notNull().references(() => reserva.id),
+    reservaId: text('reservaId').references(() => reserva.id),
     estanciaId: text('estanciaId').references(() => estadia.id),
     comprobantePagoId: integer('comprobantePagoId').references(() => comprobantePago.id),
     cajaId: text('cajaId').references(() => caja.id),
@@ -663,15 +672,13 @@ export const reservaRelations = relations(reserva, ({ one, many }) => ({
     }),
 }));
 
-export const estadiaRelations = relations(estadia, ({ one }) => ({
+export const estadiaRelations = relations(estadia, ({ one, many }) => ({
     habitacion: one(habitacion, {
         fields: [estadia.habitacionId],
         references: [habitacion.id],
         relationName: 'estadia_habitacion',
     }),
-    huesped: one(huesped, {
-        fields: [estadia.huespedId],
-        references: [huesped.id],
+    huespedes: many(huesped, {
         relationName: 'estadia_huesped',
     }),
 }))
@@ -682,7 +689,7 @@ export const clienteReservanteRelations = relations(clienteReservante, ({ many }
     }),
 }))
 
-export const huespedRelations = relations(huesped, ({ one }) => ({
+export const huespedRelations = relations(huesped, ({ one, many }) => ({
     habitacion: one(habitacion, {
         fields: [huesped.habitacionId],
         references: [habitacion.id],
@@ -692,6 +699,11 @@ export const huespedRelations = relations(huesped, ({ one }) => ({
         fields: [huesped.tipoDocumentoId],
         references: [tipoDocumento.id],
         relationName: 'huesped_tipoDocumento',
+    }),
+    estadia: one(estadia, {
+        fields: [huesped.estadiaId],
+        references: [estadia.id],
+        relationName: 'huesped_estadia',
     }),
 }))
 

@@ -8,6 +8,7 @@ import { Controller, useFormContext } from "react-hook-form";
 import { now, parseAbsoluteToLocal, today } from "@internationalized/date";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { Reserva, TipoPago } from "@/interfaces";
+import { priceBaseOnDate } from "@/lib/priceBaseOnDate";
 // import { useDateFormatter } from "@react-aria/i18n";
 // import Image from "next/image";
 
@@ -63,7 +64,7 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
     };
 
     const calculatePrice = (days: number) => {
-      const totalPrice = days * watch('precioHabitacion');
+      const totalPrice = days * watch('precioHabitacion') + priceBaseOnDate(watch('dataRange'), watch('precioHabitacion'));
       setValue('total', totalPrice);
     }
 

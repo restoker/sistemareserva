@@ -7,7 +7,7 @@ import ReviewAndPaymentForm from './review-and-payment-form';
 import { domAnimation, LazyMotion, m } from "framer-motion";
 import MultiStepSidebar from './multistep-sidebar';
 import MultistepNavigationButtons from './multistep-navigation-buttons';
-import { Habitacion, Pais, Reserva, TipoDocumento, TipoPago } from '@/interfaces';
+import { Habitacion, Pais, Recojo, Reserva, TipoDocumento, TipoPago } from '@/interfaces';
 import { FormProvider, useForm } from 'react-hook-form';
 import z from 'zod';
 import { hospedajeSchema } from '@/types/hospedaje-schema';
@@ -120,6 +120,10 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                 end: parseAbsoluteToLocal(new Date(reserva.fechaSalida).toISOString()),
             },
             adelanto: reserva.adelanto as number,
+            incluyeTraslado: false,
+            precioTraslado: 0,
+            tipoPagoTraslado: '',
+            observacionesTraslado: '',
         },
     });
     // console.log(form.formState.errors);
@@ -141,7 +145,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
             //     component = <ChooseAddressForm />;
             //     break;
             case 2:
-                component = <ReviewAndPaymentForm />;
+                component = <ReviewAndPaymentForm reserva={reserva} tiposPago={tiposPago} />;
                 break;
         }
 
@@ -176,6 +180,10 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
         const { dataRange: { start, end } } = copiaData;
         const fechaEntradaNormalized = new Date(Number(start.year), Number(start.month) - 1, Number(start.day), Number(start.hour), Number(start.minute), 0);
         const fechaSalidaNormalized = new Date(Number(end.year), Number(end.month) - 1, Number(end.day), Number(end.hour), Number(end.minute), 0);
+        if (copiaData.incluyeTraslado) {
+            const fechaRecojoNormalized = new Date(Number(start.year), Number(start.month) - 1, Number(start.day), Number(copiaData.horaTraslado?.hour), Number(copiaData.horaTraslado?.minute), 0);
+            data.horaTrasladoNormlz = fechaRecojoNormalized;
+        }
         data.fromReserva = true;
         data.reservaId = reserva.id as string;
         data.fechaEntradaNormlz = fechaEntradaNormalized;

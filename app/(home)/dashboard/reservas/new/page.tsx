@@ -80,6 +80,7 @@ export default async function NewReservation({ searchParams }: { searchParams: P
                     tiposPago={tiposPago}
                     habitaciones={habitaciones}
                     ocupacion={ocupacion}
+                    roomId={room}
                 //dataUnAvailable={dataUnAvailable}
                 />
             </div>

@@ -6,7 +6,6 @@ import { caja } from "@/server/schema";
 import { abrirCajaSchema } from "@/types/abrir-caja-schema";
 import { actionClient } from "@/types/safe-action";
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 
 export const abrirCajaAction = actionClient
     .inputSchema(abrirCajaSchema)

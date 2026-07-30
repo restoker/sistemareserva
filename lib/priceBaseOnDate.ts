@@ -43,7 +43,7 @@ export const priceBaseOnDate = (dataRange: DataRange, precioHabitacion: number) 
     let extra = 0;
 
     // early check in
-    if (startHour >= 4 && (startHour <= 10 && startMin >= 2)) {
+    if (startHour >= 4 && startHour < 10) {
         extra += precioHabitacion * 0.5;
         return extra;
     }
@@ -65,17 +65,17 @@ export const priceBaseOnDate = (dataRange: DataRange, precioHabitacion: number) 
     // }
 
     // if (endHour >= 10 && (endHour <= 11 && endMin < 1)) {
-    if (endHour >= 10 && (endHour <= 11)) {
-        extra += 0;
-        return extra;
-    }
+    /*  if (endHour >= 10 && endHour <= 11) {
+         extra += 0;
+         return extra;
+     } */
 
     if ((endHour >= 11 && endMin >= 1) && endHour < 19) {
         extra += precioHabitacion * 0.5;
         return extra;
     }
 
-    if (endHour >= 19 || endHour <= 23) {
+    if (endHour >= 19 && endHour <= 23) {
         extra += precioHabitacion;
         return extra;
     }

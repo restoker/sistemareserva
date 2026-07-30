@@ -13,11 +13,11 @@ import z from 'zod';
 import { hospedajeSchema } from '@/types/hospedaje-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { now } from '@internationalized/date';
-import { addToast, Button } from '@heroui/react';
+import { addToast } from '@heroui/react';
 import { useAction } from 'next-safe-action/hooks';
 import { crearHospedajeAction } from '@/server/actions/hospedaje/crear-hospedaje-action';
 import { useRouter } from 'next/navigation';
-import { useFormContext } from "react-hook-form";
+// import { useFormContext } from "react-hook-form";
 
 // import { getInfoDocumento } from '@/server/actions/get-info-reservante';
 // pnpm add -D @types/lodash
@@ -44,7 +44,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
     const [[page, direction], setPage] = useState([0, 0]);
     const [loading, setLoading] = useState(false);
     const router = useRouter();
-    const methods = useFormContext();
+    // const methods = useFormContext();
 
     const paginate = useCallback((newDirection: number) => {
         setPage((prev) => {
@@ -122,6 +122,11 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                 end: now('America/Lima').add({ minutes: 1 }),
             },
             adelanto: 0,
+            incluyeTraslado: false,
+            precioTraslado: 0,
+            tipoPagoTraslado: '',
+            observacionesTraslado: '',
+            // trasladoPagado: false,
         },
     });
 
@@ -140,7 +145,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
             //     component = <ChooseAddressForm />;
             //     break;
             case 2:
-                component = <ReviewAndPaymentForm />;
+                component = <ReviewAndPaymentForm tiposPago={tiposPago} />;
                 break;
         }
 
@@ -172,12 +177,17 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
     const onSubmit: SubmitHandler<z.infer<typeof hospedajeSchema>> = (data: z.infer<typeof hospedajeSchema>) => {
         // console.log(data);
         const copiaData = { ...data };
-        const { dataRange: { start, end } } = copiaData;
+        const { dataRange: { start, end }, horaTraslado } = copiaData;
         const fechaEntradaNormalized = new Date(Number(start.year), Number(start.month) - 1, Number(start.day), Number(start.hour), Number(start.minute), 0);
         const fechaSalidaNormalized = new Date(Number(end.year), Number(end.month) - 1, Number(end.day), Number(end.hour), Number(end.minute), 0);
+        if (copiaData.incluyeTraslado) {
+            const fechaRecojoNormalized = new Date(Number(start.year), Number(start.month) - 1, Number(start.day), Number(horaTraslado?.hour), Number(horaTraslado?.minute), 0);
+            data.horaTrasladoNormlz = fechaRecojoNormalized;
+        }
         data.fechaEntradaNormlz = fechaEntradaNormalized;
         data.fechaSalidaNormlz = fechaSalidaNormalized;
         execute(data);
+        // console.log(data);
     };
     // console.log(form.formState.errors);
     return (

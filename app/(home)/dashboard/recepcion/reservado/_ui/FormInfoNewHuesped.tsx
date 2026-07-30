@@ -51,6 +51,12 @@ const FormInfoNewHuesped = ({ isOpen, onOpen, onOpenChange, tiposDocumento, pais
             setValue('nombreCompleto', response.data.name);
             setValue('direccion', response.data.address || '');
         }
+        if (response.ok && response.isCurrent) {
+            setValue('nombreCompleto', response.data.nombreCompleto);
+            setValue('direccion', response.data.direccion || '');
+            setValue('email', response.data.email || '');
+            setValue('telefono', response.data.telefono || '');
+        }
     };
 
     const onSubmit = (data: z.input<typeof newHuespedSchema>) => {

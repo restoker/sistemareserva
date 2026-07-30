@@ -13,6 +13,7 @@ export interface Huesped {
     tipoDocumentoId: string;
     saldo: number | null;
     adicional: number | null;
+    estadiaId: string;
     tipoDocumento?: {
         nombre: string;
         id: string;

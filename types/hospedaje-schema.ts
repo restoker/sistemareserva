@@ -38,6 +38,13 @@ export const hospedajeSchema = z.object({
     fechaSalidaNormlz: z.date().optional(),
     fromReserva: z.boolean().optional(),
     reservaId: z.string().optional(),
+    incluyeTraslado: z.boolean().optional(),
+    precioTraslado: z.number().optional(),
+    tipoPagoTraslado: z.string().optional(),
+    horaTraslado: z.custom<ZonedDateTime>().optional(),
+    horaTrasladoNormlz: z.date().optional(),
+    observacionesTraslado: z.string().optional(),
+    // trasladoPagado: z.boolean().optional(),
 });
 
 

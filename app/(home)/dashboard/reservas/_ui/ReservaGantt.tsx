@@ -45,6 +45,7 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
         return room.estadias.length !== 0;
     }).map((room, index) => {
         const estadia = room.estadias[0];
+        const cantidadHuespedes = room.estadias.length;
         return {
             id: room.id,
             group: room.id,
@@ -53,8 +54,12 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
             end_time: moment(estadia.fechaSalida),
             color: '#ff0000',
             numeroHabitacion: room.id,
+            pasajeros: cantidadHuespedes,
+            observaciones: '',
+            reservante: '',
             recojo: '',
             isReserva: false,
+            reingreso: false,
             itemProps: {
                 'data-custom-attribute': 'Hola',
                 'aria-hidden': true,
@@ -63,7 +68,6 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
     });
 
     // console.log(estadiasNormalized);
-
     // las reservas que se hicieron
     const items = reservas.map((reserva, index) => ({
         id: reserva.id,
@@ -75,6 +79,10 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
         numeroHabitacion: reserva.habitacion?.numero,
         recojo: reserva.horaRecojo ? format(new Date(reserva.horaRecojo.toString()), "hh:mm a", { locale: es }) : '',
         isReserva: true,
+        reservante: reserva.userReservante?.name || '',
+        pasajeros: 0,
+        reingreso: reserva.isReingreso || false,
+        observaciones: reserva.observacion || '',
         itemProps: {
             // these optional attributes are passed to the root <div /> of each item as <div {...itemProps} />
             'data-custom-attribute': `${reserva.color}`,
@@ -187,17 +195,27 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
                                 {/* <Tooltip content={`${format(new Date(item.start_time.toDate()), "d 'de' MMMM 'a las' hh:mm a", { locale: es })} - ${format(new Date(item.end_time.toDate()), "d 'de' MMMM 'a las' hh:mm a", { locale: es })}`}> */}
                                 <Tooltip content={
                                     <div className="px-1 py-2">
-                                        <div className="text-small font-bold">{item.isReserva ? "Reserva" : "Ocupado"}</div>
-                                        <div className="text-tiny">{`${format(new Date(item.start_time.toDate()), "d 'de' MMMM 'a las' hh:mm a", { locale: es })} - ${format(new Date(item.end_time.toDate()), "d 'de' MMMM 'a las' hh:mm a", { locale: es })}`}</div>
+                                        <div className="text-small font-bold">{item.isReserva && !item.reingreso ? "Reserva" : item.isReserva && item.reingreso ? 'Reingreso' : "Ocupado"}</div>
+                                        <div className="text-tiny">Entrada: <span>{format(new Date(item.start_time.toDate()), "d 'de' MMMM 'a las' hh:mm a", { locale: es })}</span></div>
+                                        <div className="text-tiny">Salida: <span>{format(new Date(item.end_time.toDate()), "d 'de' MMMM 'a las' hh:mm a", { locale: es })}</span></div>
+                                        {!item.isReserva ? <div className="text-tiny">N° de Personas: <span>{item.pasajeros}</span></div> : null}
                                         {item.recojo && item.recojo.toString() !== ""
                                             ?
                                             <div className="flex gap-5">
-                                                <p className="text-red-400">Hora Recojo: <span className="font-bold"> {item.recojo}</span></p>
+                                                <p className="text-red-400 text-tiny">Hora Recojo: <span className="font-bold"> {item.recojo}</span></p>
                                                 <TruckIcon />
                                             </div>
                                             :
                                             null
                                         }
+                                        {item.reservante !== '' && item.reservante.length > 0
+                                            ?
+                                            <div className="flex gap-5">
+                                                <p className="text-tiny">Reserva hecha por: <span className="font-bold">{item.reservante}</span></p>
+                                            </div>
+                                            : null
+                                        }
+                                        <div className="text-tiny">Observaciones: <span>{item.observaciones}</span></div>
                                     </div>
                                 }>
                                     {itemContext.title}

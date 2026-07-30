@@ -1,0 +1,1 @@
+ALTER TABLE "recojo" ALTER COLUMN "reservaId" DROP NOT NULL;

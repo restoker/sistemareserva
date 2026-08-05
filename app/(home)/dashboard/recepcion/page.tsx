@@ -96,7 +96,7 @@ export default async function RecepcionPage() {
                     </Breadcrumbs>
                 </nav>
                 <div className="flex gap-x-6">
-                    <ResepcionLayout>
+                    <ResepcionLayout rooms={habitaciones}>
                         {/* <ProductsGrid className="grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" /> */}
                         <Rooms
                             productos={productos}

@@ -5,6 +5,7 @@ import { cn } from "@heroui/react";
 // import Room from "./Room";
 import { Habitacion, Producto, TipoComprobante, TipoPago } from "@/interfaces";
 import RoomUp from "./room/RoomUp";
+// import { useState } from "react";
 // import PlaceListItem from "./place-list-item";
 const Rooms = ({
     rooms, className, reservadasHoy, reservasIdWithRoom, productos, tiposDePago, comprobantesPago
@@ -17,7 +18,9 @@ const Rooms = ({
     tiposDePago: TipoPago[];
     comprobantesPago: TipoComprobante[];
 }) => {
+    // console.log(rooms);
     // console.log({ reservadasHoy });
+    // const [filterRooms, setFilterRooms] = useState(rooms);
     return (
         <div
             className={cn(

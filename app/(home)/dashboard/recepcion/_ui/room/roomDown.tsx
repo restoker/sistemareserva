@@ -338,7 +338,7 @@ const RoomDown = ({ room, productos, reserva, tiposDePago, reservadasHoy, reserv
                         <div className="text-small font-bold">Tipo: {room.tipoHabitacion.nombre}</div>
                         <div className="text-tiny font-bold">Capacidad: <span className='font-normal'>{room.capacidad} persona(s)</span></div>
                         <div className="text-tiny font-bold">Descripción: <span className='font-normal'>{room.descripcion}</span></div>
-                        {room.estado === 'ocupado' ? <div className="text-tiny font-bold"> Estancia: {room.estadias[0].fechaEntrada.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })} - {room.estadias[0].fechaSalida.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}</div> : null}
+                        {room.estado === 'ocupado' ? <div className="text-tiny font-bold"> Estancia: {room.estadias![0].fechaEntrada.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })} - {room.estadias![0].fechaSalida.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}</div> : null}
                         <div className='font-bold'>Servicios:</div>
                         <div className='flex gap-1 flex-wrap'>
                             {room.amenitiesHabitacion?.map((amenity) => (
@@ -380,22 +380,22 @@ const RoomDown = ({ room, productos, reserva, tiposDePago, reservadasHoy, reserv
                     <CardBody className="relative min-h-[300px] bg-linear-gradient-to-br from-content1 to-default-100/50 p-8 before:inset-0 before:h-full before:w-full before:content-['']">
                         <h1 className="text-black absolute top-8 left-8 z-10 font-extrabold bg-white px-2 rounded-2xl">N° {room.numero}</h1>
                         <div className='rounded-2xl overflow-hidden'>
-                            <Image loading='eager' width={0} height={0} sizes='100vw' src="/img/room-nobg.png" alt="habitacion" className='size-full rounded-2xl absolute top-0 left-0 z-0' />
+                            <Image loading='eager' width={0} height={0} sizes='100vw' src={room.tipoHabitacion?.imagen || "/img/room-nobg.png"} alt="habitacion" className='size-full rounded-t-2xl absolute top-0 left-0 z-0' />
                             {room.estado === 'ocupado'
                                 ?
                                 <div className="absolute text-black text-xs top-30 left-0 z-0 bg-white px-2 w-full overflow-y-hidden rounded-md py-3">
                                     <div className='flex flex-col items-center justify-center h-full'>
-                                        <div className='flex items-center gap-2 font-bold'><UserCircleIcon className='size-6' /> {room.estadias[0].huesped?.nombreCompleto}</div>
+                                        <div className='flex items-center gap-2 font-bold'><UserCircleIcon className='size-6' /> {room.estadias![0].huesped?.nombreCompleto}</div>
                                         {/* <span> {formatDuration({ months: room.estadias[0].fechaSalida.getMonth() - room.estadias[0].fechaEntrada.getMonth(), days: room.estadias[0].fechaSalida.getDate() - room.estadias[0].fechaEntrada.getDate() })}</span> */}
-                                        <div className='font-bold flex justify-center items-center'>Restante:<span className='font-semibold'>{formatDistance(subDays(room.estadias[0].fechaSalida, 0), new Date(), { addSuffix: true, locale: es })}</span></div>
+                                        <div className='font-bold flex justify-center items-center'>Restante:<span className='font-semibold'>{formatDistance(subDays(room.estadias![0].fechaSalida, 0), new Date(), { addSuffix: true, locale: es })}</span></div>
                                         <div className='flex-col gap-2'>
                                             <p className='font-bold'>Check-In:
-                                                <span className='font-semibold'>{' '}{room.estadias[0].fechaEntrada.toLocaleDateString()}</span>{' '}-{' '}
-                                                <span className='font-semibold'>{' '}{room.estadias[0].fechaEntrada.toLocaleTimeString('pe', { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
+                                                <span className='font-semibold'>{' '}{room.estadias![0].fechaEntrada.toLocaleDateString()}</span>{' '}-{' '}
+                                                <span className='font-semibold'>{' '}{room.estadias![0].fechaEntrada.toLocaleTimeString('pe', { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
                                             </p>
                                             <p className='font-bold'>Check-Out:
-                                                <span className='font-semibold'>{' '}{room.estadias[0].fechaSalida.toLocaleDateString()}</span>{' '}-{' '}
-                                                <span className='font-semibold'>{' '}{room.estadias[0].fechaSalida.toLocaleTimeString('pe', { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
+                                                <span className='font-semibold'>{' '}{room.estadias![0].fechaSalida.toLocaleDateString()}</span>{' '}-{' '}
+                                                <span className='font-semibold'>{' '}{room.estadias![0].fechaSalida.toLocaleTimeString('pe', { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
                                             </p>
                                         </div>
                                         <div></div>

@@ -46,7 +46,7 @@ export interface Habitacion {
             // imagen: string;
         };
     }[];
-    estadias: {
+    estadias?: {
         fechaEntrada: Date;
         fechaSalida: Date;
     }[];

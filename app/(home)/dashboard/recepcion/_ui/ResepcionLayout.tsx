@@ -1,28 +1,27 @@
 'use client';
-import React from 'react'
-import { CheckboxGroup, Chip, RadioGroup, Select, SelectItem } from '@heroui/react'
-import PopoverFilterWrapper from './popover-filter-wrapper';
-import ColorRadioItem from './color-radio-item';
-import TagGroupItem from './tag-group-item';
-import PriceSlider from './price-slider';
 
-const ResepcionLayout = ({ children }: { children: React.ReactNode }) => {
+import React from 'react'
+import { Habitacion } from '@/interfaces';
+import Link from 'next/link';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+
+const ResepcionLayout = ({ children, rooms }: { children: React.ReactNode, rooms: Habitacion[] }) => {
     return (
         <div className="h-full w-full flex-col">
             <header className="relative z-20 flex flex-col gap-2 rounded-medium bg-default-50 px-4 pb-3 pt-2 md:pt-3">
                 <div className="flex items-center gap-1 md:hidden md:gap-2">
-                    <h2 className="text-large font-medium">Habitaciones</h2>
-                    <span className="text-small text-white">(14)</span>
+                    <h2 className="text-large font-medium text-white">Habitaciones</h2>
+                    <span className="text-small text-white">({rooms.length})</span>
                 </div>
                 <div className="flex  items-center justify-between gap-2 ">
                     <div className="flex flex-row gap-2">
                         <div className="hidden items-center gap-1 md:flex">
                             <h2 className="text-medium font-medium text-white">Habitaciones</h2>
-                            <span className="text-small text-white">(14)</span>
+                            <span className="text-small text-white">({rooms.length})</span>
                         </div>
                     </div>
                     <div className="-ml-2 flex w-full flex-wrap items-center justify-start gap-2 md:ml-0 md:justify-end">
-                        <PopoverFilterWrapper title="Pricing Range" className='dark'>
+                        {/* <PopoverFilterWrapper title="Pricing Range" className='dark'>
                             <PriceSlider
                                 aria-label="Pricing Filter"
                                 range={{
@@ -32,8 +31,8 @@ const ResepcionLayout = ({ children }: { children: React.ReactNode }) => {
                                     step: 1,
                                 }}
                             />
-                        </PopoverFilterWrapper>
-                        <PopoverFilterWrapper title="Color" className='dark'>
+                        </PopoverFilterWrapper> */}
+                        {/* <PopoverFilterWrapper title="Color" className='dark'>
                             <RadioGroup
                                 aria-label="Color"
                                 classNames={{
@@ -49,7 +48,7 @@ const ResepcionLayout = ({ children }: { children: React.ReactNode }) => {
                                 <ColorRadioItem color="#222222" tooltip="Black" value="black" />
                                 <ColorRadioItem color="#ffffff" tooltip="White" value="white" />
                             </RadioGroup>
-                        </PopoverFilterWrapper>
+                        </PopoverFilterWrapper> */}
                         {/* <PopoverFilterWrapper title="Size">
                             <CheckboxGroup
                                 aria-label="Select size"
@@ -73,7 +72,7 @@ const ResepcionLayout = ({ children }: { children: React.ReactNode }) => {
                         {/* <PopoverFilterWrapper title="Rating">
                             <RatingRadioGroup className="w-72" />
                         </PopoverFilterWrapper> */}
-                        <PopoverFilterWrapper title="Categoria" className='dark'>
+                        {/* <PopoverFilterWrapper title="Categoria" className='dark'>
                             <CheckboxGroup
                                 aria-label="Select category"
                                 className="gap-1"
@@ -90,8 +89,8 @@ const ResepcionLayout = ({ children }: { children: React.ReactNode }) => {
                                 <TagGroupItem value="tennis">Tennis</TagGroupItem>
                                 <TagGroupItem value="golf">Golf</TagGroupItem>
                             </CheckboxGroup>
-                        </PopoverFilterWrapper>
-                        <Select
+                        </PopoverFilterWrapper> */}
+                        {/* <Select
                             aria-label="Sort by"
                             classNames={{
                                 base: "items-center justify-end max-w-fit",
@@ -112,13 +111,20 @@ const ResepcionLayout = ({ children }: { children: React.ReactNode }) => {
                             <SelectItem key="limpieza">
                                 Limpieza
                             </SelectItem>
-                        </Select>
+                        </Select> */}
+                        <Link
+                            className='text-lime-400 font-bold hover:text-lime-300 flex items-center gap-2 group animate-bounce'
+                            href={'/dashboard/recepcion/filter'}
+                        >
+                            <MagnifyingGlassIcon className='size-5 group-hover:text-lime-300' />
+                            Filtrar rooms
+                        </Link>
                     </div>
                 </div>
             </header>
             <main className="mt-4 h-full w-full px-1">
                 {/* List of applied filters */}
-                <div className="mb-4 mt-2 flex flex-wrap items-center gap-2">
+                {/* <div className="mb-4 mt-2 flex flex-wrap items-center gap-2">
                     {Array.from({ length: 5 }).map((_, index) => (
                         <Chip
                             key={index}
@@ -132,7 +138,7 @@ const ResepcionLayout = ({ children }: { children: React.ReactNode }) => {
                             Filter {index + 1}
                         </Chip>
                     ))}
-                </div>
+                </div> */}
                 <div className="block ">
                     {/* Put your content here */}
                     {children}

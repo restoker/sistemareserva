@@ -84,17 +84,6 @@ const RoomUp = async ({ roomId, reservadasHoy, reservasIdWithRoom }: IProps) => 
         }
     });
 
-    // console.log(reservaOfDay);
-
-    // console.log(reservaOfDay);
-
-    // if (!room) {
-    //     notFound();
-    // }
-
-    // if ()
-    // console.log(reservaOfDay);
-
     return (
         <div>
             <RoomDown

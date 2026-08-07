@@ -1,5 +1,5 @@
 export interface Huesped {
-    id: string;
+    id: number;
     email: string | null;
     direccion: string;
     telefono: string | null;
@@ -14,6 +14,8 @@ export interface Huesped {
     saldo: number | null;
     adicional: number | null;
     estadiaId: string;
+    genero: "M" | "F" | null;
+    edad: number | null;
     tipoDocumento?: {
         nombre: string;
         id: string;

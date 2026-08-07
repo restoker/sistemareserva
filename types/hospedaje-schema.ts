@@ -21,6 +21,8 @@ export const hospedajeSchema = z.object({
         pais: z.string(),
         telefono: z.string().min(9, 'El número de teléfono debe tener exactamente 9 caracteres'),
         direccion: z.string().optional(),
+        edad: z.number().optional(),
+        genero: z.string().optional(),
         email: z.email().or(z.literal('')),
         saldo: z.number(),
         agenciaViaje: z.string().optional(),

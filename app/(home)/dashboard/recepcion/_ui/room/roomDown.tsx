@@ -332,6 +332,7 @@ const RoomDown = ({ room, productos, reserva, tiposDePago, reservadasHoy, reserv
                 </div>
             ) : null}
             <Tooltip
+                delay={1200}
                 content={
                     <div className="px-1 py-2 max-w-xl">
                         <div className="text-small font-bold">Precio: S/{room.precio}</div>

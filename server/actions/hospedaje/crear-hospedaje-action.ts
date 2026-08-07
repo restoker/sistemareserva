@@ -175,6 +175,8 @@ export const crearHospedajeAction = actionClient
                                     tipoHuesped: huesp.tipoHuesped,
                                     habitacionId: hab.id,
                                     estadiaId: newEstadia[0].id,
+                                    edad: huesp.edad ?? 18,
+                                    genero: (huesp.genero as "M" | "F") ?? "M",
                                 }).returning();
 
                                 // if (!newHuesped) {
@@ -208,6 +210,8 @@ export const crearHospedajeAction = actionClient
                                     tipoHuesped: huesp.tipoHuesped,
                                     habitacionId: hab.id,
                                     estadiaId: newEstadia[0].id,
+                                    edad: huesp.edad ?? 18,
+                                    genero: (huesp.genero as "M" | "F") ?? "M",
                                 }).returning();
                                 // await tx.update(huesped).set({
                                 //     // ...(huesp.tipoDocumentoId && { tipoDocumentoId: huesp.tipoDocumentoId }),
@@ -390,6 +394,8 @@ export const crearHospedajeAction = actionClient
                                     tipoHuesped: huesp.tipoHuesped,
                                     habitacionId: hab.id,
                                     estadiaId: newEstadia[0].id,
+                                    edad: huesp.edad ?? 18,
+                                    genero: (huesp.genero as "M" | "F") ?? "M",
                                 }).returning();
                                 // if (!newHuesped) {
                                 //     return { ok: false, msg: 'Error en transaccion' };
@@ -418,6 +424,8 @@ export const crearHospedajeAction = actionClient
                                     tipoHuesped: huesp.tipoHuesped,
                                     habitacionId: hab.id,
                                     estadiaId: newEstadia[0].id,
+                                    edad: huesp.edad ?? 18,
+                                    genero: (huesp.genero as "M" | "F") ?? "M",
                                 }).returning();
                                 // crear el hospedaje
                                 // const newEstadia = await tx.insert(estadia).values({

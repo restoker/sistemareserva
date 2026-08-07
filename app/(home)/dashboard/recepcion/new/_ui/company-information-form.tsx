@@ -1,14 +1,23 @@
 "use client";
 
 import React from "react";
-import { Accordion, AccordionItem, addToast, Button, useDisclosure } from "@heroui/react";
+import { Accordion, AccordionItem, addToast, Button, Chip, useDisclosure } from "@heroui/react";
 import { cn } from "@heroui/react";
-
-// import companyIndustries from "./company-industries";
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
-// import PaymentMethodRadio from "./payment-method-radio";
 import { Pais, TipoDocumento } from "@/interfaces";
-import { ChevronDownIcon, MagnifyingGlassIcon, UsersIcon } from "@heroicons/react/24/outline";
+import {
+  ChevronDownIcon,
+  MagnifyingGlassIcon,
+  UsersIcon,
+  UserIcon,
+  PhoneIcon,
+  HomeIcon,
+  TrashIcon,
+  UserPlusIcon,
+  SparklesIcon,
+  IdentificationIcon,
+  CalendarIcon,
+} from "@heroicons/react/24/outline";
 import { getInfoDocumento } from "@/server/actions/get-info-reservante";
 import FormInfoNewHuesped from "./FormInfoNewHuesped";
 
@@ -21,293 +30,391 @@ export type CompanyInformationFormProps = React.HTMLAttributes<HTMLDivElement> &
 const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformationFormProps>(
   ({ className, tiposDocumento, paises, setLoading, ...props }, ref) => {
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
-    const { watch, control, formState: { errors }, setValue } = useFormContext();
+    const { watch, control, setValue } = useFormContext();
 
-    const { fields, append, remove, update, replace, move, swap } = useFieldArray({
-      name: 'huespedes',
-      rules: {
-        validate: (value) => {
-          // Custom validation logic here
-          if (!value || value.length === 0) {
-            return 'At least one item is required';
-          }
-          // if (value.length !== watch('numHuespedes')) {
-          //   return 'The number of items must match the number of guests';
-          // }
-          // for (const item in value) {
-          //   if (!item.numeroDocumento) return 'All items must have a name';
-          // }
-          return true; // Return true if valid
-        },
-      },
+    const { fields, append, remove } = useFieldArray({
+      name: "huespedes",
     });
-    // console.log(fields);
-    // const numberOfforms = Array.from({ length: watch('numHuespedes') }, (_, index) => index);
-    // const NumberInput = (props: React.InputHTMLAttributes<HTMLInputElement>) => (
-    //   <input
-    //     className="w-11 rounded-sm bg-transparent text-small outline-none placeholder:text-default-400"
-    //     min={0}
-    //     minLength={0}
-    //     type="number"
-    //     {...props}
-    //   />
-    // );
-    const searchDocument = async (tipo: string, numero: string) => {
-      setLoading(true);
-      const response = await getInfoDocumento(tipo, numero);
 
-      if (!response) {
-        setLoading(false);
+    const searchDocument = async (index: number, tipo: string, numero: string) => {
+      if (!tipo || !numero) {
+        addToast({
+          title: "Campos requeridos",
+          description: "Seleccione un tipo de documento e ingrese el número antes de buscar.",
+          color: "warning",
+        });
         return;
-      };
-
-      setLoading(false);
-      if (response.ok && response.isDNI) {
-        setValue('nombreCompleto', `${response.data.nombres} ${response.data.apellidos}`);
       }
-
-      if (response.ok && response.isRuc) {
-        setValue('nombreCompleto', response.data.name);
-        setValue('direccion', response.data.address || '');
+      setLoading(true);
+      try {
+        const response = await getInfoDocumento(tipo, numero);
+        if (response && response.ok) {
+          if (response.isDNI) {
+            setValue(`huespedes.${index}.nombreCompleto`, `${response.data.nombres} ${response.data.apellidos}`);
+          } else if (response.isRuc) {
+            setValue(`huespedes.${index}.nombreCompleto`, response.data.name);
+            setValue(`huespedes.${index}.direccion`, response.data.address || "");
+          } else if (response.isCurrent) {
+            setValue(`huespedes.${index}.nombreCompleto`, response.data.nombreCompleto || "");
+            setValue(`huespedes.${index}.direccion`, response.data.direccion || "");
+            setValue(`huespedes.${index}.telefono`, response.data.telefono || "");
+            const resData = response.data as any;
+            if (resData.edad) setValue(`huespedes.${index}.edad`, Number(resData.edad));
+            if (resData.genero) setValue(`huespedes.${index}.genero`, resData.genero);
+          }
+          addToast({
+            title: "Búsqueda exitosa",
+            description: "Información del huésped cargada correctamente.",
+            color: "success",
+          });
+        } else {
+          addToast({
+            title: "Sin resultados",
+            description: "No se encontró información para el documento ingresado.",
+            color: "warning",
+          });
+        }
+      } catch (err) {
+        console.error("Error al buscar documento:", err);
+      } finally {
+        setLoading(false);
       }
     };
-    // console.log(errors);
+
+    const numHuespedesEsperados = Number(watch("numHuespedes")) || 1;
+
     return (
       <>
-        <FormInfoNewHuesped append={append} isOpen={isOpen} onOpen={onOpen} onOpenChange={onOpenChange} tiposDocumento={tiposDocumento} paises={paises} />
+        <FormInfoNewHuesped
+          append={append}
+          isOpen={isOpen}
+          onOpen={onOpen}
+          onOpenChange={onOpenChange}
+          tiposDocumento={tiposDocumento}
+          paises={paises}
+        />
 
-        <div className="text-3xl font-bold leading-9 text-default-foreground">
-          Ingrese la información del huesped(es)
-        </div>
-        <div className="py-4 text-default-500">
-          Una vez ingrese todos los datos de los huespedes, puede continuar
-        </div>
-        <div
-          ref={ref}
-          className={cn("", className)}
-          {...props}
-        >
-          <div className="flex flex-col gap-4 bg-zinc-950 p-4 rounded-xl">
-            <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-6 text-left max-w-4xl mx-auto w-full">
+          {/* Header Section */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/90 border border-slate-800 p-6 rounded-2xl shadow-xl backdrop-blur-md">
+            <div>
+              <div className="flex items-center gap-2">
+                <UsersIcon className="w-7 h-7 text-blue-400" />
+                <h1 className="text-xl sm:text-2xl font-bold bg-linear-to-r from-blue-400 via-indigo-300 to-purple-400 bg-clip-text text-transparent">
+                  Información del Huésped(es)
+                </h1>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                Complete los datos obligatorios de cada huésped para continuar con el registro de alojamiento.
+              </p>
+            </div>
+            <Chip color="primary" variant="shadow" className="font-semibold self-start sm:self-center">
+              {fields.length} / {numHuespedesEsperados} {fields.length === 1 ? "Huésped" : "Huéspedes"}
+            </Chip>
+          </div>
+
+          <div ref={ref} className={cn("w-full", className)} {...props}>
+            <div className="flex flex-col gap-4 bg-slate-900/80 border border-slate-800/80 p-5 rounded-2xl shadow-2xl backdrop-blur-md">
               <Accordion
                 keepContentMounted
-                aria-label="Select or add payment method"
-                defaultExpandedKeys={["select_existing_payment"]}
-                itemClasses={{
-                  title: "text-medium text-foreground-500",
-                  indicator: "text-foreground",
-                }}
+                aria-label="Información de huéspedes"
+                defaultExpandedKeys={fields.map((_, i) => String(i))}
                 selectionMode="multiple"
                 showDivider={false}
+                className="gap-3 flex flex-col px-0"
               >
-                {fields.map((field, index) => (
-                  <AccordionItem key={index} title={`Info Huesped ${index + 1}`} classNames={{ indicator: 'text-white' }}>
-                    <div className={cn("flex flex-col gap-4", className)} {...props}>
-                      {/* tipo documento */}
-                      <div className="flex w-full flex-col flex-wrap md:flex-nowrap gap-1">
-                        <label htmlFor="tipoDocumentoId" className="flex text-sm/6 font-bold text-white">
-                          Tipo de documento
-                        </label>
-                        <Controller
-                          control={control}
-                          name={`huespedes.${index}.tipoDocumentoId`}
-                          render={({ field: { value, onChange } }) => {
-                            return (
-                              <div className="grid grid-cols-1">
+                {fields.map((fieldItem, index) => {
+                  const guestNombre = watch(`huespedes.${index}.nombreCompleto`);
+                  const guestDoc = watch(`huespedes.${index}.numeroDocumento`);
+
+                  return (
+                    <AccordionItem
+                      key={fieldItem.id || index}
+                      aria-label={`Huésped ${index + 1}`}
+                      classNames={{
+                        base: "bg-slate-950/80 border border-slate-800/90 rounded-xl overflow-hidden shadow-md transition-all hover:border-slate-700",
+                        heading: "px-4 py-3 bg-slate-900/60 border-b border-slate-800/60",
+                        title: "text-sm font-semibold text-slate-200",
+                        indicator: "text-slate-300",
+                        content: "p-5 bg-slate-950/50",
+                      }}
+                      title={
+                        <div className="flex items-center justify-between w-full pr-2">
+                          <div className="flex items-center gap-3">
+                            <div className="w-7 h-7 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-xs">
+                              #{index + 1}
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="text-sm font-bold text-slate-100">
+                                {guestNombre ? guestNombre : `Huésped ${index + 1}`}
+                              </span>
+                              {guestDoc && (
+                                <span className="text-[11px] text-slate-400 font-normal">
+                                  Doc: {guestDoc}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Chip size="sm" variant="dot" color={index === 0 ? "primary" : "secondary"}>
+                              {index === 0 ? "Titular" : "Acompañante"}
+                            </Chip>
+                            {fields.length > 1 && (
+                              <Button
+                                isIconOnly
+                                size="sm"
+                                variant="light"
+                                color="danger"
+                                className="rounded-lg opacity-80 hover:opacity-100"
+                                onPress={() => remove(index)}
+                              >
+                                <TrashIcon className="w-4 h-4" />
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      }
+                    >
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                        {/* Tipo de Documento */}
+                        <div className="md:col-span-5 flex flex-col gap-1.5">
+                          <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                            <IdentificationIcon className="w-4 h-4 text-blue-400" />
+                            Tipo de Documento <span className="text-rose-400">*</span>
+                          </label>
+                          <Controller
+                            control={control}
+                            name={`huespedes.${index}.tipoDocumentoId`}
+                            render={({ field: { value, onChange } }) => (
+                              <div className="relative grid grid-cols-1">
                                 <select
-                                  id="tipoDocumentoId"
-                                  name="tipoDocumentoId"
-                                  className="col-start-1 row-start-1 w-full appearance-none rounded-xl py-2 pr-8 pl-3 text-base text-zinc-950 outline-1 -outline-offset-1 outline-white/10 *:bg-gray-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lime-400 sm:text-sm/6 bg-white hover:bg-gray-100"
-                                  value={value}
+                                  id={`tipoDocumentoId-${index}`}
+                                  className="col-start-1 row-start-1 w-full appearance-none rounded-xl py-2.5 pr-8 pl-3.5 text-sm text-slate-100 bg-slate-900 border border-slate-700/80 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                                  value={value || ""}
                                   onChange={onChange}
                                 >
-                                  <option value="">Seleccione un tipo de documento</option>
+                                  <option value="" disabled className="bg-slate-900 text-slate-400">
+                                    Seleccione documento...
+                                  </option>
                                   {tiposDocumento.map((tipo) => (
-                                    <option key={tipo.id} value={tipo.id}>{tipo.nombre}</option>
+                                    <option key={tipo.id} value={tipo.id} className="bg-slate-900 text-slate-100">
+                                      {tipo.nombre}
+                                    </option>
                                   ))}
                                 </select>
                                 <ChevronDownIcon
                                   aria-hidden="true"
-                                  className="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end text-gray-950 sm:size-4"
+                                  className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-slate-400"
                                 />
                               </div>
-                            )
-                          }}
-                        />
-                      </div>
+                            )}
+                          />
+                        </div>
 
-                      {/* número de documento */}
-                      <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1'>
-                        <label htmlFor="numeroDocumento" className="flex text-sm/6 font-medium text-white">
-                          Número de documento
-                        </label>
-                        <div className="flex">
-                          <Controller
-                            control={control}
-                            name={`huespedes.${index}.numeroDocumento`}
-                            render={({ field: { value, onChange } }) => {
-                              return (
-                                <div className="-mr-px grid grow grid-cols-1 focus-within:relative">
+                        {/* Número de Documento + Search */}
+                        <div className="md:col-span-7 flex flex-col gap-1.5">
+                          <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                            <UserIcon className="w-4 h-4 text-indigo-400" />
+                            Número de Documento <span className="text-rose-400">*</span>
+                          </label>
+                          <div className="flex items-center">
+                            <Controller
+                              control={control}
+                              name={`huespedes.${index}.numeroDocumento`}
+                              render={({ field: { value, onChange } }) => (
+                                <div className="relative grow">
                                   <input
-                                    id="numeroDocumento"
-                                    name="numeroDocumento"
-                                    type="number"
-                                    placeholder="Número de documento"
-                                    className="col-start-1 row-start-1 block w-full rounded-l-xl bg-white py-2 pr-3 pl-10 text-base text-zinc-950 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-400 sm:pl-9 sm:text-sm/6"
-                                    value={value}
-                                    onChange={(v) => {
-                                      if (watch('tipoDocumentoId') === '') {
+                                    id={`numeroDocumento-${index}`}
+                                    type="text"
+                                    placeholder="Ej: 70654321"
+                                    className="w-full rounded-l-xl bg-slate-900 border border-r-0 border-slate-700/80 py-2.5 px-3.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                                    value={value || ""}
+                                    onChange={(e) => {
+                                      const tipoDoc = watch(`huespedes.${index}.tipoDocumentoId`);
+                                      if (!tipoDoc) {
                                         addToast({
-                                          title: 'Error',
-                                          description: 'Debe seleccionar un tipo de documento antes de ingresar el número de documento',
-                                          color: 'warning',
+                                          title: "Atención",
+                                          description: "Seleccione un tipo de documento primero.",
+                                          color: "warning",
                                         });
-                                        onChange('');
-                                        return;
                                       }
-                                      onChange(v.target.value);
+                                      onChange(e.target.value);
                                     }}
                                   />
-                                  <UsersIcon
-                                    aria-hidden="true"
-                                    className="pointer-events-none col-start-1 row-start-1 ml-3 size-5 self-center text-gray-500 sm:size-4"
-                                  />
                                 </div>
-                              )
-                            }}
-                          />
-                          <button
-                            onClick={async () => {
-                              if (watch('tipoDocumentoId').length === 0 || watch('tipoDocumentoId') === '') {
-                                addToast({
-                                  title: 'Error',
-                                  description: 'Debe seleccionar un tipo de documento antes de buscar',
-                                  color: 'warning',
-                                });
-                                return;
-                              }
-                              await searchDocument(watch('tipoDocumentoId'), watch('numeroDocumento'));
-                            }}
-                            type="button"
-                            className="flex shrink-0 items-center gap-x-1.5 rounded-r-xl bg-white px-3 py-2 text-sm font-semibold text-white outline-1 -outline-offset-1 outline-gray-700 hover:bg-gray-100 focus:relative focus:outline-2 focus:-outline-offset-2 focus:outline-lime-400"
-                          >
-                            <MagnifyingGlassIcon aria-hidden="true" className="-ml-0.5 size-4 text-zinc-950" />
-                          </button>
+                              )}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const tipo = watch(`huespedes.${index}.tipoDocumentoId`);
+                                const num = watch(`huespedes.${index}.numeroDocumento`);
+                                searchDocument(index, tipo, num);
+                              }}
+                              className="flex items-center justify-center gap-1.5 rounded-r-xl bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 text-sm font-semibold border border-blue-600 hover:border-blue-500 transition-all shadow-md active:scale-95 cursor-pointer shrink-0"
+                              title="Buscar datos del documento"
+                            >
+                              <MagnifyingGlassIcon className="w-4 h-4" />
+                              <span className="hidden sm:inline text-xs">Buscar</span>
+                            </button>
+                          </div>
                         </div>
-                        {/* {errors.numeroDocumento && <p className="text-red-500 text-sm">{errors.root?.message}</p>} */}
-                      </div>
 
-                      {/* nombre completo */}
-                      <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1'>
-                        <label htmlFor="nombreCompleto" className="flex text-sm/6 font-bold text-white">
-                          Nombre
-                        </label>
-                        <Controller
-                          control={control}
-                          name={`huespedes.${index}.nombreCompleto`}
-                          render={({ field: { value, onChange } }) => (
-                            <input
-                              value={String(value)}
-                              onChange={onChange}
-                              id="nombreCompleto"
-                              name="nombreCompleto"
-                              type="text"
-                              aria-describedby="price-currency"
-                              className="rounded-xl px-4 block min-w-0 grow bg-white py-2 text-base text-zinc-950 placeholder:text-gray-500 focus:outline-none sm:text-sm/6"
-                              title="Ingrese la dirección"
-                              placeholder="Juan Perez Paz"
-                            />
-                          )}
-                        />
-                      </div>
+                        {/* Nombre Completo */}
+                        <div className="md:col-span-12 flex flex-col gap-1.5">
+                          <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                            <UserIcon className="w-4 h-4 text-purple-400" />
+                            Nombre Completo <span className="text-rose-400">*</span>
+                          </label>
+                          <Controller
+                            control={control}
+                            name={`huespedes.${index}.nombreCompleto`}
+                            render={({ field: { value, onChange } }) => (
+                              <input
+                                id={`nombreCompleto-${index}`}
+                                type="text"
+                                placeholder="Nombres y Apellidos del huésped"
+                                className="w-full rounded-xl bg-slate-900 border border-slate-700/80 py-2.5 px-3.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                                value={value ?? ""}
+                                onChange={onChange}
+                              />
+                            )}
+                          />
+                        </div>
 
-                      {/* dirección */}
-                      <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1'>
-                        <label htmlFor="direccion" className="flex text-sm/6 font-bold text-white">
-                          Dirección
-                        </label>
-                        <Controller
-                          control={control}
-                          name={`huespedes.${index}.direccion`}
-                          render={({ field: { value, onChange } }) => (
-                            <input
-                              value={String(value)}
-                              onChange={onChange}
-                              id="direccion"
-                              name="direccion"
-                              type="text"
-                              aria-describedby="price-currency"
-                              className="rounded-xl px-4 block min-w-0 grow bg-white py-2 text-base text-zinc-950 placeholder:text-gray-500 focus:outline-none sm:text-sm/6"
-                              title="Ingrese la dirección"
-                              placeholder="Av. Principal 123"
-                            />
-                          )}
-                        />
-                      </div>
+                        {/* Edad (Input) */}
+                        <div className="md:col-span-6 flex flex-col gap-1.5">
+                          <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                            <CalendarIcon className="w-4 h-4 text-amber-400" />
+                            Edad <span className="text-rose-400">*</span>
+                          </label>
+                          <Controller
+                            control={control}
+                            name={`huespedes.${index}.edad`}
+                            render={({ field: { value, onChange } }) => (
+                              <input
+                                id={`edad-${index}`}
+                                type="number"
+                                min={0}
+                                max={120}
+                                placeholder="Ej: 30"
+                                className="w-full rounded-xl bg-slate-900 border border-slate-700/80 py-2.5 px-3.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                                value={value ?? ""}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  onChange(val === "" ? undefined : Number(val));
+                                }}
+                              />
+                            )}
+                          />
+                        </div>
 
-                      {/* teléfono */}
-                      <div className='flex w-full flex-col flex-wrap md:flex-nowrap gap-1'>
-                        <label htmlFor="telefono" className="flex text-sm/6 font-bold text-white">
-                          Teléfono
-                        </label>
-                        <Controller
-                          control={control}
-                          name={`huespedes.${index}.telefono`}
-                          render={({ field: { value, onChange } }) => (
-                            <input
-                              value={String(value)}
-                              onChange={onChange}
-                              id="telefono"
-                              name="telefono"
-                              type="tel"
-                              aria-describedby="price-currency"
-                              className="rounded-xl px-4 block min-w-0 grow bg-white py-2 text-base text-zinc-950 placeholder:text-gray-500 focus:outline-none sm:text-sm/6"
-                              title="Ingrese un número de teléfono de 9 dígitos"
-                              placeholder="923456789"
-                            />
-                          )}
-                        />
-                        {/* {errors.huespedes?.message && <p className="text-red-500 text-sm">{errors.huespedes?.message}</p>} */}
+                        {/* Género (Select: M y F únicamente) */}
+                        <div className="md:col-span-6 flex flex-col gap-1.5">
+                          <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                            <SparklesIcon className="w-4 h-4 text-emerald-400" />
+                            Género <span className="text-rose-400">*</span>
+                          </label>
+                          <Controller
+                            control={control}
+                            name={`huespedes.${index}.genero`}
+                            render={({ field: { value, onChange } }) => (
+                              <div className="relative grid grid-cols-1">
+                                <select
+                                  id={`genero-${index}`}
+                                  className="col-start-1 row-start-1 w-full appearance-none rounded-xl py-2.5 pr-8 pl-3.5 text-sm text-slate-100 bg-slate-900 border border-slate-700/80 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                                  value={value || ""}
+                                  onChange={onChange}
+                                >
+                                  <option value="" disabled className="bg-slate-900 text-slate-400">
+                                    Seleccione género...
+                                  </option>
+                                  <option value="M" className="bg-slate-900 text-slate-100">
+                                    M - Masculino
+                                  </option>
+                                  <option value="F" className="bg-slate-900 text-slate-100">
+                                    F - Femenino
+                                  </option>
+                                </select>
+                                <ChevronDownIcon
+                                  aria-hidden="true"
+                                  className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-slate-400"
+                                />
+                              </div>
+                            )}
+                          />
+                        </div>
+
+                        {/* Dirección */}
+                        <div className="md:col-span-6 flex flex-col gap-1.5">
+                          <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                            <HomeIcon className="w-4 h-4 text-teal-400" />
+                            Dirección
+                          </label>
+                          <Controller
+                            control={control}
+                            name={`huespedes.${index}.direccion`}
+                            render={({ field: { value, onChange } }) => (
+                              <input
+                                id={`direccion-${index}`}
+                                type="text"
+                                placeholder="Av. Principal 123"
+                                className="w-full rounded-xl bg-slate-900 border border-slate-700/80 py-2.5 px-3.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                                value={value ?? ""}
+                                onChange={onChange}
+                              />
+                            )}
+                          />
+                        </div>
+
+                        {/* Teléfono */}
+                        <div className="md:col-span-6 flex flex-col gap-1.5">
+                          <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                            <PhoneIcon className="w-4 h-4 text-cyan-400" />
+                            Teléfono <span className="text-rose-400">*</span>
+                          </label>
+                          <Controller
+                            control={control}
+                            name={`huespedes.${index}.telefono`}
+                            render={({ field: { value, onChange } }) => (
+                              <input
+                                id={`telefono-${index}`}
+                                type="tel"
+                                placeholder="912345678"
+                                className="w-full rounded-xl bg-slate-900 border border-slate-700/80 py-2.5 px-3.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                                value={value ?? ""}
+                                onChange={onChange}
+                              />
+                            )}
+                          />
+                        </div>
                       </div>
-                    </div>
-                  </AccordionItem>
-                ))}
+                    </AccordionItem>
+                  );
+                })}
               </Accordion>
 
-              {
-                watch('huespedes').length < watch('numHuespedes')
-                  ?
-                  <Button
-                    color="success"
-                    className="mt-4 text-white font-bold"
-                    onPress={() => onOpen()}
-                  // onPress={() => append({
-                  //   tipoDocumentoId: '',
-                  //   numeroDocumento: '',
-                  //   nombreCompleto: '',
-                  //   direccion: '',
-                  //   saldo: 0,
-                  //   agenciaViaje: '',
-                  //   observaciones: '',
-                  //   tipoHuesped: 'natural',
-                  //   pais: '',
-                  //   telefono: '',
-                  //   email: '',
-                  // })}
-                  >
-                    Agregar huesped
-                  </Button>
-                  :
-                  null
-              }
+              {/* Botón para agregar huésped adicional */}
+              {fields.length < numHuespedesEsperados && (
+                <Button
+                  color="primary"
+                  variant="flat"
+                  startContent={<UserPlusIcon className="w-5 h-5" />}
+                  className="mt-2 w-full font-semibold rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 py-6"
+                  onPress={() => onOpen()}
+                >
+                  Agregar Huésped ({fields.length} de {numHuespedesEsperados})
+                </Button>
+              )}
             </div>
           </div>
         </div>
       </>
     );
-  },
+  }
 );
 
 CompanyInformationForm.displayName = "CompanyInformationForm";
 
 export default CompanyInformationForm;
+

@@ -19,7 +19,7 @@ export default async function ComprobanteIdPage({ params }: { params: Promise<{ 
         where: (comprobantePago, { eq }) => eq(comprobantePago.id, Number(id)),
     });
 
-    console.log(comprobante);
+    // console.log(comprobante);
 
     return (
         <div>

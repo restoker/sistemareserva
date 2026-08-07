@@ -28,6 +28,7 @@ export const estadoIngresoEnum = pgEnum("estado_ingreso", ["activo", "anulado"])
 export const estadoEgresoEnum = pgEnum("estado_egreso", ["activo", "anulado"]);
 export const estadoCajaEnum = pgEnum("estado_caja", ["abierto", "cerrado"]);
 export const tipeTransactionEnum = pgEnum('typeTransaction', ['IN', 'OUT']);
+export const generoEnum = pgEnum("genero", ["M", "F"]);
 
 export const users = pgTable('user', {
     id: text("id")
@@ -172,11 +173,13 @@ export const clienteReservante = pgTable('cliente_reservante', {
 });
 
 export const huesped = pgTable('huesped', {
-    id: text("id")
+    id: integer('id')
         .primaryKey()
-        .$defaultFn(() => crypto.randomUUID()),
+        .generatedAlwaysAsIdentity({ startWith: 1, increment: 1 }),
     tipoHuesped: tipoHuespedEnum('tipo_huesped').default('natural'),
-    numeroDocumento: text('numeroDocumento').notNull(),
+    edad: integer('edad').notNull(),
+    genero: generoEnum('genero').notNull(),
+    numeroDocumento: text('numeroDocumento').notNull().unique(),
     nombreCompleto: text('nombreCompleto').notNull(),
     // telefono: text('telefono').notNull().unique(),
     telefono: text('telefono'),//tomar en consideracion que este campo no puede ser nulo ni repetido
@@ -700,10 +703,10 @@ export const huespedRelations = relations(huesped, ({ one, many }) => ({
         references: [tipoDocumento.id],
         relationName: 'huesped_tipoDocumento',
     }),
-    estadia: one(estadia, {
+    estadias: one(estadia, {
         fields: [huesped.estadiaId],
         references: [estadia.id],
-        relationName: 'huesped_estadia',
+        relationName: 'estadia_huesped',
     }),
 }))
 

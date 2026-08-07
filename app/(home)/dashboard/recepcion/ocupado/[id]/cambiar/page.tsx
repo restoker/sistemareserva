@@ -33,7 +33,6 @@ export default async function CambiarHabitacionPage({ params, searchParams }: { 
     //console.log(habitaciones);
     return (
         <Dashboard>
-            <h1 className="text-lime-400 text-2xl py-10 font-bold">Habitaciones Disponibles</h1>
             <ChangeForm habitaciones={habitaciones} hospedajeId={hospedajeId} roomId={id} />
         </Dashboard>
     )

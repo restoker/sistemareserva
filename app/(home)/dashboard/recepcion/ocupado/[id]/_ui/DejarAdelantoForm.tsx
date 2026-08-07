@@ -6,11 +6,29 @@ import { Controller, useForm } from "react-hook-form";
 import z from "zod";
 import { adelantoFormSchema } from "@/types/adelanto-form-schema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { addToast, Button, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader, NumberInput, Select, SelectItem, Textarea } from "@heroui/react";
-import { CurrencyDollarIcon } from "@heroicons/react/24/outline";
-// import { useParams } from "next/navigation";
+import {
+    addToast,
+    Button,
+    Modal,
+    ModalBody,
+    ModalContent,
+    ModalFooter,
+    ModalHeader,
+    NumberInput,
+    Select,
+    SelectItem,
+    Spinner,
+    Textarea,
+} from "@heroui/react";
+import {
+    BanknotesIcon,
+    CurrencyDollarIcon,
+    CreditCardIcon,
+    DocumentTextIcon,
+    ChatBubbleBottomCenterTextIcon,
+} from "@heroicons/react/24/outline";
 import { Hospedaje, TipoComprobante, TipoPago } from "@/interfaces";
-// import { crearIngresoSchema } from "@/types/crear-ingreso-schema";
+import formatPrice from "@/lib/format-price";
 
 interface IProps {
     isOpen: boolean;
@@ -21,11 +39,17 @@ interface IProps {
     tipoComprobantes: TipoComprobante[];
 }
 
-const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago, tipoComprobantes }: IProps) => {
-    // const { isOpen, onOpen, onOpenChange } = useDisclosure();
-    // const { id } = useParams<{ id: string }>();
-    // const [loading, setLoading] = useState(false);
-    const tiposNormalized = tiposPago.filter(pago => pago.nombre !== 'Falta pagar');
+const DejarAdelantoForm = ({
+    isOpen,
+    onOpen,
+    onOpenChange,
+    hospedaje,
+    tiposPago,
+    tipoComprobantes,
+}: IProps) => {
+    const tiposNormalized = tiposPago.filter(
+        (pago) => pago.nombre !== 'Falta pagar'
+    );
 
     const form = useForm<z.infer<typeof adelantoFormSchema>>({
         mode: 'onSubmit',
@@ -36,23 +60,21 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago,
             descripcion: '',
             tipoPagoId: '',
             tipoComprobanteId: '',
-        }
+        },
     });
 
     const { execute, status } = useAction(adelantoRoomAction, {
         onSuccess: ({ data }) => {
             if (data) {
                 if (data.ok) {
-                    // TODO: mostrar mensaje de exito
                     addToast({
-                        title: "Adelanto registrado",
+                        title: "Adelanto Registrado",
                         description: data.msg,
                         color: "success",
                     });
                     form.reset();
                     onOpenChange();
                 } else {
-                    // TODO: mostrar mensaje de error
                     addToast({
                         title: "Error",
                         description: data.msg,
@@ -61,49 +83,98 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago,
                 }
             }
         },
-        onError: (error) => {
+        onError: () => {
             addToast({
-                title: "Error",
-                description: "No se pudo registrar el adelanto",
+                title: "Error de servidor",
+                description: "No se pudo registrar el adelanto. Intente nuevamente.",
                 color: "danger",
             });
         },
-    })
+    });
+
+    const deudaPendiente = hospedaje.pago - (hospedaje.adelanto || 0);
 
     const onSubmit = (data: z.infer<typeof adelantoFormSchema>) => {
-        // console.log(data);
         if (!hospedaje.id) return;
-        if ((hospedaje.pago - hospedaje.adelanto!) < data.monto) {
+        if (deudaPendiente < data.monto) {
             addToast({
-                title: "Error",
-                description: "No se puede registrar un adelanto mayor al pago restante",
+                title: "Monto Excedido",
+                description: "No se puede registrar un adelanto mayor a la deuda pendiente.",
                 color: "warning",
             });
             return;
         }
         execute(data);
-    }
+    };
 
-    // console.log(hospedaje);
+    const isExecuting = status === 'executing';
 
     return (
-        <form>
-            {status === 'executing' ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
-                <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white"></div>
-            </div> : null}
-            <Modal isDismissable={false} backdrop="blur" isOpen={isOpen} placement="top-center" onOpenChange={onOpenChange}>
+        <form onSubmit={form.handleSubmit(onSubmit)}>
+            {isExecuting && (
+                <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-zinc-950/80 backdrop-blur-md">
+                    <div className="w-16 h-16 rounded-2xl bg-lime-500/10 border border-lime-500/30 flex items-center justify-center">
+                        <Spinner size="lg" color="success" />
+                    </div>
+                    <p className="text-lime-400 font-bold text-sm tracking-wide">
+                        Registrando adelanto...
+                    </p>
+                </div>
+            )}
+
+            <Modal
+                isDismissable={false}
+                backdrop="blur"
+                isOpen={isOpen}
+                placement="top-center"
+                onOpenChange={onOpenChange}
+                classNames={{
+                    base: 'bg-zinc-950 border border-zinc-800 shadow-2xl rounded-3xl overflow-hidden',
+                    header: 'border-b border-zinc-800/80 px-6 py-4',
+                    body: 'px-6 py-5',
+                    footer: 'border-t border-zinc-800/80 px-6 py-4',
+                }}
+            >
                 <ModalContent>
                     {(onClose) => (
                         <>
-                            <ModalHeader className="flex flex-col gap-1">Ingrese el adelanto</ModalHeader>
-                            <ModalBody>
-                                <div className="flex gap-2">
-                                    <label htmlFor="pago">Deuda actual:</label>
-                                    {' '}
-                                    <input className="font-bold text-lg text-red-400" disabled readOnly id="pago" type="text" value={`${hospedaje.pago - (hospedaje.adelanto!)}`} />
+                            <ModalHeader className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-xl bg-lime-500/10 border border-lime-500/20 text-lime-400 flex items-center justify-center shrink-0">
+                                    <BanknotesIcon className="w-5 h-5" />
                                 </div>
-                                <div className="space-y-3">
-                                    <div>
+                                <div>
+                                    <h2 className="text-lg font-bold bg-linear-to-r from-lime-200 via-emerald-100 to-teal-200 bg-clip-text text-transparent">
+                                        Registrar Adelanto
+                                    </h2>
+                                    <p className="text-xs text-zinc-400 font-normal">
+                                        Ingrese el abono parcial para la cuenta de la habitación.
+                                    </p>
+                                </div>
+                            </ModalHeader>
+
+                            <ModalBody className="flex flex-col gap-4">
+                                {/* Debt Summary Card */}
+                                <div className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-4 flex items-center justify-between">
+                                    <div className="flex flex-col gap-0.5">
+                                        <span className="text-[11px] font-semibold text-rose-400 uppercase tracking-wider">
+                                            Deuda Actual Pendiente
+                                        </span>
+                                        <span className="text-xs text-zinc-400">
+                                            Pago restante del hospedaje
+                                        </span>
+                                    </div>
+                                    <span className="text-xl font-extrabold text-rose-400 font-mono">
+                                        {formatPrice(deudaPendiente)}
+                                    </span>
+                                </div>
+
+                                <div className="flex flex-col gap-3.5 mt-1">
+                                    {/* Monto Input */}
+                                    <div className="flex flex-col gap-1">
+                                        <label className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
+                                            <CurrencyDollarIcon className="w-4 h-4 text-lime-400" />
+                                            Monto del Adelanto <span className="text-rose-400">*</span>
+                                        </label>
                                         <Controller
                                             control={form.control}
                                             name="monto"
@@ -112,81 +183,113 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago,
                                                     name="monto"
                                                     value={value}
                                                     onValueChange={onChange}
-                                                    endContent={
-                                                        <CurrencyDollarIcon className="text-2xl text-default-400 pointer-events-none shrink-0 size-6" />
-                                                    }
-                                                    label="Adelanto"
-                                                    placeholder="Ingrese el adelanto"
+                                                    placeholder="0.00"
                                                     variant="bordered"
-                                                    isDisabled={false}
+                                                    size="sm"
                                                     isClearable
+                                                    classNames={{
+                                                        inputWrapper:
+                                                            'border-zinc-700/80 focus-within:!border-lime-500 rounded-xl text-zinc-100',
+                                                        input: 'text-zinc-100 font-medium text-sm',
+                                                    }}
                                                 />
                                             )}
                                         />
                                         {form.formState.errors.monto && (
-                                            <p className="text-red-500 text-sm">{form.formState.errors.monto.message}</p>
+                                            <p className="text-rose-400 text-xs font-medium mt-0.5">
+                                                {form.formState.errors.monto.message}
+                                            </p>
                                         )}
                                     </div>
 
-                                    <div>
+                                    {/* Tipo de Pago Select */}
+                                    <div className="flex flex-col gap-1">
+                                        <label className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
+                                            <CreditCardIcon className="w-4 h-4 text-lime-400" />
+                                            Medio de Pago <span className="text-rose-400">*</span>
+                                        </label>
                                         <Controller
                                             control={form.control}
                                             name="tipoPagoId"
                                             render={({ field: { onChange, value } }) => (
                                                 <Select
-                                                    classNames={{
-                                                        label: '!text-zinc-500'
-                                                    }}
-                                                    aria-label="Tipo de pago"
+                                                    aria-label="Medio de pago"
                                                     name="tipoPagoId"
                                                     className="w-full"
-                                                    label="Tipo de pago"
-                                                    value={value}
+                                                    placeholder="Seleccione el medio de pago"
+                                                    selectedKeys={value ? [value] : []}
                                                     onChange={onChange}
-                                                    // disabledKeys={["7d8b60ff-c651-4cec-8ebf-6615155e98f9"]}
                                                     variant="bordered"
+                                                    size="sm"
+                                                    classNames={{
+                                                        trigger:
+                                                            'bg-zinc-900 border-zinc-700/80 focus-within:!border-lime-500 rounded-xl text-white',
+                                                        value: '!text-white text-xs font-medium group-data-[has-value=true]:!text-white',
+                                                        popoverContent: 'bg-zinc-900 border border-zinc-800 text-white',
+                                                    }}
                                                 >
                                                     {tiposNormalized.map((pago) => (
-                                                        <SelectItem key={pago.id}>{pago.nombre}</SelectItem>
+                                                        <SelectItem key={pago.id} textValue={pago.nombre} className="text-white">
+                                                            {pago.nombre}
+                                                        </SelectItem>
                                                     ))}
                                                 </Select>
                                             )}
                                         />
                                         {form.formState.errors.tipoPagoId && (
-                                            <p className="text-red-500 text-sm">{form.formState.errors.tipoPagoId.message}</p>
+                                            <p className="text-rose-400 text-xs font-medium mt-0.5">
+                                                {form.formState.errors.tipoPagoId.message}
+                                            </p>
                                         )}
                                     </div>
 
-                                    <div>
+                                    {/* Tipo de Comprobante Select */}
+                                    <div className="flex flex-col gap-1">
+                                        <label className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
+                                            <DocumentTextIcon className="w-4 h-4 text-lime-400" />
+                                            Tipo de Comprobante <span className="text-rose-400">*</span>
+                                        </label>
                                         <Controller
                                             control={form.control}
                                             name="tipoComprobanteId"
                                             render={({ field: { onChange, value } }) => (
                                                 <Select
-                                                    classNames={{
-                                                        label: '!text-zinc-500'
-                                                    }}
                                                     aria-label="Tipo de comprobante"
                                                     name="tipoComprobanteId"
                                                     className="w-full"
-                                                    label="Tipo de comprobante"
-                                                    value={value}
+                                                    placeholder="Seleccione el comprobante"
+                                                    selectedKeys={value ? [value] : []}
                                                     onChange={onChange}
-                                                    // disabledKeys={["7d8b60ff-c651-4cec-8ebf-6615155e98f9"]}
                                                     variant="bordered"
+                                                    size="sm"
+                                                    classNames={{
+                                                        trigger:
+                                                            'bg-zinc-900 border-zinc-700/80 focus-within:!border-lime-500 rounded-xl text-white',
+                                                        value: '!text-white text-xs font-medium group-data-[has-value=true]:!text-white',
+                                                        popoverContent: 'bg-zinc-900 border border-zinc-800 text-white',
+                                                    }}
                                                 >
                                                     {tipoComprobantes.map((comprobante) => (
-                                                        <SelectItem key={comprobante.id}>{comprobante.nombre}</SelectItem>
+                                                        <SelectItem key={comprobante.id} textValue={comprobante.nombre} className="text-white">
+                                                            {comprobante.nombre}
+                                                        </SelectItem>
                                                     ))}
                                                 </Select>
                                             )}
                                         />
-                                        {form.formState.errors.tipoPagoId && (
-                                            <p className="text-red-500 text-sm">{form.formState.errors.tipoPagoId.message}</p>
+                                        {form.formState.errors.tipoComprobanteId && (
+                                            <p className="text-rose-400 text-xs font-medium mt-0.5">
+                                                {form.formState.errors.tipoComprobanteId.message}
+                                            </p>
                                         )}
                                     </div>
 
-                                    <div>
+                                    {/* Descripción Textarea */}
+                                    <div className="flex flex-col gap-1">
+                                        <label className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
+                                            <ChatBubbleBottomCenterTextIcon className="w-4 h-4 text-lime-400" />
+                                            Observaciones (Opcional)
+                                        </label>
                                         <Controller
                                             control={form.control}
                                             name="descripcion"
@@ -195,33 +298,47 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago,
                                                     variant="bordered"
                                                     name="descripcion"
                                                     className="w-full"
-                                                    label="Descripción"
-                                                    placeholder="Ingrese la descripción"
-                                                    value={value}
+                                                    placeholder="Notas o detalles adicionales del adelanto..."
+                                                    value={value || ''}
                                                     onChange={onChange}
-                                                    isClearable
+                                                    minRows={2}
+                                                    size="sm"
+                                                    classNames={{
+                                                        inputWrapper:
+                                                            'bg-zinc-900 border-zinc-700/80 focus-within:!border-lime-500 rounded-xl text-zinc-100',
+                                                        input: 'text-zinc-100 text-xs',
+                                                    }}
                                                 />
                                             )}
                                         />
                                         {form.formState.errors.descripcion && (
-                                            <p className="text-red-500 text-sm">{form.formState.errors.descripcion.message}</p>
+                                            <p className="text-rose-400 text-xs font-medium mt-0.5">
+                                                {form.formState.errors.descripcion.message}
+                                            </p>
                                         )}
                                     </div>
-
                                 </div>
                             </ModalBody>
+
                             <ModalFooter>
-                                <Button color="danger" variant="solid" onPress={onClose}>
+                                <Button
+                                    variant="flat"
+                                    color="danger"
+                                    className="rounded-xl font-medium text-xs"
+                                    onPress={() => {
+                                        form.reset();
+                                        onClose();
+                                    }}
+                                >
                                     Cancelar
                                 </Button>
                                 <Button
                                     type="submit"
                                     color="success"
-                                    onPress={() => {
-                                        form.handleSubmit(onSubmit)();
-                                    }}
+                                    isDisabled={isExecuting}
+                                    className="rounded-xl font-semibold text-xs shadow-lg shadow-lime-500/20 bg-lime-500 text-zinc-950 hover:bg-lime-400"
                                 >
-                                    Agregar adelanto
+                                    Registrar Adelanto
                                 </Button>
                             </ModalFooter>
                         </>
@@ -229,7 +346,7 @@ const DejarAdelantoForm = ({ isOpen, onOpen, onOpenChange, hospedaje, tiposPago,
                 </ModalContent>
             </Modal>
         </form>
-    )
-}
+    );
+};
 
-export default DejarAdelantoForm 
+export default DejarAdelantoForm;

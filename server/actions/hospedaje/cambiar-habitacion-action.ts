@@ -34,7 +34,7 @@ export const cambiarHabitacionAction = actionClient
             const estadiaExiste = await db.query.estadia.findMany({
                 where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, habitacionExiste.id), eq(estadia.checkOut, false)),
                 with: {
-                    huesped: true,
+                    huespedes: true,
                 }
             });
             //

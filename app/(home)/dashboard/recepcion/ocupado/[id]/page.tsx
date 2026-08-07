@@ -45,8 +45,6 @@ export default async function HabitacionPage({ params }: { params: Promise<{ id:
 
     return (
         <Dashboard>
-            <h1 className="text-white text-4xl font-bold mt-5">Administrar habitación "{room?.numero}"</h1>
-            {/* <h1 className="text-white">{id}</h1> */}
             <Administration
                 room={room}
                 hospedaje={hospedaje!}

@@ -214,7 +214,7 @@ const TablaUsuarios = ({ users }: { users: Usuario[] }) => {
                             <DropdownItem
                                 key="editar"
                                 startContent={<PencilSquareIcon className="w-4 h-4 text-lime-400" />}
-                                className="text-zinc-200 data-[hover=true]:bg-zinc-800 cursor-pointer"
+                                className="text-zinc-200 data-[hover=true]:bg-zinc-400 cursor-pointer"
                                 onPress={() => {
                                     router.push(`/dashboard/administracion/usuarios/${user.id}`);
                                 }}
@@ -225,7 +225,7 @@ const TablaUsuarios = ({ users }: { users: Usuario[] }) => {
                                 <DropdownItem
                                     key="desactivar"
                                     startContent={<UserMinusIcon className="w-4 h-4 text-rose-400" />}
-                                    className="text-rose-400 data-[hover=true]:bg-rose-500/10 cursor-pointer"
+                                    className="text-rose-400 data-[hover=true]:bg-rose-500 cursor-pointer"
                                     onPress={() => {
                                         setcurrentUserId(user.id);
                                         setOpen(true);
@@ -237,7 +237,7 @@ const TablaUsuarios = ({ users }: { users: Usuario[] }) => {
                                 <DropdownItem
                                     key="activar"
                                     startContent={<UserPlusIcon className="w-4 h-4 text-lime-400" />}
-                                    className="text-lime-400 data-[hover=true]:bg-lime-500/10 cursor-pointer"
+                                    className="text-lime-400 data-[hover=true]:bg-lime-500 cursor-pointer"
                                     onPress={() => {
                                         setcurrentUserId(user.id);
                                         setOpenActivar(true);

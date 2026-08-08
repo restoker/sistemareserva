@@ -15,8 +15,9 @@ export default async function UserDetail({ params }: { params: Promise<{ id: str
     }
     return (
         <Dashboard>
-            {/* <h1>Detalle del Usuario</h1> */}
-            <InfoUser user={user} />
+            <div className="max-w-6xl mx-auto space-y-6">
+                <InfoUser user={user} />
+            </div>
         </Dashboard>
-    )
+    );
 }

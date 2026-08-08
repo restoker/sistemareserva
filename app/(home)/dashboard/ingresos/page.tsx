@@ -4,7 +4,7 @@ import TablaIngresos from "./_ui/TablaIngresos";
 
 export default async function IngresosPage() {
     const ingresos = await db.query.ingreso.findMany({
-        where: (ingreso, { eq }) => eq(ingreso.otros, true),
+        where: (ingreso, { eq, and }) => and(eq(ingreso.otros, true), eq(ingreso.isfromAdelanto, false)),
         with: {
             tipoPago: {
                 columns: {

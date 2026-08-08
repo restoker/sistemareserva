@@ -10,13 +10,13 @@ import {
     Dialog,
     DialogPanel,
     DialogBackdrop,
-} from '@headlessui/react'
-import { ChevronRightIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid'
-import { UsersIcon, XCircleIcon } from '@heroicons/react/24/outline'
+} from '@headlessui/react';
+import { ChevronRightIcon, MagnifyingGlassIcon } from '@heroicons/react/20/solid';
+import { UsersIcon, XCircleIcon, SparklesIcon, TagIcon } from '@heroicons/react/24/outline';
 import { addToast } from '@heroui/react';
-// import { Input, NumberInput } from '@heroui/react';
 import Image from 'next/image';
 import { useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 function classNames(...classes: string[]) {
     return classes.filter(Boolean).join(' ');
@@ -34,281 +34,261 @@ const ModalAddProduct = ({ productos }: ReabastecerModal) => {
     const [isseted, setIsSeted] = useState(false);
     const [cantidad, setCantidad] = useState(0);
     const [precioCompra, setPrecioCompra] = useState(0);
-    // const [open, setOpen] = useState(true);
     const { handleOpen, open, addProduct } = reabastecerStore();
 
-    const recent = [productos[0]];
+    const recent = productos.slice(0, 4);
 
     const filteredPeople =
         query === ''
             ? []
             : productos.filter((product) => {
-                return product.nombre.toLowerCase().includes(query.toLowerCase())
+                return product.nombre.toLowerCase().includes(query.toLowerCase());
             });
-    return (
-        <>
-            <Dialog
-                className="relative z-10"
-                open={open}
-                onClose={() => {
-                    handleOpen(false);
-                    setQuery('');
-                    setIsSeted(false);
-                    setCantidad(0);
-                    setPrecioCompra(0);
-                    setOption(null);
-                }}
-            >
-                <DialogBackdrop
-                    transition
-                    className="fixed inset-0 bg-gray-500/5 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in dark:bg-gray-900/50 backdrop-blur-md"
-                />
 
-                <div className="fixed inset-0 z-10 w-screen overflow-y-auto p-4 sm:p-6 md:p-20">
-                    <DialogPanel
-                        transition
-                        className="mx-auto max-w-3xl transform divide-y divide-gray-100 overflow-hidden rounded-xl bg-white shadow-2xl outline-1 outline-black/5 transition-all data-closed:scale-95 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in dark:divide-white/10 dark:bg-gray-900 dark:-outline-offset-1 dark:outline-white/10"
-                    >
-                        <Combobox
-                            onChange={(person) => {
-                                if (person) {
-                                    // window.location = person.url
-                                }
+    return (
+        <Dialog
+            className="relative z-50"
+            open={open}
+            onClose={() => {
+                handleOpen(false);
+                setQuery('');
+                setIsSeted(false);
+                setCantidad(0);
+                setPrecioCompra(0);
+                setOption(null);
+            }}
+        >
+            <DialogBackdrop
+                transition
+                className="fixed inset-0 bg-zinc-950/80 backdrop-blur-xl transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"
+            />
+
+            <div className="fixed inset-0 z-10 w-screen overflow-y-auto p-4 sm:p-6 md:p-10 flex items-center justify-center">
+                <DialogPanel
+                    transition
+                    className="w-full max-w-2xl transform overflow-hidden rounded-3xl bg-zinc-900 border border-zinc-800 text-zinc-100 shadow-2xl transition-all data-closed:scale-95 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in relative"
+                >
+                    <div className="p-6 border-b border-zinc-800 flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                            <SparklesIcon className="w-5 h-5 text-lime-400" />
+                            <h2 className="text-base font-bold text-zinc-100">Agregar Producto a Reabastecer</h2>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                handleOpen(false);
+                                setQuery('');
+                                setIsSeted(false);
+                                setCantidad(0);
+                                setPrecioCompra(0);
+                                setOption(null);
                             }}
+                            className="p-1 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors cursor-pointer"
                         >
-                            {({ activeOption }: { activeOption: any }) => (
-                                <>
-                                    {!isseted ? <div className="grid grid-cols-1">
+                            <XCircleIcon className="w-5 h-5" />
+                        </button>
+                    </div>
+
+                    <Combobox
+                        onChange={(person) => {
+                            if (person) {
+                                // optional selection handler
+                            }
+                        }}
+                    >
+                        {({ activeOption }: { activeOption: any }) => (
+                            <div className="p-6 space-y-6">
+                                {!isseted && (
+                                    <div className="relative">
                                         <ComboboxInput
                                             autoFocus
-                                            className="col-start-1 row-start-1 h-12 w-full pr-4 pl-11 text-base text-gray-900 outline-hidden placeholder:text-gray-400 sm:text-sm dark:bg-gray-900 dark:text-white dark:placeholder:text-gray-500"
-                                            placeholder="Search..."
+                                            className="w-full rounded-2xl bg-zinc-950 border border-zinc-800 pl-11 pr-4 py-3.5 text-sm text-zinc-100 placeholder-zinc-500 focus:border-lime-500 focus:outline-none focus:ring-1 focus:ring-lime-500 transition-all"
+                                            placeholder="Buscar producto por nombre..."
                                             onChange={(event) => setQuery(event.target.value)}
-                                            onBlur={() => setQuery('')}
                                         />
                                         <MagnifyingGlassIcon
-                                            className="pointer-events-none col-start-1 row-start-1 ml-4 size-5 self-center text-gray-400 dark:text-gray-500"
+                                            className="pointer-events-none absolute left-4 top-1/2 -tranzinc-y-1/2 w-5 h-5 text-zinc-500"
                                             aria-hidden="true"
                                         />
-                                    </div> : null}
+                                    </div>
+                                )}
 
-                                    {(query === '' || filteredPeople.length > 0) ? (
-                                        <ComboboxOptions
-                                            as="div"
-                                            static
-                                            hold
-                                            className="flex transform-gpu divide-x divide-gray-100 dark:divide-white/10"
-                                        >
-                                            {!isseted ? <div
-                                                className={classNames(
-                                                    'max-h-96 min-w-0 flex-auto scroll-py-4 overflow-y-auto px-6 py-4',
-                                                    activeOption && 'sm:h-96',
-                                                )}
+                                {!isseted && (
+                                    <div className="max-h-72 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+                                        <h3 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">
+                                            {query === '' ? 'Productos Recientes' : 'Resultados de Búsqueda'}
+                                        </h3>
+                                        {(query === '' ? recent : filteredPeople).map((product) => (
+                                            <div
+                                                key={product.id}
+                                                onClick={() => {
+                                                    setIsSeted(true);
+                                                    setOption(product);
+                                                }}
+                                                className="group flex items-center justify-between p-3 rounded-2xl bg-zinc-950/60 border border-zinc-800/80 hover:border-lime-500/40 hover:bg-zinc-950 transition-all cursor-pointer"
                                             >
-                                                {query === '' && (
-                                                    <h2 className="mt-2 mb-4 text-xs font-semibold text-gray-500 dark:text-gray-400">
-                                                        Recent searches
-                                                    </h2>
-                                                )}
-                                                <div className="-mx-2 text-sm text-gray-700 dark:text-gray-300">
-                                                    {(query === '' ? recent : filteredPeople).map((product) => (
-                                                        <ComboboxOption
-                                                            as="div"
-                                                            key={product.id}
-                                                            value={product}
-                                                            className="group flex cursor-default items-center rounded-md p-2 select-none data-focus:bg-gray-100 data-focus:text-gray-900 data-focus:outline-hidden dark:data-focus:bg-white/5 dark:data-focus:text-white"
-                                                            onClick={() => {
-                                                                setIsSeted(true);
-                                                                setOption(product);
-                                                            }}
-                                                        >
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-10 h-10 rounded-xl bg-zinc-900 overflow-hidden relative shrink-0 border border-zinc-800">
+                                                        {product.imagen ? (
                                                             <Image
-                                                                width={0}
-                                                                height={0}
-                                                                src={product.imagen || ''}
-                                                                alt=""
-                                                                className="size-6 flex-none rounded-full bg-gray-100 outline -outline-offset-1 outline-black/5 dark:bg-gray-800 dark:outline-white/10 object-contain"
+                                                                src={product.imagen}
+                                                                alt={product.nombre}
+                                                                fill
+                                                                className="object-cover"
                                                             />
-                                                            <span className="ml-3 flex-auto truncate">{product.nombre}</span>
-                                                            <ChevronRightIcon
-                                                                className="ml-3 hidden size-5 flex-none text-gray-400 group-data-focus:block dark:text-gray-500"
-                                                                aria-hidden="true"
-                                                            />
-                                                        </ComboboxOption>
-                                                    ))}
-                                                </div>
-                                            </div> : null}
-
-                                            {(activeOption) && (
-                                                <div className="hidden h-96 w-1/2 flex-none flex-col divide-y divide-gray-100 overflow-y-auto sm:flex dark:divide-white/10">
-                                                    <div className="flex-none p-6 text-center">
-                                                        <Image
-                                                            src={activeOption?.imagen || option?.imagen}
-                                                            alt=""
-                                                            className="mx-auto size-16 rounded-full bg-gray-100 outline -outline-offset-1 outline-black/5 dark:bg-gray-800 dark:outline-white/10 object-contain"
-                                                            width={0}
-                                                            height={0}
-                                                            sizes='100vw'
-                                                        />
-                                                        <h2 className="mt-3 font-semibold text-gray-900 dark:text-white">{activeOption.nombre || option?.nombre}</h2>
-                                                        {/* <p className="text-sm/6 text-gray-500 dark:text-gray-400">{activeOption.role || option?.categoriaId}</p> */}
+                                                        ) : (
+                                                            <TagIcon className="w-5 h-5 text-zinc-600 m-auto" />
+                                                        )}
                                                     </div>
-
-                                                </div>
-                                            )}
-                                            {option && (
-                                                <div className="hidden h-96 w-1/2 flex-none flex-col divide-y divide-gray-100 overflow-y-auto sm:flex dark:divide-white/10">
-                                                    <XCircleIcon
-                                                        className='size-6 text-red-400'
-                                                        onClick={() => {
-                                                            setOption(null);
-                                                            setIsSeted(false);
-                                                            setCantidad(0);
-                                                            setPrecioCompra(0);
-                                                        }}
-                                                    />
-                                                    <div className="flex-none p-6 text-center">
-                                                        <Image
-                                                            src={option?.imagen || ''}
-                                                            alt=""
-                                                            className="mx-auto size-16 rounded-full bg-gray-100 outline -outline-offset-1 outline-black/5 dark:bg-gray-800 dark:outline-white/10 object-contain"
-                                                            width={0}
-                                                            height={0}
-                                                            sizes='100vw'
-                                                        />
-                                                        <h2 className="mt-3 font-semibold text-gray-900 dark:text-white">{option?.nombre || 'No name'}</h2>
-                                                        <p className="text-sm/6 text-gray-500 dark:text-gray-400">Precio de compra actual: .S/ {option?.precioTurista}</p>
-                                                        <p className="text-sm/6 text-gray-500 dark:text-gray-400">Stock actual: {option?.stock} Und.</p>
+                                                    <div>
+                                                        <p className="text-xs font-bold text-zinc-200 group-hover:text-lime-400 transition-colors">
+                                                            {product.nombre}
+                                                        </p>
+                                                        <p className="text-[11px] text-zinc-500">
+                                                            Stock actual: {product.stock} unidades
+                                                        </p>
                                                     </div>
-
                                                 </div>
-                                            )}
-                                            {isseted && <div className="hidden mt-10 h-96 w-1/2 flex-none flex-col divide-y divide-gray-100 overflow-y-auto sm:flex dark:divide-white/10">
-                                                <div className="flex flex-auto flex-col justify-between p-6">
-                                                    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm text-gray-700 dark:text-gray-300">
-                                                        <dt className="col-end-1 font-semibold text-gray-900 dark:text-white">Precio de compra</dt>
-                                                        <dd className="">
-                                                            <div className='relative'>
-                                                                <label
-                                                                    htmlFor="precioCompra"
-                                                                    className='absolute  w-full h-full top-0 left-0 text-transparent z-10'
-                                                                    onClick={() => {
-                                                                        // focus on the input
-                                                                        compraRef.current?.focus();
-                                                                    }}
-                                                                >
-                                                                    Precio de compra
-                                                                </label>
-                                                                <input
-                                                                    ref={compraRef}
-                                                                    id="precioCompra"
-                                                                    name='precioCompra'
-                                                                    type="number"
-                                                                    min={0}
-                                                                    step={'0.5'}
-                                                                    className='border rounded-md px-2 py-1 w-full border-zinc-900/20' placeholder='pe: 12'
-                                                                    value={precioCompra}
-                                                                    onChange={(e) => setPrecioCompra(Number(e.target.value))}
-                                                                />
-                                                            </div>
-                                                        </dd>
-                                                        <dt className="col-end-1 font-semibold text-gray-900 dark:text-white">Cantidad</dt>
-                                                        <dd>
-                                                            <div className='relative'>
-                                                                <label
-                                                                    htmlFor="cantidad"
-                                                                    className='absolute  w-full h-full top-0 left-0 text-transparent z-10'
-                                                                    onClick={() => {
-                                                                        // focus on the input
-                                                                        cantidadRef.current?.focus();
-                                                                    }}
-                                                                >
-                                                                    Cantidad
-                                                                </label>
-                                                                <input
-                                                                    ref={cantidadRef}
-                                                                    id="cantidad"
-                                                                    name='cantidad'
-                                                                    type="number"
-                                                                    min={0}
-                                                                    step={'1'}
-                                                                    className='border rounded-md px-2 py-1 w-full border-zinc-900/20' placeholder='pe: 12'
-                                                                    value={cantidad}
-                                                                    onChange={(e) => setCantidad(Number(e.target.value))}
-                                                                />
-                                                            </div>
-                                                        </dd>
+                                                <ChevronRightIcon className="w-4 h-4 text-zinc-600 group-hover:text-lime-400 transition-colors" />
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
 
-                                                        {/* <dt className="col-end-1 font-semibold text-gray-900 dark:text-white">Email</dt>
-                                                            <dd className="truncate">
-                                                                <a
-                                                                    href={`mailto:${activeOption.email}`}
-                                                                    className="text-lime-600 underline dark:text-lime-400"
-                                                                >
-                                                                    {activeOption.email}
-                                                                </a>
-                                                            </dd> */}
-                                                    </dl>
-                                                    <button
-                                                        type="button"
-                                                        className="mt-6 w-full rounded-md bg-lime-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 dark:bg-lime-500 dark:hover:bg-lime-400 dark:focus-visible:outline-lime-500 cursor-pointer"
-                                                        onClick={() => {
-                                                            if (precioCompra === 0) {
-                                                                addToast({
-                                                                    title: 'Error',
-                                                                    description: 'El precio de compra debería de ser mayor a 0',
-                                                                    color: 'danger',
-                                                                })
-                                                                return;
-                                                            }
-                                                            if (cantidad === 0) {
-                                                                addToast({
-                                                                    title: 'Error',
-                                                                    description: 'La cantidad debería de ser mayor a 0',
-                                                                    color: 'danger',
-                                                                })
-                                                                return;
-                                                            }
-                                                            const { imagen, nombre, id } = option as Producto;
-                                                            const producto = {
-                                                                productoId: id,
-                                                                precioCompra: precioCompra,
-                                                                cantidad: 0,
-                                                                nombre,
-                                                                imagen: imagen || '',
-                                                            }
-                                                            addProduct(producto, cantidad, precioCompra);
-                                                            setIsSeted(false);
-                                                            setCantidad(0);
-                                                            setPrecioCompra(0);
-                                                            setOption(null);
-                                                            handleOpen(false);
-                                                        }}
-                                                    >
-                                                        Agregar producto
-                                                    </button>
+                                {isseted && option && (
+                                    <motion.div
+                                        initial={{ opacity: 0, scale: 0.98 }}
+                                        animate={{ opacity: 1, scale: 1 }}
+                                        className="space-y-6"
+                                    >
+                                        <div className="flex items-center justify-between p-4 rounded-2xl bg-zinc-950 border border-zinc-800">
+                                            <div className="flex items-center gap-4">
+                                                <div className="w-14 h-14 rounded-2xl bg-zinc-900 overflow-hidden relative shrink-0 border border-zinc-800">
+                                                    {option.imagen ? (
+                                                        <Image
+                                                            src={option.imagen}
+                                                            alt={option.nombre}
+                                                            fill
+                                                            className="object-cover"
+                                                        />
+                                                    ) : (
+                                                        <TagIcon className="w-6 h-6 text-zinc-600 m-auto" />
+                                                    )}
                                                 </div>
-                                            </div>}
-                                        </ComboboxOptions>
-                                    ) : null}
-
-                                    {query !== '' && filteredPeople.length === 0 && (
-                                        <div className="px-6 py-14 text-center text-sm sm:px-14">
-                                            <UsersIcon className="mx-auto size-6 text-gray-400 dark:text-gray-500" aria-hidden="true" />
-                                            <p className="mt-4 font-semibold text-gray-900 dark:text-white">No se encontro ningún producto</p>
-                                            <p className="mt-2 text-gray-500 dark:text-gray-400">
-                                                No se encontro ningún producto con ese nombre. Por favor, intente de nuevo.
-                                            </p>
+                                                <div>
+                                                    <h3 className="text-sm font-bold text-zinc-100">{option.nombre}</h3>
+                                                    <p className="text-xs text-zinc-400 mt-0.5">
+                                                        Stock en Inventario: <span className="text-lime-400 font-semibold">{option.stock} Und.</span>
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setOption(null);
+                                                    setIsSeted(false);
+                                                    setCantidad(0);
+                                                    setPrecioCompra(0);
+                                                }}
+                                                className="text-xs font-semibold text-zinc-400 hover:text-rose-400 transition-colors cursor-pointer"
+                                            >
+                                                Cambiar
+                                            </button>
                                         </div>
-                                    )}
-                                </>
-                            )}
-                        </Combobox>
-                    </DialogPanel>
-                </div>
-            </Dialog>
-        </>
-    )
-}
 
-export default ModalAddProduct
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            <div className="space-y-2">
+                                                <label htmlFor="precioCompra" className="block text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                                                    Precio de Compra (S/) x Unidad
+                                                </label>
+                                                <input
+                                                    ref={compraRef}
+                                                    id="precioCompra"
+                                                    type="number"
+                                                    min={0}
+                                                    step="0.01"
+                                                    placeholder="Ej: 15.50"
+                                                    value={precioCompra || ''}
+                                                    onChange={(e) => setPrecioCompra(Number(e.target.value))}
+                                                    className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-3 text-sm text-zinc-100 focus:border-lime-500 focus:outline-none focus:ring-1 focus:ring-lime-500"
+                                                />
+                                            </div>
+
+                                            <div className="space-y-2">
+                                                <label htmlFor="cantidad" className="block text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                                                    Cantidad a Ingresar
+                                                </label>
+                                                <input
+                                                    ref={cantidadRef}
+                                                    id="cantidad"
+                                                    type="number"
+                                                    min={1}
+                                                    step="1"
+                                                    placeholder="Ej: 24"
+                                                    value={cantidad || ''}
+                                                    onChange={(e) => setCantidad(Number(e.target.value))}
+                                                    className="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-3 text-sm text-zinc-100 focus:border-lime-500 focus:outline-none focus:ring-1 focus:ring-lime-500"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            className="w-full py-3.5 px-4 rounded-xl bg-linear-to-r from-lime-500 to-lime-400 text-zinc-950 font-bold text-sm shadow-lg shadow-lime-500/20 hover:from-lime-400 hover:to-lime-300 transition-all cursor-pointer"
+                                            onClick={() => {
+                                                if (precioCompra <= 0) {
+                                                    addToast({
+                                                        title: 'Precio inválido',
+                                                        description: 'El precio de compra debe ser mayor a 0',
+                                                        color: 'danger',
+                                                    });
+                                                    return;
+                                                }
+                                                if (cantidad <= 0) {
+                                                    addToast({
+                                                        title: 'Cantidad inválida',
+                                                        description: 'La cantidad debe ser mayor a 0',
+                                                        color: 'danger',
+                                                    });
+                                                    return;
+                                                }
+                                                const { imagen, nombre, id } = option as Producto;
+                                                const producto = {
+                                                    productoId: id,
+                                                    precioCompra: precioCompra,
+                                                    cantidad: 0,
+                                                    nombre,
+                                                    imagen: imagen || '',
+                                                };
+                                                addProduct(producto, cantidad, precioCompra);
+                                                setIsSeted(false);
+                                                setCantidad(0);
+                                                setPrecioCompra(0);
+                                                setOption(null);
+                                                handleOpen(false);
+                                            }}
+                                        >
+                                            Confirmar e Insertar a la Orden
+                                        </button>
+                                    </motion.div>
+                                )}
+
+                                {query !== '' && filteredPeople.length === 0 && !isseted && (
+                                    <div className="py-10 text-center space-y-2">
+                                        <UsersIcon className="w-8 h-8 text-zinc-600 mx-auto" />
+                                        <p className="text-sm font-semibold text-zinc-300">No se encontraron resultados</p>
+                                        <p className="text-xs text-zinc-500">
+                                            No existe ningún producto registrado con el nombre &quot;{query}&quot;.
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </Combobox>
+                </DialogPanel>
+            </div>
+        </Dialog>
+    );
+};
+
+export default ModalAddProduct;

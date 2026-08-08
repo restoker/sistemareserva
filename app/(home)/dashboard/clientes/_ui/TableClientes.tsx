@@ -1,9 +1,7 @@
 'use client';
 
-import type { SVGProps } from "react";
-import type { Selection, ChipProps, SortDescriptor } from "@heroui/react";
-
-import React from "react";
+import type { Selection, SortDescriptor } from "@heroui/react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
     Table,
     TableHeader,
@@ -17,308 +15,234 @@ import {
     Dropdown,
     DropdownMenu,
     DropdownItem,
-    Chip,
-    User,
     Pagination,
 } from "@heroui/react";
-import { ClienteReservante, Huesped } from "@/interfaces";
-
-export type IconSvgProps = SVGProps<SVGSVGElement> & {
-    size?: number;
-};
+import { Huesped } from "@/interfaces";
+import {
+    UserGroupIcon,
+    IdentificationIcon,
+    GlobeAmericasIcon,
+    MagnifyingGlassIcon,
+    PlusIcon,
+    EllipsisVerticalIcon,
+    PencilSquareIcon,
+    TrashIcon,
+    PhoneIcon,
+    EnvelopeIcon,
+    ChatBubbleBottomCenterTextIcon,
+    DocumentTextIcon
+} from "@heroicons/react/24/outline";
+import { motion } from "framer-motion";
 
 export function capitalize(s: string) {
     return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "";
 }
 
-export const PlusIcon = ({ size = 24, width, height, ...props }: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height={size || height}
-            role="presentation"
-            viewBox="0 0 24 24"
-            width={size || width}
-            {...props}
-        >
-            <g
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-            >
-                <path d="M6 12h12" />
-                <path d="M12 18V6" />
-            </g>
-        </svg>
-    );
-};
-
-export const VerticalDotsIcon = ({ size = 24, width, height, ...props }: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height={size || height}
-            role="presentation"
-            viewBox="0 0 24 24"
-            width={size || width}
-            {...props}
-        >
-            <path
-                d="M12 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 12c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"
-                fill="currentColor"
-            />
-        </svg>
-    );
-};
-
-export const SearchIcon = (props: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height="1em"
-            role="presentation"
-            viewBox="0 0 24 24"
-            width="1em"
-            {...props}
-        >
-            <path
-                d="M11.5 21C16.7467 21 21 16.7467 21 11.5C21 6.25329 16.7467 2 11.5 2C6.25329 2 2 6.25329 2 11.5C2 16.7467 6.25329 21 11.5 21Z"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-            />
-            <path
-                d="M22 22L20 20"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-            />
-        </svg>
-    );
-};
-
-export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height="1em"
-            role="presentation"
-            viewBox="0 0 24 24"
-            width="1em"
-            {...otherProps}
-        >
-            <path
-                d="m19.92 8.95-6.52 6.52c-.77.77-2.03.77-2.8 0L4.08 8.95"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeMiterlimit={10}
-                strokeWidth={strokeWidth}
-            />
-        </svg>
-    );
-};
-
 export const columns = [
-    { name: "ID", uid: "id", sortable: true },
-    { name: "TIPO HUESPED", uid: "tipo huesped", sortable: true },
+    { name: "TIPO HUÉSPED", uid: "tipo huesped", sortable: true },
     { name: "TIPO DOC.", uid: "tipo documento", sortable: true },
     { name: "DOCUMENTO", uid: "documento", sortable: true },
     { name: "NOMBRE COMPLETO", uid: "nombre", sortable: true },
-    { name: "TELEFONO", uid: "telefono", sortable: true },
-    { name: "DIRECCION", uid: "direccion", sortable: true },
-    { name: "EMAIL", uid: "email", sortable: true },
-    { name: "SALDO", uid: "saldo", sortable: true },
-    { name: "AGENCIA-VIAJE", uid: "agencia viaje" },
-    { name: "OBSERVACION", uid: "observacion", sortable: true },
-    { name: "PAIS", uid: "pais", sortable: true },
-    { name: "ACTIONS", uid: "actions" },
+    { name: "TELÉFONO", uid: "telefono", sortable: true },
+    { name: "CORREO ELECTRÓNICO", uid: "email", sortable: true },
+    { name: "PAÍS DE ORIGEN", uid: "pais", sortable: true },
+    { name: "OBSERVACIONES", uid: "observacion", sortable: true },
+    { name: "ACCIONES", uid: "actions" },
 ];
 
-export const statusOptions = [
-    { name: "Active", uid: "active" },
-    { name: "Paused", uid: "paused" },
-    { name: "Vacation", uid: "vacation" },
-];
-
-// const statusColorMap: Record<string, ChipProps["color"]> = {
-//     active: "success",
-//     paused: "danger",
-//     vacation: "warning",
-// };
-
-const INITIAL_VISIBLE_COLUMNS = ["tipo huesped", "tipo documento", "documento", "nombre", "telefono", "email", "saldo", "pais", "observacion", "actions"];
-
+const INITIAL_VISIBLE_COLUMNS = ["tipo huesped", "tipo documento", "documento", "nombre", "telefono", "email", "pais", "observacion", "actions"];
 
 const TableClientes = ({ huespedes }: { huespedes: Huesped[] }) => {
-    const [filterValue, setFilterValue] = React.useState("");
-    const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
-    const [visibleColumns, setVisibleColumns] = React.useState<Selection>(
-        new Set(INITIAL_VISIBLE_COLUMNS),
-    );
-    const [statusFilter, setStatusFilter] = React.useState<Selection>("all");
-    const [rowsPerPage, setRowsPerPage] = React.useState(5);
-    const [sortDescriptor, setSortDescriptor] = React.useState<SortDescriptor>({
-        column: "age",
+    const [filterValue, setFilterValue] = useState("");
+    const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
+    const [visibleColumns] = useState<Selection>(new Set(INITIAL_VISIBLE_COLUMNS));
+    const [rowsPerPage, setRowsPerPage] = useState(10);
+    const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
+        column: "nombre",
         direction: "ascending",
     });
 
-    const [page, setPage] = React.useState(1);
+    const [page, setPage] = useState(1);
 
     const hasSearchFilter = Boolean(filterValue);
 
-    const headerColumns = React.useMemo(() => {
-        if (visibleColumns === "all") return columns;
+    // Calculate metrics
+    const totalHuespedes = huespedes.length;
+    const totalDocTypes = useMemo(() => {
+        const set = new Set(huespedes.map(h => h.tipoDocumento?.nombre).filter(Boolean));
+        return set.size;
+    }, [huespedes]);
 
+    const totalPaises = useMemo(() => {
+        const set = new Set(huespedes.map(h => h.pais).filter(Boolean));
+        return set.size;
+    }, [huespedes]);
+
+    const headerColumns = useMemo(() => {
+        if (visibleColumns === "all") return columns;
         return columns.filter((column) => Array.from(visibleColumns).includes(column.uid));
     }, [visibleColumns]);
 
-    const filteredItems = React.useMemo(() => {
+    const filteredItems = useMemo(() => {
         let filteredUsers = [...huespedes];
 
         if (hasSearchFilter) {
             filteredUsers = filteredUsers.filter((user) =>
-                user.nombreCompleto.toLowerCase().includes(filterValue.toLowerCase()),
+                (user.nombreCompleto || "").toLowerCase().includes(filterValue.toLowerCase()) ||
+                (user.numeroDocumento || "").toLowerCase().includes(filterValue.toLowerCase()) ||
+                (user.telefono || "").toLowerCase().includes(filterValue.toLowerCase()) ||
+                (user.email || "").toLowerCase().includes(filterValue.toLowerCase()) ||
+                (user.pais || "").toLowerCase().includes(filterValue.toLowerCase())
             );
         }
-        // if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
-        //     filteredUsers = filteredUsers.filter((user) =>
-        //         Array.from(statusFilter).includes(user.),
-        //     );
-        // }
 
         return filteredUsers;
-    }, [huespedes, filterValue, statusFilter]);
+    }, [huespedes, filterValue, hasSearchFilter]);
 
     const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
 
-    const items = React.useMemo(() => {
+    const items = useMemo(() => {
         const start = (page - 1) * rowsPerPage;
         const end = start + rowsPerPage;
-
         return filteredItems.slice(start, end);
     }, [page, filteredItems, rowsPerPage]);
 
-    const sortedItems = React.useMemo(() => {
+    const sortedItems = useMemo(() => {
         return [...items].sort((a: Huesped, b: Huesped) => {
-            const first = a[sortDescriptor.column as keyof Huesped] as number;
-            const second = b[sortDescriptor.column as keyof Huesped] as number;
+            const first = (a[sortDescriptor.column as keyof Huesped] || "") as string;
+            const second = (b[sortDescriptor.column as keyof Huesped] || "") as string;
             const cmp = first < second ? -1 : first > second ? 1 : 0;
-
             return sortDescriptor.direction === "descending" ? -cmp : cmp;
         });
     }, [sortDescriptor, items]);
 
-    const renderCell = React.useCallback((huesped: Huesped, columnKey: React.Key) => {
-        const cellValue = huesped[columnKey as keyof Huesped];
-
+    const renderCell = useCallback((huesped: Huesped, columnKey: React.Key) => {
         switch (columnKey) {
             case "tipo huesped":
                 return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-900">{huesped.tipoHuesped}</p>
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-lime-500/10 border border-lime-500/20 text-lime-400 text-xs font-semibold capitalize">
+                        <UserGroupIcon className="w-3.5 h-3.5" />
+                        <span>{huesped.tipoHuesped || 'Huésped Standard'}</span>
                     </div>
                 );
+
             case "tipo documento":
                 return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-900">{huesped.tipoDocumento?.nombre}</p>
+                    <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zinc-950/80 border border-zinc-800 text-zinc-300 text-[11px] font-mono uppercase">
+                        <DocumentTextIcon className="w-3.5 h-3.5 text-zinc-500" />
+                        <span>{huesped.tipoDocumento?.nombre || 'Doc.'}</span>
                     </div>
                 );
+
             case "documento":
                 return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-900">{huesped.numeroDocumento}</p>
+                    <div className="font-mono text-xs font-bold text-zinc-100 bg-zinc-950/60 px-2.5 py-1 rounded-lg border border-zinc-800/80 inline-block">
+                        {huesped.numeroDocumento || 'S/N'}
                     </div>
                 );
+
             case "nombre":
                 return (
                     <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-900">{huesped.nombreCompleto}</p>
+                        <span className="text-xs font-bold text-zinc-100 capitalize">
+                            {huesped.nombreCompleto}
+                        </span>
+                        <span className="text-[11px] text-zinc-500 font-mono">
+                            ID: {huesped.id ? `${String(huesped.id).slice(0, 8)}` : 'N/A'}
+                        </span>
                     </div>
                 );
+
             case "telefono":
                 return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-900">{huesped.telefono}</p>
+                    <div className="flex items-center gap-1.5 text-xs text-zinc-300">
+                        <PhoneIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                        <span>{huesped.telefono || 'Sin teléfono'}</span>
                     </div>
                 );
+
             case "email":
                 return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-900">{huesped.email}</p>
+                    <div className="flex items-center gap-1.5 text-xs text-zinc-300">
+                        <EnvelopeIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                        <span className="truncate max-w-[180px]">{huesped.email || 'Sin correo'}</span>
                     </div>
                 );
+
             case "pais":
                 return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-900">{huesped.pais}</p>
+                    <div className="inline-flex items-center gap-1.5 text-xs text-zinc-300 capitalize">
+                        <GlobeAmericasIcon className="w-3.5 h-3.5 text-lime-400 shrink-0" />
+                        <span>{huesped.pais || 'No especificado'}</span>
                     </div>
                 );
+
             case "observacion":
                 return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-900">{huesped.observation ?? ''}</p>
+                    <div className="flex items-center gap-1.5 text-xs text-zinc-400 italic max-w-[200px] truncate">
+                        <ChatBubbleBottomCenterTextIcon className="w-3.5 h-3.5 text-zinc-600 shrink-0" />
+                        <span>{huesped.observation || 'Sin observaciones'}</span>
                     </div>
                 );
+
             case "actions":
                 return (
-                    <Dropdown>
+                    <Dropdown
+                        classNames={{
+                            content: "bg-zinc-900 border border-zinc-800 text-zinc-100 min-w-[140px]"
+                        }}
+                    >
                         <DropdownTrigger>
-                            <Button isIconOnly size="sm" variant="light">
-                                <VerticalDotsIcon className="text-default-900" />
+                            <Button
+                                isIconOnly
+                                size="sm"
+                                variant="light"
+                                className="text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 rounded-lg cursor-pointer"
+                            >
+                                <EllipsisVerticalIcon className="w-5 h-5" />
                             </Button>
                         </DropdownTrigger>
-                        <DropdownMenu>
-                            {/* <DropdownItem key="view">View</DropdownItem> */}
-                            <DropdownItem key="edit">Editar</DropdownItem>
-                            <DropdownItem key="delete">Eliminar</DropdownItem>
+                        <DropdownMenu aria-label="Acciones de cliente">
+                            <DropdownItem
+                                key="edit"
+                                startContent={<PencilSquareIcon className="w-4 h-4 text-lime-400" />}
+                                className="text-zinc-200 data-[hover=true]:bg-zinc-800 cursor-pointer"
+                            >
+                                Editar
+                            </DropdownItem>
+                            <DropdownItem
+                                key="delete"
+                                startContent={<TrashIcon className="w-4 h-4 text-rose-400" />}
+                                className="text-rose-400 data-[hover=true]:bg-rose-500/10 cursor-pointer"
+                            >
+                                Eliminar
+                            </DropdownItem>
                         </DropdownMenu>
                     </Dropdown>
                 );
             default:
-                return cellValue;
+                return huesped[columnKey as keyof Huesped] as React.ReactNode;
         }
     }, []);
 
-    const onNextPage = React.useCallback(() => {
+    const onNextPage = useCallback(() => {
         if (page < pages) {
             setPage(page + 1);
         }
     }, [page, pages]);
 
-    const onPreviousPage = React.useCallback(() => {
+    const onPreviousPage = useCallback(() => {
         if (page > 1) {
             setPage(page - 1);
         }
     }, [page]);
 
-    const onRowsPerPageChange = React.useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
+    const onRowsPerPageChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
         setRowsPerPage(Number(e.target.value));
         setPage(1);
     }, []);
 
-    const onSearchChange = React.useCallback((value?: string) => {
+    const onSearchChange = useCallback((value?: string) => {
         if (value) {
             setFilterValue(value);
             setPage(1);
@@ -327,122 +251,199 @@ const TableClientes = ({ huespedes }: { huespedes: Huesped[] }) => {
         }
     }, []);
 
-    const onClear = React.useCallback(() => {
+    const onClear = useCallback(() => {
         setFilterValue("");
         setPage(1);
     }, []);
 
-    const topContent = React.useMemo(() => {
+    const topContent = useMemo(() => {
         return (
-            <div className="flex flex-col gap-4">
-                <div className="flex justify-between gap-3 items-end">
+            <div className="flex flex-col gap-6">
+                {/* Metrics Bento Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl shadow-lg flex items-center justify-between">
+                        <div>
+                            <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Total Huéspedes</p>
+                            <p className="text-2xl font-extrabold text-zinc-100 mt-1">{totalHuespedes}</p>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-zinc-800/80 border border-zinc-700/50 text-zinc-300">
+                            <UserGroupIcon className="w-6 h-6" />
+                        </div>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl shadow-lg flex items-center justify-between">
+                        <div>
+                            <p className="text-xs font-semibold text-lime-400 uppercase tracking-wider">Tipos de Documento</p>
+                            <p className="text-2xl font-extrabold text-white mt-1">{totalDocTypes}</p>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-lime-500/10 border border-lime-500/20 text-lime-400">
+                            <IdentificationIcon className="w-6 h-6" />
+                        </div>
+                    </div>
+
+                    <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl shadow-lg flex items-center justify-between">
+                        <div>
+                            <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Países de Origen</p>
+                            <p className="text-2xl font-extrabold text-white mt-1">{totalPaises}</p>
+                        </div>
+                        <div className="p-2.5 rounded-xl bg-zinc-800/80 border border-zinc-700/50 text-lime-400">
+                            <GlobeAmericasIcon className="w-6 h-6" />
+                        </div>
+                    </div>
+                </div>
+
+                {/* Filter and Action Controls */}
+                <div className="flex flex-col sm:flex-row justify-between gap-4 items-stretch sm:items-center bg-zinc-900/60 p-4 rounded-2xl border border-zinc-800/80 backdrop-blur-xl">
                     <Input
                         isClearable
-                        className="w-full sm:max-w-[44%]"
-                        placeholder="Search by name..."
-                        startContent={<SearchIcon />}
+                        className="w-full sm:max-w-md"
+                        placeholder="Buscar por nombre, documento, teléfono, país..."
+                        startContent={<MagnifyingGlassIcon className="w-4 h-4 text-zinc-500" />}
                         value={filterValue}
                         onClear={() => onClear()}
                         onValueChange={onSearchChange}
+                        classNames={{
+                            inputWrapper: "bg-zinc-950/80 border-zinc-800 group-data-[focus=true]:border-lime-500 rounded-xl h-11",
+                            input: "text-zinc-100 placeholder:text-zinc-500 text-sm",
+                        }}
                     />
-                    <div className="flex gap-3">
-                        <Button color="success" endContent={<PlusIcon />}>
-                            Agrear Nuevo
-                        </Button>
-                    </div>
+
+                    {/* <div className="flex items-center gap-3">
+                        <button
+                            type="button"
+                            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-linear-to-r from-lime-500 to-lime-400 text-zinc-950 font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-lime-500/20 hover:from-lime-400 hover:to-lime-300 transition-all cursor-pointer flex items-center justify-center gap-2"
+                        >
+                            <PlusIcon className="w-4 h-4 stroke-[3]" />
+                            <span>Agregar Nuevo</span>
+                        </button>
+                    </div> */}
                 </div>
-                <div className="flex justify-between items-center">
-                    <span className="text-default-400 text-small">Total {huespedes.length} clientes</span>
-                    <label className="flex items-center text-default-400 text-small">
-                        Filas por pagina:
+
+                {/* Table Info Bar */}
+                <div className="flex justify-between items-center text-xs text-zinc-400 px-1">
+                    <span>Mostrando <strong className="text-zinc-200">{filteredItems.length}</strong> clientes registrados</span>
+                    <div className="flex items-center gap-2">
+                        <span>Filas por página:</span>
                         <select
-                            className="bg-transparent outline-solid outline-transparent text-default-400 text-small"
+                            value={rowsPerPage}
+                            className="bg-zinc-950 border border-zinc-800 text-zinc-200 rounded-lg px-2 py-1 text-xs outline-none focus:border-lime-500 cursor-pointer"
                             onChange={onRowsPerPageChange}
                         >
                             <option value="5">5</option>
                             <option value="10">10</option>
                             <option value="15">15</option>
+                            <option value="20">20</option>
                         </select>
-                    </label>
+                    </div>
                 </div>
             </div>
         );
     }, [
         filterValue,
-        statusFilter,
-        visibleColumns,
         onSearchChange,
         onRowsPerPageChange,
-        huespedes.length,
-        hasSearchFilter,
+        onClear,
+        totalHuespedes,
+        totalDocTypes,
+        totalPaises,
+        filteredItems.length,
+        rowsPerPage
     ]);
 
-    const bottomContent = React.useMemo(() => {
+    const bottomContent = useMemo(() => {
         return (
-            <div className="py-2 px-2 flex justify-between items-center">
-                <span className="w-[30%] text-small text-default-400">
-                    {selectedKeys === "all"
-                        ? "All items selected"
-                        : `${selectedKeys.size} of ${filteredItems.length} selected`}
+            <div className="py-4 px-2 flex flex-col sm:flex-row justify-between items-center gap-4 bg-zinc-900/60 rounded-2xl border border-zinc-800/80 p-4 mt-4">
+                <span className="text-xs text-zinc-400">
+                    Página <strong className="text-zinc-200">{page}</strong> de <strong className="text-zinc-200">{pages}</strong>
                 </span>
+
                 <Pagination
                     isCompact
                     showControls
-                    showShadow
-                    color="primary"
+                    color="success"
                     page={page}
                     total={pages}
                     onChange={setPage}
+                    classNames={{
+                        wrapper: "gap-1",
+                        item: "bg-zinc-950 border border-zinc-800 text-zinc-300 hover:text-white rounded-xl text-xs",
+                        cursor: "bg-lime-400 text-zinc-950 font-bold rounded-xl",
+                        prev: "bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-white rounded-xl",
+                        next: "bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-white rounded-xl",
+                    }}
                 />
-                <div className="hidden sm:flex w-[30%] justify-end gap-2">
-                    <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onPreviousPage}>
+
+                <div className="flex items-center gap-2">
+                    <Button
+                        isDisabled={page === 1}
+                        size="sm"
+                        variant="flat"
+                        onPress={onPreviousPage}
+                        className="bg-zinc-950 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 text-xs rounded-xl cursor-pointer disabled:opacity-40"
+                    >
                         Anterior
                     </Button>
-                    <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onNextPage}>
+                    <Button
+                        isDisabled={page === pages}
+                        size="sm"
+                        variant="flat"
+                        onPress={onNextPage}
+                        className="bg-zinc-950 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 text-xs rounded-xl cursor-pointer disabled:opacity-40"
+                    >
                         Siguiente
                     </Button>
                 </div>
             </div>
         );
-    }, [selectedKeys, items.length, page, pages, hasSearchFilter]);
+    }, [page, pages, onPreviousPage, onNextPage]);
 
     return (
-        <Table
-            isHeaderSticky
-            aria-label="Example table with custom cells, pagination and sorting"
-            bottomContent={bottomContent}
-            bottomContentPlacement="outside"
-            classNames={{
-                wrapper: "max-h-[382px]",
-            }}
-            selectedKeys={selectedKeys}
-            selectionMode="multiple"
-            sortDescriptor={sortDescriptor}
-            topContent={topContent}
-            topContentPlacement="outside"
-            onSelectionChange={setSelectedKeys}
-            onSortChange={setSortDescriptor}
+        <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="space-y-4"
         >
-            <TableHeader columns={headerColumns}>
-                {(column) => (
-                    <TableColumn
-                        key={column.uid}
-                        align={column.uid === "actions" ? "center" : "start"}
-                        allowsSorting={column.sortable}
-                    >
-                        {column.name}
-                    </TableColumn>
-                )}
-            </TableHeader>
-            <TableBody emptyContent={"Sin huespedes registrados"} items={sortedItems}>
-                {(item) => (
-                    <TableRow key={item.id}>
-                        {(columnKey) => <TableCell>{renderCell(item, columnKey) as React.ReactNode}</TableCell>}
-                    </TableRow>
-                )}
-            </TableBody>
-        </Table>
+            <Table
+                isHeaderSticky
+                aria-label="Tabla de directorio de clientes"
+                bottomContent={bottomContent}
+                bottomContentPlacement="outside"
+                classNames={{
+                    wrapper: "max-h-[500px] bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl rounded-2xl shadow-2xl p-4 overflow-x-auto custom-scrollbar",
+                    th: "bg-zinc-950/80 text-zinc-400 font-bold uppercase tracking-wider text-[11px] border-b border-zinc-800 py-3.5",
+                    td: "border-b border-zinc-800/40 py-3 text-xs text-zinc-200",
+                    tr: "hover:bg-zinc-800/40 transition-colors group",
+                }}
+                selectedKeys={selectedKeys}
+                selectionMode="multiple"
+                sortDescriptor={sortDescriptor}
+                topContent={topContent}
+                topContentPlacement="outside"
+                onSelectionChange={setSelectedKeys}
+                onSortChange={setSortDescriptor}
+            >
+                <TableHeader columns={headerColumns}>
+                    {(column) => (
+                        <TableColumn
+                            key={column.uid}
+                            align={column.uid === "actions" ? "center" : "start"}
+                            allowsSorting={column.sortable}
+                        >
+                            {column.name}
+                        </TableColumn>
+                    )}
+                </TableHeader>
+                <TableBody emptyContent={"Sin huéspedes registrados"} items={sortedItems}>
+                    {(item) => (
+                        <TableRow key={item.id}>
+                            {(columnKey) => <TableCell>{renderCell(item, columnKey) as React.ReactNode}</TableCell>}
+                        </TableRow>
+                    )}
+                </TableBody>
+            </Table>
+        </motion.div>
     );
-}
+};
 
-export default TableClientes
+export default TableClientes;

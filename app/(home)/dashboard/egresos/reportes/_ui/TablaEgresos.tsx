@@ -132,7 +132,7 @@ export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgPro
 };
 
 export const columns = [
-    { name: "ID", uid: "id" },
+    // { name: "ID", uid: "id" },
     { name: "DESCRIPCION", uid: "descripcion" },
     { name: "MONTO", uid: "monto", sortable: true },
     { name: "ESTADO", uid: "estado", sortable: true },
@@ -146,18 +146,18 @@ export const statusOptions = [
     { name: "Anulado", uid: "anulado" },
 ];
 
-export const users = [
-    {
-        id: 1,
-        name: "Tony Reichert",
-        role: "CEO",
-        team: "Management",
-        status: "active",
-        age: "29",
-        avatar: "https://i.pravatar.cc/150?u=a042581f4e29026024d",
-        email: "tony.reichert@example.com",
-    },
-];
+// export const users = [
+//     {
+//         id: 1,
+//         name: "Tony Reichert",
+//         role: "CEO",
+//         team: "Management",
+//         status: "active",
+//         age: "29",
+//         avatar: "https://i.pravatar.cc/150?u=a042581f4e29026024d",
+//         email: "tony.reichert@example.com",
+//     },
+// ];
 
 // const statusColorMap: Record<string, ChipProps["color"]> = {
 //     activo: "success",
@@ -166,7 +166,7 @@ export const users = [
 
 const INITIAL_VISIBLE_COLUMNS = ["descripcion", "monto", "estado", "fecha", "responsable", "actions"];
 
-type User = (typeof users)[0];
+// type User = (typeof users)[0];
 
 const TablaEgresos = ({ egresosData }: { egresosData: EgresosResponse[] }) => {
     const [filterValue, setFilterValue] = useState("");
@@ -204,7 +204,7 @@ const TablaEgresos = ({ egresosData }: { egresosData: EgresosResponse[] }) => {
             );
         }
         return filteredUsers;
-    }, [users, filterValue, statusFilter]);
+    }, [filterValue, statusFilter]);
 
     const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
 
@@ -261,7 +261,7 @@ const TablaEgresos = ({ egresosData }: { egresosData: EgresosResponse[] }) => {
                 return (
                     <div className="flex flex-col">
                         {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-white">{ingreso.createdByUser.name}</p>
+                        <p className="text-bold text-tiny capitalize text-white">{ingreso.createdByUser?.name ?? '-'}</p>
                     </div>
                 );
             case "actions":
@@ -352,27 +352,7 @@ const TablaEgresos = ({ egresosData }: { egresosData: EgresosResponse[] }) => {
                                 ))}
                             </DropdownMenu>
                         </Dropdown>
-                        <Dropdown>
-                            <DropdownTrigger className="hidden sm:flex">
-                                <Button endContent={<ChevronDownIcon className="text-small" />} variant="flat">
-                                    Columns
-                                </Button>
-                            </DropdownTrigger>
-                            <DropdownMenu
-                                disallowEmptySelection
-                                aria-label="Table Columns"
-                                closeOnSelect={false}
-                                selectedKeys={visibleColumns}
-                                selectionMode="multiple"
-                                onSelectionChange={setVisibleColumns}
-                            >
-                                {columns.map((column) => (
-                                    <DropdownItem key={column.uid} className="capitalize">
-                                        {capitalize(column.name)}
-                                    </DropdownItem>
-                                ))}
-                            </DropdownMenu>
-                        </Dropdown>
+
                         <Button
                             color="warning"
                             endContent={<PlusIcon />}
@@ -387,12 +367,12 @@ const TablaEgresos = ({ egresosData }: { egresosData: EgresosResponse[] }) => {
                     <label className="flex items-center text-default-400 text-small">
                         Filas por pagina:
                         <select
-                            className="bg-transparent outline-solid outline-transparent text-default-400 text-small"
+                            className="bg-zinc-800 text-white rounded-lg px-2 py-1 ml-1 border border-zinc-700 outline-none text-small cursor-pointer"
                             onChange={onRowsPerPageChange}
                         >
-                            <option value="5">5</option>
-                            <option value="10">10</option>
-                            <option value="15">15</option>
+                            <option value="5" className="bg-zinc-800 text-white">5</option>
+                            <option value="10" className="bg-zinc-800 text-white">10</option>
+                            <option value="15" className="bg-zinc-800 text-white">15</option>
                         </select>
                     </label>
                 </div>
@@ -404,7 +384,7 @@ const TablaEgresos = ({ egresosData }: { egresosData: EgresosResponse[] }) => {
         visibleColumns,
         onSearchChange,
         onRowsPerPageChange,
-        users.length,
+        // users.length,
         hasSearchFilter,
     ]);
 

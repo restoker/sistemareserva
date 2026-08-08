@@ -154,7 +154,7 @@ const InfoUser = ({ user }: { user: Usuario }) => {
             {/* User Profile Header Card */}
             <div className="rounded-3xl bg-zinc-900/80 border border-zinc-800/80 overflow-hidden backdrop-blur-xl shadow-2xl relative">
                 {/* Cover Banner */}
-                <div className="h-32 sm:h-40 bg-gradient-to-r from-zinc-950 via-zinc-900 to-zinc-800 relative">
+                <div className="h-32 sm:h-40 bg-linear-to-r from-zinc-950 via-zinc-900 to-zinc-800 relative">
                     <div className="absolute inset-0 bg-lime-500/5 backdrop-blur-xs" />
                 </div>
 

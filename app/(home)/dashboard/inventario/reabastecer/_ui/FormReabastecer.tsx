@@ -165,6 +165,7 @@ const FormReabastecer = ({
             </AnimatePresence>
 
             <ModalAddProduct productos={productos} />
+            {/* Modal new proveedor */}
             <ModalNewProveedorForm
                 isOpen={isOpen}
                 onOpenChange={onOpenChange}
@@ -184,7 +185,7 @@ const FormReabastecer = ({
                             <BuildingStorefrontIcon className="w-3.5 h-3.5" />
                             <span>Módulo de Inventario & Stock</span>
                         </div>
-                        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white via-zinc-200 to-zinc-400 bg-clip-text text-transparent">
+                        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight bg-linear-to-r from-white via-zinc-200 to-zinc-400 bg-clip-text text-transparent">
                             Reabastecimiento de Productos
                         </h1>
                         <p className="text-xs sm:text-sm text-zinc-400 mt-1">
@@ -365,7 +366,7 @@ const FormReabastecer = ({
                                             name="numeroDiasCredito"
                                             render={({ field: { value, onChange } }) => (
                                                 <div className="space-y-2 bg-lime-500/5 p-4 rounded-2xl border border-lime-500/20">
-                                                    <label htmlFor="numeroDiasCredito" className="block text-xs font-semibold uppercase tracking-wider text-lime-400 flex items-center gap-1.5">
+                                                    <label htmlFor="numeroDiasCredito" className="text-xs font-semibold uppercase tracking-wider text-lime-400 flex items-center gap-1.5">
                                                         <ClockIcon className="w-4 h-4" />
                                                         Días de Crédito Acordados
                                                     </label>
@@ -465,15 +466,15 @@ const FormReabastecer = ({
                                         e.preventDefault();
                                         handleOpen(true);
                                     }}
-                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-lime-500 to-teal-400 text-zinc-950 text-xs font-bold shadow-lg shadow-lime-500/20 hover:from-lime-400 hover:to-teal-300 transition-all cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-linear-to-r from-lime-500 to-teal-400 text-zinc-950 text-xs font-bold shadow-lg shadow-lime-500/20 hover:from-lime-400 hover:to-teal-300 transition-all cursor-pointer"
                                 >
-                                    <PlusIcon className="w-4 h-4 text-zinc-950 stroke-[3]" />
+                                    <PlusIcon className="w-4 h-4 text-zinc-950 stroke-3" />
                                     <span>Agregar Producto</span>
                                 </motion.button>
                             </div>
 
                             {/* Product List */}
-                            <div className="mt-4 max-h-[22rem] overflow-y-auto pr-1 space-y-3 custom-scrollbar">
+                            <div className="mt-4 max-h-88 overflow-y-auto pr-1 space-y-3 custom-scrollbar">
                                 <AnimatePresence mode="popLayout">
                                     {idProducts.length === 0 ? (
                                         <motion.div
@@ -497,7 +498,7 @@ const FormReabastecer = ({
                                                 transition={{ duration: 0.2 }}
                                                 className="group flex items-center gap-3 p-3.5 rounded-2xl bg-zinc-950/70 border border-zinc-800/80 hover:border-lime-500/30 transition-all"
                                             >
-                                                <div className="w-12 h-12 rounded-xl bg-zinc-900 flex-shrink-0 relative overflow-hidden border border-zinc-800">
+                                                <div className="w-12 h-12 rounded-xl bg-zinc-900 shrink-0 relative overflow-hidden border border-zinc-800">
                                                     {product.imagen ? (
                                                         <Image
                                                             src={product.imagen}
@@ -558,7 +559,7 @@ const FormReabastecer = ({
                                 <span className="font-semibold text-zinc-200">{formatPrice(igv)}</span>
                             </div>
 
-                            <div className="p-4 rounded-2xl bg-gradient-to-r from-lime-950/60 to-zinc-950 border border-lime-500/30 flex items-center justify-between">
+                            <div className="p-4 rounded-2xl bg-linear-to-r from-lime-950/60 to-zinc-950 border border-lime-500/30 flex items-center justify-between">
                                 <div>
                                     <p className="text-xs font-medium text-lime-400 uppercase tracking-wider">Total a Pagar</p>
                                     <p className="text-2xl font-black tracking-tight text-white mt-0.5">
@@ -576,7 +577,7 @@ const FormReabastecer = ({
                                 whileTap={{ scale: 0.99 }}
                                 type="submit"
                                 disabled={loading}
-                                className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-lime-500 via-teal-400 to-lime-400 text-zinc-950 font-black text-sm uppercase tracking-wider shadow-xl shadow-lime-500/20 hover:from-lime-400 hover:to-teal-300 transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="w-full py-4 px-6 rounded-2xl bg-linear-to-r from-lime-500 via-teal-400 to-lime-400 text-zinc-950 font-black text-sm uppercase tracking-wider shadow-xl shadow-lime-500/20 hover:from-lime-400 hover:to-teal-300 transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 <SparklesIcon className="w-5 h-5 text-zinc-950" />
                                 <span>Registrar Orden de Compra</span>

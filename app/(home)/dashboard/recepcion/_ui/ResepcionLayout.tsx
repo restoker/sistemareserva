@@ -1,151 +1,99 @@
 'use client';
 
-import React from 'react'
+import React from 'react';
 import { Habitacion } from '@/interfaces';
 import Link from 'next/link';
-import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import { BuildingOfficeIcon, SparklesIcon, FunnelIcon } from '@heroicons/react/24/outline';
+import { Chip } from '@heroui/react';
 
-const ResepcionLayout = ({ children, rooms }: { children: React.ReactNode, rooms: Habitacion[] }) => {
+const ResepcionLayout = ({ children, rooms }: { children: React.ReactNode; rooms: Habitacion[] }) => {
+    const libresCount = rooms.filter((r) => r.estado === 'libre').length;
+    const ocupadasCount = rooms.filter((r) => r.estado === 'ocupado').length;
+    const limpiezaCount = rooms.filter((r) => r.estado === 'limpieza').length;
+    const mantenimientoCount = rooms.filter((r) => r.estado === 'mantenimiento').length;
+
     return (
-        <div className="h-full w-full flex-col">
-            <header className="relative z-20 flex flex-col gap-2 rounded-medium bg-default-50 px-4 pb-3 pt-2 md:pt-3">
-                <div className="flex items-center gap-1 md:hidden md:gap-2">
-                    <h2 className="text-large font-medium text-white">Habitaciones</h2>
-                    <span className="text-small text-white">({rooms.length})</span>
-                </div>
-                <div className="flex  items-center justify-between gap-2 ">
-                    <div className="flex flex-row gap-2">
-                        <div className="hidden items-center gap-1 md:flex">
-                            <h2 className="text-medium font-medium text-white">Habitaciones</h2>
-                            <span className="text-small text-white">({rooms.length})</span>
+        <div className="h-full w-full flex flex-col gap-6 max-w-7xl mx-auto">
+            {/* Glassmorphism Header Banner */}
+            <header className="relative bg-zinc-900/90 border border-zinc-800 p-6 md:p-8 rounded-3xl shadow-2xl backdrop-blur-xl overflow-hidden">
+                <div className="absolute -top-24 -right-24 w-72 h-72 bg-lime-500/10 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+
+                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div className="flex flex-col gap-2">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-lime-500/10 border border-lime-500/20 text-lime-400 flex items-center justify-center shrink-0">
+                                <BuildingOfficeIcon className="w-5 h-5" />
+                            </div>
+                            <div>
+                                <span className="text-xs font-semibold text-lime-400 uppercase tracking-widest flex items-center gap-1.5">
+                                    <SparklesIcon className="w-3.5 h-3.5" />
+                                    Panel de Recepción
+                                </span>
+                                <h1 className="text-2xl md:text-3xl font-extrabold bg-linear-to-r from-lime-300 via-emerald-200 to-teal-300 bg-clip-text text-transparent">
+                                    Control de Habitaciones
+                                </h1>
+                            </div>
                         </div>
+                        <p className="text-xs md:text-sm text-zinc-400 font-normal">
+                            Monitoreo de estado de habitaciones, ocupación actual y registro de adicionales.
+                        </p>
                     </div>
-                    <div className="-ml-2 flex w-full flex-wrap items-center justify-start gap-2 md:ml-0 md:justify-end">
-                        {/* <PopoverFilterWrapper title="Pricing Range" className='dark'>
-                            <PriceSlider
-                                aria-label="Pricing Filter"
-                                range={{
-                                    min: 0,
-                                    defaultValue: [100, 500],
-                                    max: 2000,
-                                    step: 1,
-                                }}
-                            />
-                        </PopoverFilterWrapper> */}
-                        {/* <PopoverFilterWrapper title="Color" className='dark'>
-                            <RadioGroup
-                                aria-label="Color"
-                                classNames={{
-                                    wrapper: "gap-2",
-                                }}
-                                orientation="horizontal"
-                            >
-                                <ColorRadioItem color="#3F3F46" tooltip="Gray" value="gray" />
-                                <ColorRadioItem color="#F31260" tooltip="Red" value="red" />
-                                <ColorRadioItem color="#006FEE" tooltip="Blue" value="blue" />
-                                <ColorRadioItem color="#17C964" tooltip="Green" value="green" />
-                                <ColorRadioItem color="#F5A524" tooltip="Yellow" value="yellow" />
-                                <ColorRadioItem color="#222222" tooltip="Black" value="black" />
-                                <ColorRadioItem color="#ffffff" tooltip="White" value="white" />
-                            </RadioGroup>
-                        </PopoverFilterWrapper> */}
-                        {/* <PopoverFilterWrapper title="Size">
-                            <CheckboxGroup
-                                aria-label="Select size"
-                                className="gap-1"
-                                orientation="horizontal"
-                            >
-                                <TagGroupItem value="35">35</TagGroupItem>
-                                <TagGroupItem value="36">36</TagGroupItem>
-                                <TagGroupItem value="37">37</TagGroupItem>
-                                <TagGroupItem value="38">38</TagGroupItem>
-                                <TagGroupItem value="39">39</TagGroupItem>
-                                <TagGroupItem value="40">40</TagGroupItem>
-                                <TagGroupItem value="41">41</TagGroupItem>
-                                <TagGroupItem value="42">42</TagGroupItem>
-                                <TagGroupItem value="43">43</TagGroupItem>
-                                <TagGroupItem value="44">44</TagGroupItem>
-                                <TagGroupItem value="45">45</TagGroupItem>
-                                <TagGroupItem value="46">46</TagGroupItem>
-                            </CheckboxGroup>
-                        </PopoverFilterWrapper> */}
-                        {/* <PopoverFilterWrapper title="Rating">
-                            <RatingRadioGroup className="w-72" />
-                        </PopoverFilterWrapper> */}
-                        {/* <PopoverFilterWrapper title="Categoria" className='dark'>
-                            <CheckboxGroup
-                                aria-label="Select category"
-                                className="gap-1"
-                                orientation="horizontal"
-                            >
-                                <TagGroupItem value="simple">simple</TagGroupItem>
-                                <TagGroupItem value="doble">doble</TagGroupItem>
-                                <TagGroupItem value="triple">triple</TagGroupItem>
-                                <TagGroupItem value="slippers">Slippers</TagGroupItem>
-                                <TagGroupItem value="basketball">Basketball</TagGroupItem>
-                                <TagGroupItem value="running">Running</TagGroupItem>
-                                <TagGroupItem value="football">Football</TagGroupItem>
-                                <TagGroupItem value="paddle">Paddle</TagGroupItem>
-                                <TagGroupItem value="tennis">Tennis</TagGroupItem>
-                                <TagGroupItem value="golf">Golf</TagGroupItem>
-                            </CheckboxGroup>
-                        </PopoverFilterWrapper> */}
-                        {/* <Select
-                            aria-label="Sort by"
-                            classNames={{
-                                base: "items-center justify-end max-w-fit",
-                                value: "w-[112px]",
-                                popoverContent: "bg-zinc-800 text-white",
-                            }}
-                            defaultSelectedKeys={["disponibles"]}
-                            labelPlacement="outside-left"
-                            placeholder="disponibilidad"
-                            variant="bordered"
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <div className="flex items-center gap-2 bg-zinc-950/80 border border-zinc-800 px-3.5 py-1.5 rounded-2xl text-xs">
+                            <span className="text-zinc-400">Total:</span>
+                            <span className="font-bold text-zinc-100 font-mono">{rooms.length}</span>
+                        </div>
+
+                        <Chip
+                            variant="flat"
+                            className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-bold"
                         >
-                            <SelectItem key="disponibles">
-                                Disponibles
-                            </SelectItem>
-                            <SelectItem key="reservadas">
-                                Reservadas
-                            </SelectItem>
-                            <SelectItem key="limpieza">
-                                Limpieza
-                            </SelectItem>
-                        </Select> */}
+                            {libresCount} Libres
+                        </Chip>
+
+                        <Chip
+                            variant="flat"
+                            className="bg-rose-500/10 text-rose-400 border border-rose-500/30 text-xs font-bold"
+                        >
+                            {ocupadasCount} Ocupadas
+                        </Chip>
+
+                        {limpiezaCount > 0 && (
+                            <Chip
+                                variant="flat"
+                                className="bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 text-xs font-bold"
+                            >
+                                {limpiezaCount} Limpieza
+                            </Chip>
+                        )}
+
+                        {mantenimientoCount > 0 && (
+                            <Chip
+                                variant="flat"
+                                className="bg-amber-500/10 text-amber-400 border border-amber-500/30 text-xs font-bold"
+                            >
+                                {mantenimientoCount} Mantenimiento
+                            </Chip>
+                        )}
+
                         <Link
-                            className='text-lime-400 font-bold hover:text-lime-300 flex items-center gap-2 group animate-bounce'
-                            href={'/dashboard/recepcion/filter'}
+                            className="bg-lime-500/10 border border-lime-500/30 text-lime-400 font-bold hover:bg-lime-500/20 px-4 py-2 rounded-2xl text-xs flex items-center gap-2 transition-all shadow-md shadow-lime-500/10 hover:scale-105"
+                            href="/dashboard/recepcion/filter"
                         >
-                            <MagnifyingGlassIcon className='size-5 group-hover:text-lime-300' />
-                            Filtrar rooms
+                            <FunnelIcon className="w-4 h-4" />
+                            Filtrar
                         </Link>
                     </div>
                 </div>
             </header>
-            <main className="mt-4 h-full w-full px-1">
-                {/* List of applied filters */}
-                {/* <div className="mb-4 mt-2 flex flex-wrap items-center gap-2">
-                    {Array.from({ length: 5 }).map((_, index) => (
-                        <Chip
-                            key={index}
-                            classNames={{
-                                content: "text-default-700",
-                                closeButton: "text-default-500",
-                            }}
-                            variant="flat"
-                            onClose={() => { }}
-                        >
-                            Filter {index + 1}
-                        </Chip>
-                    ))}
-                </div> */}
-                <div className="block ">
-                    {/* Put your content here */}
-                    {children}
-                </div>
+
+            <main className="w-full">
+                {children}
             </main>
         </div>
-    )
-}
+    );
+};
 
-export default ResepcionLayout
+export default ResepcionLayout;

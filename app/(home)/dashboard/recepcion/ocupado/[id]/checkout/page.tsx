@@ -63,7 +63,6 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
 
     return (
         <Dashboard>
-            <h1 className="text-lime-400 text-4xl py-5 font-bold">Pre-cuenta</h1>
             <TablePreorder
                 habitacion={habitacion!}
                 extrasHabitacion={extrasHabitacion || []}

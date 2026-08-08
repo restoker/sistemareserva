@@ -75,13 +75,13 @@ const CardElement = ({ room, estadiaId, currentRoomId }: CardElementProps) => {
 
             <div className="group relative bg-zinc-900/90 border border-zinc-800/90 hover:border-lime-500/40 rounded-2xl overflow-hidden transition-all duration-500 shadow-xl hover:shadow-2xl hover:shadow-lime-500/10 hover:-translate-y-1 flex flex-col h-full">
                 {/* Image Container */}
-                <div className="relative aspect-[16/10] overflow-hidden bg-zinc-950">
+                <div className="relative aspect-16/10 overflow-hidden bg-zinc-950">
                     <img
                         src={imageSrc}
                         alt={room.nombre || `Habitación ${room.numero}`}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out opacity-90 group-hover:opacity-100"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/20 to-transparent opacity-80" />
+                    <div className="absolute inset-0 bg-linear-to-t from-zinc-950 via-zinc-950/20 to-transparent opacity-80" />
 
                     {/* Top Badges */}
                     <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">

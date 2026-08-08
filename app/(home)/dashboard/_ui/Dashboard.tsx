@@ -45,7 +45,7 @@ const Dashboard = ({ children }: { children: React.ReactNode }) => {
                 {/* </ScrollShadow> */}
                 <Spacer y={4} />
                 <div className="mt-auto flex flex-col">
-                    <Button
+                    {/* <Button
                         fullWidth
                         className="justify-start text-default-800 data-[hover=true]:text-white data-[hover=true]:bg-default-300"
                         startContent={
@@ -54,7 +54,7 @@ const Dashboard = ({ children }: { children: React.ReactNode }) => {
                         variant="light"
                     >
                         Help & Information
-                    </Button>
+                    </Button> */}
                     <Button
                         className="dark justify-start text-default-800 data-[hover=true]:text-white data-[hover=true]:bg-default-300"
                         startContent={

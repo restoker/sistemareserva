@@ -13,7 +13,7 @@ import {
     CubeIcon,
     CurrencyDollarIcon,
     DocumentCurrencyDollarIcon,
-    HomeIcon,
+    // HomeIcon,
     RectangleStackIcon,
     UserGroupIcon,
 } from '@heroicons/react/24/outline'

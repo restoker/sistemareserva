@@ -85,7 +85,7 @@ export default async function CajaPage() {
     });
 
     const otrosIngresos = await db.query.ingreso.findMany({
-        where: (ingreso, { eq, and }) => and(eq(ingreso.cajaId, caja.id), eq(ingreso.otros, true)),
+        where: (ingreso, { eq, and }) => and(eq(ingreso.cajaId, caja.id), eq(ingreso.otros, true), eq(ingreso.isfromAdelanto, false)),
         with: {
             tipoPago: {
                 columns: {
@@ -96,8 +96,20 @@ export default async function CajaPage() {
         }
     });
 
-    const ingresos = await db.query.ingreso.findMany({
-        where: (ingreso, { eq, and }) => and(eq(ingreso.cajaId, caja.id), eq(ingreso.otros, false)),
+    const ingresosVentas = await db.query.ingreso.findMany({
+        where: (ingreso, { eq, and }) => and(eq(ingreso.cajaId, caja.id), eq(ingreso.otros, false), eq(ingreso.isfromAdelanto, false)),
+        with: {
+            tipoPago: {
+                columns: {
+                    id: true,
+                    nombre: true,
+                }
+            }
+        }
+    });
+
+    const ingresosAdelantosAlquiler = await db.query.ingreso.findMany({
+        where: (ingreso, { eq, and }) => and(eq(ingreso.cajaId, caja.id), eq(ingreso.isfromAdelanto, true)),
         with: {
             tipoPago: {
                 columns: {
@@ -123,7 +135,7 @@ export default async function CajaPage() {
             }
         }
     })
-    console.log(recojos);
+    // console.log(ingresos);
     return (
         <Dashboard>
             {/* <h1 className="text-white">Caja Page</h1> */}
@@ -131,10 +143,11 @@ export default async function CajaPage() {
                 caja={caja}
                 egresos={egresosCaja}
                 otrosIngresos={otrosIngresos}
-                ingresosVenta={ingresos}
+                ingresosVenta={ingresosVentas}
                 alquileres={alquileres}
                 ventas={ventas}
                 recojos={recojos}
+                ingresosAdelantosAlquiler={ingresosAdelantosAlquiler}
             />
         </Dashboard>
     )

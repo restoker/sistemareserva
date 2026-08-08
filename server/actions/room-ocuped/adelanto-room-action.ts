@@ -2,7 +2,7 @@
 
 import db from "@/server";
 import { auth } from "@/server/auth";
-import { adelantoHabitacion, comprobantePago, estadia, ingreso, tipoComprobantePago } from "@/server/schema";
+import { adelantoHabitacion, comprobantePago, estadia, habitacionAlquiler, ingreso, tipoComprobantePago } from "@/server/schema";
 import { adelantoFormSchema } from "@/types/adelanto-form-schema";
 import { actionClient } from "@/types/safe-action";
 import { eq } from "drizzle-orm";
@@ -62,6 +62,7 @@ export const adelantoRoomAction = actionClient
                 cajaId: cajaExiste.id,
                 // createdAt: new Date(),
                 createdByUserId: userId,
+                isfromAdelanto: true,
             });
 
             // generar comprobante

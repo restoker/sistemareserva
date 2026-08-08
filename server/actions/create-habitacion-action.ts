@@ -9,7 +9,7 @@ import { eq } from "drizzle-orm";
 
 export const createHabitacionAction = actionClient
     .inputSchema(crearHabitacionSchema)
-    .action(async ({ parsedInput: { numero, nivel, categoria, precio, amenities, id, descripcion, disponible } }) => {
+    .action(async ({ parsedInput: { numero, nivel, categoria, precio, amenities, id, descripcion, disponible, capacidad } }) => {
         try {
             if (!id) {
                 const habitacionExiste = await db.query.habitacion.findFirst({
@@ -24,6 +24,7 @@ export const createHabitacionAction = actionClient
                     nivel: Number(nivel),
                     precio,
                     idTipo: categoria,
+                    ...(capacidad && { capacidad: Number(capacidad) }),
                     ...(descripcion && { descripcion }),
                     ...(disponible && { is_active: disponible }),
                 }).returning();
@@ -76,6 +77,7 @@ export const createHabitacionAction = actionClient
                 ...(categoria && { idTipo: categoria }),
                 ...(descripcion && { descripcion }),
                 ...(disponible && { is_active: disponible }),
+                ...(capacidad && { capacidad: Number(capacidad) }),
             }).where(eq(habitacion.id, id));
 
             await db.delete(amenitiesHabitacion).where(eq(amenitiesHabitacion.habitacionId, id));

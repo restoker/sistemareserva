@@ -8,6 +8,7 @@ export interface Ingresos {
     createdByUserId: string | null;
     createdAt: Date | null;
     comprobantePagoId: number | null;
+    isfromAdelanto?: boolean | null;
     tipoPago: {
         id: string;
         nombre: string;

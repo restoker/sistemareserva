@@ -16,7 +16,7 @@ export const crearHabitacionSchema = z.object({
         }
         return true;
     }, 'El precio debe ser mayor a 0'),
-    descripcion: z.string().optional(),
+    descripcion: z.string().max(255, 'La descripción no puede exceder los 255 caracteres').optional(),
     amenities: z.array(z.string()).min(1, 'Debe seleccionar al menos una amenidad'),
     disponible: z.boolean().optional(),
     capacidad: z.number().optional().refine((value) => {

@@ -53,9 +53,10 @@ export default async function HabitacionPage() {
 
                                     <div className="mt-10 sm:mx-auto sm:w-full sm:max-w-lg">
                                         <FormNewHabitacion
-                                            nivel={nivelesHotel[0].nivel}
+                                            nivel={nivelesHotel[0]?.nivel ?? 1}
                                             categorias={categorias}
                                             amenities={amenities}
+                                            habitacionesCreadas={habitaciones}
                                         />
                                         {/* <p className="mt-10 text-center text-sm/6 text-gray-400">
                                             Not a member?{' '}

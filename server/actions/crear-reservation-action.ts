@@ -272,6 +272,7 @@ export const crearReservaAction = actionClient
                         createdByUserId: userReservanteId,
                         cajaId: cajaExiste.id,
                         comprobantePagoId: nuevoComprobante[0].id,
+                        isfromAdelanto: true,
                     });
 
                     // Crear adelanto
@@ -348,6 +349,7 @@ export const crearReservaAction = actionClient
                                 createdByUserId: userReservanteId,
                                 cajaId: cajaExiste.id,
                                 comprobantePagoId: nuevoComprobante[0].id,
+                                isfromAdelanto: true,
                             });
 
                             // Crear adelanto
@@ -485,6 +487,7 @@ export const crearReservaAction = actionClient
                             tipoPagoId: tipoPagoExiste.id,
                             createdByUserId: userReservanteId,
                             cajaId: cajaExiste.id,
+                            isfromAdelanto: true,
                             // comprobantePagoId: nuevoComprobante[0].id,
                         });
 
@@ -607,6 +610,7 @@ export const crearReservaAction = actionClient
                         createdByUserId: userReservanteId,
                         cajaId: cajaExiste.id,
                         comprobantePagoId: nuevoComprobante[0].id,
+                        isfromAdelanto: true,
                     });
                     // TODO: genera comprobante al pagar la reservación
                     await db.insert(adelantoHabitacion).values({
@@ -682,6 +686,7 @@ export const crearReservaAction = actionClient
                                 createdByUserId: userReservanteId,
                                 cajaId: cajaExiste.id,
                                 comprobantePagoId: nuevoComprobante[0].id,
+                                isfromAdelanto: true,
                             });
 
                             // Crear adelanto
@@ -819,6 +824,7 @@ export const crearReservaAction = actionClient
                             tipoPagoId: tipoPagoExiste.id,
                             createdByUserId: userReservanteId,
                             cajaId: cajaExiste.id,
+                            isfromAdelanto: true,
                         });
 
                         // Crear adelanto

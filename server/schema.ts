@@ -354,6 +354,7 @@ export const ingreso = pgTable('ingreso', {
     createdByUserId: text('createdByUserId').references(() => users.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
     comprobantePagoId: integer('comprobantePagoId').references(() => comprobantePago.id),
+    isfromAdelanto: boolean('isfromAdelanto').default(false),
 });
 
 export const egreso = pgTable('egreso', {

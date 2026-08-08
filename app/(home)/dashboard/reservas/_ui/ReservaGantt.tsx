@@ -42,10 +42,10 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
     // }));
     // console.log(sortRooms);
     const estadiasNormalized = sortRooms.filter((room, i) => {
-        return room.estadias.length !== 0;
+        return room.estadias!.length !== 0;
     }).map((room, index) => {
-        const estadia = room.estadias[0];
-        const cantidadHuespedes = room.estadias.length;
+        const estadia = room.estadias![0];
+        const cantidadHuespedes = room.estadias!.length;
         return {
             id: room.id,
             group: room.id,
@@ -99,7 +99,7 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[], reservas: Rese
     const itemsNormalized = [...estadiasNormalized, ...items];
 
     // console.log(itemsNormalized);
-
+    // FUNCION DE SCROLL
     // console.log(items);
     // useEffect(() => {
     //     const scrollElement = document.querySelector('.rct-scroll');

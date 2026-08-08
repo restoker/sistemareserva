@@ -117,6 +117,7 @@ export const crearHospedajeAction = actionClient
                             createdByUserId: usuarioId!,
                             cajaId: cajaExiste.id,
                             comprobantePagoId: nuevoComprobante[0].id,
+                            isfromAdelanto: true,
                         });
 
                         // crear el hospedaje

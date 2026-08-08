@@ -120,6 +120,13 @@
       "when": 1786060221732,
       "tag": "0016_sour_outlaw_kid",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1786208918306,
+      "tag": "0017_soft_speed_demon",
+      "breakpoints": true
     }
   ]
 }

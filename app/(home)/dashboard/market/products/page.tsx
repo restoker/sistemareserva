@@ -9,28 +9,18 @@ export default async function ListaProductosPage() {
                 columns: {
                     nombre: true,
                 }
-            }
+            },
+            productoVenta: true,
+            kardex: true,
         },
         where: (producto, { eq }) => eq(producto.activo, true)
     });
-    //const proveedores = await db.query.proveedores.findMany({
-    //    where: (proveedores, { eq }) => eq(proveedores.activo, true),
-    //});
-    //const categorias = await db.query.categoriaProducto.findMany({
-    //    where: (categoriaProducto, { eq }) => eq(categoriaProducto.activo, true),
-    //});
-    // console.log(proveedores);
-    // console.log(products);
-    // console.log(categorias);
+
     return (
         <Dashboard>
-            <h1 className="text-white">Lista de productos</h1>
-            {/* <TableMarket /> */}
-            <TableProducts
-                products={products}
-            //proveedores={proveedores}
-            //categorias={categorias}
-            />
+            <div className="w-full max-w-7xl mx-auto py-2 px-1">
+                <TableProducts products={products} />
+            </div>
         </Dashboard>
-    )
+    );
 }

@@ -133,12 +133,12 @@ export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgPro
 };
 
 export const columns = [
-    { name: "Proveedor", uid: "proveedor" },
-    { name: "Dias credito", uid: "dias_credito" },
-    { name: "Monto", uid: "monto", sortable: true },
-    { name: "STATUS", uid: "status" },
-    { name: "Responsable", uid: "responsable" },
-    { name: "ACTIONS", uid: "actions" },
+    { name: "PROVEEDOR", uid: "proveedor" },
+    { name: "DÍAS CRÉDITO", uid: "dias_credito" },
+    { name: "MONTO", uid: "monto", sortable: true },
+    { name: "ESTADO", uid: "status" },
+    { name: "RESPONSABLE", uid: "responsable" },
+    { name: "ACCIONES", uid: "actions" },
 ];
 
 export const statusOptions = [
@@ -146,22 +146,7 @@ export const statusOptions = [
     { name: "Pagado", uid: "pagado" },
 ];
 
-export const users = [
-    {
-        id: 1,
-        name: "Tony Reichert",
-        role: "CEO",
-        team: "Management",
-        status: "active",
-        age: "29",
-        avatar: "https://i.pravatar.cc/150?u=a042581f4e29026024d",
-        email: "tony.reichert@example.com",
-    },
-];
-
 const INITIAL_VISIBLE_COLUMNS = ["proveedor", "dias_credito", "monto", "status", "responsable", "actions"];
-
-// type User = (typeof users)[0];
 
 interface Props {
     compras: Compras[]
@@ -169,7 +154,6 @@ interface Props {
 }
 
 const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
-    // console.log(compras);
     const [currentMonto, setCurrentMonto] = useState(0);
     const [open, setOpen] = useState(false);
     const [currentCompra, setCurrentCompra] = useState('');
@@ -182,8 +166,8 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
     const [rowsPerPage, setRowsPerPage] = React.useState(10);
 
     const [sortDescriptor, setSortDescriptor] = React.useState<SortDescriptor>({
-        column: "age",
-        direction: "ascending",
+        column: "monto",
+        direction: "descending",
     });
 
     const [page, setPage] = React.useState(1);
@@ -199,8 +183,11 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
         let filteredUsers = [...compras];
 
         if (hasSearchFilter) {
+            const query = filterValue.toLowerCase();
             filteredUsers = filteredUsers.filter((user) =>
-                user.usuario.name.toLowerCase().includes(filterValue.toLowerCase()),
+                (user.proveedor?.nombre?.toLowerCase() || "").includes(query) ||
+                (user.usuario?.name?.toLowerCase() || "").includes(query) ||
+                (user.usuario?.username?.toLowerCase() || "").includes(query)
             );
         }
         if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
@@ -210,7 +197,7 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
         }
 
         return filteredUsers;
-    }, [compras, filterValue, statusFilter]);
+    }, [compras, filterValue, statusFilter, hasSearchFilter]);
 
     const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
 
@@ -236,69 +223,57 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
         switch (columnKey) {
             case "proveedor":
                 return (
-                    // <User
-                    //     avatarProps={{ radius: "lg", src: user.proveedor }}
-                    //     description={user.proveedor}
-                    //     name={user.proveedor.nombre}
-                    // >
-                    //     {user.proveedor.nombre}
-                    // </User>
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-900">{user.proveedor.nombre}</p>
+                    <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 rounded-lg bg-lime-500/10 border border-lime-500/30 flex items-center justify-center text-lime-400 font-bold text-xs shrink-0">
+                            {user.proveedor?.nombre ? user.proveedor.nombre.charAt(0).toUpperCase() : "P"}
+                        </div>
+                        <span className="text-xs font-semibold text-zinc-100 capitalize">
+                            {user.proveedor?.nombre || "Sin Proveedor"}
+                        </span>
                     </div>
                 );
             case "dias_credito":
                 return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-900">{user.numeroDiasCredito}</p>
-                    </div>
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-semibold rounded-md bg-zinc-800/90 text-zinc-300 border border-zinc-700/50">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                        {user.numeroDiasCredito} días
+                    </span>
                 );
             case "monto":
                 return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-900">{user.monto}</p>
-                    </div>
+                    <span className="font-mono text-xs font-bold text-emerald-400">
+                        S/ {Number(user.monto || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
                 );
-            case "monto":
-                return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-900">{user.monto}</p>
-                    </div>
-                );
-
             case "status":
                 return (
-                    <Chip className="capitalize" color={user.estado === 'pendiente' ? 'warning' : 'success'} size="sm" variant="flat">
+                    <Chip
+                        className="capitalize font-semibold text-[11px]"
+                        color={user.estado === 'pendiente' ? 'warning' : 'success'}
+                        size="sm"
+                        variant="flat"
+                    >
                         {user.estado === 'pendiente' ? 'Pendiente' : 'Pagado'}
                     </Chip>
                 );
             case "responsable":
                 return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-default-900">{user.usuario.username}</p>
+                    <div className="flex items-center gap-2">
+                        <div className="w-5 h-5 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-[10px] text-zinc-400 font-semibold shrink-0">
+                            {(user.usuario?.username || user.usuario?.name || "U").charAt(0).toUpperCase()}
+                        </div>
+                        <span className="text-xs text-zinc-300 font-medium">
+                            {user.usuario?.username || user.usuario?.name || "Usuario"}
+                        </span>
                     </div>
                 );
             case "actions":
                 return (
-                    <Dropdown>
-                        {user.estado === 'pendiente' ? <DropdownTrigger>
-                            <Button isIconOnly size="sm" variant="light">
-                                <VerticalDotsIcon className="text-default-900" />
-                            </Button>
-                        </DropdownTrigger>
-                            :
-                            <Button isIconOnly size="sm" variant="light">
-                                <VerticalDotsIcon className="text-default-900" />
-                            </Button>
-                        }
-                        <DropdownMenu>
-                            <DropdownItem
-                                key="pagado"
+                    <div className="flex justify-center items-center">
+                        {user.estado === 'pendiente' ? (
+                            <Button
+                                size="sm"
+                                className="bg-lime-500/10 hover:bg-lime-500/20 text-lime-400 border border-lime-500/30 text-xs font-semibold transition-colors"
                                 onPress={() => {
                                     setOpen(true);
                                     setCurrentCompra(user.id);
@@ -306,9 +281,30 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
                                 }}
                             >
                                 Realizar Pago
-                            </DropdownItem>
-                        </DropdownMenu>
-                    </Dropdown>
+                            </Button>
+                        ) : (
+                            <Dropdown>
+                                <DropdownTrigger>
+                                    <Button isIconOnly size="sm" variant="light" className="text-zinc-400 hover:text-white">
+                                        <VerticalDotsIcon className="w-4 h-4" />
+                                    </Button>
+                                </DropdownTrigger>
+                                <DropdownMenu aria-label="Opciones de compra">
+                                    <DropdownItem
+                                        key="pagado"
+                                        className="text-xs text-zinc-300"
+                                        onPress={() => {
+                                            setOpen(true);
+                                            setCurrentCompra(user.id);
+                                            setCurrentMonto(user.monto);
+                                        }}
+                                    >
+                                        Ver Detalle
+                                    </DropdownItem>
+                                </DropdownMenu>
+                            </Dropdown>
+                        )}
+                    </div>
                 );
             default:
                 return cellValue;
@@ -349,75 +345,60 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
     const topContent = React.useMemo(() => {
         return (
             <div className="flex flex-col gap-4">
-                <div className="flex justify-between gap-3 items-end">
+                <div className="flex flex-col sm:flex-row justify-between gap-3 items-stretch sm:items-center">
                     <Input
                         isClearable
-                        className="w-full sm:max-w-[44%]"
-                        placeholder="Buscar por nombre..."
-                        startContent={<SearchIcon className="text-white" />}
+                        className="w-full sm:max-w-[360px]"
+                        placeholder="Buscar por proveedor o responsable..."
+                        startContent={<SearchIcon className="text-zinc-400 text-small" />}
                         value={filterValue}
                         onClear={() => onClear()}
                         onValueChange={onSearchChange}
+                        classNames={{
+                            inputWrapper: "bg-zinc-900/80 border border-zinc-800 text-white placeholder:text-zinc-500 hover:border-zinc-700 focus-within:border-lime-500/50",
+                        }}
                     />
-                    <div className="flex gap-3">
+                    <div className="flex gap-3 items-center">
                         <Dropdown>
                             <DropdownTrigger className="hidden sm:flex">
-                                <Button endContent={<ChevronDownIcon className="text-small" />} variant="flat">
+                                <Button
+                                    endContent={<ChevronDownIcon className="text-small text-zinc-400" />}
+                                    variant="flat"
+                                    className="bg-zinc-900/80 border border-zinc-800 text-zinc-300 text-xs font-medium"
+                                >
                                     Estado
                                 </Button>
                             </DropdownTrigger>
                             <DropdownMenu
                                 disallowEmptySelection
-                                aria-label="Table Columns"
-                                // closeOnSelect={false}
+                                aria-label="Filtro Estado"
                                 selectedKeys={statusFilter}
                                 selectionMode="multiple"
                                 onSelectionChange={setStatusFilter}
                             >
                                 {statusOptions.map((status) => (
-                                    <DropdownItem key={status.uid} className="capitalize">
+                                    <DropdownItem key={status.uid} className="capitalize text-xs">
                                         {capitalize(status.name)}
                                     </DropdownItem>
                                 ))}
                             </DropdownMenu>
                         </Dropdown>
-                        {/* <Dropdown>
-                            <DropdownTrigger className="hidden sm:flex">
-                                <Button endContent={<ChevronDownIcon className="text-small" />} variant="flat">
-                                    Columns
-                                </Button>
-                            </DropdownTrigger>
-                            <DropdownMenu
-                                disallowEmptySelection
-                                aria-label="Table Columns"
-                                closeOnSelect={false}
-                                selectedKeys={visibleColumns}
-                                selectionMode="multiple"
-                                onSelectionChange={setVisibleColumns}
-                            >
-                                {columns.map((column) => (
-                                    <DropdownItem key={column.uid} className="capitalize">
-                                        {capitalize(column.name)}
-                                    </DropdownItem>
-                                ))}
-                            </DropdownMenu>
-                        </Dropdown>
-                        {/* <Button color="primary" endContent={<PlusIcon />}>
-                            Add New
-                        </Button> */}
                     </div>
                 </div>
-                <div className="flex justify-between items-center">
-                    <span className="text-default-900 text-small">Total {compras.length} pago(s)</span>
-                    <label className="flex items-center text-default-900 text-small">
-                        Filas por pagina:
+                <div className="flex justify-between items-center px-1">
+                    <span className="text-zinc-400 text-xs font-medium">
+                        Total <strong className="text-zinc-200">{filteredItems.length}</strong> compras a crédito
+                    </span>
+                    <label className="flex items-center gap-2 text-zinc-400 text-xs">
+                        Filas por página:
                         <select
-                            className="bg-transparent outline-solid outline-transparent text-default-900 text-small"
+                            className="bg-zinc-900 border border-zinc-800 text-zinc-300 text-xs rounded-lg px-2 py-1 outline-none focus:border-lime-500/50"
+                            value={rowsPerPage}
                             onChange={onRowsPerPageChange}
                         >
-                            {/* <option value="5">5</option> */}
                             <option value="10">10</option>
                             <option value="15">15</option>
+                            <option value="25">25</option>
                         </select>
                     </label>
                 </div>
@@ -426,17 +407,17 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
     }, [
         filterValue,
         statusFilter,
-        visibleColumns,
         onSearchChange,
         onRowsPerPageChange,
-        users.length,
-        hasSearchFilter,
+        filteredItems.length,
+        rowsPerPage,
+        onClear,
     ]);
 
     const bottomContent = React.useMemo(() => {
         return (
             <div className="py-2 px-2 flex justify-between items-center">
-                <span className="w-[30%] text-small text-default-400">
+                <span className="w-[30%] text-xs text-zinc-400 font-medium">
                     {selectedKeys === "all"
                         ? "Todos los items seleccionados"
                         : `${selectedKeys.size} de ${filteredItems.length} seleccionados`}
@@ -451,16 +432,16 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
                     onChange={setPage}
                 />
                 <div className="hidden sm:flex w-[30%] justify-end gap-2">
-                    <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onPreviousPage}>
-                        anterior
+                    <Button isDisabled={pages === 1 || page === 1} size="sm" variant="flat" onPress={onPreviousPage} className="text-xs bg-zinc-800 text-zinc-300">
+                        Anterior
                     </Button>
-                    <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onNextPage}>
-                        siguiente
+                    <Button isDisabled={pages === 1 || page === pages} size="sm" variant="flat" onPress={onNextPage} className="text-xs bg-zinc-800 text-zinc-300">
+                        Siguiente
                     </Button>
                 </div>
             </div>
         );
-    }, [selectedKeys, items.length, page, pages, hasSearchFilter]);
+    }, [selectedKeys, filteredItems.length, page, pages, onNextPage, onPreviousPage]);
 
     return (
         <div>
@@ -472,21 +453,18 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
                 currentCompra={currentCompra}
                 monto={currentMonto}
             />
-            <div className="mb-4">
-                <h2 className="text-2xl font-semibold text-lime-400">Compras a Crédito</h2>
-                <p className="text-sm text-gray-200">Gestiona las compras realizadas a crédito</p>
-            </div>
+
             <Table
                 isHeaderSticky
-                aria-label="Example table with custom cells, pagination and sorting"
+                aria-label="Tabla de compras a crédito"
                 bottomContent={bottomContent}
                 bottomContentPlacement="outside"
                 classNames={{
-                    wrapper: "max-h-[382px]",
+                    wrapper: "max-h-[480px] bg-zinc-900/60 border border-zinc-800/80 rounded-2xl shadow-xl backdrop-blur-md",
+                    th: "bg-zinc-900/90 text-zinc-400 text-[11px] font-bold tracking-wider uppercase border-b border-zinc-800 py-3",
+                    td: "py-3 border-b border-zinc-800/40 text-zinc-200 text-xs",
                 }}
                 selectedKeys={selectedKeys}
-                // selectionMode="multiple"
-                // color="success"
                 sortDescriptor={sortDescriptor}
                 topContent={topContent}
                 topContentPlacement="outside"
@@ -497,24 +475,31 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
                     {(column) => (
                         <TableColumn
                             key={column.uid}
-                            align={column.uid === "actions" ? "center" : "start"}
+                            align={column.uid === "actions" ? "center" : column.uid === "monto" ? "end" : "start"}
                             allowsSorting={column.sortable}
                         >
                             {column.name}
                         </TableColumn>
                     )}
                 </TableHeader>
-                <TableBody emptyContent={"Ninguna compra encontrada"} items={sortedItems}>
+                <TableBody
+                    emptyContent={
+                        <div className="py-12 flex flex-col items-center justify-center text-center gap-2">
+                            <p className="text-zinc-400 text-sm font-medium">Ninguna compra a crédito encontrada</p>
+                            <p className="text-zinc-600 text-xs">Ajusta los filtros de búsqueda</p>
+                        </div>
+                    }
+                    items={sortedItems}
+                >
                     {(item) => (
-                        <TableRow key={item.id}>
+                        <TableRow key={item.id} className="hover:bg-zinc-800/30 transition-colors">
                             {(columnKey) => <TableCell>{renderCell(item, columnKey) as React.ReactNode}</TableCell>}
                         </TableRow>
                     )}
                 </TableBody>
             </Table>
         </div>
+    );
+};
 
-    )
-}
-
-export default TablaComprasCredito
+export default TablaComprasCredito;

@@ -6,6 +6,7 @@ import { lugarVenta, producto } from "@/server/schema";
 import { crearProductoSchema } from "@/types/crear-producto-schema";
 import { actionClient } from "@/types/safe-action";
 import { v2 as cloudinary } from 'cloudinary';
+import { extractPublicId } from 'cloudinary-build-url';
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 cloudinary.config(process.env.CLOUDINARY_URL ?? '');
@@ -37,9 +38,19 @@ export const crearProductoAction = actionClient
                 if (!proveedorExiste) return { ok: false, msg: 'El proveedor no existe' };
                 const nameSanitizer = nombre.toLowerCase();
 
+                let urlImage;
+                if (imagen && imagen.length > 0) {
+                    if (productoExiste.imagen) {
+                        const publicIdImage = extractPublicId(productoExiste.imagen);
+                        await cloudinary.uploader.destroy(publicIdImage);
+                    }
+                    urlImage = await uploadImage(imagen[0]);
+                    if (!urlImage) return { ok: false, msg: 'Error al actualizar la imagen' };
+                }
+
                 await db.update(producto).set({
                     ...(nombre && { nombre: nameSanitizer }),
-                    ...(imagen && imagen.length > 0 && { imagen: await uploadImage(imagen[0]) }),
+                    ...(urlImage && { imagen: urlImage }),
                     ...(lugarVentaId && { lugarVentaId: lugarVentaId }),
                     ...(categoriaId && { categoriaId: categoriaId }),
                     ...(proveedorId && { proveedorId: proveedorId }),

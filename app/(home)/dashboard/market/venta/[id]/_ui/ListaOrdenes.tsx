@@ -1,84 +1,90 @@
-import React from 'react'
-import { TrashIcon } from '@heroicons/react/24/outline';
+import React from 'react';
+import { TrashIcon, TagIcon } from '@heroicons/react/24/outline';
 import { ProductoOrder } from './Store';
 import formatPrice from '@/lib/format-price';
 import { addToast } from '@heroui/react';
 
-
 const ListaOrdenes = ({ product, i, setOrden, orden, tipoCliente }: { product: ProductoOrder, i: number, setOrden: any, orden: any, tipoCliente: 'natural' | 'turista' | 'personal' }) => {
 
     const handleChangeSelect = (value: string) => {
-        if (Number(value) > product.stock) {
+        const valNum = Number(value);
+        if (valNum > product.stock) {
             addToast({
-                title: 'Error',
-                description: `La cantidad ingresada es mayor al stock de ${product.stock} Unidades`,
+                title: 'Error de Stock',
+                description: `La cantidad ingresada supera el stock disponible (${product.stock} Unidades)`,
                 color: 'warning',
             });
             return;
         }
-        product.cantidad = Number(value);
+        if (valNum < 1) return;
+        
         const nuevaOrden = [...orden];
-        nuevaOrden[i] = product;
+        nuevaOrden[i] = { ...product, cantidad: valNum };
         setOrden(nuevaOrden);
-    }
+    };
 
     const removerItem = () => {
-        // if (!i) return;
         const nuevaOrden = [...orden];
         nuevaOrden.splice(i, 1);
         setOrden(nuevaOrden);
-    }
+    };
 
+    const precioUnitario = tipoCliente === 'turista' 
+        ? product.precioTurista 
+        : tipoCliente === 'personal' 
+        ? product.precioPersonal 
+        : product.precioVenta;
 
     return (
-        <li key={product.id} className="flex py-2 px-4">
-            <div className="flex justify-between w-full items-center">
-                <div className='relative w-10 h-10'>
-                    <img
-                        src={product.imagen}
-                        alt={product.nombre}
-                        className="absolute aspect-square object-contain object-center rounded-md"
-                    />
+        <li className="flex items-center justify-between py-3 px-2 transition-colors rounded-xl hover:bg-white/5 group">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+                {/* Image Thumbnail */}
+                <div className="relative w-11 h-11 shrink-0 rounded-xl bg-zinc-950 border border-white/10 overflow-hidden flex items-center justify-center p-1">
+                    {product.imagen ? (
+                        <img
+                            src={product.imagen}
+                            alt={product.nombre}
+                            className="w-full h-full object-contain"
+                        />
+                    ) : (
+                        <TagIcon className="h-5 w-5 text-zinc-500" />
+                    )}
                 </div>
-                <div className='flex flex-col justify-between flex-1 pl-2'>
-                    <h4 className="text-sm ">
-                        <p className="font-medium text-gray-700 hover:text-gray-800">
-                            {product.nombre}
-                        </p>
+
+                {/* Info */}
+                <div className="min-w-0 flex-1">
+                    <h4 className="text-xs font-bold text-zinc-100 truncate group-hover:text-white transition-colors">
+                        {product.nombre}
                     </h4>
-                    <p className="mt-1 text-sm font-medium text-gray-900">
-                        {/* {formatPrice(product.precioVenta)} */}
-                        {tipoCliente === 'natural' && formatPrice(product.precioVenta)}
-                        {tipoCliente === 'turista' && formatPrice(product.precioTurista)}
-                        {tipoCliente === 'personal' && formatPrice(product.precioPersonal)}
+                    <p className="text-xs font-extrabold text-emerald-400 mt-0.5">
+                        {formatPrice(precioUnitario)}
                     </p>
                 </div>
-                <div className="pl-4">
-                    <label htmlFor="cantidad" className="sr-only">
-                        Cantidad
-                    </label>
-                    <input type="number" value={product.cantidad} onChange={(e) => handleChangeSelect(e.target.value)}
-                        className="rounded-md border border-gray-300 text-base font-medium text-gray-700 text-left shadow-sm focus:outline-none focus:ring-1 focus:ring-lime-500 focus:border-lime-500 sm:text-sm max-w-[60px]"
-                        min={1}
-                        max={product.stock}
-                        required
-                    />
-                </div>
-                <div className="ml-4 shrink-0 flow-root">
-                    <button
-                        type="button"
-                        className="cursor-pointer -m-2.5 bg-white/20 rounded-full p-2.5 flex items-center justify-center text-gray-400 hover:text-gray-500"
-                        onClick={() => {
-                            removerItem();
-                        }}
-                    >
-                        <span className="sr-only">Remove</span>
-                        <TrashIcon className="h-5 w-5 text-red-500" aria-hidden="true" />
-                    </button>
-                </div>
+            </div>
+
+            {/* Controls */}
+            <div className="flex items-center gap-3 shrink-0 ml-2">
+                <input
+                    type="number"
+                    value={product.cantidad}
+                    onChange={(e) => handleChangeSelect(e.target.value)}
+                    className="w-14 px-2 py-1 text-xs font-extrabold text-center text-white bg-zinc-950 border border-white/15 rounded-lg focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 shadow-inner"
+                    min={1}
+                    max={product.stock}
+                    required
+                />
+
+                <button
+                    type="button"
+                    className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 transition-all duration-200 cursor-pointer active:scale-95"
+                    onClick={removerItem}
+                    title="Eliminar de la orden"
+                >
+                    <TrashIcon className="h-4 w-4" aria-hidden="true" />
+                </button>
             </div>
         </li>
-    )
-}
+    );
+};
 
-export default ListaOrdenes
+export default ListaOrdenes;

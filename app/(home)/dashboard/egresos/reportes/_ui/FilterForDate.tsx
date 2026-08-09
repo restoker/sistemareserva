@@ -319,7 +319,7 @@ const FilterForDate = () => {
                             <Button
                                 type="submit"
                                 isDisabled={isLoading}
-                                className="w-full h-14 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-zinc-950 font-extrabold hover:brightness-110 shadow-lg shadow-amber-500/20 active:scale-95 transition-all duration-200 flex items-center justify-center gap-2"
+                                className="w-full h-14 rounded-2xl bg-linear-to-r from-amber-400 via-amber-500 to-amber-600 text-zinc-950 font-extrabold hover:brightness-110 shadow-lg shadow-amber-500/20 active:scale-95 transition-all duration-200 flex items-center justify-center gap-2"
                             >
                                 {isLoading ? (
                                     <Spinner size="sm" color="current" />

@@ -1,14 +1,21 @@
 'use server';
 
 import db from "@/server";
-import { revalidatePath } from "next/cache";
 
 export const getReporteFechaAction = async ({ fechaInicial, fechaFinal }: { fechaInicial: Date, fechaFinal: Date }) => {
     try {
+        // Set fechaInicial to start of day (00:00:00.000)
+        const startOfDay = new Date(fechaInicial);
+        startOfDay.setHours(0, 0, 0, 0);
+
+        // Set fechaFinal to end of day (23:59:59.999) so the full day is included
+        const endOfDay = new Date(fechaFinal);
+        endOfDay.setHours(23, 59, 59, 999);
+
         const comprasByDate = await db.query.compras.findMany({
             where: (compras, { and, lte, gte }) => and(
-                lte(compras.createdAt, fechaFinal),
-                gte(compras.createdAt, fechaInicial)
+                gte(compras.createdAt, startOfDay),
+                lte(compras.createdAt, endOfDay),
             ),
             with: {
                 proveedor: {
@@ -31,8 +38,6 @@ export const getReporteFechaAction = async ({ fechaInicial, fechaFinal }: { fech
                 }
             }
         });
-        // console.log(ingresosByDate); 
-        revalidatePath('/dashboard/inventario/reportes');
         return { ok: true, msg: 'Compras obtenidas correctamente', data: comprasByDate };
     } catch (e) {
         // console.log(e);

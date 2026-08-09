@@ -549,7 +549,7 @@ const TablaEgresos = ({ egresos }: { egresos: Egresos[] }) => {
                             selectedKeys={statusFilter}
                             selectionMode="multiple"
                             onSelectionChange={setStatusFilter}
-                            className="p-1.5 bg-zinc-950/95 border border-zinc-800/90 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8),0_0_20px_rgba(16,185,129,0.08)] rounded-2xl text-zinc-200 min-w-[160px]"
+                            className="p-1.5 bg-zinc-950/95 border border-zinc-800/90 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8),0_0_20px_rgba(16,185,129,0.08)] rounded-2xl text-zinc-200 min-w-40"
                         >
                             {statusOptions.map((status) => (
                                 <DropdownItem

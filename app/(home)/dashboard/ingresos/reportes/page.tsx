@@ -4,9 +4,7 @@ import FilterForDate from "./_ui/FilterForDate";
 export default function ReportePorFecha() {
     return (
         <Dashboard>
-            <div className="flex flex-col gap-2">
-                <h1 className="text-2xl font-bold text-lime-400 text-center py-5">Reporte de Ingresos</h1>
-                <p className="text-center text-gray-400 pb-5">Seleccione un rango de fechas para obtener los ingresos</p>
+            <div className="w-full space-y-6 max-w-[1600px] mx-auto pb-12">
                 <FilterForDate />
             </div>
         </Dashboard>

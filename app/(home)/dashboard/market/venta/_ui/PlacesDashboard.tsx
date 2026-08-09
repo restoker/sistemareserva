@@ -153,7 +153,7 @@ const PlacesDashboard = ({ lugares }: { lugares: Lugar[] }) => {
                                                 <BuildingStorefrontIcon className="w-8 h-8" />
                                             </div>
                                         )}
-                                        <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/20 to-transparent" />
+                                        <div className="absolute inset-0 bg-linear-to-t from-zinc-950 via-zinc-950/20 to-transparent" />
 
                                         {/* Status Pill floating */}
                                         <div className="absolute top-3 right-3 z-10">

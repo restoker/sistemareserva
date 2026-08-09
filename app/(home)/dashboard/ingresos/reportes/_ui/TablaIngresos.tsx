@@ -1,6 +1,7 @@
-import type { ChangeEvent, ReactNode, SVGProps } from "react";
-import type { Selection, SortDescriptor } from "@heroui/react";
+'use client';
 
+import type { ChangeEvent, ReactNode } from "react";
+import type { Selection, SortDescriptor } from "@heroui/react";
 import React, { useCallback, useMemo, useState } from "react";
 import {
     Table,
@@ -16,126 +17,35 @@ import {
     DropdownItem,
     Chip,
     Pagination,
+    Input,
 } from "@heroui/react";
-// import { Ingresos } from "@/interfaces";
 import { IngresosResponse } from "./FilterForDate";
 import { useRouter } from "next/navigation";
 import formatPrice from "@/lib/format-price";
-
-export type IconSvgProps = SVGProps<SVGSVGElement> & {
-    size?: number;
-};
+import {
+    MagnifyingGlassIcon,
+    FunnelIcon,
+    Squares2X2Icon,
+    ChevronDownIcon,
+    PlusIcon,
+    EllipsisVerticalIcon,
+    CalendarIcon,
+    UserIcon,
+    CreditCardIcon,
+    PencilSquareIcon,
+} from "@heroicons/react/24/outline";
 
 export function capitalize(s: string) {
     return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "";
 }
 
-export const PlusIcon = ({ size = 24, width, height, ...props }: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height={size || height}
-            role="presentation"
-            viewBox="0 0 24 24"
-            width={size || width}
-            {...props}
-        >
-            <g
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-            >
-                <path d="M6 12h12" />
-                <path d="M12 18V6" />
-            </g>
-        </svg>
-    );
-};
-
-export const VerticalDotsIcon = ({ size = 24, width, height, ...props }: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height={size || height}
-            role="presentation"
-            viewBox="0 0 24 24"
-            width={size || width}
-            {...props}
-        >
-            <path
-                d="M12 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 12c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"
-                fill="currentColor"
-            />
-        </svg>
-    );
-};
-
-export const SearchIcon = (props: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height="1em"
-            role="presentation"
-            viewBox="0 0 24 24"
-            width="1em"
-            {...props}
-        >
-            <path
-                d="M11.5 21C16.7467 21 21 16.7467 21 11.5C21 6.25329 16.7467 2 11.5 2C6.25329 2 2 6.25329 2 11.5C2 16.7467 6.25329 21 11.5 21Z"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-            />
-            <path
-                d="M22 22L20 20"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-            />
-        </svg>
-    );
-};
-
-export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height="1em"
-            role="presentation"
-            viewBox="0 0 24 24"
-            width="1em"
-            {...otherProps}
-        >
-            <path
-                d="m19.92 8.95-6.52 6.52c-.77.77-2.03.77-2.8 0L4.08 8.95"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeMiterlimit={10}
-                strokeWidth={strokeWidth}
-            />
-        </svg>
-    );
-};
-
 export const columns = [
     { name: "ID", uid: "id" },
-    { name: "DESCRIPCION", uid: "descripcion" },
+    { name: "DESCRIPCIÓN", uid: "descripcion" },
     { name: "MONTO", uid: "monto", sortable: true },
     { name: "ESTADO", uid: "estado", sortable: true },
-    { name: "FECHA", uid: "fecha", sortable: true },
+    { name: "FECHA REGISTRO", uid: "fecha", sortable: true },
+    { name: "TIPO PAGO", uid: "tipo" },
     { name: "RESPONSABLE", uid: "responsable" },
     { name: "ACCIONES", uid: "actions" },
 ];
@@ -145,27 +55,7 @@ export const statusOptions = [
     { name: "Anulado", uid: "anulado" },
 ];
 
-export const users = [
-    {
-        id: 1,
-        name: "Tony Reichert",
-        role: "CEO",
-        team: "Management",
-        status: "active",
-        age: "29",
-        avatar: "https://i.pravatar.cc/150?u=a042581f4e29026024d",
-        email: "tony.reichert@example.com",
-    },
-];
-
-// const statusColorMap: Record<string, ChipProps["color"]> = {
-//     activo: "success",
-//     anulado: "danger",
-// };
-
-const INITIAL_VISIBLE_COLUMNS = ["descripcion", "monto", "estado", "fecha", "responsable", "actions"];
-
-type User = (typeof users)[0];
+const INITIAL_VISIBLE_COLUMNS = ["descripcion", "monto", "estado", "fecha", "tipo", "responsable", "actions"];
 
 const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) => {
     const [filterValue, setFilterValue] = useState("");
@@ -174,36 +64,44 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
         new Set(INITIAL_VISIBLE_COLUMNS),
     );
     const [statusFilter, setStatusFilter] = useState<Selection>("all");
-    const [rowsPerPage, setRowsPerPage] = useState(5);
+    const [rowsPerPage, setRowsPerPage] = useState(10);
     const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-        column: "age",
-        direction: "ascending",
+        column: "fecha",
+        direction: "descending",
     });
 
     const router = useRouter();
-
     const [page, setPage] = useState(1);
+
     const hasSearchFilter = Boolean(filterValue);
+
     const headerColumns = useMemo(() => {
         if (visibleColumns === "all") return columns;
         return columns.filter((column) => Array.from(visibleColumns).includes(column.uid));
     }, [visibleColumns]);
 
     const filteredItems = useMemo(() => {
-        let filteredUsers = [...ingresosData];
+        let filtered = [...ingresosData];
 
         if (hasSearchFilter) {
-            filteredUsers = filteredUsers.filter((user) =>
-                user.descripcion.toLowerCase().includes(filterValue.toLowerCase()),
+            const query = filterValue.toLowerCase().trim();
+            filtered = filtered.filter(
+                (item) =>
+                    (item.descripcion && item.descripcion.toLowerCase().includes(query)) ||
+                    (item.monto && item.monto.toString().includes(query)) ||
+                    (item.createdByUser?.name && item.createdByUser.name.toLowerCase().includes(query)) ||
+                    (item.tipoPago?.nombre && item.tipoPago.nombre.toLowerCase().includes(query))
             );
         }
+
         if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
-            filteredUsers = filteredUsers.filter((user) =>
-                Array.from(statusFilter).includes(user.estado!),
+            filtered = filtered.filter((item) =>
+                item.estado ? Array.from(statusFilter).includes(item.estado) : false
             );
         }
-        return filteredUsers;
-    }, [users, filterValue, statusFilter]);
+
+        return filtered;
+    }, [ingresosData, filterValue, statusFilter]);
 
     const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
 
@@ -216,8 +114,20 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
 
     const sortedItems = useMemo(() => {
         return [...items].sort((a: IngresosResponse, b: IngresosResponse) => {
-            const first = a[sortDescriptor.column as keyof IngresosResponse] as number;
-            const second = b[sortDescriptor.column as keyof IngresosResponse] as number;
+            let first: string | number = (a[sortDescriptor.column as keyof IngresosResponse] as string | number) ?? "";
+            let second: string | number = (b[sortDescriptor.column as keyof IngresosResponse] as string | number) ?? "";
+
+            if (sortDescriptor.column === "monto") {
+                first = Number(a.monto) || 0;
+                second = Number(b.monto) || 0;
+            } else if (sortDescriptor.column === "fecha" || sortDescriptor.column === "createdAt") {
+                first = new Date(a.createdAt || 0).getTime();
+                second = new Date(b.createdAt || 0).getTime();
+            } else if (typeof first === "string" && typeof second === "string") {
+                first = first.toLowerCase();
+                second = second.toLowerCase();
+            }
+
             const cmp = first < second ? -1 : first > second ? 1 : 0;
 
             return sortDescriptor.direction === "descending" ? -cmp : cmp;
@@ -225,63 +135,102 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
     }, [sortDescriptor, items]);
 
     const renderCell = useCallback((ingreso: IngresosResponse, columnKey: React.Key) => {
-        const cellValue = ingreso[columnKey as keyof IngresosResponse];
-
         switch (columnKey) {
             case "descripcion":
                 return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-white">{ingreso.descripcion}</p>
+                    <div className="max-w-[280px]">
+                        <p className="text-xs text-zinc-200 line-clamp-2 leading-relaxed" title={ingreso.descripcion}>
+                            {ingreso.descripcion || "Sin descripción"}
+                        </p>
                     </div>
                 );
             case "monto":
                 return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-white">{formatPrice(ingreso.monto)}</p>
+                    <div className="font-mono text-sm font-bold tracking-tight text-lime-400">
+                        {formatPrice(Number(ingreso.monto) || 0)}
                     </div>
                 );
-
             case "estado":
+                const isActivo = ingreso.estado === "activo";
+                const isAnulado = ingreso.estado === "anulado";
+
                 return (
-                    <Chip className="capitalize" color={ingreso.estado === "activo" ? "success" : "danger"} size="sm" variant="flat">
-                        {ingreso.estado}
-                    </Chip>
+                    <div className="flex items-center">
+                        <span
+                            className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold tracking-wide capitalize transition-all duration-300 border backdrop-blur-md ${isActivo
+                                    ? "bg-lime-500/10 text-lime-300 border-lime-500/30 shadow-[0_0_14px_rgba(132,204,22,0.2)]"
+                                    : isAnulado
+                                        ? "bg-rose-500/10 text-rose-300 border-rose-500/30 shadow-[0_0_14px_rgba(244,63,94,0.2)]"
+                                        : "bg-zinc-800/80 text-zinc-300 border-zinc-700"
+                                }`}
+                        >
+                            <span className="relative flex h-2 w-2">
+                                {isActivo && (
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-lime-400 opacity-75" />
+                                )}
+                                <span
+                                    className={`relative inline-flex rounded-full h-2 w-2 ${isActivo ? "bg-lime-400" : isAnulado ? "bg-rose-400" : "bg-zinc-400"
+                                        }`}
+                                />
+                            </span>
+                            <span>{ingreso.estado || "Desconocido"}</span>
+                        </span>
+                    </div>
                 );
             case "fecha":
                 return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-white">{new Date(ingreso.createdAt!).toLocaleDateString()}</p>
+                    <div className="flex items-center gap-1.5 text-xs text-zinc-300 font-mono">
+                        <CalendarIcon className="w-3.5 h-3.5 text-zinc-500" />
+                        <span>{ingreso.createdAt ? new Date(ingreso.createdAt).toLocaleDateString('es-PE') : 'N/A'}</span>
+                    </div>
+                );
+            case "tipo":
+                return (
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-800/80 border border-zinc-700/60 text-zinc-200 text-xs font-medium">
+                        <CreditCardIcon className="w-3.5 h-3.5 text-lime-400" />
+                        <span>{ingreso.tipoPago?.nombre || "General"}</span>
                     </div>
                 );
             case "responsable":
                 return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-white">{ingreso.createdByUser.name}</p>
+                    <div className="flex items-center gap-1.5 text-xs text-zinc-300">
+                        <UserIcon className="w-3.5 h-3.5 text-zinc-500" />
+                        <span>{ingreso.createdByUser?.name || "Sistema"}</span>
                     </div>
                 );
             case "actions":
                 return (
-                    <Dropdown>
+                    <Dropdown className="bg-transparent" backdrop="transparent" placement="bottom-end">
                         <DropdownTrigger>
-                            <Button isIconOnly size="sm" variant="light">
-                                <VerticalDotsIcon className="text-default-900" />
+                            <Button
+                                isIconOnly
+                                size="sm"
+                                variant="light"
+                                className="text-zinc-400 hover:text-white hover:bg-zinc-800/80 transition-colors rounded-xl h-8 w-8"
+                            >
+                                <EllipsisVerticalIcon className="w-4 h-4" />
                             </Button>
                         </DropdownTrigger>
-                        <DropdownMenu>
-                            <DropdownItem key="view">View</DropdownItem>
-                            <DropdownItem key="edit">Edit</DropdownItem>
-                            <DropdownItem key="delete">Delete</DropdownItem>
+                        <DropdownMenu
+                            aria-label="Acciones"
+                            variant="flat"
+                            className="p-1.5 bg-zinc-950/95 border border-zinc-800/90 backdrop-blur-2xl shadow-xl rounded-2xl min-w-[150px]"
+                        >
+                            <DropdownItem
+                                key="edit"
+                                className="text-zinc-200 hover:text-lime-300 rounded-xl px-3 py-2 text-xs font-medium"
+                                startContent={<PencilSquareIcon className="w-4 h-4 text-lime-400" />}
+                                onPress={() => router.push(`/dashboard/ingresos/${ingreso.id}`)}
+                            >
+                                Editar ingreso
+                            </DropdownItem>
                         </DropdownMenu>
                     </Dropdown>
                 );
             default:
-                return cellValue;
+                return (ingreso[columnKey as keyof IngresosResponse] as React.ReactNode) ?? "-";
         }
-    }, []);
+    }, [router]);
 
     const onNextPage = useCallback(() => {
         if (page < pages) {
@@ -309,170 +258,170 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
         }
     }, []);
 
-    // const onClear = useCallback(() => {
-    //     setFilterValue("");
-    //     setPage(1);
-    // }, []);
-
-    const topContent = useMemo(() => {
-        return (
-            <div className="flex flex-col gap-4">
-                <div className="flex justify-between gap-3 items-end">
-                    {/* <Input
-                        isClearable
-                        disabled
-                        className="w-full sm:max-w-[44%] opacity-0"
-                        placeholder="Search by description..."
-                        startContent={<SearchIcon />}
-                        value={filterValue}
-                        onClear={() => onClear()}
-                        onValueChange={onSearchChange}
-                    /> */}
-                    <div className="w-full" />
-                    <div className="flex gap-3">
-                        <Dropdown>
-                            <DropdownTrigger className="hidden sm:flex">
-                                <Button endContent={<ChevronDownIcon className="text-small" />} variant="flat">
-                                    Status
-                                </Button>
-                            </DropdownTrigger>
-                            <DropdownMenu
-                                disallowEmptySelection
-                                aria-label="Table Columns"
-                                closeOnSelect={false}
-                                selectedKeys={statusFilter}
-                                selectionMode="multiple"
-                                onSelectionChange={setStatusFilter}
-                            >
-                                {statusOptions.map((status) => (
-                                    <DropdownItem key={status.uid} className="capitalize">
-                                        {capitalize(status.name)}
-                                    </DropdownItem>
-                                ))}
-                            </DropdownMenu>
-                        </Dropdown>
-                        <Dropdown>
-                            <DropdownTrigger className="hidden sm:flex">
-                                <Button endContent={<ChevronDownIcon className="text-small" />} variant="flat">
-                                    Columns
-                                </Button>
-                            </DropdownTrigger>
-                            <DropdownMenu
-                                disallowEmptySelection
-                                aria-label="Table Columns"
-                                closeOnSelect={false}
-                                selectedKeys={visibleColumns}
-                                selectionMode="multiple"
-                                onSelectionChange={setVisibleColumns}
-                            >
-                                {columns.map((column) => (
-                                    <DropdownItem key={column.uid} className="capitalize">
-                                        {capitalize(column.name)}
-                                    </DropdownItem>
-                                ))}
-                            </DropdownMenu>
-                        </Dropdown>
-                        <Button
-                            color="success"
-                            endContent={<PlusIcon />}
-                            onPress={() => router.push('/dashboard/ingresos/new')}
-                        >
-                            Agregar Ingreso
-                        </Button>
-                    </div>
-                </div>
-                <div className="flex justify-between items-center">
-                    <span className="text-default-400 text-small">Total {ingresosData.length} ingresos</span>
-                    <label className="flex items-center text-default-400 text-small">
-                        Filas por pagina:
-                        <select
-                            className="bg-transparent outline-solid outline-transparent text-default-400 text-small"
-                            onChange={onRowsPerPageChange}
-                        >
-                            <option value="5">5</option>
-                            <option value="10">10</option>
-                            <option value="15">15</option>
-                        </select>
-                    </label>
-                </div>
-            </div>
-        );
-    }, [
-        filterValue,
-        statusFilter,
-        visibleColumns,
-        onSearchChange,
-        onRowsPerPageChange,
-        users.length,
-        hasSearchFilter,
-    ]);
-
-    const bottomContent = useMemo(() => {
-        return (
-            <div className="py-2 px-2 flex justify-between items-center">
-                <span className="w-[30%] text-small text-default-400">
-                    {selectedKeys === "all"
-                        ? "Todos los items seleccionados"
-                        : `${selectedKeys.size} de ${filteredItems.length} seleccionados`}
-                </span>
-                <Pagination
-                    isCompact
-                    showControls
-                    showShadow
-                    color="success"
-                    page={page}
-                    total={pages}
-                    onChange={setPage}
-                />
-                <div className="hidden sm:flex w-[30%] justify-end gap-2">
-                    <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onPreviousPage}>
-                        Previous
-                    </Button>
-                    <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onNextPage}>
-                        Next
-                    </Button>
-                </div>
-            </div>
-        );
-    }, [selectedKeys, items.length, page, pages, hasSearchFilter]);
+    const onClear = useCallback(() => {
+        setFilterValue("");
+        setPage(1);
+    }, []);
 
     return (
-        <Table
-            isHeaderSticky
-            aria-label="Example table with custom cells, pagination and sorting"
-            bottomContent={bottomContent}
-            bottomContentPlacement="outside"
-            classNames={{
-                wrapper: "max-h-[382px]",
-            }}
-            selectedKeys={selectedKeys}
-            // selectionMode="multiple"
-            sortDescriptor={sortDescriptor}
-            topContent={topContent}
-            topContentPlacement="outside"
-            onSelectionChange={setSelectedKeys}
-            onSortChange={setSortDescriptor}
-        >
-            <TableHeader columns={headerColumns}>
-                {(column) => (
-                    <TableColumn
-                        key={column.uid}
-                        align={column.uid === "actions" ? "center" : "start"}
-                        allowsSorting={column.sortable}
+        <div className="space-y-4">
+            {/* Toolbar */}
+            <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
+                <div className="w-full sm:w-80">
+                    <Input
+                        isClearable
+                        placeholder="Filtrar por descripción o responsable..."
+                        startContent={<MagnifyingGlassIcon className="w-4 h-4 text-zinc-400" />}
+                        value={filterValue}
+                        onClear={onClear}
+                        onValueChange={onSearchChange}
+                        variant="bordered"
+                        classNames={{
+                            inputWrapper: "bg-zinc-950/60 border-zinc-800 hover:border-lime-500/50 focus-within:!border-lime-500 transition-colors h-10 rounded-xl",
+                            input: "text-zinc-200 text-xs placeholder:text-zinc-500",
+                            clearButton: "text-zinc-400 hover:text-rose-400",
+                        }}
+                    />
+                </div>
+
+                <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+                    <Dropdown backdrop="transparent">
+                        <DropdownTrigger>
+                            <Button
+                                variant="bordered"
+                                className="border-zinc-800 bg-zinc-950/40 text-zinc-300 hover:border-zinc-700 h-10 rounded-xl font-medium text-xs"
+                                startContent={<FunnelIcon className="w-3.5 h-3.5 text-lime-400" />}
+                                endContent={<ChevronDownIcon className="w-3 h-3 text-zinc-500" />}
+                            >
+                                Estado
+                            </Button>
+                        </DropdownTrigger>
+                        <DropdownMenu
+                            disallowEmptySelection
+                            aria-label="Filtrar estado"
+                            closeOnSelect={false}
+                            selectedKeys={statusFilter}
+                            selectionMode="multiple"
+                            onSelectionChange={setStatusFilter}
+                            className="p-1.5 bg-zinc-950/95 border border-zinc-800/90 backdrop-blur-2xl shadow-xl rounded-2xl text-zinc-200 min-w-36"
+                        >
+                            {statusOptions.map((status) => (
+                                <DropdownItem
+                                    key={status.uid}
+                                    className="capitalize rounded-xl px-3 py-2 text-xs font-medium data-[hover=true]:bg-zinc-800/80 data-[hover=true]:text-lime-300"
+                                >
+                                    {status.name}
+                                </DropdownItem>
+                            ))}
+                        </DropdownMenu>
+                    </Dropdown>
+
+                    <Dropdown backdrop="transparent">
+                        <DropdownTrigger>
+                            <Button
+                                variant="bordered"
+                                className="border-zinc-800 bg-zinc-950/40 text-zinc-300 hover:border-zinc-700 h-10 rounded-xl font-medium text-xs"
+                                startContent={<Squares2X2Icon className="w-3.5 h-3.5 text-indigo-400" />}
+                                endContent={<ChevronDownIcon className="w-3 h-3 text-zinc-500" />}
+                            >
+                                Columnas
+                            </Button>
+                        </DropdownTrigger>
+                        <DropdownMenu
+                            disallowEmptySelection
+                            aria-label="Columnas"
+                            closeOnSelect={false}
+                            selectedKeys={visibleColumns}
+                            selectionMode="multiple"
+                            onSelectionChange={setVisibleColumns}
+                            className="p-1.5 bg-zinc-950/95 border border-zinc-800/90 backdrop-blur-2xl shadow-xl rounded-2xl text-zinc-200 min-w-[170px]"
+                        >
+                            {columns.map((column) => (
+                                <DropdownItem
+                                    key={column.uid}
+                                    className="capitalize rounded-xl px-3 py-2 text-xs font-medium data-[hover=true]:bg-zinc-800/80 data-[hover=true]:text-indigo-300"
+                                >
+                                    {capitalize(column.name)}
+                                </DropdownItem>
+                            ))}
+                        </DropdownMenu>
+                    </Dropdown>
+
+                    <Button
+                        className="bg-linear-to-r from-lime-400 via-emerald-500 to-teal-500 text-zinc-950 font-bold shadow-md hover:scale-[1.02] active:scale-[0.98] transition-all h-10 px-4 rounded-xl text-xs"
+                        endContent={<PlusIcon className="w-3.5 h-3.5 stroke-3" />}
+                        onPress={() => router.push('/dashboard/ingresos/new')}
                     >
-                        {column.name}
-                    </TableColumn>
-                )}
-            </TableHeader>
-            <TableBody emptyContent={"No users found"} items={sortedItems}>
-                {(item) => (
-                    <TableRow key={item.id}>
-                        {(columnKey) => <TableCell>{renderCell(item, columnKey) as ReactNode}</TableCell>}
-                    </TableRow>
-                )}
-            </TableBody>
-        </Table>
+                        Nuevo Ingreso
+                    </Button>
+                </div>
+            </div>
+
+            {/* Table */}
+            <Table
+                isHeaderSticky
+                aria-label="Tabla de consulta de ingresos por rango de fechas"
+                selectedKeys={selectedKeys}
+                selectionMode="none"
+                sortDescriptor={sortDescriptor}
+                onSortChange={setSortDescriptor}
+                classNames={{
+                    wrapper: "max-h-[500px] bg-transparent p-0 shadow-none",
+                    th: "bg-zinc-950/90 text-zinc-400 font-semibold text-[11px] uppercase tracking-wider py-3.5 border-b border-zinc-800/80 backdrop-blur-md",
+                    td: "py-3 border-b border-zinc-800/40 group-hover:bg-zinc-800/30 transition-colors",
+                }}
+            >
+                <TableHeader columns={headerColumns}>
+                    {(column) => (
+                        <TableColumn
+                            key={column.uid}
+                            align={column.uid === "actions" ? "center" : column.uid === "monto" ? "start" : "start"}
+                            allowsSorting={column.sortable}
+                        >
+                            {column.name}
+                        </TableColumn>
+                    )}
+                </TableHeader>
+                <TableBody
+                    emptyContent={<p className="py-8 text-center text-zinc-400 text-xs">No hay ingresos registrados en el periodo seleccionado</p>}
+                    items={sortedItems}
+                >
+                    {(item) => (
+                        <TableRow key={item.id} className="group cursor-pointer">
+                            {(columnKey) => <TableCell>{renderCell(item, columnKey) as ReactNode}</TableCell>}
+                        </TableRow>
+                    )}
+                </TableBody>
+            </Table>
+
+            {/* Pagination Controls */}
+            <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400">
+                <span>
+                    Mostrando <strong className="text-zinc-200">{filteredItems.length > 0 ? (page - 1) * rowsPerPage + 1 : 0}</strong> a{" "}
+                    <strong className="text-zinc-200">{Math.min(page * rowsPerPage, filteredItems.length)}</strong> de{" "}
+                    <strong className="text-zinc-200">{filteredItems.length}</strong> resultados
+                </span>
+
+                <div className="flex items-center gap-3">
+                    <Pagination
+                        isCompact
+                        showControls
+                        color="success"
+                        page={page}
+                        total={pages}
+                        onChange={setPage}
+                        classNames={{
+                            wrapper: "gap-1",
+                            item: "bg-zinc-900 text-zinc-400 border border-zinc-800 font-mono text-xs rounded-xl hover:text-white",
+                            cursor: "bg-lime-400 text-zinc-950 font-bold",
+                            prev: "bg-zinc-900 border border-zinc-800 text-zinc-400 rounded-xl",
+                            next: "bg-zinc-900 border border-zinc-800 text-zinc-400 rounded-xl",
+                        }}
+                    />
+                </div>
+            </div>
+        </div>
     );
-}
+};
 
 export default TablaIngresos;

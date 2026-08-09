@@ -520,6 +520,7 @@ export const caja = pgTable('caja', {
 //     fechaCreada: timestamp('fecha_creada', { mode: 'date', withTimezone: true }),
 // })
 
+// compras que se hacen a proveedores.
 export const compras = pgTable('compras', {
     id: text("id")
         .primaryKey()

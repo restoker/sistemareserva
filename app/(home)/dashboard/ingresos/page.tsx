@@ -32,7 +32,7 @@ export default async function IngresosPage() {
                                 </span>
                                 Módulo de Gestión Financiera
                             </div>
-                            <h1 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">
+                            <h1 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight leading-tight">
                                 Control de <span className="text-transparent bg-clip-text bg-linear-to-r from-lime-400 via-emerald-400 to-teal-300">Ingresos</span>
                             </h1>
                             <p className="text-sm md:text-base text-zinc-400 max-w-2xl leading-relaxed">

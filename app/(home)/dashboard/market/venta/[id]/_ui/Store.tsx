@@ -224,7 +224,7 @@ const Store = ({ productos, pagination, habitacionesOcuapdas, lugarId, tiposComp
                     <div className={clsx(
                         'relative overflow-hidden rounded-2xl p-4 md:p-5 mb-6 backdrop-blur-xl transition-all duration-300 border-2',
                         tipoCliente === ''
-                            ? 'bg-gradient-to-r from-amber-950/60 via-zinc-900/90 to-amber-950/60 border-amber-500/70 shadow-2xl shadow-amber-500/15'
+                            ? 'bg-linear-to-r from-amber-950/60 via-zinc-900/90 to-amber-950/60 border-amber-500/70 shadow-2xl shadow-amber-500/15'
                             : 'bg-zinc-900/60 border-white/10'
                     )}>
                         {/* Background Ambient Glow for Unselected State */}
@@ -618,7 +618,7 @@ const Store = ({ productos, pagination, habitacionesOcuapdas, lugarId, tiposComp
                                             'w-full py-4 px-6 rounded-2xl font-extrabold text-base transition-all duration-300 flex items-center justify-center gap-2 shadow-xl',
                                             orden.length === 0
                                                 ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed border border-white/5 shadow-none'
-                                                : 'bg-gradient-to-r from-lime-500 to-teal-400 text-zinc-950 hover:from-lime-400 hover:to-teal-300 shadow-lime-500/25 hover:shadow-lime-500/40 hover:scale-[1.02] active:scale-[0.98] cursor-pointer'
+                                                : 'bg-linear-to-r from-lime-500 to-teal-400 text-zinc-950 hover:from-lime-400 hover:to-teal-300 shadow-lime-500/25 hover:shadow-lime-500/40 hover:scale-[1.02] active:scale-[0.98] cursor-pointer'
                                         )}
                                     >
                                         <SparklesIcon className="h-5 w-5" />

@@ -253,7 +253,7 @@ const ModalPayOrder = ({
                                     <div className="absolute bottom-0 left-0 -mb-16 -ml-16 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
                                     {/* Inner Core Enclosure */}
-                                    <div className="relative rounded-[2rem] bg-zinc-900/90 border border-white/10 p-5 sm:p-8 backdrop-blur-xl overflow-hidden">
+                                    <div className="relative rounded-4xl bg-zinc-900/90 border border-white/10 p-5 sm:p-8 backdrop-blur-xl overflow-hidden">
 
                                         {/* Modal Header */}
                                         <div className="flex items-center justify-between pb-6 mb-6 border-b border-white/10">
@@ -262,7 +262,7 @@ const ModalPayOrder = ({
                                                     <SparklesIcon className="h-3.5 w-3.5" />
                                                     Terminal de Venta & Emisión
                                                 </div>
-                                                <h2 className="text-2xl sm:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-lime-400 via-emerald-300 to-teal-300 tracking-tight">
+                                                <h2 className="text-2xl sm:text-3xl font-extrabold text-transparent bg-clip-text bg-linear-to-r from-lime-400 via-emerald-300 to-teal-300 tracking-tight">
                                                     Procesar Pago de Orden
                                                 </h2>
                                             </div>
@@ -623,7 +623,7 @@ const ModalPayOrder = ({
                                                     <div className="mt-8 space-y-3 pt-4 border-t border-white/10">
                                                         <button
                                                             type="submit"
-                                                            className="w-full py-3.5 px-6 rounded-xl font-black text-sm bg-gradient-to-r from-lime-500 to-emerald-400 text-zinc-950 shadow-lg shadow-lime-500/25 hover:shadow-lime-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 group"
+                                                            className="w-full py-3.5 px-6 rounded-xl font-black text-sm bg-linear-to-r from-lime-500 to-emerald-400 text-zinc-950 shadow-lg shadow-lime-500/25 hover:shadow-lime-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 group"
                                                         >
                                                             <SparklesIcon className="h-4 w-4" />
                                                             <span>Cobrar Orden</span>

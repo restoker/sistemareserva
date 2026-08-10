@@ -586,14 +586,14 @@ const FormNewProduct = ({
                         isDisabled={isSubmitting}
                         className="bg-lime-500 hover:bg-lime-400 text-zinc-950 font-extrabold text-sm rounded-xl px-8 py-5 shadow-lg shadow-lime-950/60 transition-all border border-lime-400/30 cursor-pointer"
                         startContent={
-                            isSubmitting ? undefined : <CheckIcon className="w-4 h-4 stroke-[3]" />
+                            isSubmitting ? undefined : <CheckIcon className="w-4 h-4 stroke-3" />
                         }
                     >
                         {isSubmitting
                             ? 'Guardando...'
                             : editMode
-                            ? 'Guardar Cambios'
-                            : 'Crear Producto'}
+                                ? 'Guardar Cambios'
+                                : 'Crear Producto'}
                     </Button>
                 </motion.div>
             </form>

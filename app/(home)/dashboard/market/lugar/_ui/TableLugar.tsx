@@ -1,6 +1,6 @@
 'use client';
 
-import React from "react";
+import React, { useRef, useState, useMemo, useCallback } from "react";
 import type { SVGProps } from "react";
 import type { Selection, ChipProps, SortDescriptor } from "@heroui/react";
 import {
@@ -19,17 +19,16 @@ import {
     TableRow,
     TableCell,
     useDisclosure,
+    Tooltip,
 } from "@heroui/react";
-// import ModalNewCategoryForm from "./ModalNewCategoryForm";
-// import { CategoriaProducto, Lugar } from "@/interfaces";
-// import ModalDeleteCategoria from "./ModalDeleteCategoria";
-// import { categoryStore } from "@/store/categoryStore";
+import { Icon } from "@iconify/react";
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
 import ModalNewLugarForm from "./ModalNewLugarForm";
+import ModalDeleteLugar from "./ModalDeleteLugar";
 import { Lugar } from "@/interfaces";
 import { useRouter } from "next/navigation";
-import ModalDeleteLugar from "./ModalDeleteLugar";
 import { lugarStore } from "@/store/lugarStore";
-// import { success } from "zod";
 
 export type IconSvgProps = SVGProps<SVGSVGElement> & {
     size?: number;
@@ -39,398 +38,625 @@ export function capitalize(s: string) {
     return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "";
 }
 
-export const PlusIcon = ({ size = 24, width, height, ...props }: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height={size || height}
-            role="presentation"
-            viewBox="0 0 24 24"
-            width={size || width}
-            {...props}
-        >
-            <g
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-            >
-                <path d="M6 12h12" />
-                <path d="M12 18V6" />
-            </g>
-        </svg>
-    );
-};
-
-export const VerticalDotsIcon = ({ size = 24, width, height, ...props }: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height={size || height}
-            role="presentation"
-            viewBox="0 0 24 24"
-            width={size || width}
-            {...props}
-        >
-            <path
-                d="M12 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 12c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"
-                fill="currentColor"
-            />
-        </svg>
-    );
-};
-
-export const SearchIcon = (props: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height="1em"
-            role="presentation"
-            viewBox="0 0 24 24"
-            width="1em"
-            {...props}
-        >
-            <path
-                d="M11.5 21C16.7467 21 21 16.7467 21 11.5C21 6.25329 16.7467 2 11.5 2C6.25329 2 2 6.25329 2 11.5C2 16.7467 6.25329 21 11.5 21Z"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-            />
-            <path
-                d="M22 22L20 20"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-            />
-        </svg>
-    );
-};
-
-export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height="1em"
-            role="presentation"
-            viewBox="0 0 24 24"
-            width="1em"
-            {...otherProps}
-        >
-            <path
-                d="m19.92 8.95-6.52 6.52c-.77.77-2.03.77-2.8 0L4.08 8.95"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeMiterlimit={10}
-                strokeWidth={strokeWidth}
-            />
-        </svg>
-    );
-};
-
 export const columns = [
     { name: "ID", uid: "id" },
-    { name: "NOMBRE", uid: "nombre" },
+    { name: "NOMBRE DEL LUGAR", uid: "nombre" },
     { name: "ESTADO", uid: "activo", sortable: true },
-    { name: "ACTIONS", uid: "actions" },
+    { name: "ACCIONES", uid: "actions" },
 ];
 
 export const statusOptions = [
-    { name: "Activo", uid: "active" },
-    { name: "Inactivo", uid: "inactive" }
+    { name: "Todos", uid: "all" },
+    { name: "Activos", uid: "active" },
+    { name: "Inactivos", uid: "inactive" },
 ];
-
-// export const users = [
-//     {
-//         id: 1,
-//         nombre: "Tony Reichert",
-//         estado: "active",
-//     },
-// ];
-
-const statusColorMap: Record<string, ChipProps["color"]> = {
-    success: "success",
-    danger: "danger",
-};
 
 const INITIAL_VISIBLE_COLUMNS = ["id", "nombre", "activo", "actions"];
 
-// type User = (typeof users)[0];
-
 const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
+    const containerRef = useRef<HTMLDivElement>(null);
     const { handleLugarId, handleOpen } = lugarStore();
     const { isOpen, onOpen, onOpenChange, onClose } = useDisclosure();
     const router = useRouter();
-    const [filterValue, setFilterValue] = React.useState("");
-    const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
-    const [visibleColumns, setVisibleColumns] = React.useState<Selection>(
+
+    const [filterValue, setFilterValue] = useState("");
+    const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
+    const [visibleColumns, setVisibleColumns] = useState<Selection>(
         new Set(INITIAL_VISIBLE_COLUMNS),
     );
-    const [statusFilter, setStatusFilter] = React.useState<Selection>("all");
-    const [rowsPerPage, setRowsPerPage] = React.useState(5);
-    const [sortDescriptor, setSortDescriptor] = React.useState<SortDescriptor>({
-        column: "age",
+    const [statusFilter, setStatusFilter] = useState<string>("all");
+    const [rowsPerPage, setRowsPerPage] = useState(6);
+    const [viewMode, setViewMode] = useState<"table" | "grid">("table");
+    const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
+        column: "nombre",
         direction: "ascending",
     });
+    const [page, setPage] = useState(1);
 
-    const [page, setPage] = React.useState(1);
+    // GSAP Entrance Animations
+    useGSAP(() => {
+        if (!containerRef.current) return;
+        const ctx = gsap.context(() => {
+            gsap.fromTo(
+                ".gsap-hero",
+                { opacity: 0, y: -20 },
+                { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }
+            );
+            gsap.fromTo(
+                ".gsap-bento-card",
+                { opacity: 0, y: 25, scale: 0.96 },
+                {
+                    opacity: 1,
+                    y: 0,
+                    scale: 1,
+                    duration: 0.5,
+                    stagger: 0.1,
+                    ease: "back.out(1.2)",
+                    delay: 0.15,
+                }
+            );
+            gsap.fromTo(
+                ".gsap-toolbar",
+                { opacity: 0, y: 15 },
+                { opacity: 1, y: 0, duration: 0.5, ease: "power2.out", delay: 0.35 }
+            );
+            gsap.fromTo(
+                ".gsap-data-content",
+                { opacity: 0, y: 20 },
+                { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", delay: 0.45 }
+            );
+        }, containerRef);
+
+        return () => ctx.revert();
+    }, [viewMode]);
+
+    // Live Metrics Calculations
+    const totalLugares = lugares.length;
+    const activosCount = useMemo(
+        () => lugares.filter((l) => Boolean(l.activo)).length,
+        [lugares]
+    );
+    const inactivosCount = totalLugares - activosCount;
+    const porcentajeActivos = totalLugares > 0 ? Math.round((activosCount / totalLugares) * 100) : 0;
 
     const hasSearchFilter = Boolean(filterValue);
 
-    const headerColumns = React.useMemo(() => {
+    const headerColumns = useMemo(() => {
         if (visibleColumns === "all") return columns;
         return columns.filter((column) => Array.from(visibleColumns).includes(column.uid));
     }, [visibleColumns]);
 
-    const filteredItems = React.useMemo(() => {
-        let filteredUsers = [...lugares];
+    const filteredItems = useMemo(() => {
+        let items = [...lugares];
 
         if (hasSearchFilter) {
-            filteredUsers = filteredUsers.filter((lugar) =>
-                lugar.nombre.toLowerCase().includes(filterValue.toLowerCase()),
+            items = items.filter((lugar) =>
+                lugar.nombre.toLowerCase().includes(filterValue.toLowerCase()) ||
+                lugar.id.toLowerCase().includes(filterValue.toLowerCase())
             );
         }
-        // if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
-        //   filteredUsers = filteredUsers.filter((categoria) =>
-        //     Array.from(statusFilter).includes(categoria.activo),
-        //);
-        //}
-        return filteredUsers;
-    }, [lugares, filterValue]);
+
+        if (statusFilter === "active") {
+            items = items.filter((lugar) => Boolean(lugar.activo));
+        } else if (statusFilter === "inactive") {
+            items = items.filter((lugar) => !Boolean(lugar.activo));
+        }
+
+        return items;
+    }, [lugares, filterValue, statusFilter, hasSearchFilter]);
 
     const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
 
-    const items = React.useMemo(() => {
+    const items = useMemo(() => {
         const start = (page - 1) * rowsPerPage;
         const end = start + rowsPerPage;
-
         return filteredItems.slice(start, end);
     }, [page, filteredItems, rowsPerPage]);
 
-    const sortedItems = React.useMemo(() => {
+    const sortedItems = useMemo(() => {
         return [...items].sort((a: Lugar, b: Lugar) => {
-            const first = a[sortDescriptor.column as keyof Lugar] as string;
-            const second = b[sortDescriptor.column as keyof Lugar] as string;
+            const first = (a[sortDescriptor.column as keyof Lugar] ?? "") as string;
+            const second = (b[sortDescriptor.column as keyof Lugar] ?? "") as string;
             const cmp = first < second ? -1 : first > second ? 1 : 0;
-
             return sortDescriptor.direction === "descending" ? -cmp : cmp;
         });
     }, [sortDescriptor, items]);
 
-    const renderCell = React.useCallback((user: Lugar, columnKey: React.Key) => {
-        const cellValue = user[columnKey as keyof Lugar];
+    const handleEditLugar = (id: string) => {
+        router.push(`/dashboard/market/lugar?id=${id}`);
+        onOpen();
+    };
 
+    const handleDeleteLugar = (id: string) => {
+        handleLugarId(id);
+        handleOpen(true);
+    };
+
+    const handleCreateNew = () => {
+        router.push("/dashboard/market/lugar");
+        onOpen();
+    };
+
+    const renderCell = useCallback((lugar: Lugar, columnKey: React.Key) => {
         switch (columnKey) {
             case "id":
                 return (
-                    <div className="flex flex-col max-w-md">
-                        <p className="text-bold text-small capitalize text-white">{cellValue}</p>
-                        {/*<p className="text-bold text-tiny capitalize text-default-400">{user.id}</p>*/}
+                    <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs text-zinc-400 bg-zinc-800/80 px-2.5 py-1 rounded-md border border-zinc-700/50">
+                            #{lugar.id}
+                        </span>
                     </div>
                 );
 
             case "nombre":
                 return (
-                    <div className="flex flex-col">
-                        <p className="text-bold text-small capitalize text-white">{cellValue}</p>
-                        {/*<p className="text-bold text-tiny capitalize text-default-400">{user.nombre}</p>*/}
+                    <div className="flex items-center gap-3 py-1">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-lime-500/20 to-teal-600/10 border border-lime-500/30 text-lime-400 font-bold">
+                            {lugar.nombre.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="flex flex-col">
+                            <span className="font-semibold text-white text-sm tracking-wide">
+                                {lugar.nombre}
+                            </span>
+                            <span className="text-xs text-zinc-400">Punto de venta</span>
+                        </div>
                     </div>
                 );
 
             case "activo":
                 return (
-                    <Chip
-                        // className={
-                        //     cn(`${user.activo ? "bg-lime-400/60" : "bg-red-400/60"}`, 'text-white')
-                        // }
-                        color={statusColorMap[user.activo ? "success" : "danger"]}
-                        size="sm"
-                        variant="flat"
-                    >
-                        {/* <span className="text-white font-bold"> */}
-                        {/*{cellValue}*/}
-                        {user.activo ? "Activo" : "Inactivo"}
-                        {/* </span> */}
-                    </Chip>
+                    <div className="flex items-center gap-2">
+                        {lugar.activo ? (
+                            <Chip
+                                classNames={{
+                                    base: "bg-lime-500/15 border border-lime-500/30 py-1 px-2.5",
+                                    content: "text-lime-300 font-medium text-xs flex items-center gap-1.5",
+                                }}
+                                variant="flat"
+                            >
+                                <span className="relative flex h-2 w-2">
+                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-lime-400 opacity-75"></span>
+                                    <span className="relative inline-flex rounded-full h-2 w-2 bg-lime-500"></span>
+                                </span>
+                                Activo
+                            </Chip>
+                        ) : (
+                            <Chip
+                                classNames={{
+                                    base: "bg-rose-500/15 border border-rose-500/30 py-1 px-2.5",
+                                    content: "text-rose-300 font-medium text-xs flex items-center gap-1.5",
+                                }}
+                                variant="flat"
+                            >
+                                <span className="inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+                                Inactivo
+                            </Chip>
+                        )}
+                    </div>
                 );
 
             case "actions":
                 return (
-                    <Dropdown>
-                        <DropdownTrigger>
-                            <Button isIconOnly size="sm" variant="light">
-                                <VerticalDotsIcon className="text-white" />
-                            </Button>
-                        </DropdownTrigger>
-                        <DropdownMenu>
-                            {/* <DropdownItem key="view">View</DropdownItem> */}
-                            <DropdownItem
-                                key="edit"
-                                onPress={() => {
-                                    router.push(`/dashboard/market/lugar?id=${user.id}`);
-                                    onOpen();
-                                }}
+                    <div className="flex items-center justify-end gap-1">
+                        <Tooltip content="Editar lugar" placement="top" classNames={{ content: "bg-zinc-800 text-white text-xs" }}>
+                            <Button
+                                isIconOnly
+                                size="sm"
+                                variant="light"
+                                className="text-zinc-400 hover:text-white hover:bg-zinc-800/80 rounded-lg transition-colors"
+                                onPress={() => handleEditLugar(lugar.id)}
                             >
-                                Editar
-                            </DropdownItem>
-                            <DropdownItem key="delete" onPress={() => {
-                                handleLugarId(user.id)
-                                handleOpen(true);
-                            }}>
-                                Eliminar
-                            </DropdownItem>
-                        </DropdownMenu>
-                    </Dropdown>
+                                <Icon icon="solar:pen-bold-duotone" width={18} />
+                            </Button>
+                        </Tooltip>
+                        <Tooltip content="Eliminar lugar" placement="top" color="danger" classNames={{ content: "bg-rose-900 text-white text-xs" }}>
+                            <Button
+                                isIconOnly
+                                size="sm"
+                                variant="light"
+                                className="text-rose-400 hover:text-rose-200 hover:bg-rose-950/60 rounded-lg transition-colors"
+                                onPress={() => handleDeleteLugar(lugar.id)}
+                            >
+                                <Icon icon="solar:trash-bin-trash-bold-duotone" width={18} />
+                            </Button>
+                        </Tooltip>
+                    </div>
                 );
             default:
-                return cellValue;
+                return String(lugar[columnKey as keyof Lugar] ?? "");
         }
     }, []);
 
-    const onNextPage = React.useCallback(() => {
-        if (page < pages) {
-            setPage(page + 1);
-        }
+    const onNextPage = useCallback(() => {
+        if (page < pages) setPage(page + 1);
     }, [page, pages]);
 
-    const onPreviousPage = React.useCallback(() => {
-        if (page > 1) {
-            setPage(page - 1);
-        }
+    const onPreviousPage = useCallback(() => {
+        if (page > 1) setPage(page - 1);
     }, [page]);
 
-    const onRowsPerPageChange = React.useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
+    const onRowsPerPageChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
         setRowsPerPage(Number(e.target.value));
         setPage(1);
     }, []);
 
-    const onSearchChange = React.useCallback((value?: string) => {
-        if (value) {
-            setFilterValue(value);
-            setPage(1);
-        } else {
-            setFilterValue("");
-        }
+    const onSearchChange = useCallback((value?: string) => {
+        setFilterValue(value || "");
+        setPage(1);
     }, []);
 
-    const onClear = React.useCallback(() => {
+    const onClearSearch = useCallback(() => {
         setFilterValue("");
         setPage(1);
     }, []);
 
-    const topContent = React.useMemo(() => {
-        return (
-            <div className="flex flex-col gap-4">
-                <div className="flex justify-between gap-3 items-end">
-                    <Input
-                        isClearable
-                        className="w-full sm:max-w-[44%] border border-white rounded-lg"
-                        classNames={{
-                            clearButton: 'text-red-400'
-                        }}
-                        placeholder="Buscar por nombre"
-                        startContent={<SearchIcon className="text-white" />}
-                        value={filterValue}
-                        onClear={() => onClear()}
-                        onValueChange={onSearchChange}
-                    />
-                    <div className="flex gap-3">
-                        {/* <Dropdown>
-                            <DropdownTrigger className="hidden sm:flex">
-                                <Button endContent={<ChevronDownIcon className="text-small" />} variant="flat">
-                                    Status
-                                </Button>
-                            </DropdownTrigger>
-                            <DropdownMenu
-                                disallowEmptySelection
-                                aria-label="Table Columns"
-                                closeOnSelect={false}
-                                selectedKeys={statusFilter}
-                                selectionMode="multiple"
-                                onSelectionChange={setStatusFilter}
-                            >
-                                {statusOptions.map((status) => (
-                                    <DropdownItem key={status.uid} className="capitalize">
-                                        {capitalize(status.name)}
-                                    </DropdownItem>
-                                ))}
-                            </DropdownMenu>
-                        </Dropdown> */}
+    return (
+        <div ref={containerRef} className="space-y-8 w-full">
+            <ModalDeleteLugar />
+            <ModalNewLugarForm isOpen={isOpen} onOpenChange={onOpenChange} onClose={onClose} />
+
+            {/* HERO HEADER SECTION - Wide Container, 2-Line Title Rule */}
+            <header className="gsap-hero relative overflow-hidden rounded-3xl bg-linear-to-b from-zinc-900 via-zinc-900/90 to-zinc-950 p-6 sm:p-10 border border-zinc-800/80 shadow-2xl">
+                {/* Ambient Radial Glow */}
+                <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-lime-500/10 blur-3xl"></div>
+                <div className="pointer-events-none absolute -left-20 -bottom-20 h-72 w-72 rounded-full bg-teal-500/10 blur-3xl"></div>
+
+                <div className="relative z-10 max-w-5xl space-y-4">
+                    <div className="inline-flex items-center gap-2 rounded-full bg-lime-500/10 px-3 py-1 border border-lime-500/20 text-xs font-semibold text-lime-400">
+                        <Icon icon="solar:shop-2-bold-duotone" width={16} />
+                        Gestión de Red Comercial
+                    </div>
+
+                    <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white leading-tight">
+                        Lugares de Venta <span className="bg-linear-to-r from-lime-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">&amp; Puntos Operativos</span>
+                    </h1>
+
+                    <p className="text-zinc-400 text-sm sm:text-base max-w-2xl font-normal leading-relaxed">
+                        Administra y supervisa tus espacios de venta, terminales de despacho y ubicaciones comerciales activas con métricas en tiempo real.
+                    </p>
+
+                    <div className="pt-2 flex flex-wrap items-center gap-3">
+                        <Button
+                            size="lg"
+                            className="bg-linear-to-r from-lime-500 to-teal-600 text-zinc-950 font-bold shadow-lg shadow-lime-950/40 hover:brightness-110 transition-all rounded-xl"
+                            startContent={<Icon icon="solar:add-circle-bold-duotone" width={22} className="text-zinc-950" />}
+                            onPress={handleCreateNew}
+                        >
+                            Crear Lugar de Venta
+                        </Button>
+                        <Button
+                            size="lg"
+                            variant="flat"
+                            className="bg-zinc-800/80 hover:bg-zinc-800 text-white font-medium border border-zinc-700/60 rounded-xl"
+                            startContent={<Icon icon="solar:refresh-bold-duotone" width={20} className="text-lime-400" />}
+                            onPress={() => router.refresh()}
+                        >
+                            Actualizar Datos
+                        </Button>
+                    </div>
+                </div>
+            </header>
+
+            {/* GAPLESS BENTO METRICS GRID (grid-flow-dense) */}
+            <section className="gsap-bento-grid grid grid-cols-12 grid-flow-dense gap-4 sm:gap-6">
+                {/* Bento Card 1: Total Lugares */}
+                <div className="gsap-bento-card col-span-12 md:col-span-4 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-lime-500/30 transition-all duration-300 group">
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Total Registrados</span>
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime-500/10 text-lime-400 border border-lime-500/20 group-hover:scale-110 transition-transform">
+                            <Icon icon="solar:buildings-bold-duotone" width={22} />
+                        </div>
+                    </div>
+                    <div className="mt-4 space-y-1">
+                        <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">{totalLugares}</div>
+                        <p className="text-xs text-zinc-400 flex items-center gap-1">
+                            <Icon icon="solar:check-read-bold-duotone" className="text-lime-400" width={16} />
+                            <span>Infraestructura comercial total</span>
+                        </p>
+                    </div>
+                </div>
+
+                {/* Bento Card 2: Lugares Activos */}
+                <div className="gsap-bento-card col-span-12 md:col-span-4 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-lime-500/30 transition-all duration-300 group">
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-lime-400">Puntos Activos</span>
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime-500/20 text-lime-300 border border-lime-500/30 group-hover:scale-110 transition-transform">
+                            <Icon icon="solar:verified-check-bold-duotone" width={22} />
+                        </div>
+                    </div>
+                    <div className="mt-4 space-y-1">
+                        <div className="flex items-baseline gap-3">
+                            <span className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">{activosCount}</span>
+                            <span className="text-xs font-bold text-lime-400 bg-lime-500/15 px-2 py-0.5 rounded-full border border-lime-500/20">
+                                {porcentajeActivos}% Operativo
+                            </span>
+                        </div>
+                        <p className="text-xs text-zinc-400 flex items-center gap-1">
+                            <span className="relative flex h-2 w-2">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-lime-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-2 w-2 bg-lime-500"></span>
+                            </span>
+                            <span>Habilitados para ventas y recepción</span>
+                        </p>
+                    </div>
+                </div>
+
+                {/* Bento Card 3: Lugares Inactivos */}
+                <div className="gsap-bento-card col-span-12 md:col-span-4 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-rose-500/30 transition-all duration-300 group">
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-rose-400">Puntos Inactivos</span>
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 group-hover:scale-110 transition-transform">
+                            <Icon icon="solar:pause-circle-bold-duotone" width={22} />
+                        </div>
+                    </div>
+                    <div className="mt-4 space-y-1">
+                        <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">{inactivosCount}</div>
+                        <p className="text-xs text-zinc-400 flex items-center gap-1">
+                            <Icon icon="solar:info-square-bold-duotone" className="text-rose-400" width={16} />
+                            <span>Deshabilitados o en mantenimiento</span>
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            {/* INTERACTIVE CONTROL TOOLBAR */}
+            <section className="gsap-toolbar bg-zinc-900/90 border border-zinc-800/90 backdrop-blur-xl p-4 sm:p-5 rounded-2xl shadow-xl space-y-4">
+                <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+                    {/* Search & Filter Inputs */}
+                    <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                        <Input
+                            isClearable
+                            className="w-full sm:max-w-xs"
+                            classNames={{
+                                inputWrapper: "bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/60 focus-within:border-lime-500 text-white rounded-xl",
+                                input: "text-white text-sm placeholder:text-zinc-500",
+                                clearButton: "text-zinc-400 hover:text-rose-400",
+                            }}
+                            placeholder="Buscar por nombre o ID..."
+                            startContent={<Icon icon="solar:magnifer-linear" className="text-zinc-400" width={18} />}
+                            value={filterValue}
+                            onClear={onClearSearch}
+                            onValueChange={onSearchChange}
+                        />
+
+                        {/* Status Filter Tabs */}
+                        <div className="flex items-center gap-1 bg-zinc-800/60 border border-zinc-700/50 p-1 rounded-xl">
+                            {statusOptions.map((opt) => (
+                                <button
+                                    key={opt.uid}
+                                    onClick={() => {
+                                        setStatusFilter(opt.uid);
+                                        setPage(1);
+                                    }}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${statusFilter === opt.uid
+                                        ? "bg-lime-500 text-zinc-950 shadow-md shadow-lime-950/30"
+                                        : "text-zinc-400 hover:text-white"
+                                        }`}
+                                >
+                                    {opt.name}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* View Switcher & Column Options */}
+                    <div className="flex items-center justify-end gap-3">
+                        {/* View Switcher */}
+                        <div className="flex items-center gap-1 bg-zinc-800/60 border border-zinc-700/50 p-1 rounded-xl">
+                            <Tooltip content="Vista en Tabla" placement="top" classNames={{ content: "bg-zinc-800 text-white text-xs" }}>
+                                <button
+                                    onClick={() => setViewMode("table")}
+                                    className={`p-2 rounded-lg transition-all ${viewMode === "table"
+                                        ? "bg-zinc-700 text-lime-400 shadow-inner"
+                                        : "text-zinc-400 hover:text-white"
+                                        }`}
+                                >
+                                    <Icon icon="solar:list-bold-duotone" width={18} />
+                                </button>
+                            </Tooltip>
+                            <Tooltip content="Vista en Tarjetas" placement="top" classNames={{ content: "bg-zinc-800 text-white text-xs" }}>
+                                <button
+                                    onClick={() => setViewMode("grid")}
+                                    className={`p-2 rounded-lg transition-all ${viewMode === "grid"
+                                        ? "bg-zinc-700 text-lime-400 shadow-inner"
+                                        : "text-zinc-400 hover:text-white"
+                                        }`}
+                                >
+                                    <Icon icon="solar:widget-5-bold-duotone" width={18} />
+                                </button>
+                            </Tooltip>
+                        </div>
+
+                        {/* Columns Dropdown */}
                         <Dropdown>
-                            <DropdownTrigger className="hidden sm:flex">
-                                <Button endContent={<ChevronDownIcon className="text-small" />} variant="flat">
-                                    Columns
+                            <DropdownTrigger>
+                                <Button
+                                    variant="flat"
+                                    className="bg-zinc-800/80 hover:bg-zinc-800 text-zinc-300 font-medium text-xs border border-zinc-700/60 rounded-xl"
+                                    startContent={<Icon icon="solar:settings-minimalistic-bold-duotone" width={16} />}
+                                    endContent={<Icon icon="solar:alt-arrow-down-bold" width={14} />}
+                                >
+                                    Columnas
                                 </Button>
                             </DropdownTrigger>
                             <DropdownMenu
                                 disallowEmptySelection
-                                aria-label="Table Columns"
+                                aria-label="Column Visibility Options"
                                 closeOnSelect={false}
                                 selectedKeys={visibleColumns}
                                 selectionMode="multiple"
                                 onSelectionChange={setVisibleColumns}
+                                classNames={{
+                                    base: "bg-zinc-900 border border-zinc-800 text-white rounded-xl shadow-xl",
+                                }}
                             >
                                 {columns.map((column) => (
-                                    <DropdownItem key={column.uid} className="capitalize">
+                                    <DropdownItem key={column.uid} className="capitalize text-zinc-300 focus:bg-zinc-800">
                                         {capitalize(column.name)}
                                     </DropdownItem>
                                 ))}
                             </DropdownMenu>
                         </Dropdown>
+
                         <Button
                             color="success"
-                            endContent={<PlusIcon />}
-                            onPress={onOpen}
+                            className="bg-lime-500 hover:bg-lime-400 text-zinc-950 font-bold text-xs shadow-md shadow-lime-950/40 rounded-xl"
+                            startContent={<Icon icon="solar:add-circle-bold" width={18} />}
+                            onPress={handleCreateNew}
                         >
-                            Crear lugar de venta
+                            Nuevo Lugar
                         </Button>
                     </div>
                 </div>
-                <div className="flex justify-between items-center">
-                    {/* <span className="text-default-400 text-small">Total {categorias.length} categoria(s)</span> */}
-                    <label className="flex items-center text-small text-white">
-                        Filas por pagina:
+            </section>
+
+            {/* DUAL PRESENTATION VIEW LAYER (TABLE / GRID) */}
+            <section className="gsap-data-content w-full">
+                {viewMode === "table" ? (
+                    <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/70 backdrop-blur-xl overflow-hidden shadow-2xl">
+                        <Table
+                            isHeaderSticky
+                            aria-label="Tabla de lugares de venta"
+                            classNames={{
+                                base: "max-h-[500px]",
+                                table: "min-w-full",
+                                wrapper: "bg-transparent shadow-none p-0",
+                                th: "bg-zinc-900/90 text-zinc-400 font-semibold text-xs tracking-wider border-b border-zinc-800/80 py-3.5 px-4",
+                                td: "py-3 px-4 border-b border-zinc-800/40 text-white",
+                                tr: "hover:bg-zinc-800/40 transition-colors",
+                            }}
+                            selectedKeys={selectedKeys}
+                            selectionMode="multiple"
+                            sortDescriptor={sortDescriptor}
+                            onSelectionChange={setSelectedKeys}
+                            onSortChange={setSortDescriptor}
+                        >
+                            <TableHeader columns={headerColumns}>
+                                {(column) => (
+                                    <TableColumn
+                                        key={column.uid}
+                                        align={column.uid === "actions" ? "end" : "start"}
+                                        allowsSorting={column.sortable}
+                                    >
+                                        {column.name}
+                                    </TableColumn>
+                                )}
+                            </TableHeader>
+                            <TableBody
+                                items={sortedItems}
+                                emptyContent={
+                                    <div className="py-12 flex flex-col items-center justify-center text-center space-y-3">
+                                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-800/80 text-zinc-500">
+                                            <Icon icon="solar:shop-2-linear" width={28} />
+                                        </div>
+                                        <p className="text-zinc-400 font-medium text-sm">No se encontraron lugares de venta</p>
+                                        <p className="text-zinc-500 text-xs max-w-sm">Prueba ajustando el filtro de búsqueda o crea una nueva ubicación comercial.</p>
+                                    </div>
+                                }
+                            >
+                                {(item) => (
+                                    <TableRow key={item.id}>
+                                        {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                ) : (
+                    /* CARD GRID VIEW MODE */
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {sortedItems.length === 0 ? (
+                            <div className="col-span-full py-12 flex flex-col items-center justify-center bg-zinc-900/60 border border-zinc-800/80 rounded-2xl text-center space-y-3">
+                                <Icon icon="solar:shop-2-linear" className="text-zinc-500" width={32} />
+                                <p className="text-zinc-400 font-medium">No hay lugares para mostrar</p>
+                            </div>
+                        ) : (
+                            sortedItems.map((lugar) => (
+                                <div
+                                    key={lugar.id}
+                                    className="bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-5 rounded-2xl shadow-xl flex flex-col justify-between hover:border-lime-500/40 hover:scale-[1.01] transition-all duration-300 group"
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="flex items-center gap-3">
+                                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-linear-to-br from-lime-500/20 to-teal-600/10 border border-lime-500/30 text-lime-400 font-bold text-lg">
+                                                {lugar.nombre.charAt(0).toUpperCase()}
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <h3 className="font-bold text-white text-base group-hover:text-lime-300 transition-colors">
+                                                    {lugar.nombre}
+                                                </h3>
+                                                <span className="font-mono text-xs text-zinc-400">ID: #{lugar.id}</span>
+                                            </div>
+                                        </div>
+
+                                        {lugar.activo ? (
+                                            <span className="flex items-center gap-1.5 bg-lime-500/15 border border-lime-500/30 px-2.5 py-1 rounded-full text-lime-300 font-medium text-xs">
+                                                <span className="relative flex h-2 w-2">
+                                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-lime-400 opacity-75"></span>
+                                                    <span className="relative inline-flex rounded-full h-2 w-2 bg-lime-500"></span>
+                                                </span>
+                                                Activo
+                                            </span>
+                                        ) : (
+                                            <span className="flex items-center gap-1.5 bg-rose-500/15 border border-rose-500/30 px-2.5 py-1 rounded-full text-rose-300 font-medium text-xs">
+                                                <span className="inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+                                                Inactivo
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <div className="mt-6 pt-4 border-t border-zinc-800/60 flex items-center justify-between">
+                                        <span className="text-xs text-zinc-400">Ubicación comercial</span>
+                                        <div className="flex items-center gap-2">
+                                            <Button
+                                                size="sm"
+                                                variant="flat"
+                                                className="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold rounded-lg"
+                                                startContent={<Icon icon="solar:pen-bold" width={14} />}
+                                                onPress={() => handleEditLugar(lugar.id)}
+                                            >
+                                                Editar
+                                            </Button>
+                                            <Button
+                                                size="sm"
+                                                variant="flat"
+                                                className="bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 text-xs font-semibold rounded-lg"
+                                                startContent={<Icon icon="solar:trash-bin-trash-bold" width={14} />}
+                                                onPress={() => handleDeleteLugar(lugar.id)}
+                                            >
+                                                Eliminar
+                                            </Button>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                )}
+            </section>
+
+            {/* PAGINATION & FOOTER CONTROLS */}
+            <footer className="bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl px-5 py-4 rounded-2xl shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400">
+                <div className="flex items-center gap-3">
+                    <span>
+                        Mostrando <strong className="text-white">{items.length}</strong> de{" "}
+                        <strong className="text-white">{filteredItems.length}</strong> lugares
+                    </span>
+
+                    <label className="hidden sm:flex items-center gap-1 text-zinc-400">
+                        Filas:
                         <select
-                            className="bg-transparent outline-solid outline-transparent text-small text-white"
+                            className="bg-zinc-800 border border-zinc-700 text-white rounded-lg px-2 py-1 text-xs outline-none focus:border-lime-500"
+                            value={rowsPerPage}
                             onChange={onRowsPerPageChange}
                         >
-                            <option value="5">5</option>
-                            <option value="10">10</option>
-                            <option value="15">15</option>
+                            <option value="6">6</option>
+                            <option value="12">12</option>
+                            <option value="24">24</option>
                         </select>
                     </label>
                 </div>
-            </div>
-        );
-    }, [
-        filterValue,
-        statusFilter,
-        visibleColumns,
-        onSearchChange,
-        onRowsPerPageChange,
-        lugares.length,
-        hasSearchFilter,
-    ]);
 
-    const bottomContent = React.useMemo(() => {
-        return (
-            <div className="py-2 px-2 flex justify-between items-center">
-                <span className="w-[30%] text-small text-white/70">
-                    {selectedKeys === "all"
-                        ? "All items selected"
-                        : `${selectedKeys.size} of ${filteredItems.length} selected`}
-                </span>
                 <Pagination
                     isCompact
                     showControls
@@ -439,62 +665,36 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
                     page={page}
                     total={pages}
                     onChange={setPage}
+                    classNames={{
+                        wrapper: "gap-1",
+                        item: "bg-zinc-800/80 text-zinc-300 hover:bg-zinc-700 rounded-lg text-xs font-semibold",
+                        cursor: "bg-lime-500 text-zinc-950 font-bold rounded-lg shadow-md shadow-lime-950/40",
+                    }}
                 />
-                <div className="hidden sm:flex w-[30%] justify-end gap-2">
-                    <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onPreviousPage}>
-                        Previous
+
+                <div className="flex items-center gap-2">
+                    <Button
+                        isDisabled={page === 1}
+                        size="sm"
+                        variant="flat"
+                        className="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-lg"
+                        onPress={onPreviousPage}
+                    >
+                        Anterior
                     </Button>
-                    <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onNextPage}>
-                        Next
+                    <Button
+                        isDisabled={page === pages}
+                        size="sm"
+                        variant="flat"
+                        className="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-lg"
+                        onPress={onNextPage}
+                    >
+                        Siguiente
                     </Button>
                 </div>
-            </div>
-        );
-    }, [selectedKeys, items.length, page, pages, hasSearchFilter]);
+            </footer>
+        </div>
+    );
+};
 
-    return (
-        <>
-            <ModalDeleteLugar />
-            <ModalNewLugarForm isOpen={isOpen} onOpenChange={onOpenChange} onClose={onClose} />
-            {/* <ModalNewCategoryForm isOpen={isOpen} onOpenChange={onOpenChange} /> */}
-            <Table
-                isHeaderSticky
-                aria-label="Example table with custom cells, pagination and sorting"
-                bottomContent={bottomContent}
-                bottomContentPlacement="outside"
-                classNames={{
-                    wrapper: "max-h-[382px]",
-                }}
-                selectedKeys={selectedKeys}
-                selectionMode="multiple"
-                sortDescriptor={sortDescriptor}
-                topContent={topContent}
-                topContentPlacement="outside"
-                onSelectionChange={setSelectedKeys}
-                onSortChange={setSortDescriptor}
-            >
-                <TableHeader columns={headerColumns}>
-                    {(column) => (
-                        <TableColumn
-                            key={column.uid}
-                            align={column.uid === "actions" ? "center" : "start"}
-                            allowsSorting={column.sortable}
-                            className="text-white"
-                        >
-                            {column.name}
-                        </TableColumn>
-                    )}
-                </TableHeader>
-                <TableBody className="text-white" emptyContent={"No tiene agregada ningun lugar de venta 🥲"} items={sortedItems}>
-                    {(item) => (
-                        <TableRow key={item.id}>
-                            {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
-                        </TableRow>
-                    )}
-                </TableBody>
-            </Table>
-        </>
-    )
-}
-
-export default TableLugar
+export default TableLugar;

@@ -63,20 +63,9 @@ export default async function MarketPage() {
     // console.log(ventas);
     return (
         <Dashboard>
-            <div className="px-2 py-6 space-y-6">
-                <div className="flex items-center gap-4">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500/20 to-cyan-500/10 ring-1 ring-white/10">
-                        <svg className="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 21v-7.5a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349M3.75 21V9.349m0 0a1.897 1.897 0 0 1-.61-1.276c-.022-.49.156-.974.514-1.323L10.59 0l6.936 6.75c.357.349.536.833.514 1.323a1.897 1.897 0 0 1-.61 1.276" />
-                        </svg>
-                    </div>
-                    <div>
-                        <h1 className="text-lg font-semibold text-white/90 tracking-tight">Ventas</h1>
-                        <p className="text-xs text-white/35">Registro completo de ventas realizadas</p>
-                    </div>
-                </div>
+            <main className="overflow-x-hidden w-full max-w-full min-h-screen p-4 sm:p-6 lg:p-8 space-y-6">
                 <TablaListaDeVentas ventas={ventas} />
-            </div>
+            </main>
         </Dashboard>
-    )
+    );
 }

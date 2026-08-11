@@ -8,8 +8,9 @@ export default async function ProveedorPage() {
     const proveedores = await db.query.proveedores.findMany();
     return (
         <Dashboard>
-            <h1 className="text-white text-2xl py-10">Lista de proveedores</h1>
-            <TableProveedores proveedores={proveedores} tipoDocumentos={tipoDocumentos} />
+            <main className="overflow-x-hidden w-full max-w-full min-h-screen p-4 sm:p-6 lg:p-8 space-y-6">
+                <TableProveedores proveedores={proveedores} tipoDocumentos={tipoDocumentos} />
+            </main>
         </Dashboard>
-    )
+    );
 }

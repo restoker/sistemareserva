@@ -69,6 +69,7 @@ const FormInfoNewHuesped = ({
             edad: 0,
             genero: 'M',
             telefono: '',
+            duracion: 0,
             email: '',
             direccion: '',
             pais: '',

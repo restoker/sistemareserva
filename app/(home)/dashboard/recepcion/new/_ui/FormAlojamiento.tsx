@@ -111,7 +111,6 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
             huespedes: [],
             fechaEntrada: '',
             fechaSalida: '',
-            duracion: 0,
             precioHabitacion: roomData.precio,
             habitacionId: roomData.id,
             numHuespedes: 0,
@@ -190,57 +189,64 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
         // console.log(data);
     };
     // console.log(form.formState.errors);
+    const precioHabitacion = Number(form.watch('precioHabitacion') || 0);
+    const numHuespedes = Number(form.watch('numHuespedes') || 0);
+    const tipoPagoId = form.watch('tipoPagoId');
+    const dataRange = form.watch('dataRange');
+
+    const isStep0Valid =
+        precioHabitacion > 0 &&
+        numHuespedes > 0 &&
+        Boolean(tipoPagoId && tipoPagoId.trim() !== '') &&
+        Boolean(dataRange && dataRange.start && dataRange.end);
+
+    const isStep1Valid = isStep0Valid && (form.watch('huespedes')?.length || 0) === numHuespedes;
+    const isNextDisabled = page === 0 ? !isStep0Valid : page === 1 ? !isStep1Valid : false;
+
     return (
         <>
             {loading && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
                 <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white"></div>
             </div>}
-            <MultiStepSidebar
-                currentPage={page}
-                onBack={onBack}
-                onChangePage={onChangePage}
-                onNext={onNext}
-            >
-                <FormProvider {...form}>
+            <FormProvider {...form}>
+                <MultiStepSidebar
+                    currentPage={page}
+                    onBack={onBack}
+                    onChangePage={onChangePage}
+                    onNext={onNext}
+                >
                     <form
                         onSubmit={form.handleSubmit(onSubmit)}
                         className="relative flex h-fit w-full flex-col pt-6 text-center lg:h-full lg:justify-center lg:pt-0"
                     >
-                        {/*<form className="relative flex h-fit w-full flex-col pt-6 text-center lg:h-full lg:justify-center lg:pt-0">*/}
                         {content}
-                        {form.watch('numHuespedes') === 0
-                            ?
-                            null
-                            :
-                            page === 1 && Number(form.watch('numHuespedes')) !== form.watch('huespedes').length
-                                ?
-                                null
-                                :
-                                page === 2 ?
-                                    <button
-                                        type='submit'
-                                        className='w-full bg-lime-400 cursor-pointer py-2 px-3 rounded-2xl text-black font-bold'
-                                    // onPress={() => form.handleSubmit(onSubmit)()}
-                                    // onPress={() => methods.handleSubmit(onSubmit)()}
-                                    >
-                                        Crear Alojamiento
-                                    </button>
-                                    :
-                                    <MultistepNavigationButtons
-                                        backButtonProps={{ isDisabled: page === 0 }}
-                                        className="hidden justify-start lg:flex"
-                                        nextButtonProps={{
-                                            disabled: status === 'executing' || loading ? true : false,
-                                            // disabled: form.watch('huespedes')?.length === 0 ? true : false,
-                                            children: page === 0 ? "Siguiente" : page === 1 ? "Continuar" : "Finalizar",
-                                        }}
-                                        onBack={onBack}
-                                        onNext={onNext}
-                                    />
-                        }
+                        {page === 2 ? (
+                            <button
+                                type='submit'
+                                className='w-full bg-lime-400 cursor-pointer py-2 px-3 rounded-2xl text-black font-bold mt-8'
+                            >
+                                Crear Alojamiento
+                            </button>
+                        ) : (
+                            <MultistepNavigationButtons
+                                backButtonProps={{ isDisabled: page === 0 }}
+                                className="hidden justify-start lg:flex mt-8"
+                                nextButtonProps={{
+                                    isDisabled: isNextDisabled || status === 'executing' || loading,
+                                    disabled: isNextDisabled || status === 'executing' || loading,
+                                    children: page === 0 ? "Continuar a Huéspedes" : page === 1 ? "Continuar a Pago" : "Finalizar",
+                                }}
+                                onBack={onBack}
+                                onNext={() => {
+                                    if (page === 0 && !isStep0Valid) return;
+                                    if (page === 1 && !isStep1Valid) return;
+                                    onNext();
+                                }}
+                            />
+                        )}
                     </form>
-                </FormProvider>
-            </MultiStepSidebar>
+                </MultiStepSidebar>
+            </FormProvider>
         </>
     )
 }

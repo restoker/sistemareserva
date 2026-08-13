@@ -1,17 +1,14 @@
+import db from "@/server";
 import Dashboard from "../../../_ui/Dashboard";
 import FormNewCategoria from "./_ui/FormNewCategoria";
 
-export default function NewCategoriaPage() {
+export default async function NewCategoriaPage() {
+    const categorias = await db.query.tipoHabitacion.findMany();
     return (
         <Dashboard>
-            <div className="h-full w-full">
-                <nav className="py-2">
-                    <h2 className="text-lg font-bold text-white text-center">Administrar categorias</h2>
-                </nav>
-                <div className="flex gap-x-6">
-                    <FormNewCategoria />
-                </div>
+            <div className="h-full w-full min-h-screen">
+                <FormNewCategoria categorias={categorias} />
             </div>
         </Dashboard>
-    )
+    );
 }

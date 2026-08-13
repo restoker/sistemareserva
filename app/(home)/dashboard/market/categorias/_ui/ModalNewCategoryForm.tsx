@@ -69,11 +69,17 @@ const ModalNewCategoryForm = ({ isOpen, onOpenChange, onClose }: { isOpen: boole
         }
     })
 
-    const checkCategoria = async () => {
-        if (editMode) {
+    useEffect(() => {
+        if (!editMode) {
+            form.reset();
+            return;
+        }
+
+        let isMounted = true;
+        const loadCategory = async () => {
             setLoading(true);
             const { ok, data: categoria, msg } = await getCategoriaAction(editMode);
-            // console.log(habitacion);
+            if (!isMounted) return;
             setLoading(false);
             if (!ok) {
                 addToast({
@@ -84,7 +90,7 @@ const ModalNewCategoryForm = ({ isOpen, onOpenChange, onClose }: { isOpen: boole
                     variant: 'bordered',
                     color: 'danger',
                 });
-                router.push('/dashboard/habitacion');
+                router.push('/dashboard/market/categorias');
                 return;
             }
 
@@ -92,20 +98,15 @@ const ModalNewCategoryForm = ({ isOpen, onOpenChange, onClose }: { isOpen: boole
                 form.setValue('nombre', categoria.nombre);
                 form.setValue('activo', categoria.activo!);
                 form.setValue('id', editMode);
-                // setGroupSelected(habitacion.amenities);
             }
-        }
-    }
-
-    useEffect(() => {
-        if (!editMode) {
-            form.reset();
-            return;
         };
-        if (editMode) {
-            checkCategoria();
-        }
-    }, [editMode])
+
+        loadCategory();
+        return () => {
+            isMounted = false;
+        };
+    }, [editMode, form, router]);
+
 
     const onSubmit = (data: z.infer<typeof agregarCategoriaSchema>) => {
         execute(data)

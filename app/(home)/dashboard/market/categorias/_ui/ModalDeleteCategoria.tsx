@@ -1,7 +1,7 @@
-'use client'
+'use client';
 
-import { useState } from 'react'
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react'
+
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline'
 import { categoryStore } from '@/store/categoryStore'
 import { useAction } from 'next-safe-action/hooks'
@@ -9,7 +9,6 @@ import { eliminarCategoriaction } from '@/server/actions/productos/eliminar-cate
 import { addToast } from '@heroui/react'
 
 const ModalDeleteCategoria = () => {
-    // const [open, setOpen] = useState(true)
     const { open, handleOpen, clearCategoryId, categoryId } = categoryStore();
 
     const { execute, status } = useAction(eliminarCategoriaction, {
@@ -34,7 +33,7 @@ const ModalDeleteCategoria = () => {
                 }
             }
         },
-        onError: (error) => {
+        onError: () => {
             addToast({
                 title: 'Error',
                 description: 'Error al eliminar la categoría ❌',
@@ -42,6 +41,7 @@ const ModalDeleteCategoria = () => {
             });
         },
     });
+
 
     const handleDelete = () => {
         // TODO: Implement delete logic

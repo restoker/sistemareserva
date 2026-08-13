@@ -7,20 +7,15 @@ export default async function HabitacionCategoriasPage() {
     const categorias = await db.query.tipoHabitacion.findMany();
     return (
         <Dashboard>
-            <div className="h-full w-full">
-                <nav className="py-6">
-                    <h2 className="text-lg font-bold text-white text-center">Administrar categorias</h2>
-                </nav>
-                <div className="flex gap-x-6">
-                    {
-                        categorias.length === 0
-                            ?
-                            <FormNewCategoria />
-                            :
-                            <TablaListTipoHabitacion tipoHabitacion={categorias} />
-                    }
-                </div>
-            </div>
+            <main className="overflow-x-hidden w-full max-w-full min-h-screen p-4 sm:p-6 lg:p-8 space-y-6">
+                {categorias.length === 0 ? (
+                    <div className="w-full max-w-4xl mx-auto py-6">
+                        <FormNewCategoria />
+                    </div>
+                ) : (
+                    <TablaListTipoHabitacion tipoHabitacion={categorias} />
+                )}
+            </main>
         </Dashboard>
-    )
+    );
 }

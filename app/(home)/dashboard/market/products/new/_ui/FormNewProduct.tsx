@@ -49,7 +49,8 @@ const FormNewProduct = ({
             precioVenta: 0,
             precioTurista: 0,
             precioPersonal: 0,
-            stock: 0,
+            stock: 1,
+
             activo: true,
             proveedorId: '',
             categoriaId: '',
@@ -252,18 +253,32 @@ const FormNewProduct = ({
                                         selectedKeys={value ? [value] : []}
                                         onChange={onChange}
                                         variant="bordered"
-                                        startContent={<BuildingStorefrontIcon className="w-4 h-4 text-zinc-400" />}
+                                        startContent={<BuildingStorefrontIcon className="w-4 h-4 text-zinc-400 shrink-0" />}
                                         classNames={{
                                             trigger:
                                                 'bg-zinc-950/80 border border-zinc-800 hover:border-zinc-700 focus-within:!border-lime-500 rounded-xl transition-all shadow-inner',
                                             value: 'text-zinc-100 text-sm font-medium',
                                             label: 'text-zinc-300 font-semibold text-xs',
+                                            popoverContent: 'bg-zinc-900 border border-zinc-800 text-white rounded-2xl shadow-2xl p-1',
+                                        }}
+                                        popoverProps={{
+                                            classNames: {
+                                                content: 'bg-zinc-900 border border-zinc-800 text-white rounded-2xl shadow-2xl p-1 backdrop-blur-xl z-50',
+                                            },
+                                        }}
+                                        listboxProps={{
+                                            itemClasses: {
+                                                base: 'text-zinc-200 data-[hover=true]:text-white data-[hover=true]:bg-zinc-800 data-[selected=true]:bg-lime-500/20 data-[selected=true]:text-lime-400 font-medium rounded-xl text-sm transition-colors py-2.5 px-3 my-0.5',
+                                            },
                                         }}
                                         errorMessage={form.formState.errors.lugarVentaId?.message}
                                         isInvalid={Boolean(form.formState.errors.lugarVentaId)}
                                     >
                                         {lugares.map((place) => (
-                                            <SelectItem key={place.id} className="text-zinc-200">
+                                            <SelectItem
+                                                key={place.id}
+                                                className="text-zinc-200 data-[hover=true]:bg-zinc-800 data-[hover=true]:text-white data-[selected=true]:bg-lime-500/20 data-[selected=true]:text-lime-400"
+                                            >
                                                 {place.nombre}
                                             </SelectItem>
                                         ))}
@@ -285,18 +300,32 @@ const FormNewProduct = ({
                                         selectedKeys={value ? [value] : []}
                                         onChange={onChange}
                                         variant="bordered"
-                                        startContent={<UserGroupIcon className="w-4 h-4 text-zinc-400" />}
+                                        startContent={<UserGroupIcon className="w-4 h-4 text-zinc-400 shrink-0" />}
                                         classNames={{
                                             trigger:
                                                 'bg-zinc-950/80 border border-zinc-800 hover:border-zinc-700 focus-within:!border-lime-500 rounded-xl transition-all shadow-inner',
                                             value: 'text-zinc-100 text-sm font-medium',
                                             label: 'text-zinc-300 font-semibold text-xs',
+                                            popoverContent: 'bg-zinc-900 border border-zinc-800 text-white rounded-2xl shadow-2xl p-1',
+                                        }}
+                                        popoverProps={{
+                                            classNames: {
+                                                content: 'bg-zinc-900 border border-zinc-800 text-white rounded-2xl shadow-2xl p-1 backdrop-blur-xl z-50',
+                                            },
+                                        }}
+                                        listboxProps={{
+                                            itemClasses: {
+                                                base: 'text-zinc-200 data-[hover=true]:text-white data-[hover=true]:bg-zinc-800 data-[selected=true]:bg-lime-500/20 data-[selected=true]:text-lime-400 font-medium rounded-xl text-sm transition-colors py-2.5 px-3 my-0.5',
+                                            },
                                         }}
                                         errorMessage={form.formState.errors.proveedorId?.message}
                                         isInvalid={Boolean(form.formState.errors.proveedorId)}
                                     >
                                         {proveedores.map((proveedor) => (
-                                            <SelectItem key={proveedor.id} className="text-zinc-200">
+                                            <SelectItem
+                                                key={proveedor.id}
+                                                className="text-zinc-200 data-[hover=true]:bg-zinc-800 data-[hover=true]:text-white data-[selected=true]:bg-lime-500/20 data-[selected=true]:text-lime-400"
+                                            >
                                                 {proveedor.nombre}
                                             </SelectItem>
                                         ))}
@@ -311,32 +340,47 @@ const FormNewProduct = ({
                                 control={form.control}
                                 name="categoriaId"
                                 render={({ field: { value, onChange } }) => (
-                                    <div className="flex flex-col gap-1.5">
-                                        <label className="text-zinc-300 font-semibold text-xs">Categoría</label>
-                                        <select
-                                            className="w-full bg-zinc-950/80 border border-zinc-800 hover:border-zinc-700 focus:border-lime-500 rounded-xl px-4 py-3 text-sm text-zinc-100 focus:outline-none transition-all cursor-pointer font-medium"
-                                            value={value}
-                                            onChange={onChange}
-                                            required
-                                        >
-                                            <option value="" disabled className="bg-zinc-900 text-zinc-500">
-                                                Seleccione la categoría del producto
-                                            </option>
-                                            {categorias.map((cat) => (
-                                                <option key={cat.id} value={cat.id} className="bg-zinc-900 text-zinc-100">
-                                                    {cat.nombre}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        {form.formState.errors.categoriaId && (
-                                            <span className="text-xs text-rose-500">
-                                                {form.formState.errors.categoriaId.message}
-                                            </span>
-                                        )}
-                                    </div>
+                                    <Select
+                                        isRequired
+                                        label="Categoría"
+                                        placeholder="Seleccione la categoría del producto"
+                                        selectedKeys={value ? [value] : []}
+                                        onChange={onChange}
+                                        variant="bordered"
+                                        startContent={<TagIcon className="w-4 h-4 text-zinc-400 shrink-0" />}
+                                        classNames={{
+                                            trigger:
+                                                'bg-zinc-950/80 border border-zinc-800 hover:border-zinc-700 focus-within:!border-lime-500 rounded-xl transition-all shadow-inner',
+                                            value: 'text-zinc-100 text-sm font-medium',
+                                            label: 'text-zinc-300 font-semibold text-xs',
+                                            popoverContent: 'bg-zinc-900 border border-zinc-800 text-white rounded-2xl shadow-2xl p-1',
+                                        }}
+                                        popoverProps={{
+                                            classNames: {
+                                                content: 'bg-zinc-900 border border-zinc-800 text-white rounded-2xl shadow-2xl p-1 backdrop-blur-xl z-50',
+                                            },
+                                        }}
+                                        listboxProps={{
+                                            itemClasses: {
+                                                base: 'text-zinc-200 data-[hover=true]:text-white data-[hover=true]:bg-zinc-800 data-[selected=true]:bg-lime-500/20 data-[selected=true]:text-lime-400 font-medium rounded-xl text-sm transition-colors py-2.5 px-3 my-0.5',
+                                            },
+                                        }}
+                                        errorMessage={form.formState.errors.categoriaId?.message}
+                                        isInvalid={Boolean(form.formState.errors.categoriaId)}
+                                    >
+                                        {categorias.map((cat) => (
+                                            <SelectItem
+                                                key={cat.id}
+                                                className="text-zinc-200 data-[hover=true]:bg-zinc-800 data-[hover=true]:text-white data-[selected=true]:bg-lime-500/20 data-[selected=true]:text-lime-400"
+                                            >
+                                                {cat.nombre}
+                                            </SelectItem>
+                                        ))}
+                                    </Select>
                                 )}
                             />
                         </div>
+
                     </div>
                 </motion.div>
 
@@ -381,12 +425,16 @@ const FormNewProduct = ({
                                         onChange={(val) => onChange(Number(val))}
                                         label="Precio Compra (S/.)"
                                         placeholder="0.00"
+                                        minValue={1}
+                                        min={'1'}
                                         classNames={{
                                             inputWrapper:
                                                 'bg-zinc-950/80 border border-zinc-800 hover:border-zinc-700 focus-within:!border-lime-500 rounded-xl transition-all shadow-inner',
                                             input: 'text-zinc-100 font-mono text-sm font-semibold',
                                             label: 'text-zinc-300 font-semibold text-xs',
                                         }}
+                                        errorMessage={form.formState.errors.precioCompra?.message}
+                                        isInvalid={Boolean(form.formState.errors.precioCompra)}
                                     />
                                 )}
                             />
@@ -405,12 +453,16 @@ const FormNewProduct = ({
                                         onChange={(val) => onChange(Number(val))}
                                         label="Precio Hotel (S/.)"
                                         placeholder="0.00"
+                                        minValue={1}
+                                        min={'1'}
                                         classNames={{
                                             inputWrapper:
                                                 'bg-zinc-950/80 border border-zinc-800 hover:border-zinc-700 focus-within:!border-lime-500 rounded-xl transition-all shadow-inner',
                                             input: 'text-lime-400 font-mono text-sm font-bold',
                                             label: 'text-zinc-300 font-semibold text-xs',
                                         }}
+                                        errorMessage={form.formState.errors.precioTurista?.message}
+                                        isInvalid={Boolean(form.formState.errors.precioTurista)}
                                     />
                                 )}
                             />
@@ -429,12 +481,16 @@ const FormNewProduct = ({
                                         onChange={(val) => onChange(Number(val))}
                                         label="Precio Personal (S/.)"
                                         placeholder="0.00"
+                                        minValue={1}
+                                        min={'1'}
                                         classNames={{
                                             inputWrapper:
                                                 'bg-zinc-950/80 border border-zinc-800 hover:border-zinc-700 focus-within:!border-lime-500 rounded-xl transition-all shadow-inner',
                                             input: 'text-zinc-100 font-mono text-sm font-semibold',
                                             label: 'text-zinc-300 font-semibold text-xs',
                                         }}
+                                        errorMessage={form.formState.errors.precioPersonal?.message}
+                                        isInvalid={Boolean(form.formState.errors.precioPersonal)}
                                     />
                                 )}
                             />
@@ -452,18 +508,24 @@ const FormNewProduct = ({
                                         value={value}
                                         onChange={(val) => onChange(Number(val))}
                                         label="Stock Inicial"
-                                        placeholder="0"
+                                        placeholder="1"
+                                        minValue={1}
+                                        min={'1'}
                                         classNames={{
                                             inputWrapper:
                                                 'bg-zinc-950/80 border border-zinc-800 hover:border-zinc-700 focus-within:!border-lime-500 rounded-xl transition-all shadow-inner',
                                             input: 'text-zinc-100 font-mono text-sm font-bold',
                                             label: 'text-zinc-300 font-semibold text-xs',
                                         }}
+                                        errorMessage={form.formState.errors.stock?.message}
+                                        isInvalid={Boolean(form.formState.errors.stock)}
                                     />
                                 )}
                             />
                         </div>
+
                     </div>
+
                 </motion.div>
 
                 {/* SECTION 3: MULTIMEDIA & IMAGEN */}

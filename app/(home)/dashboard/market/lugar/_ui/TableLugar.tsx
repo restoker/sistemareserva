@@ -295,43 +295,36 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
             <ModalDeleteLugar />
             <ModalNewLugarForm isOpen={isOpen} onOpenChange={onOpenChange} onClose={onClose} />
 
-            {/* HERO HEADER SECTION - Wide Container, 2-Line Title Rule */}
-            <header className="gsap-hero relative overflow-hidden rounded-3xl bg-linear-to-b from-zinc-900 via-zinc-900/90 to-zinc-950 p-6 sm:p-10 border border-zinc-800/80 shadow-2xl">
+            {/* HERO HEADER SECTION - Compact Header with Right-Aligned CTA */}
+            <header className="gsap-hero relative overflow-hidden rounded-2xl bg-linear-to-b from-zinc-900 via-zinc-900/90 to-zinc-950 p-5 sm:px-6 sm:py-5 border border-zinc-800/80 shadow-xl">
                 {/* Ambient Radial Glow */}
-                <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-lime-500/10 blur-3xl"></div>
-                <div className="pointer-events-none absolute -left-20 -bottom-20 h-72 w-72 rounded-full bg-teal-500/10 blur-3xl"></div>
+                <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-lime-500/10 blur-2xl"></div>
+                <div className="pointer-events-none absolute -left-16 -bottom-16 h-48 w-48 rounded-full bg-teal-500/10 blur-2xl"></div>
 
-                <div className="relative z-10 max-w-5xl space-y-4">
-                    <div className="inline-flex items-center gap-2 rounded-full bg-lime-500/10 px-3 py-1 border border-lime-500/20 text-xs font-semibold text-lime-400">
-                        <Icon icon="solar:shop-2-bold-duotone" width={16} />
-                        Gestión de Red Comercial
+                <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 w-full">
+                    <div className="space-y-1.5 max-w-2xl">
+                        <div className="inline-flex items-center gap-1.5 rounded-full bg-lime-500/10 px-2.5 py-0.5 border border-lime-500/20 text-[11px] font-semibold text-lime-400">
+                            <Icon icon="solar:shop-2-bold-duotone" width={14} />
+                            Gestión de Red Comercial
+                        </div>
+
+                        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+                            Lugares de Venta <span className="bg-linear-to-r from-lime-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">&amp; Puntos Operativos</span>
+                        </h1>
+
+                        <p className="text-zinc-400 text-xs sm:text-sm font-normal leading-relaxed">
+                            Administra y supervisa tus espacios de venta y ubicaciones comerciales activas.
+                        </p>
                     </div>
 
-                    <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white leading-tight">
-                        Lugares de Venta <span className="bg-linear-to-r from-lime-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">&amp; Puntos Operativos</span>
-                    </h1>
-
-                    <p className="text-zinc-400 text-sm sm:text-base max-w-2xl font-normal leading-relaxed">
-                        Administra y supervisa tus espacios de venta, terminales de despacho y ubicaciones comerciales activas con métricas en tiempo real.
-                    </p>
-
-                    <div className="pt-2 flex flex-wrap items-center gap-3">
+                    <div className="shrink-0 self-start sm:self-center">
                         <Button
-                            size="lg"
-                            className="bg-linear-to-r from-lime-500 to-teal-600 text-zinc-950 font-bold shadow-lg shadow-lime-950/40 hover:brightness-110 transition-all rounded-xl"
-                            startContent={<Icon icon="solar:add-circle-bold-duotone" width={22} className="text-zinc-950" />}
+                            size="md"
+                            className="bg-linear-to-r from-lime-500 to-teal-600 text-zinc-950 font-bold shadow-md shadow-lime-950/40 hover:brightness-110 transition-all rounded-xl text-xs sm:text-sm px-4 py-2"
+                            startContent={<Icon icon="solar:add-circle-bold-duotone" width={18} className="text-zinc-950" />}
                             onPress={handleCreateNew}
                         >
                             Crear Lugar de Venta
-                        </Button>
-                        <Button
-                            size="lg"
-                            variant="flat"
-                            className="bg-zinc-800/80 hover:bg-zinc-800 text-white font-medium border border-zinc-700/60 rounded-xl"
-                            startContent={<Icon icon="solar:refresh-bold-duotone" width={20} className="text-lime-400" />}
-                            onPress={() => router.refresh()}
-                        >
-                            Actualizar Datos
                         </Button>
                     </div>
                 </div>
@@ -468,7 +461,7 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
                         </div>
 
                         {/* Columns Dropdown */}
-                        <Dropdown>
+                        {/* <Dropdown>
                             <DropdownTrigger>
                                 <Button
                                     variant="flat"
@@ -496,7 +489,7 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
                                     </DropdownItem>
                                 ))}
                             </DropdownMenu>
-                        </Dropdown>
+                        </Dropdown> */}
 
                         <Button
                             color="success"

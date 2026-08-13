@@ -14,10 +14,11 @@ export const crearProductoSchema = z.object({
     lugarVentaId: z.string(),
     nombre: z.string().trim().min(3, 'El nombre debe ser más descriptivo').max(200, 'El nombre debe tener menos de 200 caracteres'),
     precioVenta: z.number().min(0, 'El precio de venta debe ser mayor a 0'),
-    precioTurista: z.number().min(0, 'El precio turista debe ser mayor a 0'),
-    precioPersonal: z.number().min(0, 'El precio personal debe ser mayor a 0'),
-    precioCompra: z.number().min(0, 'El precio de compra debe ser mayor a 0'),
-    stock: z.int().min(0, 'El stock debe ser mayor a 0'),
+    precioTurista: z.number().gt(0, 'El precio hotel debe ser mayor a 0'),
+    precioPersonal: z.number().gt(0, 'El precio personal debe ser mayor a 0'),
+    precioCompra: z.number().gt(0, 'El precio de compra debe ser mayor a 0'),
+    stock: z.int().min(1, 'El stock mínimo del producto debe ser 1'),
+
     activo: z.boolean().default(true),
     proveedorId: z.string(),
     categoriaId: z.string(),
@@ -38,4 +39,12 @@ export const crearProductoSchema = z.object({
             }
             return true;
         }, 'La imagen debe ser un archivo .jpg, .png, .webp y no debe superar el tamaño de 1MB.'),
-});
+})
+    .refine((data) => data.precioTurista >= data.precioCompra, {
+        message: 'El precio hotel no puede ser menor al precio de compra',
+        path: ['precioTurista'],
+    })
+    .refine((data) => data.precioPersonal >= data.precioCompra, {
+        message: 'El precio personal no puede ser menor al precio de compra',
+        path: ['precioPersonal'],
+    })

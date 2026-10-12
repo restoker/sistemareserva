@@ -43,6 +43,10 @@ const stepsData = [
     description: "Registro de huéspedes y acompañantes",
   },
   {
+    title: "Facturación (RUC)",
+    description: "Emisión de factura con RUC (Opcional)",
+  },
+  {
     title: "Pago y Confirmación",
     description: "Resumen de estancia y cobro final",
   },
@@ -61,8 +65,11 @@ const MultiStepSidebar = React.forwardRef<HTMLDivElement, MultiStepSidebarProps>
     const tipoPagoId = watch ? watch("tipoPagoId") : "";
     const dataRange = watch ? watch("dataRange") : null;
     const huespedes = watch ? (watch("huespedes") || []) : [];
+    const incluyeRuc = watch ? watch("incluyeRuc") : false;
+    const ruc = watch ? watch("ruc") : "";
+    const razonSocial = watch ? watch("razonSocial") : "";
 
-    // Validations based on all editable required fields in Step 0 (signup-form.tsx)
+    // Validations based on all editable required fields
     const isStep0Valid =
       precioHabitacion > 0 &&
       numHuespedes > 0 &&
@@ -71,12 +78,18 @@ const MultiStepSidebar = React.forwardRef<HTMLDivElement, MultiStepSidebarProps>
 
     const isStep1Valid = isStep0Valid && huespedes.length === numHuespedes;
 
+    const isStep2Valid = isStep1Valid && (
+      !incluyeRuc || (Boolean(ruc && ruc.trim().length === 11) && Boolean(razonSocial && razonSocial.trim().length > 0))
+    );
+
     const isNextDisabled =
       currentPage === 0
         ? !isStep0Valid
         : currentPage === 1
           ? !isStep1Valid
-          : false;
+          : currentPage === 2
+            ? !isStep2Valid
+            : false;
 
     // Prevent jumping forward to unvalidated steps via step clicking
     const handleStepChange = (targetStep: number) => {
@@ -97,11 +110,18 @@ const MultiStepSidebar = React.forwardRef<HTMLDivElement, MultiStepSidebarProps>
         }
         return;
       }
+      if (targetStep === 3) {
+        if (isStep0Valid && isStep1Valid && isStep2Valid) {
+          onChangePage(targetStep);
+        }
+        return;
+      }
     };
 
     const handleNext = () => {
       if (currentPage === 0 && !isStep0Valid) return;
       if (currentPage === 1 && !isStep1Valid) return;
+      if (currentPage === 2 && !isStep2Valid) return;
       onNext();
     };
 
@@ -238,8 +258,10 @@ const MultiStepSidebar = React.forwardRef<HTMLDivElement, MultiStepSidebarProps>
                   currentPage === 0
                     ? "Continuar a Huéspedes"
                     : currentPage === 1
-                      ? "Continuar a Pago"
-                      : "Finalizar Registro",
+                      ? "Continuar a Facturación"
+                      : currentPage === 2
+                        ? "Continuar a Pago"
+                        : "Finalizar Registro",
               }}
               onBack={onBack}
               onNext={handleNext}

@@ -28,7 +28,8 @@ export const estadoIngresoEnum = pgEnum("estado_ingreso", ["activo", "anulado"])
 export const estadoEgresoEnum = pgEnum("estado_egreso", ["activo", "anulado"]);
 export const estadoCajaEnum = pgEnum("estado_caja", ["abierto", "cerrado"]);
 export const tipeTransactionEnum = pgEnum('typeTransaction', ['IN', 'OUT']);
-export const generoEnum = pgEnum("genero", ["M", "F"]);
+export const generoEnum = pgEnum("genero", ["M", "F", "O"]);
+export const motivoViajeEnum = pgEnum("motivo_viaje", ["turismo", "negocios", "otro"]);
 
 export const users = pgTable('user', {
     id: text("id")
@@ -40,6 +41,7 @@ export const users = pgTable('user', {
     email: text('email').notNull(),
     password: text('password').notNull(),
     image: text('image'),
+    firma: text('firma'),
     is_active: boolean('is_active').default(true),
     role: RoleEnum('role').default('recepcionista'),
 })
@@ -183,20 +185,25 @@ export const huesped = pgTable('huesped', {
     nombreCompleto: text('nombreCompleto').notNull(),
     // telefono: text('telefono').notNull().unique(),
     telefono: text('telefono'),//tomar en consideracion que este campo no puede ser nulo ni repetido
-    direccion: text('direccion').notNull(),
+    direccion: text('direccion'), /** nuevos campos  ----------*/
+    ciudad: text('ciudad'), /** nuevos campos */
+    procedencia: text('procedencia'), /** nuevos campos */
+    destino: text('destino'), /** nuevos campos */
+    medioTransporte: text('medioTransporte'), /** nuevos campos ----------*/
+    motivoViaje: motivoViajeEnum('motivoViaje').default('otro'), /** nuevos campos ----------*/
     email: text('email'),
     saldo: real('saldo').default(0),
     times: integer('times').default(0), //cantidad de veces que el huesped se aloja en el hotel
     agenciaViaje: text('agenciaViaje'),
     adicional: real('adicional').default(0),
-    facurarA: text('facurarA'),
+    facurarNumeroDocumento: text('facurarNumeroDocumento'),//el ruc de la empresa, si es que es empresa
     facurarRazonSocial: text('facurarRazonSocial'),
-    facurarNumeroDocumento: text('facurarNumeroDocumento'),
     facurarDireccion: text('facurarDireccion'),
     facurarEmail: text('facurarEmail'),
     facurarTelefono: text('facurarTelefono'),
     firma: text('firma'),
     firmaRecepcionista: text('firmaRecepcionista'),
+    documentoEscaneado: text('documentoEscaneado'),//el documento de identidad escaneado del huesped
     observation: text('observation'),
     pais: text('pais').notNull().references(() => pais.id),
     tipoDocumentoId: text('tipoDocumento').notNull().references(() => tipoDocumento.id),
@@ -432,9 +439,9 @@ export const habitacionAlquiler = pgTable('habitacionAlquiler', {
     total: real('total').notNull(),
     recivio: real('recivio').notNull(), // lo que paga el cliente al hacer el checkout incluye el descuento
     descuento: real('descuento').notNull(),
-    comprobantePagoId: integer('comprobantePagoId').notNull().references(() => comprobantePago.id),
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
     updateAt: timestamp('updated_at', { mode: 'date', withTimezone: true }).defaultNow(),
+    comprobantePagoId: integer('comprobantePagoId').notNull().references(() => comprobantePago.id),
     habitacionId: text('habitacionId').notNull().references(() => habitacion.id),
     tipoPagoId: text('tipoPagoId').notNull().references(() => tipoPago.id),
     cajaId: text('cajaId').notNull().references(() => caja.id),
@@ -577,6 +584,73 @@ export const recojo = pgTable('recojo', {
     comprobantePagoId: integer('comprobantePagoId').references(() => comprobantePago.id),
     cajaId: text('cajaId').references(() => caja.id),
 });
+
+export const procesoScanner = pgTable('procesoScanner', {
+    id: text("id")
+        .primaryKey()
+        .$defaultFn(() => crypto.randomUUID()),
+    correlativo: integer('correlativo').notNull().default(1),
+    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
+    isActive: boolean('isActive').default(true),
+    nombre: text('nombre').notNull(),
+    apellidos: text('apellidos').notNull(),
+    numeroDocumento: text('numeroDocumento').notNull(),
+    tipoDocumentoId: text('tipoDocumentoId').notNull(),
+    telefono: text('telefono').notNull(),
+    email: text('email'),
+    direccion: text('direccion'),
+    pais: text('pais'),
+    edad: integer('edad').notNull(),
+    genero: text('genero').notNull(),
+    firma: text('firma').notNull(),
+    firmaRecepcionista: text('firmaRecepcionista').notNull(),
+});
+
+export const tokenHuesped = pgTable("tokenHuesped",
+    {
+        id: text("id").notNull().$defaultFn(() => crypto.randomUUID()),
+        token: text("token").notNull(),
+        expires: timestamp("expires", { mode: "date" }).notNull(),
+        // email: text('email').notNull(),
+        contador: integer('contador').default(0),
+        maxPersonas: integer('maxPersonas').default(1),
+        isActive: boolean('isActive').default(true),
+        roomId: text('roomId').references(() => habitacion.id, { onDelete: 'cascade' }),
+    },
+    (vt) => [
+        primaryKey({
+            columns: [vt.id, vt.token],
+        })
+    ],
+);
+
+export const temporalInfoHuesped = pgTable("temporalInfoHuesped", {
+    id: text("id").notNull().$defaultFn(() => crypto.randomUUID()),
+    nombre: text('nombre').notNull(),
+    apellidos: text('apellidos').notNull(),
+    numeroDocumento: text('numeroDocumento').notNull(),
+    tipoDocumentoId: text('tipoDocumentoId').notNull(),
+    telefono: text('telefono').notNull(),
+    email: text('email').notNull(),
+    direccion: text('direccion').notNull(),
+    pais: text('pais').notNull(),
+    ciudad: text('ciudad').notNull(),
+    procedencia: text('procedencia').notNull(),
+    edad: integer('edad').notNull(),
+    genero: generoEnum('genero').notNull(),
+    firma: text('firma').notNull(),
+    firmaRecepcionista: text('firmaRecepcionista').notNull(),
+    roomId: text('roomId').references(() => habitacion.id, { onDelete: 'cascade' }),
+    motivoViaje: text('motivoViaje'),
+    destino: text('destino'),
+    medioTransporte: text('medioTransporte'),
+    documentoAdjunto: text('documentoAdjunto'),
+    numeroPersona: integer('numeroPersona').default(1),
+    tokenId: text('tokenId'),
+    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).defaultNow(),
+    isActive: boolean('isActive').default(true),
+}
+);
 // export const tipoProcesoVenta = pgTable('tipoProcesoVenta', {
 //     id: text("id")
 //         .primaryKey()
@@ -798,6 +872,16 @@ export const ingresosRelation = relations(ingreso, ({ one }) => ({
         references: [adelantoHabitacion.id],
         relationName: 'ingreso_adelantoHabitacion',
     }),
+    caja: one(caja, {
+        fields: [ingreso.cajaId],
+        references: [caja.id],
+        relationName: 'ingreso_caja',
+    }),
+    comprobantePago: one(comprobantePago, {
+        fields: [ingreso.comprobantePagoId],
+        references: [comprobantePago.id],
+        relationName: 'ingreso_comprobantePago',
+    }),
     // venta: one(venta, {
     //     fields: [ingreso.id],
     //     references: [venta.id],
@@ -863,6 +947,19 @@ export const tipoComprobantePagoRelation = relations(tipoComprobantePago, ({ man
     compras: many(compras, {
         relationName: 'compras_tipoComprobantePago',
     }),
+    /* adelantoHabitacion: many(adelantoHabitacion, {
+    relationName: 'adelantoHabitacion_comprobantePago',
+
+    }),
+    venta: many(venta, {
+        relationName: 'venta_comprobantePago',
+    }),
+    habitacionAlquiler: many(habitacionAlquiler, {
+        relationName: 'habitacionAlquiler_tipoComprobantePago',
+    }),
+    reserva: many(reserva, {
+        relationName: 'reserva_tipoComprobantePago',
+    }),*/
 }))
 
 export const comprobantePagoRelation = relations(comprobantePago, ({ one }) => ({
@@ -875,6 +972,16 @@ export const comprobantePagoRelation = relations(comprobantePago, ({ one }) => (
         fields: [comprobantePago.id],
         references: [venta.comprobantePagoId],
         relationName: 'venta_comprobantePago',
+    }),
+    habitacionAlquiler: one(habitacionAlquiler, {
+        fields: [comprobantePago.id],
+        references: [habitacionAlquiler.comprobantePagoId],
+        relationName: 'habitacionAlquiler_comprobantePago',
+    }),
+    ingreso: one(ingreso, {
+        fields: [comprobantePago.id],
+        references: [ingreso.comprobantePagoId],
+        relationName: 'ingreso_comprobantePago',
     }),
 }))
 
@@ -937,6 +1044,11 @@ export const habitacionAlquilerRelation = relations(habitacionAlquiler, ({ one }
         fields: [habitacionAlquiler.tipoPagoId],
         references: [tipoPago.id],
         relationName: 'habitacionAlquiler_tipoPago',
+    }),
+    comprobantePago: one(comprobantePago, {
+        fields: [habitacionAlquiler.comprobantePagoId],
+        references: [comprobantePago.id],
+        relationName: 'habitacionAlquiler_comprobantePago',
     }),
 }))
 

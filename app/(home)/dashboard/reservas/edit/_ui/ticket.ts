@@ -29,6 +29,9 @@ export interface DataEmpresa {
         nro_comprobante: string;
         sub_total: number;
         total_impuestos: number;
+        monto_adelanto?: number;
+        falta_pagar?: number;
+        url_comprobante?: string;
     };
     nombreComprobante: string;
     nombrecajero: string;
@@ -334,7 +337,7 @@ export const ticket = async (output: string, data: DataEmpresa) => {
                             colSpan: 2,
                         },
                         {},
-                        { text: data.dataventas?.sub_total, style: "tTotals", colSpan: 2 },
+                        { text: typeof data.dataventas?.sub_total === 'number' ? data.dataventas.sub_total.toFixed(2) : data.dataventas?.sub_total, style: "tTotals", colSpan: 2 },
                         {},
                     ],
                     [
@@ -345,24 +348,34 @@ export const ticket = async (output: string, data: DataEmpresa) => {
                         },
                         {},
                         {
-                            text: `${data.dataventas?.total_impuestos}`,
+                            text: typeof data.dataventas?.total_impuestos === 'number' ? data.dataventas.total_impuestos.toFixed(2) : `${data.dataventas?.total_impuestos}`,
                             style: "tTotals",
                             colSpan: 2,
                         },
                         {},
-                        // {
-                        //     text: data.dataventas?.total_impuestos,
-                        //     style: "tTotals",
-                        //     colSpan: 2,
-                        // },
-                        // {},
                     ],
                     [
-                        { text: `DEUDA TOTAL: ${simboloMoneda}`, style: "tTotals", colSpan: 2 },
+                        { text: `TOTAL: ${simboloMoneda}`, style: "tTotals", colSpan: 2 },
                         {},
-                        { text: data.dataventas.monto_total, style: "tTotals", colSpan: 2 },
+                        { text: typeof data.dataventas.monto_total === 'number' ? data.dataventas.monto_total.toFixed(2) : `${data.dataventas.monto_total}`, style: "tTotals", colSpan: 2 },
                         {},
                     ],
+                    ...(data.dataventas.monto_adelanto !== undefined && data.dataventas.monto_adelanto > 0 ? [
+                        [
+                            { text: `ADELANTO / A CUENTA: ${simboloMoneda}`, style: "tTotals", colSpan: 2 },
+                            {},
+                            { text: Number(data.dataventas.monto_adelanto).toFixed(2), style: "tTotals", colSpan: 2 },
+                            {},
+                        ]
+                    ] : []),
+                    ...(data.dataventas.falta_pagar !== undefined ? [
+                        [
+                            { text: `FALTA PAGAR (SALDO): ${simboloMoneda}`, style: "tPendingTotal", colSpan: 2 },
+                            {},
+                            { text: Number(data.dataventas.falta_pagar).toFixed(2), style: "tPendingTotal", colSpan: 2 },
+                            {},
+                        ]
+                    ] : []),
                     //TOTAL IMPORTE EN LETRAS
                     [
                         {
@@ -399,44 +412,23 @@ export const ticket = async (output: string, data: DataEmpresa) => {
             alignment: 'justify',
             margin: [0, 5],
         },
-        //QR FACTURA
-        // {
-        //     stack: [
-        //         {
-        //             qr: '20603831404|03|B002|000131|724.94|4,752.30|30/09/2023|1|70477554|v2Ez4sKStje4NiqcXiuTcmTtPwgbrqgnXpWPltJKEhk=|',
-        //             fit: 115,
-        //             alignment: 'center',
-        //             eccLevel: 'Q',
-        //             margin: [0, 10, 0, 3],
-        //         },
-        //         {
-        //             text: 'Representación impresa del comprobante original. Consulta tu comprobante aquí:',
-        //             style: 'text',
-        //         },
-        //         {
-        //             text: 'https://x.microsoft.pse.pe/cpe/ace72300-0dfb-42d2-9ed7-0ba6e3cee01f',
-        //             link: 'https://x.microsoft.pse.pe/cpe/ace72300-0dfb-42d2-9ed7-0ba6e3cee01f',
-        //             style: 'link',
-        //         },
-        //     ],
-        // },
-        //QR PROYECTO
+        //QR COMPROBANTE
         {
             stack: [
                 {
-                    qr: `${data.dataempresa?.id_fiscal}|${data.dataventas?.nro_comprobante}|${data.dataventas.monto_total}|${data.dataventas?.sub_total}|${data.dataventas?.total_impuestos}|${fecha}${hora}|`,
+                    qr: data.dataventas?.url_comprobante || `${data.dataempresa?.id_fiscal}|${data.nombreComprobante}|${data.dataventas?.nro_comprobante}|${data.dataventas.monto_total}|${data.dataventas?.sub_total}|${data.dataventas?.total_impuestos}|${fecha}${hora}|`,
                     fit: 115,
                     alignment: "center",
                     eccLevel: "Q",
                     margin: [0, 10, 0, 3],
                 },
                 {
-                    text: "Representación impresa del comprobante original. Consulta tu comprobante aquí:",
+                    text: `Representación impresa de ${data.nombreComprobante || 'Comprobante de Pago'}. Consulta tu comprobante aquí:`,
                     style: "text",
                 },
                 {
-                    text: "https://intipaccha.com/sistemahotel/",
-                    link: "https://intipaccha.com/sistemahotel/",
+                    text: data.dataventas?.url_comprobante || "https://hoteldelvalle.com",
+                    link: data.dataventas?.url_comprobante || "https://hoteldelvalle.com",
                     style: "link",
                 },
             ],
@@ -466,6 +458,11 @@ export const ticket = async (output: string, data: DataEmpresa) => {
         },
         tTotals: {
             fontSize: 9,
+            bold: true,
+            alignment: "right",
+        },
+        tPendingTotal: {
+            fontSize: 9.5,
             bold: true,
             alignment: "right",
         },

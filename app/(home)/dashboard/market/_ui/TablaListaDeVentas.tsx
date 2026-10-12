@@ -20,8 +20,8 @@ import {
     Chip,
     Tooltip,
 } from "@heroui/react";
-import { useGSAP } from "@gsap/react";
-import gsap from "gsap";
+// import { useGSAP } from "@gsap/react";
+// import gsap from "gsap";
 import { Icon } from "@iconify/react";
 import { useRouter } from "next/navigation";
 import { Venta } from "@/interfaces";
@@ -83,40 +83,40 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
     const [page, setPage] = useState(1);
 
     // GSAP Entrance Animations
-    useGSAP(() => {
-        if (!containerRef.current) return;
-        const ctx = gsap.context(() => {
-            gsap.fromTo(
-                ".gsap-hero",
-                { opacity: 0, y: -20 },
-                { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }
-            );
-            gsap.fromTo(
-                ".gsap-bento-card",
-                { opacity: 0, y: 25, scale: 0.96 },
-                {
-                    opacity: 1,
-                    y: 0,
-                    scale: 1,
-                    duration: 0.5,
-                    stagger: 0.1,
-                    ease: "back.out(1.2)",
-                    delay: 0.15,
-                }
-            );
-            gsap.fromTo(
-                ".gsap-toolbar",
-                { opacity: 0, y: 15 },
-                { opacity: 1, y: 0, duration: 0.5, ease: "power2.out", delay: 0.3 }
-            );
-            gsap.fromTo(
-                ".gsap-content",
-                { opacity: 0, y: 20 },
-                { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", delay: 0.4 }
-            );
-        }, containerRef);
-        return () => ctx.revert();
-    }, []);
+    // useGSAP(() => {
+    //     if (!containerRef.current) return;
+    //     const ctx = gsap.context(() => {
+    //         gsap.fromTo(
+    //             ".gsap-hero",
+    //             { opacity: 0, y: -20 },
+    //             { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }
+    //         );
+    //         gsap.fromTo(
+    //             ".gsap-bento-card",
+    //             { opacity: 0, y: 25, scale: 0.96 },
+    //             {
+    //                 opacity: 1,
+    //                 y: 0,
+    //                 scale: 1,
+    //                 duration: 0.5,
+    //                 stagger: 0.1,
+    //                 ease: "back.out(1.2)",
+    //                 delay: 0.15,
+    //             }
+    //         );
+    //         gsap.fromTo(
+    //             ".gsap-toolbar",
+    //             { opacity: 0, y: 15 },
+    //             { opacity: 1, y: 0, duration: 0.5, ease: "power2.out", delay: 0.3 }
+    //         );
+    //         gsap.fromTo(
+    //             ".gsap-content",
+    //             { opacity: 0, y: 20 },
+    //             { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", delay: 0.4 }
+    //         );
+    //     }, containerRef);
+    //     return () => ctx.revert();
+    // }, []);
 
     const hasSearchFilter = Boolean(filterValue);
 
@@ -434,7 +434,16 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                         </p>
                     </div>
 
-                    <div className="shrink-0 pt-1 md:pt-0">
+                    <div className="shrink-0 pt-1 md:pt-0 flex items-center gap-2">
+                        <Button
+                            size="md"
+                            variant="flat"
+                            className="bg-zinc-800/90 text-zinc-200 border border-zinc-700/60 hover:bg-zinc-700/80 rounded-xl text-xs font-semibold"
+                            startContent={<Icon icon="solar:chart-square-bold-duotone" width={17} className="text-lime-400" />}
+                            onPress={() => router.push("/dashboard/market/reporte")}
+                        >
+                            Reportes &amp; Gráficos
+                        </Button>
                         <Button
                             size="md"
                             className="bg-linear-to-r from-lime-500 to-teal-600 text-zinc-950 font-bold shadow-md shadow-lime-950/40 hover:brightness-110 transition-all rounded-xl text-xs"
@@ -556,8 +565,8 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                     setPage(1);
                                 }}
                                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${paymentFilter === opt.uid
-                                        ? "bg-lime-500 text-zinc-950 shadow-md shadow-lime-950/30"
-                                        : "text-zinc-400 hover:text-white"
+                                    ? "bg-lime-500 text-zinc-950 shadow-md shadow-lime-950/30"
+                                    : "text-zinc-400 hover:text-white"
                                     }`}
                             >
                                 {opt.name}
@@ -572,8 +581,8 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                 <button
                                     onClick={() => setViewMode("table")}
                                     className={`p-2 rounded-lg transition-all ${viewMode === "table"
-                                            ? "bg-zinc-800 text-lime-400 shadow-inner"
-                                            : "text-zinc-400 hover:text-white"
+                                        ? "bg-zinc-800 text-lime-400 shadow-inner"
+                                        : "text-zinc-400 hover:text-white"
                                         }`}
                                 >
                                     <Icon icon="solar:list-bold-duotone" width={18} />
@@ -583,8 +592,8 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                 <button
                                     onClick={() => setViewMode("grid")}
                                     className={`p-2 rounded-lg transition-all ${viewMode === "grid"
-                                            ? "bg-zinc-800 text-lime-400 shadow-inner"
-                                            : "text-zinc-400 hover:text-white"
+                                        ? "bg-zinc-800 text-lime-400 shadow-inner"
+                                        : "text-zinc-400 hover:text-white"
                                         }`}
                                 >
                                     <Icon icon="solar:widget-5-bold-duotone" width={18} />

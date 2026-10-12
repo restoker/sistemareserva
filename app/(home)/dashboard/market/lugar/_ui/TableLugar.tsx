@@ -22,8 +22,8 @@ import {
     Tooltip,
 } from "@heroui/react";
 import { Icon } from "@iconify/react";
-import { useGSAP } from "@gsap/react";
-import gsap from "gsap";
+// import { useGSAP } from "@gsap/react";
+// import gsap from "gsap";
 import ModalNewLugarForm from "./ModalNewLugarForm";
 import ModalDeleteLugar from "./ModalDeleteLugar";
 import { Lugar } from "@/interfaces";
@@ -74,41 +74,41 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
     const [page, setPage] = useState(1);
 
     // GSAP Entrance Animations
-    useGSAP(() => {
-        if (!containerRef.current) return;
-        const ctx = gsap.context(() => {
-            gsap.fromTo(
-                ".gsap-hero",
-                { opacity: 0, y: -20 },
-                { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }
-            );
-            gsap.fromTo(
-                ".gsap-bento-card",
-                { opacity: 0, y: 25, scale: 0.96 },
-                {
-                    opacity: 1,
-                    y: 0,
-                    scale: 1,
-                    duration: 0.5,
-                    stagger: 0.1,
-                    ease: "back.out(1.2)",
-                    delay: 0.15,
-                }
-            );
-            gsap.fromTo(
-                ".gsap-toolbar",
-                { opacity: 0, y: 15 },
-                { opacity: 1, y: 0, duration: 0.5, ease: "power2.out", delay: 0.35 }
-            );
-            gsap.fromTo(
-                ".gsap-data-content",
-                { opacity: 0, y: 20 },
-                { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", delay: 0.45 }
-            );
-        }, containerRef);
+    // useGSAP(() => {
+    //     if (!containerRef.current) return;
+    //     const ctx = gsap.context(() => {
+    //         gsap.fromTo(
+    //             ".gsap-hero",
+    //             { opacity: 0, y: -20 },
+    //             { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }
+    //         );
+    //         gsap.fromTo(
+    //             ".gsap-bento-card",
+    //             { opacity: 0, y: 25, scale: 0.96 },
+    //             {
+    //                 opacity: 1,
+    //                 y: 0,
+    //                 scale: 1,
+    //                 duration: 0.5,
+    //                 stagger: 0.1,
+    //                 ease: "back.out(1.2)",
+    //                 delay: 0.15,
+    //             }
+    //         );
+    //         gsap.fromTo(
+    //             ".gsap-toolbar",
+    //             { opacity: 0, y: 15 },
+    //             { opacity: 1, y: 0, duration: 0.5, ease: "power2.out", delay: 0.35 }
+    //         );
+    //         gsap.fromTo(
+    //             ".gsap-data-content",
+    //             { opacity: 0, y: 20 },
+    //             { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", delay: 0.45 }
+    //         );
+    //     }, containerRef);
 
-        return () => ctx.revert();
-    }, [viewMode]);
+    //     return () => ctx.revert();
+    // }, [viewMode]);
 
     // Live Metrics Calculations
     const totalLugares = lugares.length;

@@ -3,4 +3,5 @@ allowBuilds:
   esbuild: false
   husky: false
   sharp: false
+  tesseract.js: true
   unrs-resolver: false

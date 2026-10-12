@@ -68,6 +68,7 @@ export const getRucBusiness = async (ruc: string) => {
     try {
         const response = await fetch(`https://www.dsgperutech.com/api-customer/v1/ruc/${ruc}`);
         // {"success":true,"result":{"ruc":"20564517659","name":"SOL DEL CUSCO PERU S.R.L.","address":"AV. TULLUMAYO NRO 872 ","status":"OK"}}
+        // console.log(response);
         const data: InfoRuc = await response.json();
 
         if (!data.success) {

@@ -2,221 +2,204 @@
 
 import { useState } from 'react';
 import { Icon } from '@iconify/react';
-// import { AcmeIcon } from './acme';
-import Image from 'next/image';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema } from '@/types/login-schema';
 import z from 'zod';
 import { loginWithUserAndPasswordAction } from '@/server/actions/login-action';
-import { useAction } from "next-safe-action/hooks";
+import { useAction } from 'next-safe-action/hooks';
 import { addToast, Input, Button, Form } from '@heroui/react';
-import clsx from 'clsx';
+import { motion, useReducedMotion } from 'framer-motion';
 
 const LoginForm = () => {
     const [isVisible, setIsVisible] = useState(false);
+    const shouldReduceMotion = useReducedMotion();
 
     const toggleVisibility = () => setIsVisible(!isVisible);
 
     const { handleSubmit, formState: { errors }, control } = useForm<z.infer<typeof loginSchema>>({
         resolver: zodResolver(loginSchema),
         defaultValues: {
-            username: "",
-            password: "",
+            username: '',
+            password: '',
         },
     });
 
     const { execute, status } = useAction(loginWithUserAndPasswordAction, {
         onSuccess: ({ data }) => {
-            if (data.ok) {
+            if (data?.ok) {
                 addToast({
-                    title: 'Bienvenido nuevamente',
-                    description: data.msg,
+                    title: 'Acceso Autorizado',
+                    description: data.msg || 'Bienvenido nuevamente al sistema.',
                     timeout: 2000,
                     shouldShowTimeoutProgress: true,
-                    variant: 'bordered',
+                    variant: 'flat',
                     color: 'success',
-                })
+                });
 
                 window.location.href = '/dashboard/';
             } else {
                 addToast({
-                    title: 'Error',
-                    description: data.msg,
-                    timeout: 2000,
+                    title: 'Acceso Denegado',
+                    description: data?.msg || 'Credenciales no válidas. Verifica tus datos.',
+                    timeout: 3000,
                     shouldShowTimeoutProgress: true,
-                    variant: 'bordered',
+                    variant: 'flat',
                     color: 'danger',
-                })
+                });
             }
-
         },
         onError: ({ error }) => {
             addToast({
-                title: 'Error',
-                description: error.serverError,
-                timeout: 2000,
+                title: 'Error de Conexión',
+                description: error.serverError || 'No se pudo conectar con el servidor.',
+                timeout: 3000,
                 shouldShowTimeoutProgress: true,
-                variant: 'bordered',
+                variant: 'flat',
                 color: 'danger',
-            })
+            });
         },
-    })
+    });
 
     const onSubmit = (data: z.infer<typeof loginSchema>) => {
         execute(data);
     };
 
+    const isSubmitting = status === 'executing';
+
     return (
-        // <Form className="flex flex-col gap-3" validationBehavior="native" onSubmit={handleSubmit}>
-        //     <Input
-        //         isRequired
-        //         label="Usuario"
-        //         name="email"
-        //         placeholder="Ingresa tu usuario"
-        //         type="text"
-        //         variant="bordered"
-        //         classNames={{
-        //             label: "!text-white",
-        //             description: "text-white",
-        //             input: [
-        //                 "text-white",
-        //                 "placeholder:text-white/60",
-        //             ],
-        //         }}
+        <motion.div
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            className="w-full max-w-md"
+        >
+            <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-zinc-950/80 p-8 sm:p-9 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.85)] backdrop-blur-2xl transition-all">
+                {/* Subtle top edge refraction highlight */}
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-lime-400/40 to-transparent" />
 
-        //     />
-        //     <Input
-        //         isRequired
-        //         endContent={
-        //             <button type="button" onClick={toggleVisibility}>
-        //                 {isVisible ? (
-        //                     <Icon
-        //                         className="pointer-events-none text-2xl text-default-400"
-        //                         icon="solar:eye-closed-linear"
-        //                     />
-        //                 ) : (
-        //                     <Icon
-        //                         className="pointer-events-none text-2xl text-default-400"
-        //                         icon="solar:eye-bold"
-        //                     />
-        //                 )}
-        //             </button>
-        //         }
-        //         label="Password"
-        //         name="password"
-        //         placeholder="Ingresa tu password"
-        //         type={isVisible ? "text" : "password"}
-        //         variant="bordered"
-        //         classNames={{
-        //             label: "!text-white",
-        //             description: "text-white",
-        //             input: [
-        //                 "text-white",
-        //                 "placeholder:text-white/60",
-        //             ],
-        //             helperWrapper: "text-white",
-        //         }}
-        //     />
-
-        //     <Button className="w-full bg-lime-500 mt-10" color="primary" type="submit">
-        //         Log In
-        //     </Button>
-        // </Form>
-        <div className="flex h-full w-full items-center justify-center">
-            <div className="flex w-full max-w-sm flex-col gap-4 rounded-large">
-                <div className="flex flex-col items-center pb-6">
-                    <Image width={0} height={0} sizes='100vw' src="/img/logo.svg" alt="Logo" className='h-20 w-auto' />
-                    <p className="text-xl font-medium text-amber-400">Bienvenido</p>
-                    <p className="text-small text-default-200">Ingresa tus datos para iniciar sesión</p>
+                {/* Header within card */}
+                <div className="mb-7 flex flex-col space-y-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-lime-400">
+                        <Icon icon="solar:shield-keyhole-bold-duotone" className="text-base text-lime-400" />
+                        <span>Portal Administrativo</span>
+                    </div>
+                    <h2 className="text-2xl font-medium tracking-tight text-white sm:text-3xl">
+                        Acceso al Sistema
+                    </h2>
+                    <p className="text-sm text-zinc-400">
+                        Ingresa tus credenciales autorizadas para gestionar reservas y servicios.
+                    </p>
                 </div>
-                <Form className="flex flex-col gap-3" validationBehavior="native" onSubmit={handleSubmit(onSubmit)}>
+
+                {/* Form */}
+                <Form
+                    className="flex flex-col gap-5"
+                    validationBehavior="native"
+                    onSubmit={handleSubmit(onSubmit)}
+                >
                     <Controller
                         control={control}
-                        name='username'
+                        name="username"
                         render={({ field: { value, onChange, onBlur } }) => (
                             <Input
                                 isRequired
-                                label="username"
+                                label="Usuario o Correo"
+                                labelPlacement="outside"
                                 name="username"
                                 value={value}
                                 onChange={onChange}
                                 onBlur={onBlur}
                                 errorMessage={errors.username?.message}
-                                placeholder="Ingresa tu usuario"
+                                isInvalid={!!errors.username}
+                                placeholder="ej. administrador"
                                 type="text"
                                 variant="bordered"
-                                className='dark'
+                                startContent={
+                                    <Icon
+                                        className="text-lg text-zinc-400 pointer-events-none"
+                                        icon="solar:user-bold-duotone"
+                                    />
+                                }
                                 classNames={{
-                                    label: "!text-white",
-                                    description: "text-white",
-                                    inputWrapper: "hover:text-white",
-                                    input: [
-                                        "!text-white",
-                                        "placeholder:text-white/60",
-                                    ],
+                                    label: "!text-zinc-200 text-xs font-medium uppercase tracking-wider",
+                                    inputWrapper: "bg-zinc-900/80 border-white/10 hover:border-lime-400/50 data-[hover=true]:border-lime-400/50 group-data-[focus=true]:border-lime-400 group-data-[focus=true]:ring-2 group-data-[focus=true]:ring-lime-400/20 rounded-xl h-12 transition-all shadow-inner",
+                                    input: "!text-white placeholder:!text-zinc-500 text-sm autofill:!text-white autofill:shadow-[0_0_0_1000px_#18181b_inset] autofill:[-webkit-text-fill-color:#ffffff!important] autofill:caret-white [&:-webkit-autofill]:[-webkit-text-fill-color:#ffffff!important] [&:-webkit-autofill]:[-webkit-box-shadow:0_0_0_1000px_#18181b_inset!important] [&:-webkit-autofill]:caret-white",
+                                    errorMessage: "text-rose-400 text-xs mt-1",
                                 }}
-
                             />
                         )}
                     />
 
                     <Controller
-                        name='password'
+                        name="password"
                         control={control}
                         render={({ field: { value, onChange, onBlur } }) => (
                             <Input
                                 isRequired
+                                label="Contraseña"
+                                labelPlacement="outside"
+                                name="password"
                                 value={value}
                                 onChange={onChange}
                                 onBlur={onBlur}
+                                isInvalid={!!errors.password}
+                                errorMessage={errors.password?.message}
+                                placeholder="Ingresa tu contraseña"
+                                type={isVisible ? 'text' : 'password'}
+                                variant="bordered"
+                                startContent={
+                                    <Icon
+                                        className="text-lg text-zinc-400 pointer-events-none"
+                                        icon="solar:lock-password-bold-duotone"
+                                    />
+                                }
                                 endContent={
-                                    <button type="button" onClick={toggleVisibility}>
-                                        {isVisible ? (
-                                            <Icon
-                                                className="pointer-events-none text-2xl text-default-100"
-                                                icon="solar:eye-closed-linear"
-                                            />
-                                        ) : (
-                                            <Icon
-                                                className="pointer-events-none text-2xl text-default-100"
-                                                icon="solar:eye-bold"
-                                            />
-                                        )}
+                                    <button
+                                        type="button"
+                                        onClick={toggleVisibility}
+                                        className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/5 hover:text-white transition-colors focus:outline-none"
+                                        aria-label={isVisible ? 'Ocultar contraseña' : 'Ver contraseña'}
+                                    >
+                                        <Icon
+                                            className="text-lg"
+                                            icon={isVisible ? 'solar:eye-closed-linear' : 'solar:eye-bold'}
+                                        />
                                     </button>
                                 }
-                                label="Password"
-                                name="password"
-                                placeholder="Ingresa tu password"
-                                type={isVisible ? "text" : "password"}
-                                variant="bordered"
                                 classNames={{
-                                    label: "!text-white",
-                                    description: "text-white",
-                                    input: [
-                                        "text-white",
-                                        "placeholder:text-white/60",
-                                    ],
+                                    label: "!text-zinc-200 text-xs font-medium uppercase tracking-wider",
+                                    inputWrapper: "bg-zinc-900/80 border-white/10 hover:border-lime-400/50 data-[hover=true]:border-lime-400/50 group-data-[focus=true]:border-lime-400 group-data-[focus=true]:ring-2 group-data-[focus=true]:ring-lime-400/20 rounded-xl h-12 transition-all shadow-inner",
+                                    input: "!text-white placeholder:!text-zinc-500 text-sm autofill:!text-white autofill:shadow-[0_0_0_1000px_#18181b_inset] autofill:[-webkit-text-fill-color:#ffffff!important] autofill:caret-white [&:-webkit-autofill]:[-webkit-text-fill-color:#ffffff!important] [&:-webkit-autofill]:[-webkit-box-shadow:0_0_0_1000px_#18181b_inset!important] [&:-webkit-autofill]:caret-white",
+                                    errorMessage: "text-rose-400 text-xs mt-1",
                                 }}
-                                errorMessage={errors.password?.message}
                             />
                         )}
                     />
 
+                    {/* Submit CTA */}
                     <Button
-                        disableRipple
-                        className={clsx("relative overflow-visible rounded-full px-12 shadow-sm after:content-[''] after:absolute after:rounded-full after:inset-0 after:bg-background/40 after:z-[-1] after:transition after:duration-500! hover:after:scale-150 hover:after:opacity-0 w-full bg-lime-400 font-bold", status === "executing" && "cursor-not-allowed")}
-                        size="lg"
                         type="submit"
-                        disabled={status === "executing"}
+                        size="lg"
+                        isLoading={isSubmitting}
+                        disabled={isSubmitting}
+                        className="mt-2 w-full rounded-xl bg-linear-to-r from-lime-400 via-lime-500 to-lime-400 hover:from-lime-300 hover:to-lime-400 text-zinc-950 font-semibold tracking-wide shadow-lg shadow-lime-500/20 active:scale-[0.98] transition-all duration-200 cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed h-12 text-sm"
                     >
-                        Iniciar sesión
+                        {isSubmitting ? 'Validando credenciales...' : 'Iniciar Sesión'}
                     </Button>
                 </Form>
 
+                {/* Footer note within card */}
+                <div className="mt-6 flex items-center justify-between border-t border-white/5 pt-4 text-xs text-zinc-500">
+                    <span className="flex items-center gap-1.5">
+                        <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        Servidor en línea
+                    </span>
+                    <span className="text-zinc-400">Protección SSL 256-bit</span>
+                </div>
             </div>
-        </div>
-    )
-}
+        </motion.div>
+    );
+};
 
-export default LoginForm
+export default LoginForm;

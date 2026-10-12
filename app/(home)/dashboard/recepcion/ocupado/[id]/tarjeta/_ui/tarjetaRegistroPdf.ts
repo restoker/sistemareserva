@@ -20,7 +20,7 @@ export interface GuestCardData {
     pais?: string | null;
     ciudad?: string | null;
     edad?: string | null;
-    sexo?: "M" | "F" | null;
+    sexo?: "M" | "F" | "O" | null;
     medioTransporte1?: string | null;
     medioTransporte2?: string | null;
     procedencia?: string | null;
@@ -30,7 +30,8 @@ export interface GuestCardData {
     estadoCivil?: string | null;
     profesion?: string | null;
     motivoViaje?: "turismo" | "negocios" | "otros" | "" | null;
-    formaPago?: "efectivo" | "credibank" | "conticard" | "visa" | "diners" | "" | null;
+    formaPago?: string | null;
+    formaPagoNombre?: string | null;
     facturarA?: string | null;
     facturarRuc?: string | null;
     tipoFacturacion?: "solo_alojamiento" | "solo_consumo" | "alojamiento_consumo" | "" | null;
@@ -104,6 +105,28 @@ export function buildDocDefinition(data: GuestCardData): TDocumentDefinitions {
     const numericPrice = data.precioAcordado != null ? Number(data.precioAcordado) : NaN;
     const precioStr = !isNaN(numericPrice) ? `S/ ${numericPrice.toFixed(2)}` : "";
 
+    // Payment method resolution
+    const paymentText = (data.formaPagoNombre || data.formaPago || "").trim();
+    const pLower = paymentText.toLowerCase();
+
+    const isEfectivo = pLower === "efectivo" || pLower.includes("efectivo") || pLower.includes("cash");
+    const isYape = pLower.includes("yape");
+    const isPlin = pLower.includes("plin");
+    const isDeposito = pLower.includes("deposito") || pLower.includes("depósito") || pLower.includes("transferencia");
+    const isTarjeta =
+        pLower.includes("tarjeta") ||
+        pLower.includes("credito") ||
+        pLower.includes("crédito") ||
+        pLower.includes("debito") ||
+        pLower.includes("débito") ||
+        pLower.includes("visa") ||
+        pLower.includes("mastercard") ||
+        pLower.includes("diners") ||
+        pLower.includes("credibank") ||
+        pLower.includes("conticard") ||
+        pLower.includes("card");
+    const isOther = Boolean(paymentText && !isEfectivo && !isTarjeta && !isYape && !isPlin && !isDeposito);
+
     const docDef: any = {
         pageSize: "A4",
         pageMargins: [25, 20, 25, 20],
@@ -150,7 +173,7 @@ export function buildDocDefinition(data: GuestCardData): TDocumentDefinitions {
             // 2. MAIN REGISTRATION TABLE GRID
             {
                 table: {
-                    widths: ["34%", "15%", "25.5%", "25.5%"],
+                    widths: ["33%", "17%", "25%", "25%"],
                     body: [
                         // ROW 1: NOMBRE | EDAD | LLEGADA / SALIDA
                         [
@@ -184,7 +207,8 @@ export function buildDocDefinition(data: GuestCardData): TDocumentDefinitions {
                                             {
                                                 stack: [
                                                     { text: "SALIDA / DEPARTURE", fontSize: 6.5, bold: true, color: primaryColor, alignment: "center" },
-                                                    { text: `FECHA / DATE: ${fechaSalidaStr}`, fontSize: 6, color: primaryColor, margin: [0, 6, 0, 0] }
+                                                    { text: "HORA / TIME: 10:00 AM", fontSize: 6, color: primaryColor },
+                                                    { text: `FECHA / DATE: ${fechaSalidaStr}`, fontSize: 6, color: primaryColor }
                                                 ]
                                             }
                                         ]
@@ -211,8 +235,8 @@ export function buildDocDefinition(data: GuestCardData): TDocumentDefinitions {
                                 stack: [
                                     { text: "SEXO:", fontSize: 7, bold: true, color: primaryColor },
                                     {
-                                        text: `M [ ${data.sexo === "M" ? "X" : " "} ]   F [ ${data.sexo === "F" ? "X" : " "} ]`,
-                                        fontSize: 7.5,
+                                        text: `M [ ${(data.sexo || "").toUpperCase() === "M" ? "X" : " "} ]  F [ ${(data.sexo || "").toUpperCase() === "F" ? "X" : " "} ]  O [ ${(data.sexo || "").toUpperCase() === "O" || (data.sexo || "").toLowerCase().startsWith("otro") ? "X" : " "} ]`,
+                                        fontSize: 6.5,
                                         bold: true,
                                         color: primaryColor,
                                         margin: [0, 3, 0, 0]
@@ -309,25 +333,27 @@ export function buildDocDefinition(data: GuestCardData): TDocumentDefinitions {
                                 colSpan: 2,
                                 stack: [
                                     { text: "AL SALIR MI CUENTA SERA CANCELADA CON", fontSize: 7, bold: true, color: primaryColor, alignment: "center" },
-                                    { text: "ON CHECKING OUT MY ACCOUNT WILL BE SETTLED BY", fontSize: 6, bold: true, color: primaryColor, alignment: "center" },
-                                    { text: `[ ${data.formaPago === "efectivo" ? "X" : " "} ]  EFECTIVO / CASH`, fontSize: 7.5, bold: true, color: primaryColor, margin: [10, 3, 0, 2] },
-                                    { text: "TARJETA DE CREDITO / CREDIT CARD", fontSize: 7, bold: true, color: primaryColor, margin: [10, 2, 0, 2] },
+                                    { text: "ON CHECKING OUT MY ACCOUNT WILL BE SETTLED BY", fontSize: 6, bold: true, color: primaryColor, alignment: "center", margin: [0, 0, 0, 2] },
                                     {
                                         table: {
                                             widths: ["50%", "50%"],
                                             body: [
                                                 [
-                                                    { text: `[ ${data.formaPago === "credibank" ? "X" : " "} ] CREDIBANK`, fontSize: 6.5, color: primaryColor },
-                                                    { text: `[ ${data.formaPago === "conticard" ? "X" : " "} ] CONTICARD`, fontSize: 6.5, color: primaryColor }
+                                                    { text: `[ ${isEfectivo ? "X" : " "} ]  EFECTIVO / CASH`, fontSize: 6.5, bold: isEfectivo, color: primaryColor, margin: [4, 1.5] },
+                                                    { text: `[ ${isTarjeta ? "X" : " "} ]  TARJETA (CRÉDITO/DÉBITO)`, fontSize: 6.5, bold: isTarjeta, color: primaryColor, margin: [4, 1.5] }
                                                 ],
                                                 [
-                                                    { text: `[ ${data.formaPago === "visa" ? "X" : " "} ] VISA`, fontSize: 6.5, color: primaryColor },
-                                                    { text: `[ ${data.formaPago === "diners" ? "X" : " "} ] DINERS CLUB`, fontSize: 6.5, color: primaryColor }
+                                                    { text: `[ ${isYape ? "X" : " "} ]  YAPE`, fontSize: 6.5, bold: isYape, color: primaryColor, margin: [4, 1.5] },
+                                                    { text: `[ ${isPlin ? "X" : " "} ]  PLIN`, fontSize: 6.5, bold: isPlin, color: primaryColor, margin: [4, 1.5] }
+                                                ],
+                                                [
+                                                    { text: `[ ${isDeposito ? "X" : " "} ]  DEPÓSITO / TRANSFERENCIA`, fontSize: 6.5, bold: isDeposito, color: primaryColor, margin: [4, 1.5] },
+                                                    { text: `[ ${isOther ? "X" : " "} ]  OTRO${isOther ? `: ${paymentText.toUpperCase()}` : ""}`, fontSize: 6.5, bold: isOther, color: primaryColor, margin: [4, 1.5] }
                                                 ]
                                             ]
                                         },
                                         layout: "noBorders",
-                                        margin: [10, 0, 0, 0]
+                                        margin: [4, 0, 0, 0]
                                     }
                                 ]
                             },

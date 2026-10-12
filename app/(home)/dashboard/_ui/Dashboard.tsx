@@ -15,7 +15,7 @@ const Dashboard = ({ children }: { children: React.ReactNode }) => {
     const user = data?.user;
     // const [isMounted, setIsMounted] = useState(false);
     return (
-        <div className="dark flex h-full min-h-svh w-full bg-zinc-800 overflow-auto">
+        <div className="dark flex h-full min-h-svh w-full bg-zinc-800 overflow-x-hidden overflow-y-scroll">
             <div
                 className={cn(
                     "relative flex h-full w-72 max-w-[288px] flex-1 flex-col py-6 transition-[transform,opacity,margin] duration-250 ease-in-out",
@@ -71,7 +71,7 @@ const Dashboard = ({ children }: { children: React.ReactNode }) => {
                     </Button>
                 </div>
             </div>
-            <div className="w-full flex-1 flex-col p-4 border-l border-white/10">
+            <div className="w-full min-w-0 flex-1 flex-col p-4 border-l border-white/10 overflow-x-hidden">
                 <header className="flex items-center gap-3 rounded-medium border-small border-divider p-4">
                     <Button isIconOnly size="sm" variant="light" onPress={() => setIsHidden(!isHidden)}>
                         <Icon
@@ -83,7 +83,7 @@ const Dashboard = ({ children }: { children: React.ReactNode }) => {
                     </Button>
                     <h2 className="text-medium font-medium text-default-700">Overview</h2>
                 </header>
-                <main className="">
+                <main className="w-full min-w-0 overflow-x-hidden">
                     {children}
                 </main>
             </div>

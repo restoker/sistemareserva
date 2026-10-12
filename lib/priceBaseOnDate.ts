@@ -5,124 +5,61 @@ interface DataRange {
     end: ZonedDateTime;
 }
 
+/**
+ * Calcula el recargo adicional basado en Early Check-in y Late Check-out:
+ *El check-in es a las 11:00 am
+ * 1. Early Check-in (Hora de Entrada):
+ *    - Antes de las 5:00 am (startHour < 5):
+ *      Recargo del 100% del precio de la habitación (1 habitación completa).
+ *    - Entre 5:00 am y 10:00 am (startHour >= 5 y startHour < 10):
+ *      Recargo del 50% del precio de la habitación (media habitación).
+ *    - A partir de las 11:00 am: Sin recargo (0).
+ *
+ * El checkout es a las 10:00 am
+ * 2. Late Check-out (Hora de Salida):
+ *    - Entre 11:01 am y 9:00 pm (21:00 hrs):
+ *      Recargo del 50% del precio de la habitación (media habitación).
+ *    - Posterior a las 9:00 pm (21:00 hrs) hasta las 12:00 am (23:59 hrs):
+ *      Recargo del 100% del precio de la habitación (1 habitación completa).
+ *    - Hasta las 10:00 am: Sin recargo (0).
+ *
+ * @param dataRange Rango de fecha y hora de entrada y salida
+ * @param precioHabitacion Precio base por noche de la habitación
+ * @returns Total del recargo extra acumulado (Early Check-in + Late Check-out)
+ */
+export const priceBaseOnDate = (dataRange: DataRange, precioHabitacion: number): number => {
+    if (!dataRange?.start || !dataRange?.end || !precioHabitacion || precioHabitacion <= 0) {
+        return 0;
+    }
 
-//checkout 10 a.m
-//checkin 11 a.m. 
-
-// export const priceBaseOnDate = (dataRange: DataRange, precioHabitacion: number) => {
-//     const startHour = dataRange.start.hour;
-//     const endHour = dataRange.end.hour;
-//     let extra = 0;
-
-//     if (startHour >= 5 && startHour < 10) {
-//         extra = precioHabitacion * 0.5;
-//     }
-
-//     if (startHour >= 1 && startHour <= 4) {
-//         extra = precioHabitacion * 2;
-//     }
-
-//     if (endHour >= 12 && endHour <= 18) {
-//         extra += precioHabitacion / 2;
-//     }
-
-//     if (endHour >= 19 && endHour <= 23) {
-//         extra += precioHabitacion;
-//     }
-
-
-//     return precioHabitacion + extra;
-// }
-
-export const priceBaseOnDate = (dataRange: DataRange, precioHabitacion: number) => {
     const startHour = dataRange.start.hour;
     const startMin = dataRange.start.minute;
     const endHour = dataRange.end.hour;
     const endMin = dataRange.end.minute;
 
-    let extra = 0;
+    let extraEarlyCheckIn = 0;
+    let extraLateCheckOut = 0;
 
-    // early check in
-    if (startHour >= 4 && startHour < 10) {
-        extra += precioHabitacion * 0.5;
-        return extra;
+    // --- 1. CÁLCULO DE EARLY CHECK-IN ---
+    if (startHour < 5) {
+        // Caso particular: Entrada antes de las 5:00 am -> Cobro total (1 noche)
+        extraEarlyCheckIn = precioHabitacion;
+    } else if (startHour >= 5 && startHour < 10) {
+        // Entrada entre 5:00 am y 10:00 am -> Cobro de media habitación (50%)
+        extraEarlyCheckIn = precioHabitacion * 0.5;
     }
 
-    // if (startHour >= 10 && startHour < 18) {
-    //     extra += 0;
-    // }
+    // --- 2. CÁLCULO DE LATE CHECK-OUT ---
+    const isPastCheckOut = endHour > 11 || (endHour === 11 && endMin > 0);
+    const isAfter9PM = endHour > 21 || (endHour === 21 && endMin > 0);
 
-    // if (startHour >= 18 && startHour < 23) {
-    //     extra += precioHabitacion * 0.5;
-    // }
-
-    // if (startHour >= 23 || startHour < 5) {
-    //     extra += precioHabitacion;
-    // }
-
-    // if (endHour >= 5 && endHour < 10) {
-    //     extra += precioHabitacion * 0.5;
-    // }
-
-    // if (endHour >= 10 && (endHour <= 11 && endMin < 1)) {
-    /*  if (endHour >= 10 && endHour <= 11) {
-         extra += 0;
-         return extra;
-     } */
-
-    if ((endHour >= 11 && endMin >= 1) && endHour < 19) {
-        extra += precioHabitacion * 0.5;
-        return extra;
+    if (isAfter9PM) {
+        // Caso particular: Salida posterior a las 9:00 pm (21:00 hrs) hasta medianoche -> Cobro total (1 noche)
+        extraLateCheckOut = precioHabitacion;
+    } else if (isPastCheckOut) {
+        // Salida entre 11:01 am y 9:00 pm (21:00 hrs) -> Cobro de media habitación (50%)
+        extraLateCheckOut = precioHabitacion * 0.5;
     }
 
-    if (endHour >= 19 && endHour <= 23) {
-        extra += precioHabitacion;
-        return extra;
-    }
-
-    return extra;
-}
-
-
-// const startHour = dataRange.start.hour;
-//     const startMin = dataRange.start.minute;
-//     const endHour = dataRange.end.hour;
-//     const endMin = dataRange.end.minute;
-
-//     let extra = 0;
-
-//     // early check in
-//     if (startHour >= 4 && startHour < 10) {
-//         extra += precioHabitacion * 0.5;
-//     }
-
-//     // if (startHour >= 10 && startHour < 18) {
-//     //     extra += 0;
-//     // }
-
-//     // if (startHour >= 18 && startHour < 23) {
-//     //     extra += precioHabitacion * 0.5;
-//     // }
-
-//     // if (startHour >= 23 || startHour < 5) {
-//     //     extra += precioHabitacion;
-//     // }
-
-
-//     // if (endHour >= 5 && endHour < 10) {
-//     //     extra += precioHabitacion * 0.5;
-//     // }
-
-//     if (endHour >= 10 && (endHour <= 11 && endMin === 0)) {
-//         extra += 0;
-//     }
-
-//     if ((endHour >= 11 && endMin >= 1) && (endHour < 19 && endMin < 1)) {
-//         extra += precioHabitacion * 0.5;
-//     }
-
-//     if ((endHour >= 19 && endMin >= 1) || endHour <= 23) {
-//         extra += precioHabitacion;
-//     }
-
-//     return extra;
+    return extraEarlyCheckIn + extraLateCheckOut;
+};

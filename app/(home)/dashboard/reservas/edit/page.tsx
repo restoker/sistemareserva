@@ -41,6 +41,7 @@ export default async function EditReservationPage({ searchParams }: { searchPara
 
     const tiposDocumento = await db.query.tipoDocumento.findMany();
     const tiposPago = await db.query.tipoPago.findMany();
+    const tiposComprobantePago = await db.query.tipoComprobantePago.findMany();
     const ocupacion = await db.query.estadia.findMany({
         where: (estadia, { eq, and }) => and(eq(estadia.habitacionId, room), eq(estadia.checkOut, false)),
     });
@@ -139,6 +140,7 @@ export default async function EditReservationPage({ searchParams }: { searchPara
                     empresa={empresaSearch[0]}
                     reserva={reserva}
                     roomId={room}
+                    tiposComprobantePago={tiposComprobantePago}
                 //dataUnAvailable={dataUnAvailable}
                 />
             </div>

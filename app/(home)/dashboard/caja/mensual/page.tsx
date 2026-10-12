@@ -1,10 +1,15 @@
 import Dashboard from "../../_ui/Dashboard";
-import Picker from "./_ui/Picker";
+import CajaMensualView from "./_ui/CajaMensualView";
+
+export const metadata = {
+    title: "Reporte Mensual de Caja | Sol del Oriente",
+    description: "Consolidado mensual de ingresos por método de pago, comprobantes y canales de cobro.",
+};
 
 export default function CajaMensualPage() {
     return (
         <Dashboard>
-            <Picker />
+            <CajaMensualView />
         </Dashboard>
     );
 }

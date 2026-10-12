@@ -14,13 +14,7 @@ export const crearReservaSchema = z.object({
     total: z.number(),
     numeroDocumento: z.string().min(8, 'El número de documento debe tener al menos 8 caracteres'),
     nombreCompleto: z.string(),
-    precioRecojo: z.number().refine((value) => {
-        if (!value) return true;
-        if (value <= 0) {
-            return false;
-        }
-        return true;
-    }, { message: 'El precio de recojo debe ser mayor a 0' }),
+    precioRecojo: z.number().min(0, 'El precio de recojo no puede ser negativo'),
     telefono: z.coerce.number().refine((value) => {
         const phoneNumber = value.toString();
         if (phoneNumber.length === 9 && phoneNumber.startsWith('9')) {
@@ -29,7 +23,7 @@ export const crearReservaSchema = z.object({
             return false;
         }
     }, { message: 'Ingrese un número de teléfono válido de 9 dígitos que empiece con 9' }),
-    adelanto: z.number(),
+    adelanto: z.number().min(0, 'El adelanto debe ser mayor o igual a 0'),
     indice: z.number().optional(),
     email: z.email().or(z.literal('')),
     direccion: z.string().optional(),
@@ -44,6 +38,7 @@ export const crearReservaSchema = z.object({
     cancelado: z.boolean().default(false).optional(),
     precioAcordado: z.number().optional(),
     esConRecojo: z.boolean().optional().default(false),
+    comprobantePagoId: z.string(),
     /*soloTraslado: z.boolean().optional().default(false), */
     servicioMobilidad: z.enum(['recojo', 'traslado', 'ambos']).optional(),
     totalReingreso: z.number().optional(),
@@ -68,7 +63,7 @@ export const crearReservaSchema = z.object({
     /* conTrasladoReingreso: z.boolean().optional().default(false), */
     servicioMobilidadReingreso: z.enum(['recojo', 'traslado', 'ambos']).optional(),
     // incluyeTrasladoReingreso: z.boolean().optional(),
-    precioRecojoReingreso: z.number().optional(),
+    precioRecojoReingreso: z.number().min(0, 'El precio de recojo de reingreso no puede ser negativo').optional(),
     tipoPagoRecojoReingresoId: z.string().optional(),
     observacionReingreso: z.string().optional(),
     reingresoId: z.string().optional(),
@@ -86,6 +81,43 @@ export const crearReservaSchema = z.object({
 }, {
     message: 'Llene todos los campos requeridos',
     path: ['horaRecojo', 'horaRecojoReingreso'],
+}).superRefine((data, ctx) => {
+    const tieneRecojoOTraslado =
+        data.esConRecojo === true ||
+        (data.esConRecojo !== false && Boolean(data.servicioMobilidad || data.conTraslado));
+
+    if (tieneRecojoOTraslado) {
+        if (data.precioRecojo === undefined || data.precioRecojo === null || data.precioRecojo <= 0) {
+            ctx.addIssue({
+                code: 'custom',
+                message: 'El precio de recojo o traslado debe ser diferente de 0',
+                path: ['precioRecojo'],
+            });
+        }
+    }
+
+    const tieneReingreso =
+        data.esConReingreso === true ||
+        (data.esConReingreso !== false &&
+            Boolean(data.recojoReingreso || data.servicioMobilidadReingreso || data.habitacionIdReingreso));
+
+    const tieneRecojoOTrasladoReingreso =
+        data.recojoReingreso === true ||
+        (data.recojoReingreso !== false && Boolean(data.servicioMobilidadReingreso));
+
+    if (tieneReingreso && tieneRecojoOTrasladoReingreso) {
+        if (
+            data.precioRecojoReingreso === undefined ||
+            data.precioRecojoReingreso === null ||
+            data.precioRecojoReingreso <= 0
+        ) {
+            ctx.addIssue({
+                code: 'custom',
+                message: 'El precio de recojo o traslado de reingreso debe ser diferente de 0',
+                path: ['precioRecojoReingreso'],
+            });
+        }
+    }
 });
 
 export type CrearReservaInput = z.input<typeof crearReservaSchema>;

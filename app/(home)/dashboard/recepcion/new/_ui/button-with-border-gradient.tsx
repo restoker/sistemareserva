@@ -1,15 +1,12 @@
 "use client";
 
-import type { ButtonProps, LinkProps } from "@heroui/react";
-
+import type { ButtonProps } from "@heroui/react";
 import { Button } from "@heroui/react";
 import { startsWith } from "lodash";
-import Link from "next/link";
 
-export type ButtonWithBorderGradientProps = ButtonProps &
-  LinkProps & {
-    background?: string;
-  };
+export type ButtonWithBorderGradientProps = ButtonProps & {
+  background?: string;
+};
 
 export const ButtonWithBorderGradient = ({
   children,
@@ -28,16 +25,14 @@ export const ButtonWithBorderGradient = ({
 
   return (
     <Button
-      as={Link}
-      href="#"
       {...props}
       style={{
         ...style,
         ...styleProp,
       }}
-      type={"button"}
     >
       {children}
     </Button>
   );
 };
+

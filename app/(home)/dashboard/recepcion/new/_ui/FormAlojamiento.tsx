@@ -7,7 +7,7 @@ import ReviewAndPaymentForm from './review-and-payment-form';
 import { domAnimation, LazyMotion, m } from "framer-motion";
 import MultiStepSidebar from './multistep-sidebar';
 import MultistepNavigationButtons from './multistep-navigation-buttons';
-import { Habitacion, Pais, Reserva, TipoDocumento, TipoPago } from '@/interfaces';
+import { Habitacion, Pais, Reserva, TipoComprobante, TipoDocumento, TipoPago } from '@/interfaces';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 import z from 'zod';
 import { hospedajeSchema } from '@/types/hospedaje-schema';
@@ -17,12 +17,8 @@ import { addToast } from '@heroui/react';
 import { useAction } from 'next-safe-action/hooks';
 import { crearHospedajeAction } from '@/server/actions/hospedaje/crear-hospedaje-action';
 import { useRouter } from 'next/navigation';
-// import { useFormContext } from "react-hook-form";
+import RucForm from './RucForm';
 
-// import { getInfoDocumento } from '@/server/actions/get-info-reservante';
-// pnpm add -D @types/lodash
-//  pnpm add @react-stately/utils
-// pnpm add lodash   
 const variants = {
     enter: (direction: number) => ({
         y: direction > 0 ? 30 : -30,
@@ -40,11 +36,19 @@ const variants = {
     }),
 };
 
-const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises }: { roomData: Habitacion, tiposPago: TipoPago[], reservas: Reserva[], tiposDocumento: TipoDocumento[], paises: Pais[] }) => {
+interface FormAlojamientoProps {
+    roomData: Habitacion;
+    tiposPago: TipoPago[];
+    reservas: Reserva[];
+    tiposDocumento: TipoDocumento[];
+    paises: Pais[];
+    tiposComprobantesPagos: TipoComprobante[];
+}
+
+const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises, tiposComprobantesPagos }: FormAlojamientoProps) => {
     const [[page, direction], setPage] = useState([0, 0]);
     const [loading, setLoading] = useState(false);
     const router = useRouter();
-    // const methods = useFormContext();
 
     const paginate = useCallback((newDirection: number) => {
         setPage((prev) => {
@@ -125,7 +129,12 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
             precioTraslado: 0,
             tipoPagoTraslado: '',
             observacionesTraslado: '',
-            // trasladoPagado: false,
+            tipoComprobantePagoId: '',
+            incluyeRuc: false,
+            ruc: '',
+            razonSocial: '',
+            direccionFiscal: '',
+            // documentoAdjunto: undefined,
         },
     });
 
@@ -138,13 +147,13 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
 
         switch (page) {
             case 1:
-                component = <CompanyInformationForm paises={paises} tiposDocumento={tiposDocumento} setLoading={setLoading} />;
+                component = <CompanyInformationForm roomId={roomData.id} paises={paises} tiposDocumento={tiposDocumento} setLoading={setLoading} />;
                 break;
-            // case 2:
-            //     component = <ChooseAddressForm />;
-            //     break;
             case 2:
-                component = <ReviewAndPaymentForm tiposPago={tiposPago} />;
+                component = <RucForm />;
+                break;
+            case 3:
+                component = <ReviewAndPaymentForm tiposPago={tiposPago} tiposComprobantesPagos={tiposComprobantesPagos} />;
                 break;
         }
 
@@ -170,11 +179,9 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                 </m.div>
             </LazyMotion>
         );
-    }, [direction, page]);
-    // console.log(form.watch('huespedes').length);
-    // console.log(form.watch('numHuespedes'));
+    }, [direction, page, paises, roomData, reservas, tiposDocumento, tiposPago, tiposComprobantesPagos]);
+
     const onSubmit: SubmitHandler<z.infer<typeof hospedajeSchema>> = (data: z.infer<typeof hospedajeSchema>) => {
-        // console.log(data);
         const copiaData = { ...data };
         const { dataRange: { start, end }, horaTraslado } = copiaData;
         const fechaEntradaNormalized = new Date(Number(start.year), Number(start.month) - 1, Number(start.day), Number(start.hour), Number(start.minute), 0);
@@ -188,20 +195,33 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
         execute(data);
         // console.log(data);
     };
-    // console.log(form.formState.errors);
+
     const precioHabitacion = Number(form.watch('precioHabitacion') || 0);
     const numHuespedes = Number(form.watch('numHuespedes') || 0);
     const tipoPagoId = form.watch('tipoPagoId');
     const dataRange = form.watch('dataRange');
+    const incluyeRuc = form.watch('incluyeRuc');
+    const rucValue = form.watch('ruc');
+    const razonSocialValue = form.watch('razonSocial');
+
+    const adelanto = Number(form.watch('adelanto') ?? 0);
 
     const isStep0Valid =
         precioHabitacion > 0 &&
         numHuespedes > 0 &&
+        adelanto >= 0 &&
         Boolean(tipoPagoId && tipoPagoId.trim() !== '') &&
         Boolean(dataRange && dataRange.start && dataRange.end);
 
     const isStep1Valid = isStep0Valid && (form.watch('huespedes')?.length || 0) === numHuespedes;
-    const isNextDisabled = page === 0 ? !isStep0Valid : page === 1 ? !isStep1Valid : false;
+    const isStep2Valid = isStep1Valid && (
+        !incluyeRuc || (
+            Boolean(rucValue && rucValue.trim().length === 11) &&
+            Boolean(razonSocialValue && razonSocialValue.trim().length > 0)
+        )
+    );
+
+    const isNextDisabled = page === 0 ? !isStep0Valid : page === 1 ? !isStep1Valid : page === 2 ? !isStep2Valid : false;
 
     return (
         <>
@@ -216,11 +236,18 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                     onNext={onNext}
                 >
                     <form
-                        onSubmit={form.handleSubmit(onSubmit)}
+                        onSubmit={(e) => {
+                            if (page !== 3) {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                return;
+                            }
+                            form.handleSubmit(onSubmit)(e);
+                        }}
                         className="relative flex h-fit w-full flex-col pt-6 text-center lg:h-full lg:justify-center lg:pt-0"
                     >
                         {content}
-                        {page === 2 ? (
+                        {page === 3 ? (
                             <button
                                 type='submit'
                                 className='w-full bg-lime-400 cursor-pointer py-2 px-3 rounded-2xl text-black font-bold mt-8'
@@ -234,12 +261,13 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                                 nextButtonProps={{
                                     isDisabled: isNextDisabled || status === 'executing' || loading,
                                     disabled: isNextDisabled || status === 'executing' || loading,
-                                    children: page === 0 ? "Continuar a Huéspedes" : page === 1 ? "Continuar a Pago" : "Finalizar",
+                                    children: page === 0 ? "Continuar a Huéspedes" : page === 1 ? "Continuar a Facturación" : page === 2 ? "Continuar a Pago" : "Finalizar",
                                 }}
                                 onBack={onBack}
                                 onNext={() => {
                                     if (page === 0 && !isStep0Valid) return;
                                     if (page === 1 && !isStep1Valid) return;
+                                    if (page === 2 && !isStep2Valid) return;
                                     onNext();
                                 }}
                             />

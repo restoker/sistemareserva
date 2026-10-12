@@ -15,7 +15,7 @@ import { revalidatePath } from "next/cache";
 
 export const crearReservaAction = actionClient
     .inputSchema(crearReservaSchema)
-    .action(async ({ parsedInput: { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation, total, habitacionId, dataRange, id, tipoPagoId, fechaEntrada, fechaSalida, horaRecojoNormlz, cancelado, indice, duracion, precioHabitacion, color, servicioMobilidad, dataRangeReingreso, precioHabitacionReingreso, adelantoReingreso, servicioMobilidadReingreso, precioRecojoReingreso, tipoPagoRecojoReingresoId, horaRecojoReingreso, observacionReingreso, esConRecojo, tipoPagoRecojoId, esConReingreso, fechaEntradaReingreso, fechaSalidaReingreso, duracionReingreso, horaRecojoReingresoNormlz, totalReingreso, recojoReingreso, habitacionIdReingreso } }) => {
+    .action(async ({ parsedInput: { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation, total, habitacionId, dataRange, id, tipoPagoId, fechaEntrada, fechaSalida, horaRecojoNormlz, cancelado, indice, duracion, precioHabitacion, color, servicioMobilidad, dataRangeReingreso, precioHabitacionReingreso, adelantoReingreso, servicioMobilidadReingreso, precioRecojoReingreso, tipoPagoRecojoReingresoId, horaRecojoReingreso, observacionReingreso, esConRecojo, tipoPagoRecojoId, esConReingreso, fechaEntradaReingreso, fechaSalidaReingreso, duracionReingreso, horaRecojoReingresoNormlz, totalReingreso, recojoReingreso, habitacionIdReingreso, comprobantePagoId } }) => {
         const uniqueId = crypto.randomUUID();
         // console.log('Creating reservation with data:', { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation });
         // agregar los ingresos a la caja
@@ -45,7 +45,7 @@ export const crearReservaAction = actionClient
             if (!tipoPagoExiste) return { ok: false, msg: 'El tipo de pago seleccionado no existe' };
 
             const tipoComprobanteExiste = await db.query.tipoComprobantePago.findFirst({
-                where: (tipoComprobantePago, { eq }) => eq(tipoComprobantePago.nombre, 'Boleta')
+                where: (tipoComprobantePago, { eq }) => eq(tipoComprobantePago.id, Number(comprobantePagoId))
             });
 
             if (!tipoComprobanteExiste) return { ok: false, msg: 'El tipo de comprobante de pago no existe' };
@@ -61,7 +61,24 @@ export const crearReservaAction = actionClient
             // const fechaSalidaNormalized = new Date(Number(end.year), Number(end.month), Number(end.day), Number(end.hour), Number(end.minute), 0);
             // const fechaRecojoNormalized = new Date(Number(start.year), Number(start.month), Number(start.day), Number(horaRecojo?.hour), Number(horaRecojo?.minute), 0);
             // return { ok: true, msg: 'Reserva creadad exitosdamente' }
-            let estadoReserva: 'no-confirmado' | 'confirmado' | 'confirmado-recojo' | 'cancelado' = 'no-confirmado';
+            // DETERMINAR EL ESTADO DE LA RESERVA (GLOBAL)
+            const tieneRecojoOTraslado = Boolean(esConRecojo || (precioRecojo && precioRecojo > 0) || servicioMobilidad);
+            const tieneAdelanto = Number(adelanto) > 0;
+            const estadoReserva: 'no-confirmado' | 'confirmado' | 'confirmado-recojo' | 'cancelado' =
+                tieneAdelanto && tieneRecojoOTraslado
+                    ? 'confirmado-recojo'
+                    : tieneAdelanto
+                        ? 'confirmado'
+                        : 'no-confirmado';
+
+            const tieneRecojoOTrasladoReingreso = Boolean(recojoReingreso || (precioRecojoReingreso && precioRecojoReingreso > 0) || servicioMobilidadReingreso);
+            const tieneAdelantoReingreso = Number(adelantoReingreso) > 0;
+            const estadoReservaReingreso: 'no-confirmado' | 'confirmado' | 'confirmado-recojo' =
+                tieneAdelantoReingreso && tieneRecojoOTrasladoReingreso
+                    ? 'confirmado-recojo'
+                    : tieneAdelantoReingreso
+                        ? 'confirmado'
+                        : 'no-confirmado';
 
             if (id) {
                 const reservaExiste = await db.query.reserva.findFirst({
@@ -77,11 +94,6 @@ export const crearReservaAction = actionClient
                 if (cancelado) {
                     await db.delete(reserva).where(eq(reserva.id, id));
                     return { ok: true, msg: 'Reserva cancelada correctamente' };
-                }
-                if (adelanto > 0 && precioRecojo > 0) {
-                    estadoReserva = 'confirmado-recojo';
-                } else if (adelanto > 0 && precioRecojo === 0) {
-                    estadoReserva = 'confirmado';
                 }
 
                 await db.update(clienteReservante).set({
@@ -181,13 +193,6 @@ export const crearReservaAction = actionClient
             }
 
             if (!usuarioExiste) {
-                let estadoReserva: 'no-confirmado' | 'confirmado' | 'confirmado-recojo' | 'cancelado' = 'no-confirmado';
-                if (adelanto > 0 && precioRecojo > 0) {
-                    estadoReserva = 'confirmado-recojo';
-                } else if (adelanto > 0) {
-                    estadoReserva = 'confirmado';
-                }
-
                 if (adelanto > 0) {
                     tipoComprobanteExiste.correlative = tipoComprobanteExiste.correlative + 1;
 
@@ -304,7 +309,7 @@ export const crearReservaAction = actionClient
                             isReingreso: true,
                             reingresoId: uniqueId,
                             adelanto: Number(adelantoReingreso),
-                            estado: +adelantoReingreso! > 0 && recojoReingreso ? 'confirmado-recojo' : +adelantoReingreso! > 0 && !recojoReingreso ? 'confirmado' : 'no-confirmado',
+                            estado: estadoReservaReingreso,
                             fechaEntrada: fechaEntradaReingreso as Date,
                             fechaSalida: fechaSalidaReingreso as Date,
                             indice: Number(indice),
@@ -444,7 +449,7 @@ export const crearReservaAction = actionClient
                         isReingreso: true,
                         reingresoId: uniqueId,
                         adelanto: Number(adelantoReingreso),
-                        estado: +adelantoReingreso! > 0 && recojoReingreso ? 'confirmado-recojo' : +adelantoReingreso! > 0 && !recojoReingreso ? 'confirmado' : 'no-confirmado',
+                        estado: estadoReservaReingreso,
                         fechaEntrada: fechaEntradaReingreso as Date,
                         fechaSalida: fechaSalidaReingreso as Date,
                         indice: Number(indice),
@@ -621,6 +626,7 @@ export const crearReservaAction = actionClient
                         tipoPagoId: tipoPagoExiste.id,
                         createdByUserId: userReservanteId,
                         reservaId: newReserva[0].id,
+                        comprobantePagoId: nuevoComprobante[0].id,
                     });
 
                     if (esConReingreso) {
@@ -641,7 +647,7 @@ export const crearReservaAction = actionClient
                             isReingreso: true,
                             reingresoId: uniqueId,
                             adelanto: Number(adelantoReingreso),
-                            estado: +adelantoReingreso! > 0 && recojoReingreso ? 'confirmado-recojo' : +adelantoReingreso! > 0 && !recojoReingreso ? 'confirmado' : 'no-confirmado',
+                            estado: estadoReservaReingreso,
                             fechaEntrada: fechaEntradaReingreso as Date,
                             fechaSalida: fechaSalidaReingreso as Date,
                             indice: Number(indice),
@@ -698,11 +704,11 @@ export const crearReservaAction = actionClient
                                 tipoPagoId: tipoPagoExiste.id,
                                 createdByUserId: userReservanteId,
                                 reservaId: newReservaReingreso[0].id,
+                                comprobantePagoId: nuevoComprobante[0].id,
                             });
                         }
 
                     }
-
 
                     return { ok: true, msg: 'Reserva creada correctamente' };
                 }
@@ -781,7 +787,7 @@ export const crearReservaAction = actionClient
                         isReingreso: true,
                         reingresoId: uniqueId,
                         adelanto: Number(adelantoReingreso),
-                        estado: +adelantoReingreso! > 0 && recojoReingreso ? 'confirmado-recojo' : +adelantoReingreso! > 0 && !recojoReingreso ? 'confirmado' : 'no-confirmado',
+                        estado: estadoReservaReingreso,
                         fechaEntrada: fechaEntradaReingreso as Date,
                         fechaSalida: fechaSalidaReingreso as Date,
                         indice: Number(indice),
@@ -836,6 +842,7 @@ export const crearReservaAction = actionClient
                             tipoPagoId: tipoPagoExiste.id,
                             createdByUserId: userReservanteId,
                             reservaId: newReservaReingreso[0].id,
+                            // comprobantePagoId: nuevoComprobante[0].id,
                         });
                     }
 

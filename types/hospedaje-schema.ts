@@ -1,6 +1,8 @@
 import { ZonedDateTime } from "@internationalized/date";
 import z, { refine } from "zod";
 
+const MAX_FILE_SIZE = 1 * 1024 * 1024; // 1MB
+const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export const hospedajeSchema = z.object({
     id: z.string().optional(),
@@ -12,7 +14,7 @@ export const hospedajeSchema = z.object({
         start: z.custom<ZonedDateTime>(),
         end: z.custom<ZonedDateTime>(),
     }),
-    adelanto: z.number().min(1, 'El adelanto debe ser al menos 1'),
+    adelanto: z.number().min(0, 'El adelanto debe ser mayor o igual a 0'),
     huespedes: z.array(z.object({
         tipoHuesped: z.enum(['natural', 'empresa']),
         tipoDocumentoId: z.string(),
@@ -27,6 +29,14 @@ export const hospedajeSchema = z.object({
         saldo: z.number(),
         agenciaViaje: z.string().optional(),
         observaciones: z.string().optional(),
+        ciudad: z.string().optional(),//nuevo
+        procedencia: z.string().optional(),//nuevo
+        destino: z.string().optional(),//nuevo
+        motivoViaje: z.enum(['turismo', 'negocios', 'otro']).optional(),//nuevo
+        medioTransporte: z.string().optional(),//nuevo
+        documentoAdjunto: z.any().optional(),
+        firma: z.string().optional(),//nuevo
+        firmaRecepcionista: z.string().optional(),//nuevo
     })).min(1, 'Debe haber al menos un huesped'),
     fechaEntrada: z.string().or(z.date()),
     fechaSalida: z.string().or(z.date()),
@@ -35,6 +45,7 @@ export const hospedajeSchema = z.object({
     estadia: z.enum(['definida', 'indefinida']).optional(),
     duracion: z.number().optional(),
     total: z.number().optional(),
+    tipoComprobantePagoId: z.string().min(1, 'El tipo de comprobante de pago es requerido'),
     clienteReservanteId: z.string().optional(),
     fechaEntradaNormlz: z.date().optional(),
     fechaSalidaNormlz: z.date().optional(),
@@ -47,6 +58,13 @@ export const hospedajeSchema = z.object({
     horaTrasladoNormlz: z.date().optional(),
     observacionesTraslado: z.string().optional(),
     // trasladoPagado: z.boolean().optional(),
+    incluyeRuc: z.boolean().optional(),
+    ruc: z.string().optional(),
+    razonSocial: z.string().optional(),
+    direccionFiscal: z.string().optional(),
+    firma: z.string().optional(),
+    firmaRecepcionista: z.string().optional(),
+    // documentoAdjunto: z.any().optional(),
 });
 
 

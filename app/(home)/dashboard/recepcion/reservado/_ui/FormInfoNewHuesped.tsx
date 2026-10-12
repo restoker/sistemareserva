@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
     addToast,
     Autocomplete,
@@ -26,12 +26,25 @@ import {
     SparklesIcon,
     GlobeAmericasIcon,
     ChevronDownIcon,
+    CloudArrowDownIcon,
+    PaperClipIcon,
+    DocumentTextIcon,
+    PhotoIcon,
+    XMarkIcon,
+    CheckCircleIcon,
+    EyeIcon,
+    BuildingOffice2Icon,
+    MapPinIcon,
+    FlagIcon,
+    TruckIcon,
+    BriefcaseIcon,
 } from '@heroicons/react/24/outline';
 import { Controller, useForm } from 'react-hook-form';
 import z from 'zod';
 import { newHuespedSchema } from '@/types/new-huesped-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { getInfoDocumento } from '@/server/actions/get-info-reservante';
+import { AnimatePresence, motion } from 'framer-motion';
 
 interface FormInfoNewHuespedProps {
     isOpen: boolean;
@@ -42,6 +55,13 @@ interface FormInfoNewHuespedProps {
     append: (data: z.input<typeof newHuespedSchema>) => void;
 }
 
+interface AttachedFileInfo {
+    name: string;
+    size: string;
+    type: 'image' | 'pdf';
+    previewUrl: string | null;
+}
+
 const FormInfoNewHuesped = ({
     isOpen,
     onOpenChange,
@@ -50,6 +70,10 @@ const FormInfoNewHuesped = ({
     append,
 }: FormInfoNewHuespedProps) => {
     const [loading, setLoading] = useState(false);
+    const [isDragging, setIsDragging] = useState(false);
+    const [fileInfo, setFileInfo] = useState<AttachedFileInfo | null>(null);
+    const [showFullImageModal, setShowFullImageModal] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
 
     const {
         reset,
@@ -72,9 +96,120 @@ const FormInfoNewHuesped = ({
             email: '',
             direccion: '',
             pais: '',
+            ciudad: '',
+            procedencia: '',
+            motivoViaje: 'turismo',
+            destino: '',
+            medioTransporte: '',
             saldo: 0,
+            documentoAdjunto: undefined,
         },
     });
+
+    const formatFileSize = (bytes: number): string => {
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    };
+
+    const processSelectedFile = (file: File) => {
+        const isImage = file.type.startsWith('image/');
+        const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+
+        if (!isImage && !isPdf) {
+            addToast({
+                title: 'Formato no soportado',
+                description: 'Solo se permiten imagenes (PNG, JPG, WEBP) o archivos PDF.',
+                color: 'warning',
+            });
+            return;
+        }
+
+        const MAX_BYTES = 10 * 1024 * 1024; // 10MB
+        if (file.size > MAX_BYTES) {
+            addToast({
+                title: 'Archivo demasiado grande',
+                description: 'El archivo no debe superar los 10MB.',
+                color: 'danger',
+            });
+            return;
+        }
+
+        if (isImage) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target?.result as string;
+                setFileInfo({
+                    name: file.name,
+                    size: formatFileSize(file.size),
+                    type: 'image',
+                    previewUrl: dataUrl,
+                });
+                setValue('documentoAdjunto', dataUrl);
+            };
+            reader.readAsDataURL(file);
+        } else {
+            const previewUrl = URL.createObjectURL(file);
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataUrl = e.target?.result as string;
+                setFileInfo({
+                    name: file.name,
+                    size: formatFileSize(file.size),
+                    type: 'pdf',
+                    previewUrl: previewUrl,
+                });
+                setValue('documentoAdjunto', dataUrl);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        addToast({
+            title: 'Archivo adjuntado',
+            description: `${file.name} listo para guardar`,
+            color: 'success',
+        });
+    };
+
+    const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = e.target.files;
+        if (files && files.length > 0 && files[0]) {
+            processSelectedFile(files[0]);
+        }
+    };
+
+    const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDragging(true);
+    };
+
+    const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDragging(false);
+    };
+
+    const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDragging(false);
+        const files = e.dataTransfer.files;
+        if (files && files.length > 0 && files[0]) {
+            processSelectedFile(files[0]);
+        }
+    };
+
+    const removeAttachedFile = () => {
+        if (fileInfo?.previewUrl && fileInfo.type === 'pdf') {
+            URL.revokeObjectURL(fileInfo.previewUrl);
+        }
+        setFileInfo(null);
+        setValue('documentoAdjunto', undefined);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
+    };
 
     const searchDocument = async (tipo: string, numero: string) => {
         if (!tipo || !numero) {
@@ -102,6 +237,11 @@ const FormInfoNewHuesped = ({
                     const resData = response.data as any;
                     if (resData.edad) setValue('edad', Number(resData.edad));
                     if (resData.genero) setValue('genero', resData.genero);
+                    if (resData.ciudad) setValue('ciudad', resData.ciudad);
+                    if (resData.procedencia) setValue('procedencia', resData.procedencia);
+                    if (resData.destino) setValue('destino', resData.destino);
+                    if (resData.medioTransporte) setValue('medioTransporte', resData.medioTransporte);
+                    if (resData.motivoViaje) setValue('motivoViaje', resData.motivoViaje);
                 }
                 addToast({
                     title: 'Búsqueda exitosa',
@@ -122,23 +262,37 @@ const FormInfoNewHuesped = ({
         }
     };
 
-    const onSubmit = (data: z.input<typeof newHuespedSchema>) => {
-        append(data);
+    const handleResetAndClose = () => {
+        if (fileInfo?.previewUrl && fileInfo.type === 'pdf') {
+            URL.revokeObjectURL(fileInfo.previewUrl);
+        }
+        setFileInfo(null);
         reset();
         onOpenChange(false);
+    };
+
+    const onSubmit = (data: z.input<typeof newHuespedSchema>) => {
+        append(data);
+        handleResetAndClose();
     };
 
     return (
         <Modal
             isOpen={isOpen}
-            onOpenChange={onOpenChange}
+            onOpenChange={(open) => {
+                if (!open) {
+                    handleResetAndClose();
+                } else {
+                    onOpenChange(true);
+                }
+            }}
             size="2xl"
             placement="center"
             backdrop="blur"
             classNames={{
                 base: 'bg-zinc-950 border border-zinc-800 text-zinc-100 shadow-2xl rounded-2xl overflow-hidden',
                 header: 'border-b border-zinc-800/80 bg-zinc-900/60 px-6 py-4',
-                body: 'p-6 max-h-[80vh] overflow-y-auto',
+                body: 'p-6 max-h-[82vh] overflow-y-auto',
                 footer: 'border-t border-zinc-800/80 bg-zinc-900/40 px-6 py-3',
             }}
         >
@@ -153,21 +307,58 @@ const FormInfoNewHuesped = ({
                         )}
 
                         <ModalHeader className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center">
+                            <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
                                 <UserIcon className="w-5 h-5" />
                             </div>
                             <div>
                                 <h2 className="text-lg font-bold bg-linear-to-r from-blue-400 via-indigo-300 to-purple-400 bg-clip-text text-transparent">
                                     Registrar Nuevo Huésped
                                 </h2>
-                                <p className="text-xs text-slate-400 font-normal">
+                                <p className="text-xs text-slate-400 font-normal mt-0.5">
                                     Complete los datos del huésped adicional para incluirlo en la reservación.
                                 </p>
                             </div>
                         </ModalHeader>
 
-                        <ModalBody>
-                            <form id="newHuespedForm" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+                        <ModalBody className="space-y-4">
+                            {/* Banner de Fuente Externa - Tarjeta de Alto Contraste */}
+                            <div className="rounded-2xl border border-blue-500/40 bg-blue-500/10 p-4 shadow-lg backdrop-blur-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                                <div className="flex items-center gap-3">
+                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500 text-white shadow-md shadow-blue-500/30 font-bold">
+                                        <SparklesIcon className="w-5 h-5 text-white" />
+                                    </div>
+                                    <div>
+                                        <div className="flex items-center gap-2">
+                                            <h4 className="text-xs font-bold uppercase tracking-wider text-blue-400">
+                                                Fuente Externa de Datos
+                                            </h4>
+                                            <span className="rounded-full bg-blue-500/20 px-2 py-0.5 text-[10px] font-semibold text-blue-300 border border-blue-500/30">
+                                                SCANNER
+                                            </span>
+                                        </div>
+                                        <p className="text-xs text-slate-200 mt-0.5 font-medium">
+                                            Escanee el documento para obtener la información del nuevo huésped.
+                                        </p>
+                                    </div>
+                                </div>
+                                <Button
+                                    type="button"
+                                    className="w-full sm:w-auto shrink-0 bg-blue-500 hover:bg-blue-400 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-md shadow-blue-500/30 transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2"
+                                >
+                                    <CloudArrowDownIcon className="w-4 h-4 text-white" />
+                                    <span>Obtener Datos Externos</span>
+                                </Button>
+                            </div>
+
+                            <form
+                                id="newHuespedForm"
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    handleSubmit(onSubmit)(e);
+                                }}
+                                className="flex flex-col gap-4"
+                            >
                                 <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                                     {/* Tipo Huésped & Tipo Documento */}
                                     <div className="md:col-span-6 flex flex-col gap-1.5">
@@ -189,9 +380,9 @@ const FormInfoNewHuesped = ({
                                                         <option value="natural" className="bg-slate-900 text-slate-100">
                                                             Persona Natural
                                                         </option>
-                                                        <option value="empresa" className="bg-slate-900 text-slate-100">
+                                                        {/* <option value="empresa" className="bg-slate-900 text-slate-100">
                                                             Empresa / Jurídico
-                                                        </option>
+                                                        </option> */}
                                                     </select>
                                                     <ChevronDownIcon
                                                         aria-hidden="true"
@@ -354,6 +545,9 @@ const FormInfoNewHuesped = ({
                                                         <option value="F" className="bg-slate-900 text-slate-100">
                                                             F - Femenino
                                                         </option>
+                                                        <option value="O" className="bg-slate-900 text-slate-100">
+                                                            O - Otros
+                                                        </option>
                                                     </select>
                                                     <ChevronDownIcon
                                                         aria-hidden="true"
@@ -427,18 +621,19 @@ const FormInfoNewHuesped = ({
                                     </div>
 
                                     {/* Email & Dirección */}
+                                    {/* Ciudad */}
                                     <div className="md:col-span-6 flex flex-col gap-1.5">
                                         <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                                            <EnvelopeIcon className="w-4 h-4 text-indigo-400" />
-                                            Email (Opcional)
+                                            <BuildingOffice2Icon className="w-4 h-4 text-amber-400" />
+                                            Ciudad (Opcional)
                                         </label>
                                         <Controller
                                             control={control}
-                                            name="email"
+                                            name="ciudad"
                                             render={({ field: { value, onChange } }) => (
                                                 <input
-                                                    type="email"
-                                                    placeholder="correo@ejemplo.com"
+                                                    type="text"
+                                                    placeholder="Ej: Cusco"
                                                     className="w-full rounded-xl bg-slate-900 border border-slate-700/80 py-2.5 px-3.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
                                                     value={value || ""}
                                                     onChange={onChange}
@@ -466,23 +661,320 @@ const FormInfoNewHuesped = ({
                                             )}
                                         />
                                     </div>
+
+                                    {/* Información de Viaje y Procedencia */}
+                                    <div className="md:col-span-12 pt-2 border-t border-slate-800/80 flex items-center gap-2">
+                                        <span className="text-xs font-bold uppercase tracking-wider text-blue-400">
+                                            Información de Viaje & Procedencia
+                                        </span>
+                                    </div>
+
+                                    <div className="md:col-span-6 flex flex-col gap-1.5">
+                                        <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                                            <EnvelopeIcon className="w-4 h-4 text-indigo-400" />
+                                            Email (Opcional)
+                                        </label>
+                                        <Controller
+                                            control={control}
+                                            name="email"
+                                            render={({ field: { value, onChange } }) => (
+                                                <input
+                                                    type="email"
+                                                    placeholder="correo@ejemplo.com"
+                                                    className="w-full rounded-xl bg-slate-900 border border-slate-700/80 py-2.5 px-3.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                                                    value={value || ""}
+                                                    onChange={onChange}
+                                                />
+                                            )}
+                                        />
+                                    </div>
+
+
+
+                                    {/* Motivo de Viaje */}
+                                    <div className="md:col-span-6 flex flex-col gap-1.5">
+                                        <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                                            <BriefcaseIcon className="w-4 h-4 text-teal-400" />
+                                            Motivo de Viaje (Opcional)
+                                        </label>
+                                        <Controller
+                                            control={control}
+                                            name="motivoViaje"
+                                            render={({ field: { value, onChange } }) => (
+                                                <div className="relative grid grid-cols-1">
+                                                    <select
+                                                        id="motivoViajeModal"
+                                                        className="col-start-1 row-start-1 w-full appearance-none rounded-xl py-2.5 pr-8 pl-3.5 text-sm text-slate-100 bg-slate-900 border border-slate-700/80 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                                                        value={value || "turismo"}
+                                                        onChange={onChange}
+                                                    >
+                                                        <option value="turismo" className="bg-slate-900 text-slate-100">
+                                                            Turismo / Vacaciones
+                                                        </option>
+                                                        <option value="negocios" className="bg-slate-900 text-slate-100">
+                                                            Negocios / Trabajo
+                                                        </option>
+                                                        <option value="otro" className="bg-slate-900 text-slate-100">
+                                                            Otro motivo
+                                                        </option>
+                                                    </select>
+                                                    <ChevronDownIcon
+                                                        aria-hidden="true"
+                                                        className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-slate-400"
+                                                    />
+                                                </div>
+                                            )}
+                                        />
+                                    </div>
+
+                                    {/* Procedencia */}
+                                    <div className="md:col-span-6 flex flex-col gap-1.5">
+                                        <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                                            <MapPinIcon className="w-4 h-4 text-rose-400" />
+                                            Procedencia (Opcional)
+                                        </label>
+                                        <Controller
+                                            control={control}
+                                            name="procedencia"
+                                            render={({ field: { value, onChange } }) => (
+                                                <input
+                                                    type="text"
+                                                    placeholder="Ej: Lima"
+                                                    className="w-full rounded-xl bg-slate-900 border border-slate-700/80 py-2.5 px-3.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                                                    value={value || ""}
+                                                    onChange={onChange}
+                                                />
+                                            )}
+                                        />
+                                    </div>
+
+                                    {/* Destino */}
+                                    <div className="md:col-span-6 flex flex-col gap-1.5">
+                                        <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                                            <FlagIcon className="w-4 h-4 text-emerald-400" />
+                                            Destino (Opcional)
+                                        </label>
+                                        <Controller
+                                            control={control}
+                                            name="destino"
+                                            render={({ field: { value, onChange } }) => (
+                                                <input
+                                                    type="text"
+                                                    placeholder="Ej: Machu Picchu"
+                                                    className="w-full rounded-xl bg-slate-900 border border-slate-700/80 py-2.5 px-3.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                                                    value={value || ""}
+                                                    onChange={onChange}
+                                                />
+                                            )}
+                                        />
+                                    </div>
+
+                                    {/* Medio de Transporte */}
+                                    <div className="md:col-span-12 flex flex-col gap-1.5">
+                                        <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                                            <TruckIcon className="w-4 h-4 text-cyan-400" />
+                                            Medio de Transporte (Opcional)
+                                        </label>
+                                        <Controller
+                                            control={control}
+                                            name="medioTransporte"
+                                            render={({ field: { value, onChange } }) => (
+                                                <input
+                                                    type="text"
+                                                    placeholder="Ej: Aéreo (Latam), Terrestre (Cruz del Sur), Auto particular..."
+                                                    className="w-full rounded-xl bg-slate-900 border border-slate-700/80 py-2.5 px-3.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                                                    value={value || ""}
+                                                    onChange={onChange}
+                                                />
+                                            )}
+                                        />
+                                    </div>
+
+                                    {/* Campo de Documento Adjunto (Imagen o PDF) */}
+                                    <div className="md:col-span-12 flex flex-col gap-2">
+                                        <div className="flex items-center justify-between">
+                                            <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                                                <PaperClipIcon className="w-4 h-4 text-blue-400" />
+                                                <span>Documento Adjunto (Imagen o PDF)</span>
+                                                <span className="text-[11px] text-slate-500 font-normal">(Opcional)</span>
+                                            </label>
+                                            {fileInfo && (
+                                                <span className="text-[11px] font-medium text-blue-400 flex items-center gap-1">
+                                                    <CheckCircleIcon className="w-3.5 h-3.5" />
+                                                    <span>Archivo cargado</span>
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        <input
+                                            ref={fileInputRef}
+                                            type="file"
+                                            accept="image/png, image/jpeg, image/webp, image/jpg, application/pdf"
+                                            className="hidden"
+                                            onChange={handleFileInputChange}
+                                        />
+
+                                        <AnimatePresence mode="wait">
+                                            {!fileInfo ? (
+                                                <motion.div
+                                                    key="dropzone"
+                                                    initial={{ opacity: 0, y: 6 }}
+                                                    animate={{ opacity: 1, y: 0 }}
+                                                    exit={{ opacity: 0, y: -6 }}
+                                                    transition={{ duration: 0.2 }}
+                                                    onClick={() => fileInputRef.current?.click()}
+                                                    onDragOver={handleDragOver}
+                                                    onDragLeave={handleDragLeave}
+                                                    onDrop={handleDrop}
+                                                    className={`relative flex flex-col items-center justify-center w-full min-h-[120px] rounded-xl border-2 border-dashed transition-all duration-200 cursor-pointer p-4 text-center select-none ${isDragging
+                                                        ? 'border-blue-500 bg-blue-500/15 scale-[1.01]'
+                                                        : 'border-zinc-700/80 bg-zinc-900/60 hover:border-blue-500/60 hover:bg-zinc-900/90'
+                                                        }`}
+                                                >
+                                                    <div className="p-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-slate-300 mb-2">
+                                                        <PaperClipIcon className="w-5 h-5 text-blue-400" />
+                                                    </div>
+                                                    <p className="text-xs font-semibold text-slate-200">
+                                                        Haga clic para adjuntar o arrastre un archivo aqui
+                                                    </p>
+                                                    <p className="text-[11px] text-slate-400 mt-0.5">
+                                                        Formatos admitidos: PNG, JPG, WEBP o PDF (maximo 10MB)
+                                                    </p>
+                                                </motion.div>
+                                            ) : (
+                                                <motion.div
+                                                    key="preview"
+                                                    initial={{ opacity: 0, scale: 0.98 }}
+                                                    animate={{ opacity: 1, scale: 1 }}
+                                                    exit={{ opacity: 0, scale: 0.98 }}
+                                                    transition={{ duration: 0.2 }}
+                                                    className="rounded-xl border border-zinc-700/80 bg-zinc-900/80 p-3 flex items-center justify-between gap-3"
+                                                >
+                                                    <div className="flex items-center gap-3 min-w-0">
+                                                        {fileInfo.type === 'image' ? (
+                                                            <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-zinc-700 shrink-0 bg-zinc-950 flex items-center justify-center">
+                                                                {fileInfo.previewUrl ? (
+                                                                    <img
+                                                                        src={fileInfo.previewUrl}
+                                                                        alt="Documento adjunto"
+                                                                        className="w-full h-full object-cover"
+                                                                    />
+                                                                ) : (
+                                                                    <PhotoIcon className="w-5 h-5 text-slate-400" />
+                                                                )}
+                                                            </div>
+                                                        ) : (
+                                                            <div className="w-12 h-12 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 shrink-0 flex flex-col items-center justify-center">
+                                                                <DocumentTextIcon className="w-5 h-5 text-rose-400" />
+                                                                <span className="text-[9px] font-bold tracking-wider uppercase mt-0.5">
+                                                                    PDF
+                                                                </span>
+                                                            </div>
+                                                        )}
+
+                                                        <div className="flex flex-col min-w-0">
+                                                            <span className="text-xs font-semibold text-slate-100 truncate">
+                                                                {fileInfo.name}
+                                                            </span>
+                                                            <div className="flex items-center gap-2 mt-0.5">
+                                                                <span className="text-[10px] font-medium text-slate-400 bg-zinc-950 px-2 py-0.5 rounded-md border border-zinc-800">
+                                                                    {fileInfo.size}
+                                                                </span>
+                                                                <span className="text-[10px] font-semibold text-blue-400 uppercase tracking-wider">
+                                                                    {fileInfo.type}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                        {fileInfo.type === 'image' && fileInfo.previewUrl && (
+                                                            <Button
+                                                                isIconOnly
+                                                                size="sm"
+                                                                variant="flat"
+                                                                className="rounded-lg bg-zinc-800 hover:bg-zinc-700 text-slate-200"
+                                                                onPress={() => setShowFullImageModal(true)}
+                                                                title="Ver imagen completa"
+                                                            >
+                                                                <EyeIcon className="w-4 h-4" />
+                                                            </Button>
+                                                        )}
+                                                        {fileInfo.type === 'pdf' && fileInfo.previewUrl && (
+                                                            <Button
+                                                                size="sm"
+                                                                variant="flat"
+                                                                className="rounded-lg bg-zinc-800 hover:bg-zinc-700 text-slate-200 text-xs px-2.5"
+                                                                onPress={() => window.open(fileInfo.previewUrl!, '_blank')}
+                                                            >
+                                                                <EyeIcon className="w-3.5 h-3.5 mr-1" />
+                                                                <span>Abrir</span>
+                                                            </Button>
+                                                        )}
+                                                        <Button
+                                                            isIconOnly
+                                                            size="sm"
+                                                            variant="flat"
+                                                            color="danger"
+                                                            className="rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20"
+                                                            onPress={removeAttachedFile}
+                                                            title="Eliminar archivo"
+                                                        >
+                                                            <XMarkIcon className="w-4 h-4" />
+                                                        </Button>
+                                                    </div>
+                                                </motion.div>
+                                            )}
+                                        </AnimatePresence>
+                                    </div>
                                 </div>
                             </form>
                         </ModalBody>
 
                         <ModalFooter>
-                            <Button variant="flat" color="danger" className="rounded-xl font-medium" onPress={onClose}>
+                            <Button
+                                variant="flat"
+                                color="danger"
+                                className="rounded-xl font-medium"
+                                onPress={handleResetAndClose}
+                            >
                                 Cancelar
                             </Button>
                             <Button
                                 form="newHuespedForm"
-                                type="submit"
+                                type="button"
                                 color="primary"
                                 className="rounded-xl font-semibold shadow-lg shadow-blue-500/20"
+                                onPress={() => {
+                                    handleSubmit(onSubmit)();
+                                }}
                             >
                                 Guardar Huésped
                             </Button>
                         </ModalFooter>
+
+                        {/* Lightbox / Modal de vista previa de imagen adjunta */}
+                        {showFullImageModal && fileInfo?.previewUrl && (
+                            <div
+                                className="fixed inset-0 z-60 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+                                onClick={() => setShowFullImageModal(false)}
+                            >
+                                <div className="relative max-w-2xl max-h-[85vh] bg-zinc-900 p-2 rounded-2xl border border-zinc-700 shadow-2xl">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowFullImageModal(false)}
+                                        className="absolute -top-3 -right-3 w-8 h-8 rounded-full bg-zinc-800 border border-zinc-600 text-white flex items-center justify-center hover:bg-zinc-700 cursor-pointer shadow-md"
+                                    >
+                                        <XMarkIcon className="w-5 h-5" />
+                                    </button>
+                                    <img
+                                        src={fileInfo.previewUrl}
+                                        alt="Documento ampliado"
+                                        className="max-h-[80vh] w-auto object-contain rounded-xl"
+                                    />
+                                </div>
+                            </div>
+                        )}
                     </>
                 )}
             </ModalContent>

@@ -57,6 +57,8 @@ export default async function RecepcionReservadoPage({ searchParams }: { searchP
             },
         }
     });
+
+    const tiposComprobantesPagos = await db.query.tipoComprobantePago.findMany();
     return (
         <Dashboard>
             <FormAlojamiento
@@ -66,6 +68,7 @@ export default async function RecepcionReservadoPage({ searchParams }: { searchP
                 roomData={roomData}
                 reserva={reserva}
                 tiposDocumento={tiposDocumento}
+                tiposComprobantesPagos={tiposComprobantesPagos}
             />
         </Dashboard>
     )

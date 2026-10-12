@@ -1,7 +1,7 @@
 import db from "@/server";
 import Dashboard from "../_ui/Dashboard";
 import TableClientes from "./_ui/TableClientes";
-import { UserGroupIcon, IdentificationIcon } from "@heroicons/react/24/outline";
+import { IdentificationIcon } from "@heroicons/react/24/outline";
 
 export default async function ClientesPage() {
     const huespedes = await db.query.huesped.findMany({
@@ -11,9 +11,19 @@ export default async function ClientesPage() {
                     nombre: true,
                     id: true,
                 }
-            }
-        }
+            },
+            habitacion: {
+                with: {
+                    tipoHabitacion: true,
+                }
+            },
+            estadias: true,
+        },
+        orderBy: (huesped, { desc }) => [desc(huesped.id)],
     });
+
+    const empresa = await db.query.empresa.findFirst();
+    const paises = await db.query.pais.findMany();
 
     return (
         <Dashboard>
@@ -34,7 +44,11 @@ export default async function ClientesPage() {
                     </div>
                 </header>
 
-                <TableClientes huespedes={huespedes} />
+                <TableClientes
+                    huespedes={huespedes as any}
+                    empresa={empresa ?? null}
+                    paises={paises ?? []}
+                />
             </div>
         </Dashboard>
     );

@@ -33,124 +33,106 @@ const ModalRecivo = ({ open, setOpen, empresa, reserva }: IProps) => {
 
     useEffect(() => {
         if (!reserva) return;
-        let total = 0;
+
+        const costoHabitacion = Number(reserva.pago || (reserva.precioAcordado * (reserva.duracion || 1)) || 0);
+        const costoRecojo = (reserva.precioRecojo && reserva.precioRecojo > 0) ? Number(reserva.precioRecojo) : 0;
+        const totalServicio = costoHabitacion + costoRecojo;
 
         const dataToSend = [
             {
                 precio_venta: reserva.precioAcordado,
-                cantidad: reserva.duracion as number,
-                precio: reserva.pago,
-                total: reserva.pago,
+                cantidad: reserva.duracion as number || 1,
+                precio: costoHabitacion,
+                total: costoHabitacion,
                 codigo_barras: '23456',
                 productos: {
-                    codigo_barras: `${1}`,// cantidad del item
-                    nombre: `Alquiler ${reserva.habitacion.nombre as string}`,//unidad de los items
+                    codigo_barras: `${1}`,
+                    nombre: `Alquiler ${reserva.habitacion?.nombre as string || 'Habitación'}`,
                 }
             }
-        ]
-        total += reserva.pago;
-        if (reserva.precioRecojo && reserva.precioRecojo > 0) {
+        ];
+
+        if (costoRecojo > 0) {
             dataToSend.push({
-                precio_venta: reserva.precioRecojo,
+                precio_venta: costoRecojo,
                 cantidad: 1,
-                precio: reserva.precioRecojo,
-                total: reserva.recojoPagado ? -reserva.precioRecojo : reserva.precioRecojo,
+                precio: costoRecojo,
+                total: costoRecojo,
                 codigo_barras: '23457',
                 productos: {
-                    codigo_barras: `${2}`,// cantidad del item
-                    nombre: 'Recojo aeropuerto',//unidad de los items
+                    codigo_barras: `${2}`,
+                    nombre: 'Servicio de Recojo / Traslado',
                 }
             });
-            // if (reserva.recojoPagado) {
-            //     total += 0;
-            // } else {
-            total += reserva.precioRecojo;
-            // }
         }
 
-        if (reserva.adelanto && reserva.adelanto > 0) {
-            dataToSend.push({
-                precio_venta: reserva.adelanto,
-                cantidad: 1,
-                precio: reserva.adelanto,
-                total: -reserva.adelanto,
-                codigo_barras: '23458',
-                productos: {
-                    codigo_barras: `${3}`,// cantidad del item
-                    nombre: 'Recibió de Adelanto',//unidad de los items
-                }
-            });
-            // total -= reserva.adelanto;
-        }
         setProductos(dataToSend);
-        setTotal(total);
+        setTotal(totalServicio);
     }, [reserva]);
 
-    // console.log(productos);
     const onGenerateTicket = async (output: string) => {
-        // [
-        //         {
-        //             precio_venta: 10,
-        //             cantidad: 3,
-        //             precio: 5,
-        //             total: 40,
-        //             codigo_barras: '23456',
-        //             productos: {
-        //                 codigo_barras: '4',// cantidad del item
-        //                 nombre: 'hola',//unidad de los items
-        //             }
-        //         }
-        //     ]
-        // console.log(empresa[0].logo);
+        if (!reserva) return;
+
+        const costoHabitacion = Number(reserva.pago || (reserva.precioAcordado * (reserva.duracion || 1)) || 0);
+        const costoRecojo = (reserva.precioRecojo && reserva.precioRecojo > 0) ? Number(reserva.precioRecojo) : 0;
+        const totalServicio = costoHabitacion + costoRecojo;
+        const montoAdelanto = Number(reserva.adelanto || (reserva.comprobantePago?.monto || 0));
+        const faltaPagar = Math.max(0, totalServicio - montoAdelanto);
+
+        const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+        const comprobanteId = reserva.comprobantePago?.id || reserva.id;
+        const urlComprobante = `${baseUrl}/dashboard/comprobante/${comprobanteId}`;
+
+        const nombreComprobante = reserva.comprobantePago?.tipoComprobantePago?.nombre || 'Boleta de Venta';
+        const serie = reserva.comprobantePago?.tipoComprobantePago?.serie || 'B001';
+        const numero = reserva.comprobantePago?.numero || '000000001';
+        const nroComprobante = `${serie}-${numero}`;
+
         const dataEmpresa: DataEmpresa = {
             dataCliente: {
-                nombres: reserva.clienteReservante.nombreCompleto,
-                direccion: reserva.clienteReservante.direccion || 'N.A.',
-                telefono: reserva.clienteReservante.telefono || 'Telefono',
-                identificador_fiscal: reserva.clienteReservante.numeroDocumento || 'Identificador fiscal',
+                nombres: reserva.clienteReservante?.nombreCompleto || 'Cliente',
+                direccion: reserva.clienteReservante?.direccion || 'N.A.',
+                telefono: reserva.clienteReservante?.telefono || 'N.A.',
+                identificador_fiscal: reserva.clienteReservante?.numeroDocumento || 'Identificador fiscal',
             },
-            nombrecajero: reserva.userReservante?.username || '',
-            // nombreComprobante: recivo.comprobantePago.tipoComprobantePago.nombre,
-            nombreComprobante: reserva.comprobantePago?.tipoComprobantePago.nombre || '',
+            nombrecajero: reserva.userReservante?.username || reserva.userReservante?.name || 'Cajero',
+            nombreComprobante: nombreComprobante,
             metodosPago: [
                 {
-                    tipo: reserva.tipoPagoId,
-                    monto: 100,
-                    metodo: reserva.tipoPago.nombre,
+                    tipo: reserva.tipoPago?.nombre || 'Efectivo',
+                    monto: montoAdelanto > 0 ? montoAdelanto : totalServicio,
+                    metodo: reserva.tipoPago?.nombre || 'Efectivo',
                     vuelto: 0,
                 }
             ],
             dataempresa: {
-                logo: empresa.logo || 'https://cdn.cosmos.so/9b3466cc-679c-44c5-a74e-281e3b5c1b5b?format=jpeg',
-                simbolo_moneda: '.S/',
+                logo: empresa?.logo || 'https://cdn.cosmos.so/9b3466cc-679c-44c5-a74e-281e3b5c1b5b?format=jpeg',
+                simbolo_moneda: 'S/.',
                 nombre_moneda: 'Soles',
-                nombre: empresa.nombre || 'Empresa',
-                direccion_fiscal: empresa.direccion || 'Direccion fiscal',
-                id_fiscal: empresa.ruc || 'Id fiscal',
-                impuesto: empresa.igv || 0,
-                pie_pagina_ticket: 'Guarda tu voucher. Es el sustento\npara validar tu compra.\nNo se aceptan devoluciones de dinero.',
+                nombre: empresa?.nombre || 'Empresa',
+                direccion_fiscal: empresa?.direccion || 'Dirección fiscal',
+                id_fiscal: empresa?.ruc || 'Id fiscal',
+                impuesto: empresa?.igv || 18,
+                pie_pagina_ticket: 'Guarda tu comprobante. Es el sustento\npara validar tu reserva.\nNo se aceptan devoluciones de dinero.',
             },
             dataventas: {
-                fecha: reserva.comprobantePago!.createdAt.toISOString(),
-                monto_total: total,
-                nro_comprobante: `${reserva.comprobantePago!.tipoComprobantePago.serie}-${reserva.comprobantePago!.numero}`,
-                sub_total: parseFloat((total / 1.18).toFixed(2)),
-                total_impuestos: parseFloat((total - (total / 1.18)).toFixed(2)),
+                fecha: reserva.comprobantePago?.createdAt ? new Date(reserva.comprobantePago.createdAt).toISOString() : new Date().toISOString(),
+                monto_total: totalServicio,
+                nro_comprobante: nroComprobante,
+                sub_total: parseFloat((totalServicio / 1.18).toFixed(2)),
+                total_impuestos: parseFloat((totalServicio - (totalServicio / 1.18)).toFixed(2)),
+                monto_adelanto: montoAdelanto,
+                falta_pagar: faltaPagar,
+                url_comprobante: urlComprobante,
             },
-            // productos: produtosVenta,
             productos: productos,
-        }
-        // console.log(produtosVenta);
-        // const response = await ticketPrueba2(output, dataEmpresa);
+        };
+
         const response = await ticket(output, dataEmpresa);
-        // console.log({ response });
         if (output === 'b64') {
-            // TODO: Generate ticket and set base64
-            setBase64(response?.content || '')
-        } else {
-            // TODO: Generate ticket and set blob
+            setBase64(response?.content || '');
         }
-    }
+    };
 
     useEffect(() => {
         if (productos.length === 0) return;

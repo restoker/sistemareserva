@@ -18,5 +18,6 @@ export const createUserSchema = z.object({
     }, "La contraseña debe tener al menos 4 caracteres"),
     role: z.enum(['admin', 'superadmin', 'recepcionista', 'saler']),
     imagen: z.string().optional(),
+    firma: z.string().optional(),
     isActive: z.boolean().optional(),
 })

@@ -27,6 +27,7 @@ const MultistepNavigationButtons = React.forwardRef<
     <Button
       className="rounded-medium border-default-200 text-medium font-medium text-default-500 lg:hidden"
       variant="bordered"
+      type="button"
       onPress={onBack}
       {...backButtonProps}
     >

@@ -8,9 +8,13 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import * as bcryptjs from "bcryptjs";
 
+import { saveDocumentoAdjunto } from "@/lib/save-document";
+import fs from "fs";
+import path from "path";
+
 export const crearUsuarioAction = actionClient
     .inputSchema(createUserSchema)
-    .action(async ({ parsedInput: { id, name, lastname, username, email, password, role, imagen, isActive, newPassword } }) => {
+    .action(async ({ parsedInput: { id, name, lastname, username, email, password, role, imagen, firma, isActive, newPassword } }) => {
         console.log({ username });
         try {
             if (id) {
@@ -20,6 +24,26 @@ export const crearUsuarioAction = actionClient
                     const salt = await bcryptjs.genSalt(10);
                     newPassoword = await bcryptjs.hash(password, salt);
                 }
+
+                // Manejo de firma local si se actualiza
+                let firmaFinal = firma;
+                if (firma) {
+                    const userExist = await db.query.users.findFirst({
+                        where: (u, { eq }) => eq(u.id, id),
+                    });
+                    if (userExist?.firma && userExist.firma !== firma) {
+                        if (userExist.firma.startsWith('/uploads/')) {
+                            const oldPath = path.join(process.cwd(), 'public', userExist.firma);
+                            if (fs.existsSync(oldPath)) {
+                                await fs.promises.unlink(oldPath).catch(() => {});
+                            }
+                        }
+                        await db.update(users).set({ firma: null }).where(eq(users.id, id));
+                    }
+                    const savedPath = await saveDocumentoAdjunto(firma, `firma_${username.toLowerCase()}`);
+                    if (savedPath) firmaFinal = savedPath;
+                }
+
                 // actualizar usuario
                 await db.update(users).set({
                     ...(email && { email: email.toLowerCase() }),
@@ -28,11 +52,12 @@ export const crearUsuarioAction = actionClient
                     ...(username && { username: username.toLowerCase() }),
                     ...(password && { password: newPassoword }),
                     ...(role && { role: role as "saler" | "admin" | "superadmin" | "recepcionista" }),
-                    ...(imagen && { imagen }),
+                    ...(imagen && { image: imagen }),
+                    ...(firmaFinal !== undefined && { firma: firmaFinal }),
                     ...(isActive !== undefined && { isActive }),
                 }).where(eq(users.id, id));
                 revalidatePath('/dashboard/administracion/usuarios');
-                return { ok: true, mag: 'El usuario fue actualizado correctamente' };
+                return { ok: true, msg: 'El usuario fue actualizado correctamente' };
             }
             // verificar si el usuario existe
             const usuario = await db.query.users.findFirst({
@@ -40,6 +65,12 @@ export const crearUsuarioAction = actionClient
             });
 
             if (usuario) return { ok: false, msg: 'El nombre de usuario ya existe' };
+
+            let firmaLocal = firma;
+            if (firma) {
+                const savedPath = await saveDocumentoAdjunto(firma, `firma_${username.toLowerCase()}`);
+                if (savedPath) firmaLocal = savedPath;
+            }
 
             const salt = await bcryptjs.genSalt(10);
             const hashPassword = await bcryptjs.hash(password, salt);
@@ -50,7 +81,8 @@ export const crearUsuarioAction = actionClient
                 email: email.toLowerCase(),
                 password: hashPassword,
                 role: role as "saler" | "admin" | "superadmin" | "recepcionista",
-                ...(imagen && { imagen }),
+                ...(imagen && { image: imagen }),
+                ...(firmaLocal && { firma: firmaLocal }),
             });
             revalidatePath('/dashboard/administracion/usuarios');
             return { ok: true, msg: 'Usuario creado correctamente' };

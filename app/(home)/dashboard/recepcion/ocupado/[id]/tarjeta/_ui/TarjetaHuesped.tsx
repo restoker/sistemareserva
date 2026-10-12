@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
     Button,
@@ -28,11 +28,13 @@ import {
     generateTarjetaPdfBase64,
     printTarjetaPdf,
 } from "./tarjetaRegistroPdf";
+import { Pais, TipoPago } from "@/interfaces";
+import { getNationality as resolveNationality } from "@/lib/nacionalidades";
 
 export interface Guest {
     id?: number | string;
     edad: number | null;
-    genero: "M" | "F" | null;
+    genero: "M" | "F" | "O" | null;
     nombreCompleto?: string | null;
     numeroDocumento?: string | null;
     direccion?: string | null;
@@ -42,6 +44,14 @@ export interface Guest {
     tipoDocumento?: {
         nombre?: string | null;
     } | null;
+    facurarNumeroDocumento?: string | null;//el ruc de la empresa, si es que es empresa
+    facurarRazonSocial?: string | null;
+    facurarDireccion?: string | null;
+    facurarEmail?: string | null;
+    facurarTelefono?: string | null;
+    firma?: string | null;
+    firmaRecepcionista?: string | null;
+    documentoEscaneado?: string | null;
     [key: string]: any;
 }
 
@@ -50,6 +60,7 @@ export interface Hospedaje {
     fechaEntrada?: Date | string | null;
     fechaSalida?: Date | string | null;
     precioAcordado?: number | string | null;
+    tipoPagoId?: string | null;
     habitacion?: {
         numero?: number | string | null;
         tipoHabitacion?: {
@@ -76,12 +87,16 @@ interface TarjetaHuespedProps {
     hospedaje: Hospedaje | null;
     empresa: Empresa | null;
     roomNumber?: string | number | null;
+    paises: Pais[] | null;
+    tipoPagos?: TipoPago[] | null;
 }
 
 export default function TarjetaHuesped({
     hospedaje,
     empresa,
     roomNumber,
+    paises,
+    tipoPagos,
 }: TarjetaHuespedProps) {
     const router = useRouter();
     const guests = hospedaje?.huespedes && hospedaje.huespedes.length > 0
@@ -109,11 +124,41 @@ export default function TarjetaHuesped({
 
     const guestKey = currentGuest?.id != null ? String(currentGuest.id) : `guest-${selectedGuestIndex}`;
 
+    const getNombrePais = (abreviatura?: string | null): string => {
+        if (!abreviatura) return "";
+        const paisEncontrado = paises?.find(
+            (p) =>
+                p.id.trim().toLowerCase() === abreviatura.trim().toLowerCase() ||
+                p.nombre.trim().toLowerCase() === abreviatura.trim().toLowerCase()
+        );
+        return paisEncontrado ? paisEncontrado.nombre : abreviatura;
+    };
+
+    const getNationality = (
+        abreviatura?: string | null,
+        genero?: "M" | "F" | "O" | string | null
+    ): string => {
+        return resolveNationality(abreviatura, genero);
+    };
+
     const getInitialGuestData = (guest: Guest, index: number): GuestCardData => {
+        //console.log(guest);
         const docTipoName = guest.tipoDocumento?.nombre || "DNI";
         const habNumero = roomNumber || hospedaje?.habitacion?.numero || "";
         const habTipo = hospedaje?.habitacion?.tipoHabitacion?.nombre || "";
         const formattedEdad = guest.edad != null ? String(guest.edad) : "";
+        const paisNombre = getNombrePais(guest.pais);
+        const defaultGentilicio = guest.genero === "F" ? "Peruana" : "Peruano";
+        const nacionalidad = getNationality(guest.pais, guest.genero) || defaultGentilicio;
+
+        // Tipo de pago from estadia or default to Efectivo
+        const matchingTipoPago = tipoPagos?.find((t) => t.id === hospedaje?.tipoPagoId);
+        const defaultTipoPago =
+            matchingTipoPago ||
+            tipoPagos?.find((t) => t.nombre.toLowerCase().includes("efectivo")) ||
+            tipoPagos?.[0];
+        const initialFormaPagoId = defaultTipoPago ? defaultTipoPago.id : "efectivo";
+        const initialFormaPagoNombre = defaultTipoPago ? defaultTipoPago.nombre : "Efectivo";
 
         return {
             // Guest data
@@ -123,7 +168,7 @@ export default function TarjetaHuesped({
             direccion: guest.direccion || "",
             telefono: guest.telefono || "",
             email: guest.email || "",
-            pais: guest.pais || "Perú",
+            pais: paisNombre || guest.pais || "Perú",
             ciudad: "Cusco",
             edad: formattedEdad,
             sexo: guest.genero || "M",
@@ -131,14 +176,15 @@ export default function TarjetaHuesped({
             medioTransporte2: "",
             procedencia: "",
             destino: "",
-            nacionalidad: guest.pais || "Peruana",
+            nacionalidad: nacionalidad,
             fechaLugarNacimiento: "",
             estadoCivil: "Soltero(a)",
             profesion: "",
             motivoViaje: "turismo",
-            formaPago: "efectivo",
-            facturarA: guest.nombreCompleto || "",
-            facturarRuc: guest.numeroDocumento || "",
+            formaPago: initialFormaPagoId,
+            formaPagoNombre: initialFormaPagoNombre,
+            facturarA: guest.facurarRazonSocial || "",
+            facturarRuc: guest.facurarNumeroDocumento || "",
             tipoFacturacion: "alojamiento_consumo",
             tarjetaCreditoNumero: "",
             contactoEmergencia: guest.telefono || "",
@@ -174,7 +220,7 @@ export default function TarjetaHuesped({
             initialMap[key] = getInitialGuestData(g, idx);
         });
         setFormDataMap(initialMap);
-    }, [hospedaje, empresa]);
+    }, [hospedaje, empresa, paises, tipoPagos]);
 
     // Update current guest data field
     const handleFieldChange = (field: keyof GuestCardData, value: any) => {
@@ -334,6 +380,7 @@ export default function TarjetaHuesped({
                                 1. Datos Personales
                             </span>
                             <Input
+                                isDisabled
                                 label="Nombre Completo"
                                 placeholder="Nombre del huésped"
                                 size="sm"
@@ -344,6 +391,7 @@ export default function TarjetaHuesped({
 
                             <div className="grid grid-cols-2 gap-3">
                                 <Input
+                                    isDisabled
                                     label="N° Documento"
                                     size="sm"
                                     variant="bordered"
@@ -351,6 +399,7 @@ export default function TarjetaHuesped({
                                     onChange={(e) => handleFieldChange("numeroDocumento", e.target.value)}
                                 />
                                 <Input
+                                    isDisabled
                                     label="Edad"
                                     placeholder="Ej: 32"
                                     size="sm"
@@ -362,6 +411,7 @@ export default function TarjetaHuesped({
 
                             <div className="grid grid-cols-2 gap-3">
                                 <Select
+                                    isDisabled
                                     label="Sexo"
                                     size="sm"
                                     variant="bordered"
@@ -370,9 +420,11 @@ export default function TarjetaHuesped({
                                 >
                                     <SelectItem key="M">Masculino (M)</SelectItem>
                                     <SelectItem key="F">Femenino (F)</SelectItem>
+                                    <SelectItem key="O">Otros (O)</SelectItem>
                                 </Select>
 
                                 <Input
+                                    isDisabled
                                     label="País"
                                     size="sm"
                                     variant="bordered"
@@ -383,6 +435,7 @@ export default function TarjetaHuesped({
 
                             <div className="grid grid-cols-2 gap-3">
                                 <Input
+                                    isDisabled
                                     label="Nacionalidad"
                                     size="sm"
                                     variant="bordered"
@@ -390,6 +443,7 @@ export default function TarjetaHuesped({
                                     onChange={(e) => handleFieldChange("nacionalidad", e.target.value)}
                                 />
                                 <Input
+                                    isDisabled
                                     label="Estado Civil"
                                     size="sm"
                                     variant="bordered"
@@ -413,6 +467,7 @@ export default function TarjetaHuesped({
                                 2. Domicilio & Procedencia
                             </span>
                             <Input
+                                isDisabled
                                 label="Domicilio / Dirección"
                                 size="sm"
                                 variant="bordered"
@@ -422,6 +477,7 @@ export default function TarjetaHuesped({
 
                             <div className="grid grid-cols-2 gap-3">
                                 <Input
+                                    isDisabled
                                     label="Procedencia"
                                     placeholder="Ej: Lima"
                                     size="sm"
@@ -430,6 +486,7 @@ export default function TarjetaHuesped({
                                     onChange={(e) => handleFieldChange("procedencia", e.target.value)}
                                 />
                                 <Input
+                                    isDisabled
                                     label="Destino"
                                     placeholder="Ej: Machu Picchu"
                                     size="sm"
@@ -441,6 +498,7 @@ export default function TarjetaHuesped({
 
                             <div className="grid grid-cols-2 gap-3">
                                 <Select
+                                    isDisabled
                                     label="Motivo de Viaje"
                                     size="sm"
                                     variant="bordered"
@@ -453,17 +511,45 @@ export default function TarjetaHuesped({
                                 </Select>
 
                                 <Select
+                                    isDisabled
                                     label="Forma de Pago"
                                     size="sm"
                                     variant="bordered"
-                                    selectedKeys={new Set([currentFormData.formaPago || "efectivo"])}
-                                    onChange={(e) => handleFieldChange("formaPago", e.target.value)}
+                                    selectedKeys={
+                                        (() => {
+                                            const currentKey =
+                                                tipoPagos?.find(
+                                                    (t) =>
+                                                        t.id === currentFormData.formaPago ||
+                                                        t.nombre.toLowerCase() === (currentFormData.formaPago || "").toLowerCase()
+                                                )?.id || currentFormData.formaPago || "";
+                                            return currentKey ? new Set([currentKey]) : new Set([]);
+                                        })()
+                                    }
+                                    onChange={(e) => {
+                                        const selectedId = e.target.value;
+                                        const matched = tipoPagos?.find((t) => t.id === selectedId);
+                                        setFormDataMap((prev) => ({
+                                            ...prev,
+                                            [guestKey]: {
+                                                ...currentFormData,
+                                                formaPago: selectedId,
+                                                formaPagoNombre: matched ? matched.nombre : selectedId,
+                                            },
+                                        }));
+                                    }}
                                 >
-                                    <SelectItem key="efectivo">Efectivo / Cash</SelectItem>
-                                    <SelectItem key="visa">Visa</SelectItem>
-                                    <SelectItem key="credibank">Credibank</SelectItem>
-                                    <SelectItem key="conticard">Conticard</SelectItem>
-                                    <SelectItem key="diners">Diners Club</SelectItem>
+                                    {tipoPagos && tipoPagos.length > 0 ? (
+                                        tipoPagos.map((tipo) => (
+                                            <SelectItem key={tipo.id} textValue={tipo.nombre}>
+                                                {tipo.nombre}
+                                            </SelectItem>
+                                        ))
+                                    ) : (
+                                        <SelectItem key="efectivo" textValue="Efectivo">
+                                            Efectivo / Cash
+                                        </SelectItem>
+                                    )}
                                 </Select>
                             </div>
                         </div>
@@ -475,6 +561,7 @@ export default function TarjetaHuesped({
                             </span>
                             <div className="grid grid-cols-2 gap-3">
                                 <Input
+                                    isDisabled
                                     label="Facturar a"
                                     size="sm"
                                     variant="bordered"
@@ -482,6 +569,7 @@ export default function TarjetaHuesped({
                                     onChange={(e) => handleFieldChange("facturarA", e.target.value)}
                                 />
                                 <Input
+                                    isDisabled
                                     label="RUC Factura"
                                     size="sm"
                                     variant="bordered"
@@ -492,6 +580,7 @@ export default function TarjetaHuesped({
 
                             <div className="grid grid-cols-2 gap-3">
                                 <Input
+                                    isDisabled
                                     readOnly
                                     label="N° Folio / Tarjeta"
                                     size="sm"
@@ -500,6 +589,7 @@ export default function TarjetaHuesped({
                                     onChange={(e) => handleFieldChange("numeroFolio", e.target.value)}
                                 />
                                 <Input
+                                    isDisabled
                                     label="Tarifa / Precio (S/)"
                                     size="sm"
                                     variant="bordered"
@@ -509,6 +599,7 @@ export default function TarjetaHuesped({
                             </div>
 
                             <Input
+                                isDisabled
                                 label="Teléfono / Emergencia"
                                 size="sm"
                                 variant="bordered"

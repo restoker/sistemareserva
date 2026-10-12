@@ -16,7 +16,7 @@ export default function RootLayout({
     <html lang="en">
       <body
         className={`h-full w-full antialiased`}
-        suppressHydrationWarning
+      // suppressHydrationWarning
       >
         <Provider>
           {children}

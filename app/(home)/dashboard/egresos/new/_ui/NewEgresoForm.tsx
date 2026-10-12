@@ -31,7 +31,7 @@ const tipoComprovante = {
 const motivo = {
     compras: "Compras",
     servicios: "Servicios",
-    remuneracion: "Remuneración",
+    cheque: "Cheque",
     administrativo: "Administrativo",
     "caja-fuerte": "Caja fuerte"
 };
@@ -42,7 +42,7 @@ const NewEgresoForm = () => {
         resolver: zodResolver(crearEgresoSchema),
         defaultValues: {
             id: undefined,
-            motivo: undefined,
+            motivo: 'compras',
             tipo: '',
             serie: '',
             numero: '',

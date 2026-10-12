@@ -9,6 +9,11 @@ export const getReservaAction = async (id: string) => {
                 habitacion: true,
                 clienteReservante: true,
                 recojo: true,
+                comprobantePago: {
+                    with: {
+                        tipoComprobantePago: true,
+                    }
+                },
             }
         });
         if (!reserva) return { ok: false, msg: 'Reserva no encontrada' };

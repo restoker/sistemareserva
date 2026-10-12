@@ -4,8 +4,8 @@ import formatPrice from '@/lib/format-price';
 import React, { useMemo, useRef, useState } from 'react';
 import ModalCerrarCaja from './ModalCerrarCaja';
 import { Icon } from '@iconify/react';
-import { gsap } from 'gsap';
-import { useGSAP } from '@gsap/react';
+// import { gsap } from 'gsap';
+// import { useGSAP } from '@gsap/react';
 
 interface IProps {
     caja: Caja;
@@ -126,25 +126,25 @@ const CurrentCajaState = ({
     }, [caja.montoApertura, otrosIngresos, ingresosVenta, alquileres, ingresosAdelantosAlquiler, recojos, egresos, ventas]);
 
     // GSAP entrance staggered motion effect
-    useGSAP(
-        () => {
-            if (!containerRef.current) return;
-            const cards = containerRef.current.querySelectorAll('.bento-card');
-            gsap.fromTo(
-                cards,
-                { opacity: 0, y: 24, scale: 0.97 },
-                {
-                    opacity: 1,
-                    y: 0,
-                    scale: 1,
-                    duration: 0.55,
-                    stagger: 0.06,
-                    ease: 'power3.out',
-                }
-            );
-        },
-        { scope: containerRef }
-    );
+    // useGSAP(
+    //     () => {
+    //         if (!containerRef.current) return;
+    //         const cards = containerRef.current.querySelectorAll('.bento-card');
+    //         gsap.fromTo(
+    //             cards,
+    //             { opacity: 0, y: 24, scale: 0.97 },
+    //             {
+    //                 opacity: 1,
+    //                 y: 0,
+    //                 scale: 1,
+    //                 duration: 0.55,
+    //                 stagger: 0.06,
+    //                 ease: 'power3.out',
+    //             }
+    //         );
+    //     },
+    //     { scope: containerRef }
+    // );
 
     const fechaFormateada = useMemo(() => {
         if (!caja.fechaApertura) return { fecha: 'N/A', hora: 'N/A' };
@@ -165,7 +165,7 @@ const CurrentCajaState = ({
             />
 
             {/* EXECUTIVE HERO HEADER */}
-            <div className="bento-card relative overflow-hidden rounded-3xl bg-gradient-to-r from-zinc-950 via-zinc-900 to-zinc-950 border border-zinc-800/80 p-6 md:p-8 shadow-2xl backdrop-blur-xl">
+            <div className="bento-card relative overflow-hidden rounded-3xl bg-linear-to-r from-zinc-950 via-zinc-900 to-zinc-950 border border-zinc-800/80 p-6 md:p-8 shadow-2xl backdrop-blur-xl">
                 {/* Ambient Radial Background Overlay */}
                 <div className="absolute -top-24 -right-24 h-96 w-96 rounded-full bg-lime-500/10 blur-3xl pointer-events-none" />
                 <div className="absolute -bottom-24 -left-24 h-96 w-96 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
@@ -199,7 +199,7 @@ const CurrentCajaState = ({
                     <div className="flex items-center">
                         <button
                             onClick={() => setClosemodal(true)}
-                            className="w-full md:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-sm tracking-wide shadow-lg shadow-red-950/50 border border-red-500/30 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer group"
+                            className="w-full md:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-linear-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-sm tracking-wide shadow-lg shadow-red-950/50 border border-red-500/30 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer group"
                         >
                             <Icon icon="solar:lock-keyhole-bold-duotone" className="w-5 h-5 transition-transform group-hover:rotate-12" />
                             <span>Cerrar Caja</span>
@@ -212,7 +212,7 @@ const CurrentCajaState = ({
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5 grid-flow-dense">
 
                 {/* CARD 1: SALDO TOTAL ESTIMADO (SPAN 2 COLS) */}
-                <div className="bento-card lg:col-span-2 relative overflow-hidden rounded-3xl bg-gradient-to-br from-zinc-900 via-zinc-900/90 to-emerald-950/40 border border-emerald-500/30 p-6 md:p-7 shadow-xl group hover:border-emerald-500/50 transition-all duration-300 flex flex-col justify-between min-h-[220px]">
+                <div className="bento-card lg:col-span-2 relative overflow-hidden rounded-3xl bg-linear-to-br from-zinc-900 via-zinc-900/90 to-emerald-950/40 border border-emerald-500/30 p-6 md:p-7 shadow-xl group hover:border-emerald-500/50 transition-all duration-300 flex flex-col justify-between min-h-[220px]">
                     <div className="absolute -bottom-16 -right-16 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl group-hover:bg-emerald-500/20 transition-all pointer-events-none" />
 
                     <div className="flex justify-between items-start">
@@ -268,7 +268,7 @@ const CurrentCajaState = ({
                 </div>
 
                 {/* CARD 3: TOTAL EGRESOS (SPAN 1 COL) */}
-                <div className="bento-card relative overflow-hidden rounded-3xl bg-gradient-to-br from-zinc-900 to-rose-950/30 border border-rose-500/20 p-6 shadow-xl group hover:border-rose-500/40 transition-all duration-300 flex flex-col justify-between">
+                <div className="bento-card relative overflow-hidden rounded-3xl bg-linear-to-br from-zinc-900 to-rose-950/30 border border-rose-500/20 p-6 shadow-xl group hover:border-rose-500/40 transition-all duration-300 flex flex-col justify-between">
                     <div className="flex justify-between items-start">
                         <div className="space-y-1">
                             <span className="text-xs font-bold uppercase tracking-wider text-rose-400">

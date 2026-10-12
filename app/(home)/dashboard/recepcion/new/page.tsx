@@ -36,6 +36,9 @@ export default async function Newlodging({ searchParams }: { searchParams: Promi
     const tiposDocumento = await db.query.tipoDocumento.findMany();
 
     const paises = await db.query.pais.findMany();
+
+    const tiposComprobantesPagos = await db.query.tipoComprobantePago.findMany();
+    // console.log(tiposComprobantesPagos);
     // console.log(paises);
     return (
         <div>
@@ -45,7 +48,8 @@ export default async function Newlodging({ searchParams }: { searchParams: Promi
                     roomData={roomData}
                     tiposPago={tiposPago}
                     reservas={reservas}
-                    tiposDocumento={tiposDocumento} />
+                    tiposDocumento={tiposDocumento}
+                    tiposComprobantesPagos={tiposComprobantesPagos} />
             </Dashboard>
         </div>
     );

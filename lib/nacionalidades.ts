@@ -1,0 +1,362 @@
+/**
+ * Diccionario y utilidades para obtener el gentilicio / nacionalidad
+ * en base al código ISO (diminutivo oficial) o nombre del país.
+ */
+
+export interface GentilicioItem {
+    m: string;
+    f: string;
+}
+
+export const GENTILICIOS_MAP: Record<string, GentilicioItem> = {
+    // América del Sur
+    PE: { m: "Peruano", f: "Peruana" },
+    AR: { m: "Argentino", f: "Argentina" },
+    BO: { m: "Boliviano", f: "Boliviana" },
+    BR: { m: "Brasileño", f: "Brasileña" },
+    CL: { m: "Chileno", f: "Chilena" },
+    CO: { m: "Colombiano", f: "Colombiana" },
+    EC: { m: "Ecuatoriano", f: "Ecuatoriana" },
+    GY: { m: "Guyanés", f: "Guyanesa" },
+    PY: { m: "Paraguayo", f: "Paraguaya" },
+    SR: { m: "Surinamés", f: "Surinamesa" },
+    UY: { m: "Uruguayo", f: "Uruguaya" },
+    VE: { m: "Venezolano", f: "Venezolana" },
+
+    // América del Norte y Central / Caribe
+    US: { m: "Estadounidense", f: "Estadounidense" },
+    CA: { m: "Canadiense", f: "Canadiense" },
+    MX: { m: "Mexicano", f: "Mexicana" },
+    CR: { m: "Costarricense", f: "Costarricense" },
+    PA: { m: "Panameño", f: "Panameña" },
+    GT: { m: "Guatemalteco", f: "Guatemalteca" },
+    HN: { m: "Hondureño", f: "Hondureña" },
+    NI: { m: "Nicaragüense", f: "Nicaragüense" },
+    SV: { m: "Salvadoreño", f: "Salvadoreña" },
+    BZ: { m: "Beliceño", f: "Beliceña" },
+    CU: { m: "Cubano", f: "Cubana" },
+    DO: { m: "Dominicano", f: "Dominicana" },
+    HT: { m: "Haitiano", f: "Haitiana" },
+    JM: { m: "Jamaiquino", f: "Jamaiquina" },
+    PR: { m: "Puertorriqueño", f: "Puertorriqueña" },
+    BS: { m: "Bahameño", f: "Bahameña" },
+    BB: { m: "Barbadense", f: "Barbadense" },
+    TT: { m: "Trinitense", f: "Trinitense" },
+    AW: { m: "Arubeño", f: "Arubeña" },
+    CW: { m: "Curazaleño", f: "Curazaleña" },
+
+    // Europa
+    ES: { m: "Español", f: "Española" },
+    FR: { m: "Francés", f: "Francesa" },
+    DE: { m: "Alemán", f: "Alemana" },
+    IT: { m: "Italiano", f: "Italiana" },
+    GB: { m: "Británico", f: "Británica" },
+    UK: { m: "Británico", f: "Británica" },
+    PT: { m: "Portugués", f: "Portuguesa" },
+    CH: { m: "Suizo", f: "Suiza" },
+    NL: { m: "Holandés", f: "Holandesa" },
+    BE: { m: "Belga", f: "Belga" },
+    AT: { m: "Austriaco", f: "Austriaca" },
+    IE: { m: "Irlandés", f: "Irlandesa" },
+    SE: { m: "Sueco", f: "Sueca" },
+    NO: { m: "Noruego", f: "Noruega" },
+    DK: { m: "Danés", f: "Danesa" },
+    FI: { m: "Finlandés", f: "Finlandesa" },
+    IS: { m: "Islandés", f: "Islandesa" },
+    PL: { m: "Polaco", f: "Polaca" },
+    CZ: { m: "Checo", f: "Checa" },
+    SK: { m: "Eslovaco", f: "Eslovaca" },
+    HU: { m: "Húngaro", f: "Húngara" },
+    RO: { m: "Rumano", f: "Rumana" },
+    BG: { m: "Búlgaro", f: "Búlgara" },
+    GR: { m: "Griego", f: "Griega" },
+    HR: { m: "Croata", f: "Croata" },
+    RS: { m: "Serbio", f: "Serbio" },
+    SI: { m: "Esloveno", f: "Eslovena" },
+    BA: { m: "Bosnio", f: "Bosnia" },
+    AL: { m: "Albanés", f: "Albanesa" },
+    MK: { m: "Macedonio", f: "Macedonia" },
+    ME: { m: "Montenegrino", f: "Montenegrina" },
+    EE: { m: "Estonio", f: "Estonia" },
+    LV: { m: "Letón", f: "Letona" },
+    LT: { m: "Lituano", f: "Lituana" },
+    UA: { m: "Ucraniano", f: "Ucraniana" },
+    RU: { m: "Ruso", f: "Rusa" },
+    BY: { m: "Bielorruso", f: "Bielorrusa" },
+    MD: { m: "Moldavo", f: "Moldava" },
+    LU: { m: "Luxemburgués", f: "Luxemburguesa" },
+    MT: { m: "Maltés", f: "Maltesa" },
+    CY: { m: "Chipriota", f: "Chipriota" },
+    AD: { m: "Andorrano", f: "Andorrana" },
+    MC: { m: "Monegasco", f: "Monegasca" },
+    SM: { m: "Sanmarinense", f: "Sanmarinense" },
+    VA: { m: "Vaticano", f: "Vaticana" },
+    LI: { m: "Liechtensteiniano", f: "Liechtensteiniana" },
+
+    // Asia
+    CN: { m: "Chino", f: "China" },
+    JP: { m: "Japonés", f: "Japonesa" },
+    KR: { m: "Surcoreano", f: "Surcoreana" },
+    KP: { m: "Norcoreano", f: "Norcoreana" },
+    IN: { m: "Indio", f: "India" },
+    ID: { m: "Indonesio", f: "Indonesia" },
+    PH: { m: "Filipino", f: "Filipina" },
+    TH: { m: "Tailandés", f: "Tailandesa" },
+    VN: { m: "Vietnamita", f: "Vietnamita" },
+    MY: { m: "Malasio", f: "Malasia" },
+    SG: { m: "Singapurense", f: "Singapurense" },
+    TW: { m: "Taiwanés", f: "Taiwanesa" },
+    HK: { m: "Hongkonés", f: "Hongkonesa" },
+    PK: { m: "Pakistaní", f: "Pakistaní" },
+    BD: { m: "Bangladesí", f: "Bangladesí" },
+    LK: { m: "Ceilanés", f: "Ceilanesa" },
+    NP: { m: "Nepalí", f: "Nepalí" },
+    MM: { m: "Birmano", f: "Birmana" },
+    KH: { m: "Camboyano", f: "Camboyana" },
+    LA: { m: "Laosiano", f: "Laosiana" },
+    MN: { m: "Mongol", f: "Mongola" },
+    IL: { m: "Israelí", f: "Israelí" },
+    PS: { m: "Palestino", f: "Palestina" },
+    TR: { m: "Turco", f: "Turca" },
+    SA: { m: "Saudí", f: "Saudí" },
+    AE: { m: "Emiratí", f: "Emiratí" },
+    QA: { m: "Catarí", f: "Catarí" },
+    KW: { m: "Kuwaití", f: "Kuwaití" },
+    IR: { m: "Iraní", f: "Iraní" },
+    IQ: { m: "Iraquí", f: "Iraquí" },
+    JO: { m: "Jordano", f: "Jordana" },
+    LB: { m: "Libanés", f: "Libanesa" },
+    SY: { m: "Sirio", f: "Siria" },
+    KZ: { m: "Kazajo", f: "Kazaja" },
+    UZ: { m: "Uzbeko", f: "Uzbeka" },
+
+    // África
+    EG: { m: "Egipcio", f: "Egipcia" },
+    MA: { m: "Marroquí", f: "Marroquí" },
+    ZA: { m: "Sudafricano", f: "Sudafricana" },
+    NG: { m: "Nigeriano", f: "Nigeriana" },
+    KE: { m: "Keniata", f: "Keniata" },
+    GH: { m: "Ghanés", f: "Ghanesa" },
+    DZ: { m: "Argelino", f: "Argelina" },
+    TN: { m: "Tunecino", f: "Tunecina" },
+    SN: { m: "Senegalés", f: "Senegalesa" },
+    CI: { m: "Marfileño", f: "Marfileña" },
+    CM: { m: "Camerunés", f: "Camerunesa" },
+    ET: { m: "Etíope", f: "Etíope" },
+    AO: { m: "Angoleño", f: "Angoleña" },
+    MZ: { m: "Mozambiqueño", f: "Mozambiqueña" },
+
+    // Oceanía
+    AU: { m: "Australiano", f: "Australiana" },
+    NZ: { m: "Neozelandés", f: "Neozelandesa" },
+    FJ: { m: "Fiyiano", f: "Fiyiana" },
+    PG: { m: "Papú", f: "Papú" },
+    WS: { m: "Samoano", f: "Samoana" },
+};
+
+// Mapeo de códigos ISO-3 a ISO-2 para pasaportes y lectores ópticos
+export const ISO3_TO_ISO2: Record<string, string> = {
+    PER: "PE",
+    ARG: "AR",
+    BOL: "BO",
+    BRA: "BR",
+    CHL: "CL",
+    COL: "CO",
+    ECU: "EC",
+    GUY: "GY",
+    PRY: "PY",
+    SUR: "SR",
+    URY: "UY",
+    VEN: "VE",
+    USA: "US",
+    CAN: "CA",
+    MEX: "MX",
+    CRI: "CR",
+    PAN: "PA",
+    GTM: "GT",
+    HND: "HN",
+    NIC: "NI",
+    SLV: "SV",
+    CUB: "CU",
+    DOM: "DO",
+    HTI: "HT",
+    JAM: "JM",
+    PRI: "PR",
+    ESP: "ES",
+    FRA: "FR",
+    DEU: "DE",
+    ITA: "IT",
+    GBR: "GB",
+    PRT: "PT",
+    CHE: "CH",
+    NLD: "NL",
+    BEL: "BE",
+    AUT: "AT",
+    IRL: "IE",
+    SWE: "SE",
+    NOR: "NO",
+    DNK: "DK",
+    FIN: "FI",
+    POL: "PL",
+    CZE: "CZ",
+    HUN: "HU",
+    ROU: "RO",
+    BGR: "BG",
+    GRC: "GR",
+    HRV: "HR",
+    RUS: "RU",
+    UKR: "UA",
+    CHN: "CN",
+    JPN: "JP",
+    KOR: "KR",
+    IND: "IN",
+    IDN: "ID",
+    PHL: "PH",
+    THA: "TH",
+    VNM: "VN",
+    MYS: "MY",
+    SGP: "SG",
+    TWN: "TW",
+    ISR: "IL",
+    TUR: "TR",
+    SAU: "SA",
+    ARE: "AE",
+    EGY: "EG",
+    MAR: "MA",
+    ZAF: "ZA",
+    AUS: "AU",
+    NZL: "NZ",
+};
+
+// Mapeo directo por nombre de país a código ISO-2
+export const NOMBRE_A_ISO2: Record<string, string> = {
+    peru: "PE",
+    "perú": "PE",
+    argentina: "AR",
+    bolivia: "BO",
+    brasil: "BR",
+    brazil: "BR",
+    chile: "CL",
+    colombia: "CO",
+    ecuador: "EC",
+    paraguay: "PY",
+    uruguay: "UY",
+    venezuela: "VE",
+    "estados unidos": "US",
+    "united states": "US",
+    usa: "US",
+    canada: "CA",
+    "canadá": "CA",
+    mexico: "MX",
+    "méxico": "MX",
+    "costa rica": "CR",
+    "panama": "PA",
+    "panamá": "PA",
+    guatemala: "GT",
+    honduras: "HN",
+    nicaragua: "NI",
+    "el salvador": "SV",
+    cuba: "CU",
+    "republica dominicana": "DO",
+    "república dominicana": "DO",
+    "puerto rico": "PR",
+    "espana": "ES",
+    "españa": "ES",
+    spain: "ES",
+    francia: "FR",
+    france: "FR",
+    alemania: "DE",
+    germany: "DE",
+    italia: "IT",
+    italy: "IT",
+    "reino unido": "GB",
+    "united kingdom": "GB",
+    portugal: "PT",
+    suiza: "CH",
+    switzerland: "CH",
+    holanda: "NL",
+    netherlands: "NL",
+    "paises bajos": "NL",
+    "países bajos": "NL",
+    belgica: "BE",
+    "bélgica": "BE",
+    austria: "AT",
+    irlanda: "IE",
+    ireland: "IE",
+    suecia: "SE",
+    sweden: "SE",
+    noruega: "NO",
+    norway: "NO",
+    dinamarca: "DK",
+    denmark: "DK",
+    finlandia: "FI",
+    finland: "FI",
+    polonia: "PL",
+    poland: "PL",
+    rusia: "RU",
+    russia: "RU",
+    ucrania: "UA",
+    ukraine: "UA",
+    china: "CN",
+    japon: "JP",
+    "japón": "JP",
+    japan: "JP",
+    corea: "KR",
+    "corea del sur": "KR",
+    korea: "KR",
+    india: "IN",
+    australia: "AU",
+    "nueva zelanda": "NZ",
+    "new zealand": "NZ",
+    israel: "IL",
+    turquia: "TR",
+    "turquía": "TR",
+    turkey: "TR",
+    egipto: "EG",
+    egypt: "EG",
+    marruecos: "MA",
+    morocco: "MA",
+    sudafrica: "ZA",
+    "sudáfrica": "ZA",
+};
+
+/**
+ * Obtiene la nacionalidad (gentilicio) a partir de la abreviatura oficial del país
+ * (ej: "PE" -> "Peruano", "AR" -> "Argentino", "CL" -> "Chileno", etc.).
+ *
+ * @param codigoPais Abreviatura (ej. "PE", "AR", "PER", "ARG") o nombre del país.
+ * @param genero Opcional ("M" para masculino, "F" para femenino). Por defecto masculino.
+ * @returns El gentilicio correspondiente o el valor recibido si no se encuentra.
+ */
+export function getNationality(
+    codigoPais?: string | null,
+    genero?: "M" | "F" | string | null
+): string {
+    if (!codigoPais) return "";
+
+    const raw = codigoPais.trim();
+    const upper = raw.toUpperCase();
+    const lower = raw.toLowerCase();
+
+    // 1. Búsqueda por ISO-2 directo (PE, AR, US, etc.)
+    let iso2 = GENTILICIOS_MAP[upper] ? upper : null;
+
+    // 2. Búsqueda por ISO-3 (PER, ARG, USA, etc.)
+    if (!iso2 && ISO3_TO_ISO2[upper]) {
+        iso2 = ISO3_TO_ISO2[upper];
+    }
+
+    // 3. Búsqueda por nombre de país
+    if (!iso2 && NOMBRE_A_ISO2[lower]) {
+        iso2 = NOMBRE_A_ISO2[lower];
+    }
+
+    if (iso2 && GENTILICIOS_MAP[iso2]) {
+        const item = GENTILICIOS_MAP[iso2];
+        const esFemenino = genero?.toUpperCase() === "F";
+        return esFemenino ? item.f : item.m;
+    }
+
+    // Si no se encuentra en el mapa, devolver el valor original
+    return raw;
+}

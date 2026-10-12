@@ -1,12 +1,9 @@
-
-import { Habitacion } from '@/interfaces';
+import { Habitacion, Reserva } from '@/interfaces';
 import { SvarGantt } from './ReservaGantt';
 import db from '@/server';
-// import ModalReservation from './ModalReservation';
-// import { reservationStore } from '@/store/reservationStore';
 
-const TablaReservas = async ({ rooms }: { rooms: Habitacion[] }) => {
-    const reservas = await db.query.reserva.findMany({
+const TablaReservas = async ({ rooms, reservas: initialReservas }: { rooms: Habitacion[]; reservas?: Reserva[] }) => {
+    const reservas = initialReservas || await db.query.reserva.findMany({
         where: (reserva, { ne, and }) => and(ne(reserva.estado, 'cancelado'), ne(reserva.estado, 'tomado')),
         with: {
             habitacion: {
@@ -28,21 +25,14 @@ const TablaReservas = async ({ rooms }: { rooms: Habitacion[] }) => {
         }
     });
 
-    // const estadias = await db.query.estadia.findMany({
-    //     where: (estadia, { ne, and }) => ne(estadia.checkOut, true)
-    // });
-    // console.log(estadias);
-    // console.log(reservas);
-
     return (
-        <div className='overflow-hidden'>
+        <div className="w-full max-w-full min-w-0 overflow-hidden">
             <SvarGantt
                 rooms={rooms}
                 reservas={reservas}
-            // estadias={estadias}
             />
         </div>
-    )
-}
+    );
+};
 
-export default TablaReservas
+export default TablaReservas;

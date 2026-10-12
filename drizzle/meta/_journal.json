@@ -127,6 +127,62 @@
       "when": 1786208918306,
       "tag": "0017_soft_speed_demon",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1786924429483,
+      "tag": "0018_safe_blur",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1786975118796,
+      "tag": "0019_lush_romulus",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1787338031926,
+      "tag": "0020_slippery_night_thrasher",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1788620781214,
+      "tag": "0021_fine_hannibal_king",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1788738061277,
+      "tag": "0022_volatile_havok",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1788904276579,
+      "tag": "0023_outstanding_star_brand",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1789062081269,
+      "tag": "0024_bouncy_dazzler",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1789081118026,
+      "tag": "0025_careless_morbius",
+      "breakpoints": true
     }
   ]
 }

@@ -21,8 +21,8 @@ import {
     useDisclosure,
     Tooltip,
 } from "@heroui/react";
-import { useGSAP } from "@gsap/react";
-import gsap from "gsap";
+// import { useGSAP } from "@gsap/react";
+// import gsap from "gsap";
 import { Icon } from "@iconify/react";
 import { Proveedores, TipoDocumento } from "@/interfaces";
 import ModalNewProveedorForm from "./ModalNewProveedorForm";
@@ -88,40 +88,40 @@ const TableProveedores = ({
     const [page, setPage] = useState(1);
 
     // GSAP Entrance Animations
-    useGSAP(() => {
-        if (!containerRef.current) return;
-        const ctx = gsap.context(() => {
-            gsap.fromTo(
-                ".gsap-hero",
-                { opacity: 0, y: -20 },
-                { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }
-            );
-            gsap.fromTo(
-                ".gsap-bento-card",
-                { opacity: 0, y: 25, scale: 0.96 },
-                {
-                    opacity: 1,
-                    y: 0,
-                    scale: 1,
-                    duration: 0.5,
-                    stagger: 0.1,
-                    ease: "back.out(1.2)",
-                    delay: 0.15,
-                }
-            );
-            gsap.fromTo(
-                ".gsap-toolbar",
-                { opacity: 0, y: 15 },
-                { opacity: 1, y: 0, duration: 0.5, ease: "power2.out", delay: 0.3 }
-            );
-            gsap.fromTo(
-                ".gsap-content",
-                { opacity: 0, y: 20 },
-                { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", delay: 0.4 }
-            );
-        }, containerRef);
-        return () => ctx.revert();
-    }, []);
+    // useGSAP(() => {
+    //     if (!containerRef.current) return;
+    //     const ctx = gsap.context(() => {
+    //         gsap.fromTo(
+    //             ".gsap-hero",
+    //             { opacity: 0, y: -20 },
+    //             { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }
+    //         );
+    //         gsap.fromTo(
+    //             ".gsap-bento-card",
+    //             { opacity: 0, y: 25, scale: 0.96 },
+    //             {
+    //                 opacity: 1,
+    //                 y: 0,
+    //                 scale: 1,
+    //                 duration: 0.5,
+    //                 stagger: 0.1,
+    //                 ease: "back.out(1.2)",
+    //                 delay: 0.15,
+    //             }
+    //         );
+    //         gsap.fromTo(
+    //             ".gsap-toolbar",
+    //             { opacity: 0, y: 15 },
+    //             { opacity: 1, y: 0, duration: 0.5, ease: "power2.out", delay: 0.3 }
+    //         );
+    //         gsap.fromTo(
+    //             ".gsap-content",
+    //             { opacity: 0, y: 20 },
+    //             { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", delay: 0.4 }
+    //         );
+    //     }, containerRef);
+    //     return () => ctx.revert();
+    // }, []);
 
     const hasSearchFilter = Boolean(filterValue);
 
@@ -493,8 +493,8 @@ const TableProveedores = ({
                                     setPage(1);
                                 }}
                                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${statusFilter === opt.uid
-                                        ? "bg-lime-500 text-zinc-950 shadow-md shadow-lime-950/30"
-                                        : "text-zinc-400 hover:text-white"
+                                    ? "bg-lime-500 text-zinc-950 shadow-md shadow-lime-950/30"
+                                    : "text-zinc-400 hover:text-white"
                                     }`}
                             >
                                 {opt.name}
@@ -509,8 +509,8 @@ const TableProveedores = ({
                                 <button
                                     onClick={() => setViewMode("table")}
                                     className={`p-2 rounded-lg transition-all ${viewMode === "table"
-                                            ? "bg-zinc-800 text-lime-400 shadow-inner"
-                                            : "text-zinc-400 hover:text-white"
+                                        ? "bg-zinc-800 text-lime-400 shadow-inner"
+                                        : "text-zinc-400 hover:text-white"
                                         }`}
                                 >
                                     <Icon icon="solar:list-bold-duotone" width={18} />
@@ -520,8 +520,8 @@ const TableProveedores = ({
                                 <button
                                     onClick={() => setViewMode("grid")}
                                     className={`p-2 rounded-lg transition-all ${viewMode === "grid"
-                                            ? "bg-zinc-800 text-lime-400 shadow-inner"
-                                            : "text-zinc-400 hover:text-white"
+                                        ? "bg-zinc-800 text-lime-400 shadow-inner"
+                                        : "text-zinc-400 hover:text-white"
                                         }`}
                                 >
                                     <Icon icon="solar:widget-5-bold-duotone" width={18} />

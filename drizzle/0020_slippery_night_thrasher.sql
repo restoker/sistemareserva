@@ -1,0 +1,1 @@
+ALTER TABLE "huesped" ADD COLUMN "documentoEscaneado" text;

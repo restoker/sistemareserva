@@ -361,7 +361,7 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                   name="adelanto"
                   render={({ field: { value, onChange } }) => (
                     <input
-                      value={value || ''}
+                      value={value ?? 0}
                       onChange={(e) => {
                         if (!watch('tipoPagoId')) {
                           addToast({
@@ -376,8 +376,9 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                       id="adelanto"
                       name="adelanto"
                       type="number"
-                      step="0.1"
-                      min="0"
+                      step="0.01"
+                      // min="0"
+                      // max={watch('total')}
                       placeholder="0.00"
                       className="w-full bg-transparent py-1 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 outline-none tabular-nums"
                     />

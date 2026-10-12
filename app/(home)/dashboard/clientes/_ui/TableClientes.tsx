@@ -16,8 +16,10 @@ import {
     DropdownMenu,
     DropdownItem,
     Pagination,
+    Spinner,
+    addToast,
 } from "@heroui/react";
-import { Huesped } from "@/interfaces";
+import { Huesped, Pais } from "@/interfaces";
 import {
     UserGroupIcon,
     IdentificationIcon,
@@ -26,13 +28,18 @@ import {
     PlusIcon,
     EllipsisVerticalIcon,
     PencilSquareIcon,
-    TrashIcon,
+    PrinterIcon,
     PhoneIcon,
     EnvelopeIcon,
     ChatBubbleBottomCenterTextIcon,
-    DocumentTextIcon
+    DocumentTextIcon,
 } from "@heroicons/react/24/outline";
 import { motion } from "framer-motion";
+import {
+    GuestCardData,
+    printTarjetaPdf,
+} from "@/app/(home)/dashboard/recepcion/ocupado/[id]/tarjeta/_ui/tarjetaRegistroPdf";
+import { getNationality as resolveNationality } from "@/lib/nacionalidades";
 
 export function capitalize(s: string) {
     return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "";
@@ -52,7 +59,25 @@ export const columns = [
 
 const INITIAL_VISIBLE_COLUMNS = ["tipo huesped", "tipo documento", "documento", "nombre", "telefono", "email", "pais", "observacion", "actions"];
 
-const TableClientes = ({ huespedes }: { huespedes: Huesped[] }) => {
+export interface Empresa {
+    nombre?: string | null;
+    razonSocial?: string | null;
+    slogan?: string | null;
+    direccion?: string | null;
+    telefono?: string | null;
+    celular?: string | null;
+    email?: string | null;
+    ruc?: string | null;
+    logo?: string | null;
+}
+
+interface TableClientesProps {
+    huespedes: Huesped[];
+    empresa?: Empresa | null;
+    paises?: Pais[] | null;
+}
+
+const TableClientes = ({ huespedes, empresa, paises }: TableClientesProps) => {
     const [filterValue, setFilterValue] = useState("");
     const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
     const [visibleColumns] = useState<Selection>(new Set(INITIAL_VISIBLE_COLUMNS));
@@ -115,6 +140,98 @@ const TableClientes = ({ huespedes }: { huespedes: Huesped[] }) => {
             return sortDescriptor.direction === "descending" ? -cmp : cmp;
         });
     }, [sortDescriptor, items]);
+
+    const [printingGuestId, setPrintingGuestId] = useState<number | null>(null);
+
+    const getNombrePais = useCallback(
+        (abreviatura?: string | null): string => {
+            if (!abreviatura) return "Perú";
+            const paisEncontrado = paises?.find(
+                (p) =>
+                    p.id.trim().toLowerCase() === abreviatura.trim().toLowerCase() ||
+                    p.nombre.trim().toLowerCase() === abreviatura.trim().toLowerCase()
+            );
+            return paisEncontrado ? paisEncontrado.nombre : abreviatura;
+        },
+        [paises]
+    );
+
+    const handlePrintTarjeta = useCallback(
+        async (huesped: Huesped) => {
+            try {
+                setPrintingGuestId(huesped.id);
+                const paisNombre = getNombrePais(huesped.pais);
+                const defaultGentilicio = huesped.genero === "F" ? "Peruana" : "Peruano";
+                const nacionalidad = resolveNationality(huesped.pais, huesped.genero) || defaultGentilicio;
+                const docTipoName = huesped.tipoDocumento?.nombre || "DNI";
+                const habNumero = huesped.habitacion?.numero || "";
+                const habTipo = huesped.habitacion?.tipoHabitacion?.nombre || "";
+                const formattedEdad = huesped.edad != null ? String(huesped.edad) : "";
+
+                const motivoViaje =
+                    huesped.motivoViaje === "turismo" || huesped.motivoViaje === "negocios"
+                        ? huesped.motivoViaje
+                        : huesped.motivoViaje
+                            ? "otros"
+                            : "turismo";
+
+                const cardData: GuestCardData = {
+                    // Guest data
+                    nombreCompleto: huesped.nombreCompleto || "",
+                    numeroDocumento: huesped.numeroDocumento || "",
+                    tipoDocumentoNombre: docTipoName,
+                    direccion: huesped.direccion || "",
+                    telefono: huesped.telefono || "",
+                    email: huesped.email || "",
+                    pais: paisNombre || huesped.pais || "Perú",
+                    ciudad: huesped.ciudad || "Cusco",
+                    edad: formattedEdad,
+                    sexo: huesped.genero || "M",
+                    medioTransporte1: huesped.medioTransporte || "",
+                    medioTransporte2: "",
+                    procedencia: huesped.procedencia || "",
+                    destino: huesped.destino || "",
+                    nacionalidad: nacionalidad,
+                    fechaLugarNacimiento: "",
+                    estadoCivil: "Soltero(a)",
+                    profesion: "",
+                    motivoViaje: motivoViaje,
+                    formaPago: "efectivo",
+                    facturarA: huesped.facurarRazonSocial || "",
+                    facturarRuc: huesped.facurarNumeroDocumento || "",
+                    tipoFacturacion: "alojamiento_consumo",
+                    tarjetaCreditoNumero: "",
+                    contactoEmergencia: huesped.telefono || "",
+
+                    // Stay data
+                    fechaEntrada: huesped.estadias?.fechaEntrada || new Date(),
+                    fechaSalida: huesped.estadias?.fechaSalida || new Date(),
+                    horaEntrada: "",
+                    precioAcordado: huesped.estadias?.precioAcordado || 0,
+                    numeroHabitacion: habNumero,
+                    tipoHabitacion: habTipo,
+                    numeroFolio: String(huesped.id).padStart(6, "0"),
+
+                    // Hotel Info
+                    empresaImagen: empresa?.logo || "",
+                    empresaNombre: empresa?.nombre || 'HOTEL "SOL DEL ORIENTE"',
+                    empresaRazonSocial: empresa?.razonSocial || "SOL DEL CUSCO PERÚ S.R.L.",
+                    empresaSlogan: empresa?.slogan || "Disfrute la Excelencia de Nuestro Servicio",
+                    empresaDireccion: empresa?.direccion || "AV. TULLUMAYO N° 872 - CUSCO",
+                    empresaTelefono: empresa?.telefono || "084 233990",
+                    empresaEmail: empresa?.email || "hsolorientecusco@gmail.com",
+                    empresaRuc: empresa?.ruc || "20564517659",
+                };
+
+                await printTarjetaPdf(cardData);
+            } catch (error) {
+                // console.error("Error al imprimir tarjeta de registro:", error);
+            } finally {
+                setPrintingGuestId(null);
+            }
+        },
+        [empresa, getNombrePais]
+    );
 
     const renderCell = useCallback((huesped: Huesped, columnKey: React.Key) => {
         switch (columnKey) {
@@ -185,11 +302,12 @@ const TableClientes = ({ huespedes }: { huespedes: Huesped[] }) => {
                     </div>
                 );
 
-            case "actions":
+            case "actions": {
+                const isPrintingThis = printingGuestId === huesped.id;
                 return (
                     <Dropdown
                         classNames={{
-                            content: "bg-zinc-900 border border-zinc-800 text-zinc-100 min-w-[140px]"
+                            content: "bg-zinc-900 border border-zinc-800 text-zinc-100 min-w-[170px]"
                         }}
                     >
                         <DropdownTrigger>
@@ -206,24 +324,32 @@ const TableClientes = ({ huespedes }: { huespedes: Huesped[] }) => {
                             <DropdownItem
                                 key="edit"
                                 startContent={<PencilSquareIcon className="w-4 h-4 text-lime-400" />}
-                                className="text-zinc-200 data-[hover=true]:bg-zinc-800 cursor-pointer"
+                                className="text-zinc-200 data-[hover=true]:bg-zinc-800 data-[hover=true]:text-lime-400 hover:text-lime-400 cursor-pointer transition-colors"
                             >
                                 Editar
                             </DropdownItem>
                             <DropdownItem
-                                key="delete"
-                                startContent={<TrashIcon className="w-4 h-4 text-rose-400" />}
-                                className="text-rose-400 data-[hover=true]:bg-rose-500/10 cursor-pointer"
+                                key="print-tarjeta"
+                                onPress={() => handlePrintTarjeta(huesped)}
+                                startContent={
+                                    isPrintingThis ? (
+                                        <Spinner size="sm" color="current" className="w-4 h-4 text-lime-400" />
+                                    ) : (
+                                        <PrinterIcon className="w-4 h-4 text-lime-400" />
+                                    )
+                                }
+                                className="text-zinc-200 data-[hover=true]:bg-zinc-800 data-[hover=true]:text-lime-400 hover:text-lime-400 cursor-pointer transition-colors"
                             >
-                                Eliminar
+                                {isPrintingThis ? "Generando registro" : "Imprimir"}
                             </DropdownItem>
                         </DropdownMenu>
                     </Dropdown>
                 );
+            }
             default:
                 return huesped[columnKey as keyof Huesped] as React.ReactNode;
         }
-    }, []);
+    }, [printingGuestId, handlePrintTarjeta]);
 
     const onNextPage = useCallback(() => {
         if (page < pages) {
@@ -442,6 +568,13 @@ const TableClientes = ({ huespedes }: { huespedes: Huesped[] }) => {
                     )}
                 </TableBody>
             </Table>
+
+            {printingGuestId !== null && (
+                <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-zinc-900/95 border border-lime-500/40 px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-xl text-xs text-zinc-200 animate-pulse">
+                    <Spinner size="sm" color="success" />
+                    <span>Preparando tarjeta de registro para imprimir...</span>
+                </div>
+            )}
         </motion.div>
     );
 };

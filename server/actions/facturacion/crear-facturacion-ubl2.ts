@@ -265,10 +265,35 @@ const generarXMLUBL21 = (data: z.infer<typeof inputSchema>): string => {
     return xml;
 };
 
+const getTokenSunat = async (clientId: string, clientSecret: string) => {
+    try {
+        const data = await fetch(`https://api-seguridad.sunat.gob.pe/v1/clientesextranet/${clientId}/oauth2/token/`,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: new URLSearchParams({
+                    'grant_type': 'client_credentials',//credencialesobtenidas al registrar la app en la sunat
+                    'scope': 'https://api.sunat.gob.pe/v1/contribuyente/contribuyentes',
+                    'client_id': clientId,
+                    'client_secret': clientSecret
+                })
+            })
+        const dataWithToken = await data.json();
+        return dataWithToken as { access_token: string, expires_in: number, token_type: string };
+    } catch (e) {
+        return null;
+    }
+
+
+}
+
 export const crearFacturacion = actionClient
     .inputSchema(inputSchema)
     .action(async ({ parsedInput: { cliente, empresa, hospedaje, habitacion, comprobante, tipoComprobante, igvPorcentaje } }) => {
         try {
+
             //   await crearFacturacion({
             //   empresa: { ruc, razonSocial, direccion, ciudad },
             //   cliente: { tipoDocumentoId, numeroDocumento, nombreCompleto, direccion },
@@ -286,6 +311,9 @@ export const crearFacturacion = actionClient
                 tipoComprobante,
                 igvPorcentaje,
             });
+
+            console.log(xml);
+
             return {
                 ok: true,
                 msg: 'Comprobante generado correctamente',
@@ -293,10 +321,26 @@ export const crearFacturacion = actionClient
                 tipoComprobante: tipoComprobante === '01' ? 'Factura' : 'Boleta'
             };
         } catch (error) {
-            console.error('Error generando XML:', error);
+            // console.error('Error generando XML:', error);
             return {
                 ok: false,
                 msg: 'Error al generar el XML de facturación'
             };
         }
     });
+
+
+
+export const consultar = async () => {
+    const clientId = process.env.SUNAT_CLIENTE_ID;
+    const clientSecret = process.env.SUNAT_CLIENTE_SECRET;
+    if (!clientId || !clientSecret) {
+        return {
+            ok: false,
+            msg: 'Error al generar el XML de facturación'
+        };
+    }
+    const token = await getTokenSunat(clientId, clientSecret);
+
+    if (!token) return { ok: false, msg: 'No se pudo obtener el token de la sunat' };
+}

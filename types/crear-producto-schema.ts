@@ -18,7 +18,6 @@ export const crearProductoSchema = z.object({
     precioPersonal: z.number().gt(0, 'El precio personal debe ser mayor a 0'),
     precioCompra: z.number().gt(0, 'El precio de compra debe ser mayor a 0'),
     stock: z.int().min(1, 'El stock mínimo del producto debe ser 1'),
-
     activo: z.boolean().default(true),
     proveedorId: z.string(),
     categoriaId: z.string(),

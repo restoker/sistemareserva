@@ -32,7 +32,14 @@ export const crearExtraAction = actionClient
             // verificar si la habitacion existe
             const habitacionExiste = await db.query.habitacion.findFirst({
                 where: (habitacion, { eq }) => eq(habitacion.id, habitacionId),
+                // with: {
+                //     estadias: {
+                //         where: (estadia, { eq }) => eq(estadia.checkOut, false),
+                //     },
+                // }
             });
+            // console.log(habitacionExiste);
+            // return { ok: true, msg: 'Todo bien' };
             if (!habitacionExiste) return { ok: false, msg: 'La habitacion no existe' };
 
             // verficar si el comprobante de pago existe

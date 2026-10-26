@@ -30,7 +30,7 @@ export default async function RecepcionPage() {
                 }
             },
             estadias: {
-                where: (estadia, { eq }) => eq(estadia.checkOut, false),
+                where: (estadia, { eq, and }) => eq(estadia.checkOut, false),
             }
         }
     });

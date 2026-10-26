@@ -191,9 +191,17 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
             case "nombre":
                 return (
                     <div className="flex items-center gap-3 py-1">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-lime-500/20 to-teal-600/10 border border-lime-500/30 text-lime-400 font-bold">
-                            {lugar.nombre.charAt(0).toUpperCase()}
-                        </div>
+                        {lugar.imagen ? (
+                            <img
+                                src={lugar.imagen}
+                                alt={lugar.nombre}
+                                className="h-9 w-9 rounded-xl object-cover border border-zinc-700/60 bg-zinc-800 shrink-0"
+                            />
+                        ) : (
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-lime-500/20 to-teal-600/10 border border-lime-500/30 text-lime-400 font-bold">
+                                {lugar.nombre.charAt(0).toUpperCase()}
+                            </div>
+                        )}
                         <div className="flex flex-col">
                             <span className="font-semibold text-white text-sm tracking-wide">
                                 {lugar.nombre}
@@ -571,9 +579,17 @@ const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
                                 >
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="flex items-center gap-3">
-                                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-linear-to-br from-lime-500/20 to-teal-600/10 border border-lime-500/30 text-lime-400 font-bold text-lg">
-                                                {lugar.nombre.charAt(0).toUpperCase()}
-                                            </div>
+                                            {lugar.imagen ? (
+                                                <img
+                                                    src={lugar.imagen}
+                                                    alt={lugar.nombre}
+                                                    className="h-11 w-11 shrink-0 rounded-xl object-cover border border-zinc-700/60 bg-zinc-800"
+                                                />
+                                            ) : (
+                                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-lime-500/20 to-teal-600/10 border border-lime-500/30 text-lime-400 font-bold text-lg">
+                                                    {lugar.nombre.charAt(0).toUpperCase()}
+                                                </div>
+                                            )}
                                             <div className="flex flex-col">
                                                 <h3 className="font-bold text-white text-base group-hover:text-lime-300 transition-colors">
                                                     {lugar.nombre}

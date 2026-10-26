@@ -35,17 +35,17 @@ const CajaMensualView = () => {
     const [hasFetched, setHasFetched] = useState(false);
 
     // GSAP entrance for main container
-    useGSAP(
-        () => {
-            if (!mainRef.current) return;
-            gsap.fromTo(
-                mainRef.current,
-                { opacity: 0, y: 15 },
-                { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }
-            );
-        },
-        { scope: mainRef }
-    );
+    // useGSAP(
+    //     () => {
+    //         if (!mainRef.current) return;
+    //         gsap.fromTo(
+    //             mainRef.current,
+    //             { opacity: 0, y: 15 },
+    //             { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }
+    //         );
+    //     },
+    //     { scope: mainRef }
+    // );
 
     // Close dropdown when clicking outside
     useEffect(() => {

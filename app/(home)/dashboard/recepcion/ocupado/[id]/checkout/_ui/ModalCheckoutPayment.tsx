@@ -201,23 +201,23 @@ const ModalCheckoutPayment = ({
     const subtotalCalculado = parseFloat((totalFinal / 1.18).toFixed(2));
     const igvCalculado = parseFloat((totalFinal - subtotalCalculado).toFixed(2));
 
-    useGSAP(
-        () => {
-            if (!open) return;
-            gsap.fromTo(
-                '.gsap-fade-up',
-                { opacity: 0, y: 16 },
-                {
-                    opacity: 1,
-                    y: 0,
-                    duration: 0.45,
-                    stagger: 0.05,
-                    ease: 'power3.out',
-                }
-            );
-        },
-        { dependencies: [open], scope: modalContainerRef }
-    );
+    // useGSAP(
+    //     () => {
+    //         if (!open) return;
+    //         gsap.fromTo(
+    //             '.gsap-fade-up',
+    //             { opacity: 0, y: 16 },
+    //             {
+    //                 opacity: 1,
+    //                 y: 0,
+    //                 duration: 0.45,
+    //                 stagger: 0.05,
+    //                 ease: 'power3.out',
+    //             }
+    //         );
+    //     },
+    //     { dependencies: [open], scope: modalContainerRef }
+    // );
 
     const handleModalClose = () => {
         setOpen(false);

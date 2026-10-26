@@ -295,6 +295,7 @@ export const lugarVenta = pgTable('lugarVenta', {
         .$defaultFn(() => crypto.randomUUID()),
     nombre: text('nombre').notNull().unique(),
     activo: boolean('activo').default(true),
+    imagen: text('imagen'),
 });
 
 export const producto = pgTable('producto', {
@@ -350,6 +351,7 @@ export const adicional = pgTable('adicional', {
     createdByUserId: text('createdByUserId').references(() => users.id),
     habitacionAlquilerId: text('habitacionAlquilerId').references(() => habitacionAlquiler.id),
     ventaId: integer('ventaId').notNull().references(() => venta.id),
+    estadiaId: text('estadiaId').references(() => estadia.id),
 }
     //, (table) => [
     //    primaryKey({ columns: [table.productoId, table.habitacionId] })
@@ -768,6 +770,9 @@ export const estadiaRelations = relations(estadia, ({ one, many }) => ({
     huespedes: many(huesped, {
         relationName: 'estadia_huesped',
     }),
+    adicionales: many(adicional, {
+        relationName: 'estadia_adicionales',
+    }),
 }))
 
 export const clienteReservanteRelations = relations(clienteReservante, ({ many }) => ({
@@ -815,6 +820,11 @@ export const adicionalesRelations = relations(adicional, ({ one, many }) => ({
         fields: [adicional.ventaId],
         references: [venta.id],
         relationName: 'adicional_venta',
+    }),
+    estadia: one(estadia, {
+        fields: [adicional.estadiaId],
+        references: [estadia.id],
+        relationName: 'estadia_adicionales',
     }),
 
     // adicionales: many(adicional, {

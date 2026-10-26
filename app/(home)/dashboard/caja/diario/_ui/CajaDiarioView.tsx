@@ -32,17 +32,17 @@ const CajaDiarioView: React.FC<CajaDiarioViewProps> = ({ initialData }) => {
     const [isPending, startTransition] = useTransition();
 
     // GSAP entrance on mount
-    useGSAP(
-        () => {
-            if (!mainContainerRef.current) return;
-            gsap.fromTo(
-                mainContainerRef.current,
-                { opacity: 0, y: 15 },
-                { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }
-            );
-        },
-        { scope: mainContainerRef }
-    );
+    // useGSAP(
+    //     () => {
+    //         if (!mainContainerRef.current) return;
+    //         gsap.fromTo(
+    //             mainContainerRef.current,
+    //             { opacity: 0, y: 15 },
+    //             { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }
+    //         );
+    //     },
+    //     { scope: mainContainerRef }
+    // );
 
     // Date change handler with server action fetch
     const handleFechaChange = (nuevaFecha: string) => {

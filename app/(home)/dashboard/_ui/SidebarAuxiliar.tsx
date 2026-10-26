@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/react';
 import {
     ChevronRightIcon,
@@ -25,11 +25,15 @@ import {
 } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useSession } from 'next-auth/react';
+
+export type UserRole = 'superadmin' | 'admin' | 'encargado' | 'recepcionista' | 'saler';
 
 export interface NavSubItem {
     name: string;
     href: string;
     badge?: string;
+    roles?: UserRole[];
 }
 
 export interface NavItem {
@@ -38,32 +42,57 @@ export interface NavItem {
     icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
     badge?: string;
     children?: NavSubItem[];
+    roles?: UserRole[];
 }
 
 export interface NavSection {
     id: string;
     title: string;
     items: NavItem[];
+    roles?: UserRole[];
 }
 
-const navSections: NavSection[] = [
+/**
+ * Verifica si un usuario con un rol determinado tiene permiso para acceder a un recurso.
+ * Si no se especifican roles, se asume acceso permitido.
+ * El rol 'superadmin' tiene acceso irrestricto a todos los recursos.
+ */
+export function hasRoleAccess(allowedRoles?: UserRole[], currentRole?: string): boolean {
+    if (!allowedRoles || allowedRoles.length === 0) return true;
+    if (!currentRole) return false;
+    const role = currentRole.trim().toLowerCase();
+    if (role === 'superadmin') return true;
+    return allowedRoles.some((r) => r.toLowerCase() === role);
+}
+
+export const navSections: NavSection[] = [
     {
         id: 'operaciones',
         title: 'Operaciones',
+        roles: ['superadmin', 'admin', 'encargado', 'recepcionista', 'saler'],
         items: [
             {
                 name: 'Reservas',
                 href: '/dashboard/reservas',
                 icon: CalendarIcon,
+                roles: ['superadmin', 'admin', 'encargado', 'recepcionista'],
             },
             {
                 name: 'Recepción',
                 href: '/dashboard/recepcion',
                 icon: BuildingOfficeIcon,
+                roles: ['superadmin', 'admin', 'encargado', 'recepcionista'],
+            },
+            {
+                name: 'Alquileres por cobrar',
+                href: '/dashboard/porcobrar',
+                icon: BuildingOfficeIcon,
+                roles: ['superadmin', 'admin', 'encargado', 'recepcionista'],
             },
             {
                 name: 'Clientes',
                 icon: UserGroupIcon,
+                roles: ['superadmin', 'admin', 'encargado', 'recepcionista', 'saler'],
                 children: [
                     { name: 'Lista de clientes', href: '/dashboard/clientes' },
                     { name: 'Filtro', href: '/dashboard/clientes/filtro' },
@@ -73,28 +102,32 @@ const navSections: NavSection[] = [
                 name: 'Comprobantes',
                 href: '/dashboard/comprobantes',
                 icon: DocumentCurrencyDollarIcon,
+                roles: ['superadmin', 'admin', 'encargado'],
             },
         ],
     },
     {
         id: 'comercial',
         title: 'Ventas & Stock',
+        roles: ['superadmin', 'admin', 'encargado', 'recepcionista', 'saler'],
         items: [
             {
                 name: 'Punto de venta',
                 icon: BuildingStorefrontIcon,
+                roles: ['superadmin', 'admin', 'encargado', 'recepcionista', 'saler'],
                 children: [
                     { name: 'Vender', href: '/dashboard/market/venta' },
                     { name: 'Lista de venta', href: '/dashboard/market' },
-                    { name: 'Lugares de venta', href: '/dashboard/market/lugar' },
+                    { name: 'Lugares de venta', href: '/dashboard/market/lugar', roles: ['superadmin', 'admin', 'encargado', 'saler'] },
                     { name: 'Productos', href: '/dashboard/market/products' },
-                    { name: 'Reporte por producto', href: '/dashboard/market/reporte' },
-                    { name: 'Categorías productos', href: '/dashboard/market/categorias' },
+                    { name: 'Reporte por producto', href: '/dashboard/market/reporte', roles: ['superadmin', 'admin', 'encargado', 'saler'] },
+                    { name: 'Categorías productos', href: '/dashboard/market/categorias', roles: ['superadmin', 'admin', 'encargado', 'saler'] },
                 ],
             },
             {
                 name: 'Inventario',
                 icon: CubeIcon,
+                roles: ['superadmin', 'admin', 'encargado', 'saler'],
                 children: [
                     { name: 'Kardex', href: '/dashboard/inventario/kardex' },
                     { name: 'Reabastecer', href: '/dashboard/inventario/reabastecer' },
@@ -109,19 +142,22 @@ const navSections: NavSection[] = [
     {
         id: 'finanzas',
         title: 'Finanzas & Caja',
+        roles: ['superadmin', 'admin', 'encargado', 'recepcionista', 'saler'],
         items: [
             {
                 name: 'Caja',
                 icon: CurrencyDollarIcon,
+                roles: ['superadmin', 'admin', 'encargado', 'recepcionista', 'saler'],
                 children: [
                     { name: 'Caja actual', href: '/dashboard/caja' },
-                    { name: 'Reporte diario', href: '/dashboard/caja/diario' },
-                    { name: 'Reporte mensual', href: '/dashboard/caja/mensual' },
+                    { name: 'Reporte diario', href: '/dashboard/caja/diario', roles: ['superadmin', 'admin', 'encargado'] },
+                    { name: 'Reporte mensual', href: '/dashboard/caja/mensual', roles: ['superadmin', 'admin', 'encargado'] },
                 ],
             },
             {
                 name: 'Otros Ingresos',
                 icon: ArrowTrendingUpIcon,
+                roles: ['superadmin', 'admin', 'encargado'],
                 children: [
                     { name: 'Lista ingresos', href: '/dashboard/ingresos' },
                     { name: 'Nuevo ingreso', href: '/dashboard/ingresos/new' },
@@ -131,6 +167,7 @@ const navSections: NavSection[] = [
             {
                 name: 'Egresos',
                 icon: ArrowTrendingDownIcon,
+                roles: ['superadmin', 'admin', 'encargado'],
                 children: [
                     { name: 'Lista egresos', href: '/dashboard/egresos' },
                     { name: 'Nuevo egreso', href: '/dashboard/egresos/new' },
@@ -140,6 +177,7 @@ const navSections: NavSection[] = [
             {
                 name: 'Facturación Electrónica',
                 icon: CpuChipIcon,
+                roles: ['superadmin', 'admin', 'encargado'],
                 children: [
                     { name: 'Documentos electrónicos', href: '/dashboard/facturacion' },
                     { name: 'Nota de débito', href: '/dashboard/facturacion/nota-debito' },
@@ -152,10 +190,12 @@ const navSections: NavSection[] = [
     {
         id: 'gestion',
         title: 'Configuración & Sistema',
+        roles: ['superadmin', 'admin', 'encargado'],
         items: [
             {
                 name: 'Configuraciones',
                 icon: Cog6ToothIcon,
+                roles: ['superadmin', 'admin', 'encargado'],
                 children: [
                     { name: 'Habitaciones', href: '/dashboard/habitacion' },
                     { name: 'Categorías', href: '/dashboard/habitacion/categorias' },
@@ -163,12 +203,13 @@ const navSections: NavSection[] = [
                     { name: 'Nivel habitación', href: '/dashboard/habitacion/nivel-habitacion' },
                     { name: 'Tipo venta', href: '/dashboard/habitacion/tipo-venta' },
                     { name: 'Bancos', href: '/dashboard/habitacion/bancos' },
-                    { name: 'Registrar empresa', href: '/dashboard/empresa' },
+                    { name: 'Registrar empresa', href: '/dashboard/empresa', roles: ['superadmin', 'admin'] },
                 ],
             },
             {
                 name: 'Administración',
                 icon: ShieldCheckIcon,
+                roles: ['superadmin', 'admin'],
                 children: [
                     { name: 'Usuarios', href: '/dashboard/administracion/usuarios' },
                 ],
@@ -177,6 +218,7 @@ const navSections: NavSection[] = [
                 name: 'Impresoras',
                 href: '/dashboard/impresoras',
                 icon: PrinterIcon,
+                roles: ['superadmin', 'admin', 'encargado'],
             },
         ],
     },
@@ -235,15 +277,70 @@ function hasActiveChild(pathname: string, item: NavItem, allHrefs: string[] = al
 const SidebarAuxiliar = () => {
     const pathname = usePathname();
     const [searchQuery, setSearchQuery] = useState('');
+    const searchInputRef = useRef<HTMLInputElement>(null);
+    const { data: session, status } = useSession();
+    const user = session?.user;
+    const userRole = user?.role as UserRole | undefined;
 
-    // Filter navigation based on search input
-    const filteredSections = useMemo(() => {
-        const query = searchQuery.trim().toLowerCase();
-        if (!query) return navSections;
+    // Atajo de teclado ⌘K / Ctrl+K para enfocar el buscador de módulos
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                searchInputRef.current?.focus();
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, []);
+
+    // 1. Filtrar las secciones y módulos según el rol del usuario autenticado
+    const roleAuthorizedSections = useMemo(() => {
+        if (status === 'loading') return [];
+        if (!userRole) return [];
 
         return navSections
             .map((section) => {
-                const filteredItems = section.items
+                if (!hasRoleAccess(section.roles, userRole)) return null;
+
+                const authorizedItems = section.items
+                    .map((item) => {
+                        if (!hasRoleAccess(item.roles, userRole)) return null;
+
+                        if (item.children) {
+                            const authorizedChildren = item.children.filter((child) =>
+                                hasRoleAccess(child.roles, userRole)
+                            );
+                            if (authorizedChildren.length === 0) return null;
+
+                            return {
+                                ...item,
+                                children: authorizedChildren,
+                            };
+                        }
+
+                        return item;
+                    })
+                    .filter((item): item is NavItem => item !== null);
+
+                if (authorizedItems.length === 0) return null;
+
+                return {
+                    ...section,
+                    items: authorizedItems,
+                };
+            })
+            .filter((section): section is NavSection => section !== null);
+    }, [userRole, status]);
+
+    // 2. Filtrar los módulos autorizados según el término de búsqueda
+    const filteredSections = useMemo(() => {
+        const query = searchQuery.trim().toLowerCase();
+        if (!query) return roleAuthorizedSections;
+
+        return roleAuthorizedSections
+            .map((section) => {
+                const searchItems = section.items
                     .map((item) => {
                         const itemMatches = item.name.toLowerCase().includes(query);
                         const matchingChildren = item.children?.filter((child) =>
@@ -267,11 +364,11 @@ const SidebarAuxiliar = () => {
 
                 return {
                     ...section,
-                    items: filteredItems,
+                    items: searchItems,
                 };
             })
             .filter((section) => section.items.length > 0);
-    }, [searchQuery]);
+    }, [searchQuery, roleAuthorizedSections]);
 
     return (
         <div className="flex h-full w-full flex-col overflow-hidden bg-transparent">
@@ -280,6 +377,7 @@ const SidebarAuxiliar = () => {
                 <div className="relative flex items-center">
                     <MagnifyingGlassIcon className="pointer-events-none absolute left-3 size-4 text-zinc-400" />
                     <input
+                        ref={searchInputRef}
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
@@ -305,9 +403,27 @@ const SidebarAuxiliar = () => {
 
             {/* Navigation Menu List */}
             <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-1 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-zinc-700/60 hover:scrollbar-thumb-zinc-600">
-                {filteredSections.length === 0 ? (
-                    <div className="py-8 text-center">
-                        <p className="text-xs text-zinc-500">No se encontraron módulos</p>
+                {status === 'loading' ? (
+                    <div className="space-y-4 px-2 py-2 animate-pulse" aria-label="Cargando navegación...">
+                        <div className="space-y-2">
+                            <div className="h-2.5 w-16 rounded bg-zinc-700/50 mb-2" />
+                            <div className="h-8 w-full rounded-lg bg-zinc-800/60" />
+                            <div className="h-8 w-full rounded-lg bg-zinc-800/60" />
+                            <div className="h-8 w-full rounded-lg bg-zinc-800/60" />
+                        </div>
+                        <div className="space-y-2 pt-2">
+                            <div className="h-2.5 w-20 rounded bg-zinc-700/50 mb-2" />
+                            <div className="h-8 w-full rounded-lg bg-zinc-800/60" />
+                            <div className="h-8 w-full rounded-lg bg-zinc-800/60" />
+                        </div>
+                    </div>
+                ) : filteredSections.length === 0 ? (
+                    <div className="py-8 text-center px-3">
+                        <p className="text-xs text-zinc-500">
+                            {searchQuery
+                                ? 'No se encontraron módulos coincidentes'
+                                : 'No tienes módulos asignados para tu rol'}
+                        </p>
                     </div>
                 ) : (
                     filteredSections.map((section) => (

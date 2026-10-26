@@ -29,61 +29,61 @@ const TablaMensual: React.FC<TablaMensualProps> = ({ datos, mes, anio, isLoading
     const summaryRef = useRef<HTMLDivElement>(null);
 
     // GSAP entrance animation for header and table
-    useGSAP(
-        () => {
-            if (!containerRef.current) return;
+    // useGSAP(
+    //     () => {
+    //         if (!containerRef.current) return;
 
-            // Animate the header
-            gsap.fromTo(
-                '.tabla-header',
-                { opacity: 0, y: -20 },
-                { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }
-            );
+    //         // Animate the header
+    //         gsap.fromTo(
+    //             '.tabla-header',
+    //             { opacity: 0, y: -20 },
+    //             { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }
+    //         );
 
-            // Animate summary cards with stagger
-            const summaryCards = containerRef.current.querySelectorAll('.summary-card');
-            if (summaryCards.length > 0) {
-                gsap.fromTo(
-                    summaryCards,
-                    { opacity: 0, y: 20, scale: 0.96 },
-                    {
-                        opacity: 1,
-                        y: 0,
-                        scale: 1,
-                        duration: 0.45,
-                        stagger: 0.06,
-                        ease: 'power2.out',
-                        delay: 0.15,
-                    }
-                );
-            }
+    //         // Animate summary cards with stagger
+    //         const summaryCards = containerRef.current.querySelectorAll('.summary-card');
+    //         if (summaryCards.length > 0) {
+    //             gsap.fromTo(
+    //                 summaryCards,
+    //                 { opacity: 0, y: 20, scale: 0.96 },
+    //                 {
+    //                     opacity: 1,
+    //                     y: 0,
+    //                     scale: 1,
+    //                     duration: 0.45,
+    //                     stagger: 0.06,
+    //                     ease: 'power2.out',
+    //                     delay: 0.15,
+    //                 }
+    //             );
+    //         }
 
-            // Animate table rows with stagger
-            const rows = containerRef.current.querySelectorAll('.table-row');
-            if (rows.length > 0) {
-                gsap.fromTo(
-                    rows,
-                    { opacity: 0, x: -12 },
-                    {
-                        opacity: 1,
-                        x: 0,
-                        duration: 0.3,
-                        stagger: 0.02,
-                        ease: 'power2.out',
-                        delay: 0.3,
-                    }
-                );
-            }
+    //         // Animate table rows with stagger
+    //         const rows = containerRef.current.querySelectorAll('.table-row');
+    //         if (rows.length > 0) {
+    //             gsap.fromTo(
+    //                 rows,
+    //                 { opacity: 0, x: -12 },
+    //                 {
+    //                     opacity: 1,
+    //                     x: 0,
+    //                     duration: 0.3,
+    //                     stagger: 0.02,
+    //                     ease: 'power2.out',
+    //                     delay: 0.3,
+    //                 }
+    //             );
+    //         }
 
-            // Animate the totals row
-            gsap.fromTo(
-                '.totals-row',
-                { opacity: 0, y: 10 },
-                { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out', delay: 0.8 }
-            );
-        },
-        { dependencies: [datos, mes, anio], scope: containerRef }
-    );
+    //         // Animate the totals row
+    //         gsap.fromTo(
+    //             '.totals-row',
+    //             { opacity: 0, y: 10 },
+    //             { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out', delay: 0.8 }
+    //         );
+    //     },
+    //     { dependencies: [datos, mes, anio], scope: containerRef }
+    // );
 
     // Compute totals
     const totales = useMemo(() => {
@@ -280,7 +280,7 @@ const TablaMensual: React.FC<TablaMensualProps> = ({ datos, mes, anio, isLoading
                                 <th className="py-3.5 px-3 text-right">
                                     <div className="flex items-center justify-end gap-1.5">
                                         <Icon icon="solar:safe-square-bold-duotone" className="w-3.5 h-3.5 text-sky-400" />
-                                        BCP
+                                        BCP(Deposito)
                                     </div>
                                 </th>
                                 <th className="py-3.5 px-3 text-right">

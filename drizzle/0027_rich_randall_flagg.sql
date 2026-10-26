@@ -1,0 +1,1 @@
+ALTER TABLE "lugarVenta" ADD COLUMN "imagen" text;

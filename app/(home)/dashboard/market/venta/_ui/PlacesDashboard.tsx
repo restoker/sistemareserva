@@ -1,196 +1,235 @@
 'use client';
 
+import { useState, useMemo } from "react";
 import { Lugar } from "@/interfaces";
 import { useRouter } from "next/navigation";
-import { BuildingStorefrontIcon, SparklesIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
-import { Chip } from "@heroui/react";
+import Link from "next/link";
+import {
+    BuildingStorefrontIcon,
+    ArrowRightIcon,
+    MagnifyingGlassIcon,
+    PlusIcon,
+} from "@heroicons/react/24/outline";
+import { Input, Button, Chip } from "@heroui/react";
 
-const products = [
-    {
-        id: 1,
-        name: 'Fusion',
-        category: 'UI Kit',
-        href: '#',
-        price: '$49',
-        imageSrc: 'https://cdn.cosmos.so/c5c9c102-329b-4251-b0ac-1087b10a4733?format=jpeg',
-        imageAlt:
-            'Payment application dashboard screenshot with transaction table, financial highlights, and main clients on colorful purple background.',
-    },
-    {
-        id: 2,
-        name: 'Marketing Icon Pack',
-        category: 'Icons',
-        href: '#',
-        price: '$19',
-        videoSrc: 'https://cdn.cosmos.so/67f71ec5-ff45-4b53-a5ae-b608e771a51c.mp4',
-        imageAlt: 'Calendar user interface screenshot with icon buttons and orange-yellow theme.',
-    },
-    {
-        id: 3,
-        name: 'Scaffold',
-        category: 'Wireframe Kit',
-        href: '#',
-        price: '$29',
-        imageSrc: 'https://cdn.cosmos.so/57c2f081-5eb9-450a-a10f-b2cd2af064c4?format=jpeg',
-        imageAlt:
-            'Pricing page screenshot with tiered plan options and comparison table on colorful blue and green background.',
-    },
-    {
-        id: 4,
-        name: 'Bones',
-        category: 'Wireframe Kit',
-        href: '#',
-        price: '$29',
-        imageSrc: 'https://cdn.cosmos.so/3adea1d1-a60f-4825-a3cd-d9c48dbb3ba8?format=jpeg',
-        imageAlt:
-            'Application screenshot with tiered navigation and account settings form on color red and purple background.',
-    },
-    {
-        id: 5,
-        name: 'Bones',
-        category: 'Wireframe Kit',
-        href: '#',
-        price: '$29',
-        imageSrc: 'https://cdn.cosmos.so/a6e9d89a-ad48-4c6a-8de2-37a10fde1690?format=jpeg',
-        imageAlt:
-            'Application screenshot with tiered navigation and account settings form on color red and purple background.',
-    },
-    {
-        id: 6,
-        name: 'Bones',
-        category: 'Wireframe Kit',
-        href: '#',
-        price: '$29',
-        imageSrc: 'https://tailwindcss.com/plus-assets/img/ecommerce-images/product-page-05-related-product-04.jpg',
-        imageAlt:
-            'Application screenshot with tiered navigation and account settings form on color red and purple background.',
-    },
-];
+const PLACEHOLDER_IMAGE = '/img/lugar-placeholder.jpg';
 
-const PlacesDashboard = ({ lugares }: { lugares: Lugar[] }) => {
+interface PlacesDashboardProps {
+    lugares: Lugar[];
+}
+
+const PlacesDashboard = ({ lugares }: PlacesDashboardProps) => {
     const router = useRouter();
+    const [search, setSearch] = useState("");
+
+    const filteredLugares = useMemo(() => {
+        if (!search.trim()) return lugares;
+        const q = search.toLowerCase().trim();
+        return lugares.filter(
+            (lugar) =>
+                lugar.nombre.toLowerCase().includes(q) ||
+                lugar.id.toLowerCase().includes(q)
+        );
+    }, [lugares, search]);
 
     return (
-        <div className="w-full min-h-screen bg-zinc-950 text-zinc-100 pb-24">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 flex flex-col gap-8">
-                {/* Header Banner */}
-                <div className="relative bg-zinc-900/90 border border-zinc-800 p-6 md:p-8 rounded-3xl shadow-2xl backdrop-blur-xl overflow-hidden">
-                    <div className="absolute -top-24 -right-24 w-72 h-72 bg-lime-500/10 rounded-full blur-3xl pointer-events-none" />
-                    <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div data-ui="places-dashboard" className="w-full min-h-screen text-zinc-100 pb-20">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 flex flex-col gap-6">
 
-                    <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                        <div className="flex flex-col gap-2">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl bg-lime-500/10 border border-lime-500/20 text-lime-400 flex items-center justify-center shrink-0">
-                                    <BuildingStorefrontIcon className="w-5 h-5" />
-                                </div>
-                                <div>
-                                    <span className="text-xs font-semibold text-lime-400 uppercase tracking-widest flex items-center gap-1.5">
-                                        <SparklesIcon className="w-3.5 h-3.5" />
-                                        Módulo de Mercado & Ventas
-                                    </span>
-                                    <h1 className="text-2xl md:text-3xl font-extrabold bg-linear-to-r from-lime-300 via-emerald-200 to-teal-300 bg-clip-text text-transparent">
-                                        Puntos de Venta
-                                    </h1>
-                                </div>
+                {/* Header & Status Bar */}
+                <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-zinc-800/80">
+                    <div className="flex flex-col gap-1.5">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-lime-500/10 border border-lime-500/20 text-lime-400 flex items-center justify-center shrink-0">
+                                <BuildingStorefrontIcon className="w-5 h-5" />
                             </div>
-                            <p className="text-xs md:text-sm text-zinc-400 font-normal">
-                                Seleccione el establecimiento de atención para registrar consumos, ventas directas y pedidos.
-                            </p>
+                            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                                Puntos de Venta
+                            </h1>
                         </div>
-
-                        <div className="flex items-center gap-3 shrink-0">
-                            <Chip
-                                variant="flat"
-                                className="bg-lime-500/10 text-lime-400 border border-lime-500/30 text-xs font-bold px-3 py-1"
-                            >
-                                {lugares.length} Ubicaciones disponibles
-                            </Chip>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Grid Container */}
-                {lugares.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center p-12 bg-zinc-900/60 border border-zinc-800/80 rounded-3xl text-center gap-4">
-                        <div className="w-14 h-14 rounded-2xl bg-zinc-800 border border-zinc-700 text-zinc-400 flex items-center justify-center">
-                            <BuildingStorefrontIcon className="w-7 h-7" />
-                        </div>
-                        <h3 className="text-base font-bold text-zinc-100">No hay puntos de venta activos</h3>
-                        <p className="text-xs text-zinc-400 max-w-sm">
-                            Actualmente no hay puntos de venta habilitados en el sistema.
+                        <p className="text-xs sm:text-sm text-zinc-400 font-normal">
+                            Selecciona una ubicación comercial para registrar comandas, ventas directas y consumos.
                         </p>
                     </div>
+
+                    <div className="flex flex-wrap items-center gap-3">
+                        {/* Live Cash Register Indicator */}
+                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs">
+                            <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block shrink-0" />
+                            <span className="text-zinc-300 font-medium">Caja de turno:</span>
+                            <span className="text-emerald-400 font-semibold">Abierta</span>
+                        </div>
+
+                        {/* Total Count Badge */}
+                        <Chip
+                            variant="flat"
+                            size="sm"
+                            className="bg-zinc-900 border border-zinc-800 text-zinc-300 text-xs font-semibold px-2.5 py-1"
+                        >
+                            {lugares.length} {lugares.length === 1 ? 'ubicación' : 'ubicaciones'}
+                        </Chip>
+
+                        {/* Admin Link */}
+                        <Button
+                            as={Link}
+                            href="/dashboard/market/lugar"
+                            size="sm"
+                            variant="flat"
+                            className="bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-semibold rounded-xl"
+                            startContent={<PlusIcon className="w-3.5 h-3.5 text-lime-400" />}
+                        >
+                            Gestionar lugares
+                        </Button>
+                    </div>
+                </header>
+
+                {/* Filter & Search Bar */}
+                {lugares.length > 0 && (
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                        <Input
+                            isClearable
+                            className="w-full sm:max-w-xs"
+                            placeholder="Buscar por nombre o código..."
+                            value={search}
+                            onValueChange={setSearch}
+                            onClear={() => setSearch("")}
+                            startContent={<MagnifyingGlassIcon className="w-4 h-4 text-zinc-500" />}
+                            variant="bordered"
+                            classNames={{
+                                inputWrapper: "bg-zinc-900/90 border-zinc-800 hover:border-zinc-700 focus-within:!border-lime-500 rounded-xl transition-colors",
+                                input: "text-zinc-100 placeholder:text-zinc-500 text-xs font-medium",
+                            }}
+                        />
+
+                        {search && (
+                            <span className="text-xs text-zinc-400">
+                                Mostrando <strong>{filteredLugares.length}</strong> de <strong>{lugares.length}</strong> lugares
+                            </span>
+                        )}
+                    </div>
+                )}
+
+                {/* Content States */}
+                {lugares.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center p-12 sm:p-16 rounded-2xl bg-zinc-900/60 border border-zinc-800 text-center gap-4">
+                        <div className="w-14 h-14 rounded-2xl bg-zinc-900 border border-zinc-800 text-zinc-400 flex items-center justify-center">
+                            <BuildingStorefrontIcon className="w-7 h-7" />
+                        </div>
+                        <div className="flex flex-col gap-1 max-w-md">
+                            <h2 className="text-base font-bold text-zinc-100">No hay puntos de venta disponibles</h2>
+                            <p className="text-xs text-zinc-400 leading-relaxed">
+                                Para iniciar operaciones comerciales y registrar ventas, primero debes crear y activar al menos un punto de venta (como Bar, Cafetería o Restaurante).
+                            </p>
+                        </div>
+                        <Button
+                            as={Link}
+                            href="/dashboard/market/lugar"
+                            className="bg-lime-400 hover:bg-lime-500 text-zinc-950 font-bold text-xs px-4 py-2 rounded-xl mt-2 cursor-pointer transition-colors"
+                            startContent={<PlusIcon className="w-4 h-4" />}
+                        >
+                            Crear Punto de Venta
+                        </Button>
+                    </div>
+                ) : filteredLugares.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center p-12 rounded-2xl bg-zinc-900/40 border border-zinc-800/80 text-center gap-3">
+                        <MagnifyingGlassIcon className="w-8 h-8 text-zinc-500" />
+                        <h2 className="text-sm font-semibold text-zinc-200">
+                            Sin coincidencias para &ldquo;{search}&rdquo;
+                        </h2>
+                        <p className="text-xs text-zinc-400">
+                            Revisa el término de búsqueda o limpia el filtro para ver todos los puntos.
+                        </p>
+                        <Button
+                            size="sm"
+                            variant="flat"
+                            className="bg-zinc-800 text-zinc-200 text-xs font-semibold rounded-lg mt-1"
+                            onPress={() => setSearch("")}
+                        >
+                            Limpiar filtro
+                        </Button>
+                    </div>
                 ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                        {lugares.map((lugar, i) => {
-                            const mediaItem = products[i % products.length];
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                        {filteredLugares.map((lugar) => {
+                            const imageSrc = lugar.imagen && lugar.imagen.trim().length > 0
+                                ? lugar.imagen
+                                : PLACEHOLDER_IMAGE;
+                            const isActivo = lugar.activo !== false;
 
                             return (
-                                <div
+                                <article
                                     key={lugar.id}
-                                    className="group relative bg-zinc-900 border border-zinc-800 rounded-3xl p-5 shadow-xl hover:shadow-2xl hover:border-zinc-700 transition-all duration-300 flex flex-col justify-between cursor-pointer overflow-hidden"
+                                    data-ui="place-card"
+                                    tabIndex={0}
+                                    role="button"
+                                    aria-label={`Abrir terminal de ventas para ${lugar.nombre}`}
                                     onClick={() => router.push(`/dashboard/market/venta/${lugar.id}`)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter" || e.key === " ") {
+                                            e.preventDefault();
+                                            router.push(`/dashboard/market/venta/${lugar.id}`);
+                                        }
+                                    }}
+                                    className="group relative flex flex-col justify-between rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-lime-500/50 focus-visible:ring-2 focus-visible:ring-lime-400 focus-visible:outline-none transition-colors duration-200 cursor-pointer overflow-hidden"
                                 >
                                     {/* Media Section */}
-                                    <div className="relative w-full aspect-4/3 rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-800">
-                                        {mediaItem?.imageSrc ? (
-                                            <img
-                                                src={mediaItem.imageSrc}
-                                                alt={mediaItem.imageAlt || lugar.nombre}
-                                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80"
-                                            />
-                                        ) : mediaItem?.videoSrc ? (
-                                            <video
-                                                autoPlay
-                                                loop
-                                                muted
-                                                src={mediaItem.videoSrc}
-                                                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-80"
-                                            />
-                                        ) : (
-                                            <div className="w-full h-full bg-zinc-800 flex items-center justify-center text-zinc-500">
-                                                <BuildingStorefrontIcon className="w-8 h-8" />
-                                            </div>
-                                        )}
-                                        <div className="absolute inset-0 bg-linear-to-t from-zinc-950 via-zinc-950/20 to-transparent" />
+                                    <div className="relative w-full aspect-16/10 overflow-hidden bg-zinc-950">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                            src={imageSrc}
+                                            alt={lugar.nombre}
+                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-90 group-hover:opacity-100"
+                                            onError={(e) => {
+                                                const target = e.currentTarget;
+                                                if (target.src !== PLACEHOLDER_IMAGE) {
+                                                    target.src = PLACEHOLDER_IMAGE;
+                                                }
+                                            }}
+                                        />
+                                        <div className="absolute inset-0 bg-linear-to-t from-zinc-950 via-zinc-950/20 to-transparent" /* taste-skill-ignore: neutral photo scrim */ />
 
-                                        {/* Status Pill floating */}
+                                        {/* Status Badge */}
                                         <div className="absolute top-3 right-3 z-10">
-                                            <Chip
-                                                size="sm"
-                                                variant="flat"
-                                                className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold uppercase tracking-wider"
-                                            >
-                                                Activo
-                                            </Chip>
-                                        </div>
-
-                                        {/* Hover Overlay Button */}
-                                        <div className="absolute inset-0 flex items-center justify-center p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-zinc-950/60 backdrop-blur-xs z-20">
-                                            <span className="bg-lime-500 hover:bg-lime-400 text-zinc-950 font-extrabold text-xs px-5 py-2.5 rounded-2xl shadow-lg shadow-lime-500/20 flex items-center gap-2 transform group-hover:scale-105 transition-transform">
-                                                Iniciar Ventas
-                                                <ArrowRightIcon className="w-4 h-4" />
-                                            </span>
+                                            {isActivo ? (
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-zinc-950/90 text-emerald-400 border border-emerald-500/30">
+                                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                                                    Activo
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-zinc-950/90 text-zinc-400 border border-zinc-800">
+                                                    <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
+                                                    Inactivo
+                                                </span>
+                                            )}
                                         </div>
                                     </div>
 
-                                    {/* Bottom Content */}
-                                    <div className="pt-4 flex items-center justify-between">
-                                        <div className="flex flex-col gap-0.5">
-                                            <span className="text-[10px] font-bold text-lime-400 uppercase tracking-widest font-mono">
-                                                Punto N° {i + 1}
+                                    {/* Card Content & Action Bar */}
+                                    <div className="p-4 flex flex-col gap-3">
+                                        <div className="flex flex-col gap-1">
+                                            <div className="flex items-center justify-between">
+                                                <h2 className="text-base font-bold text-white group-hover:text-lime-400 transition-colors line-clamp-1">
+                                                    {lugar.nombre}
+                                                </h2>
+                                                <span className="text-[10px] uppercase tabular-nums font-medium tracking-wider text-zinc-500 bg-zinc-950 px-1.5 py-0.5 rounded border border-zinc-800">
+                                                    POS-{lugar.id.slice(0, 4)}
+                                                </span>
+                                            </div>
+                                            <span className="text-xs text-zinc-400">
+                                                Terminal de cobro y comandas
                                             </span>
-                                            <h3 className="text-base font-extrabold text-zinc-100 group-hover:text-lime-400 transition-colors uppercase tracking-wide">
-                                                {lugar.nombre}
-                                            </h3>
                                         </div>
 
-                                        <div className="w-9 h-9 rounded-xl bg-zinc-800/80 border border-zinc-700 text-zinc-300 group-hover:bg-lime-500 group-hover:text-zinc-950 group-hover:border-lime-400 flex items-center justify-center transition-all duration-300 shrink-0">
-                                            <ArrowRightIcon className="w-4 h-4" />
+                                        <div className="pt-2 border-t border-zinc-800/80 flex items-center justify-between">
+                                            <span className="text-xs font-semibold text-lime-400 flex items-center gap-1">
+                                                Ingresar al punto
+                                            </span>
+                                            <div className="w-7 h-7 rounded-lg bg-zinc-800 text-zinc-300 group-hover:bg-lime-400 group-hover:text-zinc-950 flex items-center justify-center transition-colors duration-200">
+                                                <ArrowRightIcon className="w-3.5 h-3.5" />
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
+                                </article>
                             );
                         })}
                     </div>

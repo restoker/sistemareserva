@@ -433,7 +433,7 @@ export default function TableReservasProgramadas({
 
             {/* MASTER TABLE FORTRESS CONTAINER (DOUBLE-BEZEL ARCHITECTURE) */}
             <div className="relative rounded-4xl bg-linear-to-b from-white/6 to-white/1 p-1.5 md:p-2 ring-1 ring-white/10 shadow-2xl backdrop-blur-2xl">
-                <div className="rounded-[calc(2rem-0.375rem)] bg-gradient-to-b from-stone-950/98 via-zinc-950/98 to-black p-4 sm:p-6 md:p-8 border border-white/5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.06)] space-y-6">
+                <div className="rounded-[calc(2rem-0.375rem)] bg-linear-to-b from-stone-950/98 via-zinc-950/98 to-black p-4 sm:p-6 md:p-8 border border-white/5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.06)] space-y-6">
 
                     {/* TOOLBAR: SEARCH, FILTERS & VIEW MODE */}
                     <div className="space-y-4 rounded-3xl bg-white/2 p-3.5 ring-1 ring-white/10 shadow-xl backdrop-blur-xl">
@@ -848,7 +848,7 @@ export default function TableReservasProgramadas({
                                         key={reserva.id}
                                         className="group relative rounded-3xl bg-linear-to-b from-white/6 to-white/1 p-1 ring-1 ring-white/10 hover:ring-lime-400/40 shadow-xl hover:shadow-2xl transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1 flex flex-col"
                                     >
-                                        <div className="relative flex flex-1 flex-col justify-between rounded-[calc(1.5rem-0.25rem)] bg-gradient-to-b from-stone-900/95 via-zinc-950/98 to-black p-5 border border-white/5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)] space-y-4">
+                                        <div className="relative flex flex-1 flex-col justify-between rounded-[calc(1.5rem-0.25rem)] bg-linear-to-b from-stone-900/95 via-zinc-950/98 to-black p-5 border border-white/5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)] space-y-4">
 
                                             {/* Room & Countdown */}
                                             <div className="flex items-start justify-between gap-2">

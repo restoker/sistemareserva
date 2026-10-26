@@ -47,14 +47,14 @@ const Picker = () => {
         return `${months[selected.month]} ${selected.year}`;
     };
 
-    const form = useForm<z.infer<typeof reporteMesSChema>>({
-        resolver: zodResolver(reporteMesSChema),
-        defaultValues: {
-            fecha: '',
-            month: new Date().getMonth() + 1,
-            year: new Date().getFullYear(),
-        },
-    });
+    // const form = useForm<z.infer<typeof reporteMesSChema>>({
+    //     resolver: zodResolver(reporteMesSChema),
+    //     defaultValues: {
+    //         fecha: '',
+    //         month: new Date().getMonth() + 1,
+    //         year: new Date().getFullYear(),
+    //     },
+    // });
     return (
         <div className='flex justify-center mt-10'>
             <div className="relative w-64 font-sans text-slate-800" ref={containerRef}>

@@ -69,14 +69,14 @@ const TablePreorder = ({
     }, [extrasHabitacion]);
 
     const calculateExtraFee = (fechaSalida: Date): number => {
-        const hour = fechaSalida.getHours();
-        console.log(hour);
+        const horaSalida = fechaSalida.getHours();
+        // console.log(hour);
         const actuallTime = new Date().getHours();
-        if (hour > actuallTime) {
+        if (horaSalida > actuallTime) {
             return 0;
         }
 
-        if (hour + 1 < actuallTime) {
+        if (horaSalida + 1 < actuallTime) {
             handleFee(Number((estadia.precioAcordado / 2).toFixed(2)));
             return Number((estadia.precioAcordado / 2).toFixed(2));
         }

@@ -1,116 +1,150 @@
 'use client';
 
 import { useState } from 'react';
-import { addToast, Button, ButtonGroup, Dropdown, DropdownItem, DropdownMenu, DropdownTrigger } from '@heroui/react'
+import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
+import { addToast, cn } from '@heroui/react';
 import { useAction } from 'next-safe-action/hooks';
 import { changeStateRoomAction } from '@/server/actions/change-state-room-action';
+import {
+    ChevronDownIcon,
+    WrenchScrewdriverIcon,
+    SparklesIcon,
+    CheckCircleIcon,
+} from '@heroicons/react/24/outline';
 
-export const ChevronDownIcon = () => {
-    return (
-        <svg fill="none" height="14" viewBox="0 0 24 24" width="14" xmlns="http://www.w3.org/2000/svg">
-            <path
-                d="M17.9188 8.17969H11.6888H6.07877C5.11877 8.17969 4.63877 9.33969 5.31877 10.0197L10.4988 15.1997C11.3288 16.0297 12.6788 16.0297 13.5088 15.1997L15.4788 13.2297L18.6888 10.0197C19.3588 9.33969 18.8788 8.17969 17.9188 8.17969Z"
-                fill="currentColor"
-            />
-        </svg>
-    );
-};
+interface MaintainButtonProps {
+    idRoom: string;
+    estado: 'libre' | 'limpieza' | 'mantenimiento';
+    className?: string;
+    variant?: 'compact' | 'full';
+}
 
-const MaintainButton = ({ idRoom, estado }: { idRoom: string; estado: 'libre' | 'limpieza' | 'mantenimiento' }) => {
-    const [selectedOption, setSelectedOption] = useState<Set<string>>(new Set([estado === 'mantenimiento' ? 'reparar' : estado === 'libre' ? 'libre' : 'limpiar']));
-    const [loading, setLoading] = useState(false)
+const MaintainButton = ({ idRoom, estado, className, variant = 'compact' }: MaintainButtonProps) => {
+    const [loading, setLoading] = useState(false);
 
-    const descriptionsMap: Record<string, string> = {
-        libre: "Libre",
-        limpiar: "Limpiar la habitación",
-        reparar: "Reparar la habitación",
-    };
-
-    const labelsMap: Record<string, string> = {
-        libre: "Libre",
-        limpiar: "Limpiar",
-        reparar: "Reparar",
-    };
-    // Convert the Set to an Array and get the first value.
-    const selectedOptionValue = Array.from(selectedOption)[0];
-
-    const { execute, status } = useAction(changeStateRoomAction, {
+    const { execute } = useAction(changeStateRoomAction, {
         onExecute: () => {
             setLoading(true);
         },
         onSuccess: ({ data }) => {
-            if (data) {
-                if (data.ok) {
-                    addToast({
-                        title: 'Operación exitosa',
-                        description: data.msg,
-                        color: 'success',
-                    });
-                }
+            if (data?.ok) {
+                addToast({
+                    title: 'Estado actualizado',
+                    description: data.msg,
+                    color: 'success',
+                });
+            } else if (data && !data.ok) {
+                addToast({
+                    title: 'Aviso',
+                    description: data.msg || 'No se pudo actualizar el estado',
+                    color: 'warning',
+                });
             }
         },
-        onError: (error) => {
-            console.log(error);
+        onError: () => {
+            addToast({
+                title: 'Error de conexión',
+                description: 'Error al cambiar el estado de la habitación',
+                color: 'danger',
+            });
         },
         onSettled: () => {
             setLoading(false);
-        }
-    })
+        },
+    });
+
+    const handleStateChange = (key: string) => {
+        if (key === 'libre') execute({ idRoom, estado: 'libre' });
+        if (key === 'limpiar') execute({ idRoom, estado: 'limpieza' });
+        if (key === 'reparar') execute({ idRoom, estado: 'reparar' });
+    };
+
+    const currentLabel =
+        estado === 'libre' ? 'Libre' : estado === 'limpieza' ? 'Limpieza' : 'Mantenimiento';
 
     return (
-        <>
-            {loading
-                ?
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
-                    <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white"></div>
-                </div>
-                :
-                null
-            }
-            <ButtonGroup variant="shadow">
-                <Button className='w-10'>{labelsMap[selectedOptionValue]}</Button>
-                <Dropdown placement="top-end">
-                    <DropdownTrigger>
-                        <Button isIconOnly>
-                            <ChevronDownIcon />
-                        </Button>
-                    </DropdownTrigger>
-                    <DropdownMenu
-                        disallowEmptySelection
-                        aria-label="Merge options"
-                        className="max-w-[300px]"
-                        selectedKeys={selectedOption}
-                        selectionMode="single"
-                        onSelectionChange={(keys) => {
-                            setSelectedOption(new Set(keys as string));
-                            if (keys.anchorKey === 'libre') {
-                                execute({ idRoom, estado: 'libre' });
-                            }
-                            if (keys.anchorKey === 'limpiar') {
-                                execute({ idRoom, estado: 'limpieza' });
-                            }
-                            if (keys.anchorKey === 'reparar') {
-                                execute({ idRoom, estado: 'reparar' });
-                            }
-                        }}
-                    >
-                        <DropdownItem key="libre" description={descriptionsMap["libre"]}>
-                            {labelsMap["libre"]}
-                        </DropdownItem>
-                        <DropdownItem
-                            key="limpiar"
-                            description={descriptionsMap["limpiar"]}
-                        >
-                            {labelsMap["limpiar"]}
-                        </DropdownItem>
-                        <DropdownItem key="reparar" description={descriptionsMap["reparar"]}>
-                            {labelsMap["reparar"]}
-                        </DropdownItem>
-                    </DropdownMenu>
-                </Dropdown>
-            </ButtonGroup>
-        </>
-    )
-}
+        <Menu as="div" className="relative inline-block text-left">
+            <MenuButton
+                disabled={loading}
+                className={cn(
+                    'h-9 border border-stone-800 bg-stone-900/90 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-1.5 focus:outline-hidden disabled:opacity-50 cursor-pointer',
+                    className
+                )}
+                aria-label="Cambiar estado de habitación"
+            >
+                {loading ? (
+                    <div className="w-3 h-3 border-2 border-stone-400 border-t-transparent rounded-full animate-spin shrink-0" />
+                ) : null}
+                <span className="truncate">
+                    {variant === 'compact' ? currentLabel : `Estado: ${currentLabel}`}
+                </span>
+                <ChevronDownIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+            </MenuButton>
 
-export default MaintainButton
+            <MenuItems
+                transition
+                anchor={{ to: 'top end', gap: 6 }}
+                className="z-50 min-w-[210px] rounded-xl bg-stone-950 border border-stone-800 p-1 shadow-2xl transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 focus:outline-hidden"
+            >
+                <MenuItem>
+                    {({ focus }) => (
+                        <button
+                            type="button"
+                            onClick={() => handleStateChange('libre')}
+                            className={cn(
+                                'w-full text-left flex items-start gap-2.5 px-2.5 py-2 rounded-lg text-xs transition-colors cursor-pointer',
+                                focus ? 'bg-stone-900 text-stone-100' : 'text-stone-300'
+                            )}
+                        >
+                            <CheckCircleIcon className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                            <div>
+                                <div className="font-medium text-stone-200">Marcar Disponible</div>
+                                <div className="text-[11px] text-stone-400">Habitación lista para huéspedes</div>
+                            </div>
+                        </button>
+                    )}
+                </MenuItem>
+
+                <MenuItem>
+                    {({ focus }) => (
+                        <button
+                            type="button"
+                            onClick={() => handleStateChange('limpiar')}
+                            className={cn(
+                                'w-full text-left flex items-start gap-2.5 px-2.5 py-2 rounded-lg text-xs transition-colors cursor-pointer',
+                                focus ? 'bg-stone-900 text-stone-100' : 'text-stone-300'
+                            )}
+                        >
+                            <SparklesIcon className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                            <div>
+                                <div className="font-medium text-stone-200">Enviar a Limpieza</div>
+                                <div className="text-[11px] text-stone-400">Poner en cola de aseo</div>
+                            </div>
+                        </button>
+                    )}
+                </MenuItem>
+
+                <MenuItem>
+                    {({ focus }) => (
+                        <button
+                            type="button"
+                            onClick={() => handleStateChange('reparar')}
+                            className={cn(
+                                'w-full text-left flex items-start gap-2.5 px-2.5 py-2 rounded-lg text-xs transition-colors cursor-pointer',
+                                focus ? 'bg-stone-900 text-stone-100' : 'text-stone-300'
+                            )}
+                        >
+                            <WrenchScrewdriverIcon className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                            <div>
+                                <div className="font-medium text-stone-200">Enviar a Mantenimiento</div>
+                                <div className="text-[11px] text-stone-400">Reportar fallo o avería</div>
+                            </div>
+                        </button>
+                    )}
+                </MenuItem>
+            </MenuItems>
+        </Menu>
+    );
+};
+
+export default MaintainButton;

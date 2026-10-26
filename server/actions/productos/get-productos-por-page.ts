@@ -16,6 +16,10 @@ export const getProductosPorPage = async (page: number = 1, pageSize: number, pl
             orderBy: (producto, { asc }) => asc(producto.id),
             limit: pageSize,
             offset: offsetValue,
+            with: {
+                productoVenta: true,
+                kardex: true,
+            },
         });
         const totalProducts = await db.select({
             count: count(),

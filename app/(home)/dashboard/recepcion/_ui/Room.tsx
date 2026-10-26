@@ -348,7 +348,7 @@ const Room = ({ room, reservadasHoy, reservasIdWithRoom, productos }: IProps) =>
                         <div className="text-small font-bold">Precio: S/{room.precio}</div>
                         <div className="text-tiny font-bold">Capacidad: <span className='font-normal'>{room.capacidad} persona(s)</span></div>
                         <div className="text-tiny font-bold">Descripción: <span className='font-normal'>{room.descripcion}</span></div>
-                        {room.estado === 'ocupado' ? <div className="text-tiny font-bold"> Estancia: {room.estadias[0].fechaEntrada.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })} - {room.estadias[0].fechaSalida.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}</div> : null}
+                        {room.estado === 'ocupado' && room.estadias?.[0] ? <div className="text-tiny font-bold"> Estancia: {room.estadias[0].fechaEntrada.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })} - {room.estadias[0].fechaSalida.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}</div> : null}
                         <div className='font-bold'>Servicios:</div>
                         <div className='flex gap-1 flex-wrap'>
                             {room.amenitiesHabitacion?.map((amenity) => (

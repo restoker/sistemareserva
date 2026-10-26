@@ -1,9 +1,9 @@
-import { BreadcrumbItem, Breadcrumbs } from "@heroui/breadcrumbs";
 import Dashboard from "../_ui/Dashboard";
 import ResepcionLayout from "./_ui/ResepcionLayout";
 import Rooms from "./_ui/Rooms";
 import db from "@/server";
 import Link from "next/link";
+import { LockClosedIcon } from "@heroicons/react/24/outline";
 
 export default async function RecepcionPage() {
     const habitaciones = await db.query.habitacion.findMany({
@@ -12,7 +12,7 @@ export default async function RecepcionPage() {
                 columns: {
                     imagen: true,
                     nombre: true,
-                }
+                },
             },
             amenitiesHabitacion: {
                 with: {
@@ -20,94 +20,152 @@ export default async function RecepcionPage() {
                         columns: {
                             nombre: true,
                             imagen: true,
-                        }
-                    }
+                        },
+                    },
                 },
                 columns: {
                     amenitiesId: true,
                     habitacionId: true,
                     id: true,
-                }
+                },
             },
             estadias: {
-                where: (estadia, { eq, and }) => eq(estadia.checkOut, false),
-            }
-        }
+                where: (estadia, { eq }) => eq(estadia.checkOut, false),
+                with: {
+                    huespedes: {
+                        columns: {
+                            nombreCompleto: true,
+                        },
+                    },
+                },
+            },
+        },
     });
 
-    // sort by numero
+    // Ordenar habitaciones por número ascendente
     habitaciones.sort((a, b) => a.numero - b.numero);
-    // get reservas with day of entrada is now
+
+    // Obtener reservas activas
     const reservas = await db.query.reserva.findMany({
-        where: (reserva, { eq, or }) => or(eq(reserva.estado, 'confirmado'), eq(reserva.estado, 'confirmado-recojo'), eq(reserva.estado, 'no-confirmado')),
+        where: (reserva, { eq, or }) =>
+            or(
+                eq(reserva.estado, 'confirmado'),
+                eq(reserva.estado, 'confirmado-recojo'),
+                eq(reserva.estado, 'no-confirmado')
+            ),
         with: {
             habitacion: true,
+            clienteReservante: {
+                columns: {
+                    nombreCompleto: true,
+                },
+            },
         },
-        // where: (reserva, { eq }) => eq(reserva.fechaEntrada, new Date()),
-        // where: (reserva, { eq }) => eq(reserva.fechaEntrada, new Date().toISOString().split('T')[0]),
     });
-    const reservasDelDia = reservas.filter((reserva) => reserva.fechaEntrada.toDateString() === new Date().toDateString());
-    const numeroHabitacionesReservadasHoy = reservasDelDia.map((reserva) => reserva.habitacion.numero);//el numero de las habitaciones q se reservaron hoy
-    // const reservasId = reservasDelDia.map((reserva) => reserva.id);//el numero de las habitaciones q se reservaron hoy
-    // console.log(habitacionesOcupadas);
-    const reservasIdWithRoom = reservasDelDia.map((reserva) => ({
-        room: reserva.habitacion.numero,
-        id: reserva.id
-    }));//el numero de las habitaciones q se reservaron hoy
+
+    // Filtrar reservas que ingresan hoy
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const endOfToday = new Date();
+    endOfToday.setHours(23, 59, 59, 999);
+
+    const reservasDelDia = reservas.filter((reserva) => {
+        const fecha = new Date(reserva.fechaEntrada);
+        return fecha >= startOfToday && fecha <= endOfToday;
+    });
+
+    const numeroHabitacionesReservadasHoy = reservasDelDia
+        .filter((r) => Boolean(r.habitacion?.numero))
+        .map((reserva) => reserva.habitacion.numero);
+
+    const reservasIdWithRoom = reservasDelDia
+        .filter((r) => Boolean(r.habitacion?.numero))
+        .map((reserva) => ({
+            room: reserva.habitacion.numero,
+            id: reserva.id,
+        }));
+
+    const reservasMapByRoomId: Record<string, (typeof reservasDelDia)[0]> = {};
+    for (const r of reservasDelDia) {
+        if (r.habitacionId) {
+            reservasMapByRoomId[r.habitacionId] = r;
+        }
+    }
 
     const productos = await db.query.producto.findMany({
         where: (producto, { eq }) => eq(producto.activo, true),
         with: {
             productoVenta: true,
             kardex: true,
-        }
+        },
     });
 
     const tiposDePago = await db.query.tipoPago.findMany();
     const comprobantesPago = await db.query.tipoComprobantePago.findMany();
+
     const caja = await db.query.caja.findFirst({
-        where: (caja, { eq }) => eq(caja.estado, 'abierto')
+        where: (caja, { eq }) => eq(caja.estado, 'abierto'),
     });
-    // console.log(caja);
+
+    // Si la caja está cerrada, mostrar aviso operacional sobrio sin distracción
     if (!caja) {
         return (
-            <Dashboard>
-                <div className="min-h-[70vh] w-full flex flex-col items-center justify-center max-w-xl mx-auto text-center px-4">
-                    <div className="relative bg-zinc-900/90 border border-zinc-800 p-8 md:p-10 rounded-3xl shadow-2xl backdrop-blur-xl flex flex-col items-center gap-4 w-full overflow-hidden">
-                        <div className="absolute -top-16 -right-16 w-48 h-48 bg-amber-500/10 rounded-full blur-2xl pointer-events-none" />
-                        <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
-                            <span className="text-3xl">🔒</span>
+            <div className="flex h-full w-full min-w-0 max-w-full overflow-x-hidden">
+                <Dashboard>
+                    <div className="min-h-[70vh] w-full flex flex-col items-center justify-center max-w-xl mx-auto px-4 py-12">
+                        <div className="bg-stone-900 border border-stone-800 p-8 sm:p-10 rounded-2xl flex flex-col items-center text-center gap-4 w-full shadow-sm">
+                            <div className="w-12 h-12 rounded-xl bg-stone-800 border border-stone-700/80 text-amber-400 flex items-center justify-center shrink-0">
+                                <LockClosedIcon className="w-6 h-6 text-amber-400" />
+                            </div>
+                            <div className="space-y-1.5">
+                                <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-100">
+                                    Caja de Turno Cerrada
+                                </h2>
+                                <p className="text-xs sm:text-sm text-stone-400 max-w-md leading-relaxed">
+                                    No hay ninguna caja abierta en este momento. Es necesario aperturar la caja del turno para registrar hospedajes, consumos adicionales y gestionar pagos en recepción.
+                                </p>
+                            </div>
+                            <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
+                                <Link
+                                    href="/dashboard/caja"
+                                    className="bg-stone-100 hover:bg-white text-stone-950 px-5 py-2.5 rounded-lg font-semibold text-xs transition-colors"
+                                >
+                                    Abrir Caja de Turno
+                                </Link>
+                                <Link
+                                    href="/dashboard"
+                                    className="border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 px-4 py-2.5 rounded-lg font-medium text-xs transition-colors"
+                                >
+                                    Volver al Panel
+                                </Link>
+                            </div>
                         </div>
-                        <h2 className="text-2xl md:text-3xl font-extrabold text-white">Caja de Turno Cerrada</h2>
-                        <p className="text-sm text-zinc-400 max-w-md">
-                            No hay ninguna caja abierta en este momento. Por favor, abre una caja para habilitar el control de recepción y hospedaje.
-                        </p>
-                        <Link
-                            href="/dashboard/caja"
-                            className="mt-2 bg-lime-500 hover:bg-lime-400 text-zinc-950 px-6 py-3 rounded-2xl font-black text-sm shadow-lg shadow-lime-500/20 transition-all hover:scale-105"
-                        >
-                            Abrir Caja de Turno
-                        </Link>
                     </div>
-                </div>
-            </Dashboard>
+                </Dashboard>
+            </div>
         );
     }
 
     return (
-        <Dashboard>
-            <div className="h-full w-full max-w-7xl mx-auto pb-12">
-                <ResepcionLayout rooms={habitaciones}>
-                    <Rooms
-                        productos={productos}
+        <div className="flex h-full w-full min-w-0 max-w-full overflow-x-hidden">
+            <Dashboard>
+                <div className="w-full min-w-0 max-w-full space-y-6 px-3 py-4 sm:px-6 sm:py-6 overflow-x-hidden">
+                    <ResepcionLayout
                         rooms={habitaciones}
-                        reservadasHoy={numeroHabitacionesReservadasHoy}
-                        reservasIdWithRoom={reservasIdWithRoom}
-                        tiposDePago={tiposDePago}
-                        comprobantesPago={comprobantesPago}
-                    />
-                </ResepcionLayout>
-            </div>
-        </Dashboard>
+                        reservasHoyCount={reservasDelDia.length}
+                    >
+                        <Rooms
+                            productos={productos}
+                            rooms={habitaciones}
+                            reservadasHoy={numeroHabitacionesReservadasHoy}
+                            reservasIdWithRoom={reservasIdWithRoom}
+                            reservasMapByRoomId={reservasMapByRoomId}
+                            tiposDePago={tiposDePago}
+                            comprobantesPago={comprobantesPago}
+                        />
+                    </ResepcionLayout>
+                </div>
+            </Dashboard>
+        </div>
     );
 }

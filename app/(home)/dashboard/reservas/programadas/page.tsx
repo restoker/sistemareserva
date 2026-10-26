@@ -66,11 +66,7 @@ export default async function ReservasProgramadasPage() {
     return (
         <div className="flex h-full w-full min-w-0 max-w-full overflow-x-hidden">
             <Dashboard>
-                <div className="relative min-h-dvh w-full min-w-0 max-w-full space-y-8 px-2 py-4 md:px-6 md:py-8 select-none overflow-x-hidden">
-                    {/* Ambient Luxury Linear Orbs */}
-                    <div className="pointer-events-none absolute -top-32 -left-24 h-[500px] w-[500px] rounded-full bg-lime-500/4 blur-[120px]" />
-                    <div className="pointer-events-none absolute top-48 right-0 h-[450px] w-[450px] rounded-full bg-emerald-500/3 blur-[140px]" />
-
+                <div className="w-full min-w-0 max-w-full space-y-6 px-3 py-4 sm:px-6 sm:py-6 overflow-x-hidden">
                     <TableReservasProgramadas
                         reservas={reservas as any}
                         totalHabitaciones={habitaciones.length}

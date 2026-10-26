@@ -5,24 +5,19 @@ import Link from "next/link";
 import { format, differenceInCalendarDays, isToday, isTomorrow, startOfDay } from "date-fns";
 import { es } from "date-fns/locale";
 import {
-    SparklesIcon,
     CalendarDaysIcon,
     ClockIcon,
-    UserIcon,
     PhoneIcon,
     IdentificationIcon,
     MagnifyingGlassIcon,
-    CheckCircleIcon,
     Squares2X2Icon,
     ListBulletIcon,
-    ArrowTrendingUpIcon,
-    CurrencyDollarIcon,
     CheckIcon,
     DocumentDuplicateIcon,
     ChatBubbleLeftRightIcon,
     ArrowLeftIcon,
-    CalendarIcon,
-    ArrowTopRightOnSquareIcon,
+    PlusIcon,
+    XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { TruckIcon } from "@/components/IconRecojo";
 
@@ -98,13 +93,13 @@ export default function TableReservasProgramadas({
     const [searchQuery, setSearchQuery] = useState("");
     const [timeFilter, setTimeFilter] = useState<TimeFilter>("todas");
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("todos");
-    const [viewMode, setViewMode] = useState<ViewMode>("cards");
+    const [viewMode, setViewMode] = useState<ViewMode>("table");
     const [sortOption, setSortOption] = useState<SortOption>("fecha_asc");
     const [copiedId, setCopiedId] = useState<string | null>(null);
 
     const hoy = startOfDay(new Date());
 
-    // 1. Filtrar únicamente reservas activas/futuras (checkout hoy o en el futuro)
+    // 1. Filtrar únicamente reservas activas o futuras (checkout hoy o después)
     const reservasFuturasBase = useMemo(() => {
         return reservas.filter((reserva) => {
             const fechaSalida = new Date(reserva.fechaSalida);
@@ -112,7 +107,7 @@ export default function TableReservasProgramadas({
         });
     }, [reservas, hoy]);
 
-    // 2. Telemetría de reservas futuras
+    // 2. Métricas y Telemetría de reservas futuras
     const telemetria = useMemo(() => {
         const total = reservasFuturasBase.length;
         const enProximos7Dias = reservasFuturasBase.filter((r) => {
@@ -125,7 +120,7 @@ export default function TableReservasProgramadas({
             (acc, r) => {
                 const fechaEntrada = new Date(r.fechaEntrada);
                 const fechaSalida = new Date(r.fechaSalida);
-                const duracion = Math.ceil((fechaSalida.getTime() - fechaEntrada.getTime()) / (1000 * 60 * 60 * 24));
+                const duracion = Math.max(1, Math.ceil((fechaSalida.getTime() - fechaEntrada.getTime()) / (1000 * 60 * 60 * 24)));
                 return acc + (Number(r.precioAcordado) * duracion || 0);
             },
             0
@@ -212,7 +207,8 @@ export default function TableReservasProgramadas({
                 }
 
                 // Filtro de Estado
-                const precio = Number(reserva.precioAcordado) || 0;
+                const duracion = Math.max(1, Math.ceil((new Date(reserva.fechaSalida).getTime() - new Date(reserva.fechaEntrada).getTime()) / (1000 * 60 * 60 * 24)));
+                const precio = (Number(reserva.precioAcordado) || 0) * duracion;
                 const adelanto = Number(reserva.adelanto) || 0;
                 const saldo = precio - adelanto;
 
@@ -247,19 +243,24 @@ export default function TableReservasProgramadas({
             });
     }, [reservasFuturasBase, searchQuery, timeFilter, statusFilter, sortOption, hoy]);
 
-    // Copiar resumen de reserva al portapapeles
+    // Copiar resumen de reserva al portapapeles (formato limpio y profesional)
     const handleCopyDetails = (reserva: ReservaProgramadaItem) => {
         const fechaEnt = format(new Date(reserva.fechaEntrada), "dd/MM/yyyy HH:mm", { locale: es });
         const fechaSal = format(new Date(reserva.fechaSalida), "dd/MM/yyyy HH:mm", { locale: es });
-        const text = `🏨 *RESERVA HOTEL*\n` +
-            `👤 Huésped: ${reserva.clienteReservante?.nombreCompleto || "N/A"}\n` +
-            `🚪 Habitación: ${reserva.habitacion?.numero || "N/A"} (${reserva.habitacion?.tipoHabitacion?.nombre || "Estándar"})\n` +
-            `📅 Entrada: ${fechaEnt}\n` +
-            `📅 Salida: ${fechaSal}\n` +
-            `💰 Total: S/ ${(Number(reserva.precioAcordado) || 0).toFixed(2)} | Adelanto: S/ ${(Number(reserva.adelanto) || 0).toFixed(2)} | Saldo: S/ ${Math.max(0, (Number(reserva.precioAcordado) || 0) - (Number(reserva.adelanto) || 0)).toFixed(2)}\n` +
-            `${reserva.horaRecojo ? `🚖 Recojo programado: ${format(new Date(reserva.horaRecojo.toString()), "hh:mm a", { locale: es })}\n` : ""}` +
-            `${reserva.observacion ? `📝 Nota: ${reserva.observacion}\n` : ""}` +
-            `📌 Estado: ${reserva.estado || "Confirmada"}`;
+        const duracion = Math.max(1, Math.ceil((new Date(reserva.fechaSalida).getTime() - new Date(reserva.fechaEntrada).getTime()) / (1000 * 60 * 60 * 24)));
+        const precio = (Number(reserva.precioAcordado) || 0) * duracion;
+        const adelanto = Number(reserva.adelanto) || 0;
+        const saldo = Math.max(0, precio - adelanto);
+
+        const text = `[RESERVA HOTEL - SOL DEL ORIENTE]\n` +
+            `Huésped: ${reserva.clienteReservante?.nombreCompleto || "N/A"}\n` +
+            `Habitación: ${reserva.habitacion?.numero || "N/A"} (${reserva.habitacion?.tipoHabitacion?.nombre || "Estándar"})\n` +
+            `Entrada: ${fechaEnt}\n` +
+            `Salida: ${fechaSal} (${duracion} ${duracion === 1 ? "noche" : "noches"})\n` +
+            `Total: S/ ${precio.toFixed(2)} | Adelanto: S/ ${adelanto.toFixed(2)} | Saldo: S/ ${saldo.toFixed(2)}\n` +
+            `${reserva.horaRecojo ? `Recojo programado: ${format(new Date(reserva.horaRecojo.toString()), "hh:mm a", { locale: es })}\n` : ""}` +
+            `${reserva.observacion ? `Nota: ${reserva.observacion}\n` : ""}` +
+            `Estado: ${reserva.estado || "Confirmada"}`;
 
         navigator.clipboard.writeText(text);
         setCopiedId(reserva.id);
@@ -267,803 +268,669 @@ export default function TableReservasProgramadas({
     };
 
     return (
-        <div className="relative w-full space-y-8">
-            {/* HERO HEADER SECTION: LUXURY EDITORIAL ARCHITECTURE */}
-            <div className="relative flex flex-col justify-between gap-6 md:flex-row md:items-end">
-                <div className="space-y-3">
-                    {/* Eyebrow Pill Badge */}
-                    <div className="inline-flex items-center gap-2 rounded-full bg-lime-500/10 border border-lime-500/25 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.25em] text-lime-300 shadow-sm backdrop-blur-md">
-                        <span className="h-1.5 w-1.5 rounded-full bg-lime-400 animate-pulse shadow-[0_0_8px_#a3e635]" />
-                        <span>Executive Hospitality Ledger</span>
-                    </div>
-
-                    {/* Main Headline */}
-                    <h1 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white">
-                        Reservas{" "}
-                        <span className="bg-linear-to-r from-stone-100 via-lime-100 to-lime-300/90 bg-clip-text text-transparent">
-                            Programadas & Futuras
-                        </span>
+        <div className="w-full space-y-6">
+            {/* Header: Titular y Botones de Acción */}
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-100">
+                        Reservas Programadas
                     </h1>
-
-                    <p className="text-xs md:text-sm font-medium text-stone-400 max-w-2xl leading-relaxed">
-                        Control centralizado de itinerarios de llegada, balances financieros de anticipos y liquidaciones, servicios de traslado y contacto directo con huéspedes.
+                    <p className="mt-1 text-xs sm:text-sm text-stone-400">
+                        <span className="tabular-nums">{telemetria.total}</span> reservas activas
+                        <span className="mx-2 text-stone-600">•</span>
+                        <span className="tabular-nums">
+                            {telemetria.enProximos7Dias} llegadas en los próximos 7 días
+                        </span>
+                        <span className="mx-2 text-stone-600">•</span>
+                        <span className="tabular-nums">
+                            S/ {telemetria.saldosPorCobrar.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} por cobrar
+                        </span>
                     </p>
                 </div>
 
-                {/* ACTION ISLAND & NESTED CTA BUTTONS */}
-                <div className="flex flex-wrap items-center gap-3">
-                    {/* Back to Gantt Calendar */}
+                {/* Acciones de Navegación */}
+                <div className="flex flex-wrap items-center gap-2.5">
                     <Link
                         href="/dashboard/reservas"
-                        className="group inline-flex items-center gap-2.5 rounded-full bg-white/3 hover:bg-white/[0.07] border border-white/10 hover:border-lime-400/30 px-5 py-3 text-xs md:text-sm font-bold text-stone-300 hover:text-white transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98] shadow-sm backdrop-blur-xl"
+                        className="inline-flex items-center gap-2 rounded-md border border-white/10 bg-stone-900 hover:bg-stone-800 px-3 py-2 text-xs sm:text-sm font-medium text-stone-200 transition-colors"
                     >
-                        <ArrowLeftIcon className="h-4 w-4 text-stone-400 group-hover:text-lime-300 transition-colors" />
+                        <ArrowLeftIcon className="h-4 w-4 text-stone-400" />
                         <span>Ver Calendario Gantt</span>
                     </Link>
 
-                    {/* New Reservation CTA */}
-                    {/* <Link
+                    <Link
                         href="/dashboard/reservas/new"
-                        className="group inline-flex items-center gap-3 rounded-full bg-linear-to-r from-lime-400 via-lime-300 to-lime-500 px-6 py-3 text-xs md:text-sm font-black text-stone-950 shadow-[0_4px_20px_rgba(163,230,53,0.25)] hover:shadow-[0_8px_30px_rgba(163,230,53,0.4)] transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:scale-[1.02] active:scale-[0.98]"
+                        className="inline-flex items-center gap-1.5 rounded-md bg-stone-100 hover:bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-stone-950 transition-colors"
                     >
+                        <PlusIcon className="h-4 w-4 text-stone-950" />
                         <span>Nueva Reserva</span>
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-stone-950/15 text-stone-950 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:translate-x-1 group-hover:-translate-y-0.5">
-                            ↗
+                    </Link>
+                </div>
+            </div>
+
+            {/* Fila de Métricas Operativas Clave */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/10 rounded-lg overflow-hidden border border-white/10">
+                {/* Métrica 1: Llegadas Inmediatas (7 días) */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-xs font-medium text-stone-400">Llegadas próximas (7 días)</span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-semibold text-white tracking-tight tabular-nums">
+                            {telemetria.enProximos7Dias}
                         </span>
-                    </Link> */}
-                </div>
-            </div>
-
-            {/* ASYMMETRICAL TELEMETRY BENTO GRID (DOUBLE-BEZEL ARCHITECTURE) */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {/* Bento 1: Check-Ins en 7 Días */}
-                <div className="group relative rounded-4xl bg-linear-to-b from-white/6 to-white/1 p-1.5 ring-1 ring-white/10 shadow-2xl backdrop-blur-2xl transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:ring-sky-400/30">
-                    <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-[calc(2rem-0.375rem)] bg-linear-to-b from-stone-950/95 via-zinc-950/95 to-black p-6 border border-white/5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]">
-                        <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-sky-500/10 blur-2xl" />
-
-                        <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-stone-400">
-                                Check-Ins (7 Días)
-                            </span>
-                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-400/10 border border-sky-400/20 text-sky-300">
-                                <CalendarDaysIcon className="h-4 w-4" />
-                            </div>
-                        </div>
-
-                        <div className="my-3 flex items-baseline gap-2">
-                            <span className="text-3xl md:text-4xl font-black text-sky-400 tracking-tight">
-                                {telemetria.enProximos7Dias}
-                            </span>
-                            <span className="text-xs font-semibold text-stone-400">
-                                llegadas inmediatas
-                            </span>
-                        </div>
-
-                        <div className="flex items-center justify-between pt-2 border-t border-white/5 text-[10px] font-semibold text-stone-400">
-                            <span>Total programadas:</span>
-                            <span className="text-white font-bold">{telemetria.total} reservas</span>
-                        </div>
+                        <span className="text-xs text-stone-500 font-medium">inmediatas</span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400 tabular-nums">
+                            {telemetria.total} reservas activas en total
+                        </p>
                     </div>
                 </div>
 
-                {/* Bento 2: Ingresos Proyectados */}
-                <div className="group relative rounded-4xl bg-linear-to-b from-white/6 to-white/1 p-1.5 ring-1 ring-white/10 shadow-2xl backdrop-blur-2xl transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:ring-emerald-400/30">
-                    <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-[calc(2rem-0.375rem)] bg-linear-to-b from-stone-950/95 via-zinc-950/95 to-black p-6 border border-white/5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]">
-                        <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-emerald-500/10 blur-2xl" />
-
-                        <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-stone-400">
-                                Proyección de Ingresos
-                            </span>
-                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-400/10 border border-emerald-400/20 text-emerald-400">
-                                <ArrowTrendingUpIcon className="h-4 w-4" />
-                            </div>
-                        </div>
-
-                        <div className="my-3 flex items-baseline gap-2">
-                            <span className="text-3xl md:text-4xl font-black text-emerald-400 tracking-tight">
-                                S/{telemetria.ingresosProyectados.toLocaleString("es-PE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-                            </span>
-                        </div>
-
-                        <div className="flex items-center justify-between pt-2 border-t border-white/5 text-[10px] font-semibold text-stone-400">
-                            <span>Anticipos cobrados:</span>
-                            <span className="text-emerald-300 font-bold">S/{telemetria.totalAdelantos.toLocaleString("es-PE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</span>
-                        </div>
+                {/* Métrica 2: Ingresos Proyectados */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-xs font-medium text-stone-400">Proyección de ingresos</span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-semibold text-white tracking-tight tabular-nums">
+                            S/ {telemetria.ingresosProyectados.toLocaleString("es-PE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400 tabular-nums">
+                            S/ {telemetria.totalAdelantos.toLocaleString("es-PE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} en anticipos cobrados
+                        </p>
                     </div>
                 </div>
 
-                {/* Bento 3: Saldos por Cobrar */}
-                <div className="group relative rounded-4xl bg-linear-to-b from-white/6 to-white/1 p-1.5 ring-1 ring-white/10 shadow-2xl backdrop-blur-2xl transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:ring-lime-400/30">
-                    <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-[calc(2rem-0.375rem)] bg-linear-to-b from-stone-950/95 via-zinc-950/95 to-black p-6 border border-white/5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]">
-                        <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-lime-500/10 blur-2xl" />
-
-                        <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-stone-400">
-                                Saldo por Cobrar
-                            </span>
-                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-lime-400/10 border border-lime-400/20 text-lime-300">
-                                <CurrencyDollarIcon className="h-4 w-4" />
-                            </div>
-                        </div>
-
-                        <div className="my-3 flex items-baseline gap-2">
-                            <span className="text-3xl md:text-4xl font-black text-lime-400 tracking-tight">
-                                S/{telemetria.saldosPorCobrar.toLocaleString("es-PE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-                            </span>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 pt-2 border-t border-white/5 text-[10px] font-semibold text-stone-400">
-                            <span className="h-1.5 w-1.5 rounded-full bg-lime-400" />
-                            <span>Liquidación en Check-In presencial</span>
-                        </div>
+                {/* Métrica 3: Saldo por Cobrar */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-xs font-medium text-stone-400">Saldo por cobrar</span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-semibold text-white tracking-tight tabular-nums">
+                            S/ {telemetria.saldosPorCobrar.toLocaleString("es-PE", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400">A liquidar en check-in presencial</p>
                     </div>
                 </div>
 
-                {/* Bento 4: VIP & Traslados */}
-                <div className="group relative rounded-4xl bg-linear-to-b from-white/6 to-white/1 p-1.5 ring-1 ring-white/10 shadow-2xl backdrop-blur-2xl transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:ring-purple-400/30">
-                    <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-[calc(2rem-0.375rem)] bg-linear-to-b from-stone-950/95 via-zinc-950/95 to-black p-6 border border-white/5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]">
-                        <div className="pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full bg-purple-500/10 blur-2xl" />
-
-                        <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-stone-400">
-                                VIP & Traslados
-                            </span>
-                            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-400/10 border border-purple-400/20 text-purple-400">
-                                <TruckIcon size={18} />
-                            </div>
-                        </div>
-
-                        <div className="my-3 flex items-baseline gap-2">
-                            <span className="text-3xl md:text-4xl font-black text-purple-400 tracking-tight">
-                                {telemetria.conRecojoCount}
-                            </span>
-                            <span className="text-xs font-semibold text-stone-400">
-                                traslados activos
-                            </span>
-                        </div>
-
-                        <div className="flex items-center justify-between pt-2 border-t border-white/5 text-[10px] font-semibold text-stone-400">
-                            <span>Huéspedes VIP / Reingreso:</span>
-                            <span className="text-purple-300 font-bold">{telemetria.vipCount}</span>
-                        </div>
+                {/* Métrica 4: Servicios y VIP */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-xs font-medium text-stone-400">Traslados y huéspedes VIP</span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-semibold text-white tracking-tight tabular-nums">
+                            {telemetria.conRecojoCount}
+                        </span>
+                        <span className="text-xs text-stone-500 font-medium">traslados</span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400 tabular-nums">
+                            {telemetria.vipCount} {telemetria.vipCount === 1 ? "huésped VIP o reingreso" : "huéspedes VIP o reingreso"}
+                        </p>
                     </div>
                 </div>
             </div>
 
-            {/* MASTER TABLE FORTRESS CONTAINER (DOUBLE-BEZEL ARCHITECTURE) */}
-            <div className="relative rounded-4xl bg-linear-to-b from-white/6 to-white/1 p-1.5 md:p-2 ring-1 ring-white/10 shadow-2xl backdrop-blur-2xl">
-                <div className="rounded-[calc(2rem-0.375rem)] bg-linear-to-b from-stone-950/98 via-zinc-950/98 to-black p-4 sm:p-6 md:p-8 border border-white/5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.06)] space-y-6">
-
-                    {/* TOOLBAR: SEARCH, FILTERS & VIEW MODE */}
-                    <div className="space-y-4 rounded-3xl bg-white/2 p-3.5 ring-1 ring-white/10 shadow-xl backdrop-blur-xl">
-                        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                            {/* Search Input */}
-                            <div className="relative flex-1">
-                                <MagnifyingGlassIcon className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
-                                <input
-                                    type="text"
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder="Buscar por nombre de huésped, habitación, documento, teléfono, agencia..."
-                                    className="w-full rounded-2xl bg-stone-900/90 pl-10 pr-10 py-2.5 text-xs md:text-sm text-white placeholder-stone-500 border border-white/10 focus:border-lime-400/50 focus:outline-none focus:ring-1 focus:ring-lime-400/50 transition-all duration-300 shadow-inner"
-                                />
-                                {searchQuery && (
-                                    <button
-                                        onClick={() => setSearchQuery("")}
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-stone-400 hover:text-white px-1 py-0.5 rounded-full"
-                                    >
-                                        ✕
-                                    </button>
-                                )}
-                            </div>
-
-                            {/* View Mode & Sort Selector */}
-                            <div className="flex flex-wrap items-center gap-3">
-                                {/* View Mode Toggle */}
-                                <div className="flex items-center rounded-full bg-stone-900/90 p-1 border border-white/10 shadow-inner">
-                                    <button
-                                        onClick={() => setViewMode("table")}
-                                        className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${viewMode === "table"
-                                            ? "bg-lime-400 text-stone-950 shadow-[0_2px_10px_rgba(163,230,53,0.3)]"
-                                            : "text-stone-400 hover:text-stone-200"
-                                            }`}
-                                        title="Vista de Tabla Maestra"
-                                    >
-                                        <ListBulletIcon className="h-4 w-4" />
-                                        <span>Tabla</span>
-                                    </button>
-
-                                    <button
-                                        onClick={() => setViewMode("cards")}
-                                        className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${viewMode === "cards"
-                                            ? "bg-lime-400 text-stone-950 shadow-[0_2px_10px_rgba(163,230,53,0.3)]"
-                                            : "text-stone-400 hover:text-stone-200"
-                                            }`}
-                                        title="Vista de Tarjetas Bento"
-                                    >
-                                        <Squares2X2Icon className="h-4 w-4" />
-                                        <span>Tarjetas</span>
-                                    </button>
-                                </div>
-
-                                {/* Sort Options */}
-                                <div className="flex items-center gap-2">
-                                    <select
-                                        value={sortOption}
-                                        onChange={(e) => setSortOption(e.target.value as SortOption)}
-                                        className="rounded-2xl bg-stone-900/90 px-3 py-2 text-xs font-semibold text-stone-200 border border-white/10 focus:border-lime-400/50 focus:outline-none focus:ring-1 focus:ring-lime-400/50 transition-all duration-300 cursor-pointer"
-                                    >
-                                        <option value="fecha_asc">📅 Llegada más próxima</option>
-                                        <option value="fecha_desc">📅 Llegada más lejana</option>
-                                        <option value="monto_desc">💰 Mayor precio total</option>
-                                        <option value="habitacion_asc">🚪 Habitación (Asc)</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Filter Tabs (Time & Status) */}
-                        <div className="flex flex-col gap-3 pt-2 border-t border-white/5 sm:flex-row sm:items-center sm:justify-between">
-                            {/* Time Filters */}
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-stone-500 mr-1 hidden md:inline">
-                                    Rango:
-                                </span>
-                                {(
-                                    [
-                                        { id: "todas", label: "Todas" },
-                                        { id: "hoy_manana", label: "Hoy & Mañana" },
-                                        { id: "proximos_7_dias", label: "Próximos 7 días" },
-                                        { id: "proximas_2_semanas", label: "2 Semanas" },
-                                        { id: "este_mes", label: "Próximo Mes" },
-                                    ] as const
-                                ).map((tab) => (
-                                    <button
-                                        key={tab.id}
-                                        onClick={() => setTimeFilter(tab.id)}
-                                        className={`rounded-full px-3 py-1 text-[11px] font-bold transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${timeFilter === tab.id
-                                            ? "bg-lime-400/20 text-lime-300 border border-lime-400/40 shadow-xs"
-                                            : "text-stone-400 hover:text-stone-200 hover:bg-white/5 border border-transparent"
-                                            }`}
-                                    >
-                                        {tab.label}
-                                    </button>
-                                ))}
-                            </div>
-
-                            {/* Status Filter Chips */}
-                            <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-stone-500 mr-1 hidden md:inline">
-                                    Filtro:
-                                </span>
-                                {(
-                                    [
-                                        { id: "todos", label: "Todos" },
-                                        { id: "confirmadas", label: "Confirmadas" },
-                                        { id: "recojo", label: "Con Recojo" },
-                                        { id: "vip", label: "VIP / Reingreso" },
-                                        { id: "pendientes", label: "Por Confirmar" },
-                                        { id: "con_saldo", label: "Con Saldo" },
-                                    ] as const
-                                ).map((chip) => (
-                                    <button
-                                        key={chip.id}
-                                        onClick={() => setStatusFilter(chip.id)}
-                                        className={`rounded-full px-3 py-1 text-[11px] font-bold transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${statusFilter === chip.id
-                                            ? "bg-white/15 text-white border border-white/25 shadow-xs"
-                                            : "text-stone-400 hover:text-stone-200 hover:bg-white/5 border border-transparent"
-                                            }`}
-                                    >
-                                        {chip.label}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* RESULTS HEADER */}
-                    <div className="flex items-center justify-between text-xs text-stone-400 px-1">
-                        <div className="flex items-center gap-2">
-                            <span>Mostrando</span>
-                            <span className="font-bold text-lime-300">
-                                {reservasFiltradas.length}
-                            </span>
-                            <span>de {telemetria.total} reservas programadas</span>
-                            {(searchQuery || timeFilter !== "todas" || statusFilter !== "todos") && (
+            {/* Contenedor Principal: Filtros y Datos */}
+            <div className="rounded-lg border border-white/10 bg-stone-950 overflow-hidden" data-ui="programadas-panel">
+                {/* Barra de Herramientas: Búsqueda, Vista y Filtros */}
+                <div className="p-3 sm:p-4 border-b border-white/10 bg-stone-900/50 space-y-3">
+                    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                        {/* Buscador de texto */}
+                        <div className="relative flex-1">
+                            <MagnifyingGlassIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500" />
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                placeholder="Buscar por huésped, habitación, documento, teléfono, agencia..."
+                                className="w-full rounded-md bg-stone-900 pl-9 pr-8 py-2 text-xs sm:text-sm text-stone-200 placeholder-stone-500 border border-white/10 focus:outline-none focus:border-stone-400 transition-colors"
+                            />
+                            {searchQuery && (
                                 <button
-                                    onClick={() => {
-                                        setSearchQuery("");
-                                        setTimeFilter("todas");
-                                        setStatusFilter("todos");
-                                    }}
-                                    className="ml-2 text-[11px] font-bold text-lime-400 hover:underline"
+                                    onClick={() => setSearchQuery("")}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-white p-1"
+                                    title="Limpiar búsqueda"
                                 >
-                                    (Restablecer filtros)
+                                    <XMarkIcon className="h-3.5 w-3.5" />
                                 </button>
                             )}
                         </div>
-                    </div>
 
-                    {/* CONTENT: MASTER TABLE OR BENTO CARDS */}
-                    {reservasFiltradas.length === 0 ? (
-                        /* LUXURY EMPTY STATE */
-                        <div className="relative rounded-3xl bg-linear-to-b from-white/4 to-white/1 p-1 ring-1 ring-white/10 my-4">
-                            <div className="rounded-[calc(1.5rem-0.25rem)] bg-stone-950/90 py-16 px-6 text-center border border-white/5 flex flex-col items-center justify-center space-y-4">
-                                <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-lime-400/10 border border-lime-400/20 text-lime-300 shadow-[0_0_20px_rgba(163,230,53,0.15)]">
-                                    <CalendarDaysIcon className="h-8 w-8" />
-                                </div>
-                                <div className="space-y-1 max-w-md">
-                                    <h3 className="text-lg font-black text-white">
-                                        No se encontraron reservas programadas
-                                    </h3>
-                                    <p className="text-xs text-stone-400">
-                                        No hay registros que coincidan con la búsqueda &quot;{searchQuery}&quot; o los filtros activos.
-                                    </p>
-                                </div>
+                        {/* Selector de Vista y Orden */}
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            {/* Toggle Tabla / Tarjetas */}
+                            <div className="flex items-center rounded-md bg-stone-900 p-0.5 border border-white/10">
                                 <button
-                                    onClick={() => {
-                                        setSearchQuery("");
-                                        setTimeFilter("todas");
-                                        setStatusFilter("todos");
-                                    }}
-                                    className="rounded-full bg-white/5 hover:bg-white/10 border border-white/10 px-5 py-2 text-xs font-bold text-stone-200 transition-all duration-300"
+                                    onClick={() => setViewMode("table")}
+                                    className={`flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                                        viewMode === "table"
+                                            ? "bg-stone-800 text-white"
+                                            : "text-stone-400 hover:text-stone-200"
+                                    }`}
+                                    title="Vista de Tabla"
                                 >
-                                    Limpiar todos los filtros
+                                    <ListBulletIcon className="h-3.5 w-3.5" />
+                                    <span>Tabla</span>
+                                </button>
+
+                                <button
+                                    onClick={() => setViewMode("cards")}
+                                    className={`flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                                        viewMode === "cards"
+                                            ? "bg-stone-800 text-white"
+                                            : "text-stone-400 hover:text-stone-200"
+                                    }`}
+                                    title="Vista de Tarjetas"
+                                >
+                                    <Squares2X2Icon className="h-3.5 w-3.5" />
+                                    <span>Tarjetas</span>
                                 </button>
                             </div>
+
+                            {/* Criterio de Orden */}
+                            <select
+                                value={sortOption}
+                                onChange={(e) => setSortOption(e.target.value as SortOption)}
+                                className="rounded-md bg-stone-900 px-3 py-1.5 text-xs font-medium text-stone-200 border border-white/10 focus:outline-none focus:border-stone-400 transition-colors cursor-pointer"
+                            >
+                                <option value="fecha_asc">Llegada más próxima</option>
+                                <option value="fecha_desc">Llegada más lejana</option>
+                                <option value="monto_desc">Mayor monto total</option>
+                                <option value="habitacion_asc">Número de habitación</option>
+                            </select>
                         </div>
-                    ) : viewMode === "table" ? (
-                        /* MASTER TABLE VIEW (DOUBLE-BEZEL HIGH-DENSITY) */
-                        <div className="overflow-x-auto rounded-3xl bg-linear-to-b from-white/4 to-white/1 p-1 ring-1 ring-white/10">
-                            <div className="overflow-hidden rounded-[calc(1.5rem-0.25rem)] bg-stone-950/95 border border-white/5">
-                                <table className="w-full text-left text-xs text-stone-300">
-                                    <thead className="bg-stone-900/90 text-[10px] uppercase tracking-wider text-stone-400 border-b border-white/10 font-black">
-                                        <tr>
-                                            <th className="px-4 py-4">Habitación</th>
-                                            <th className="px-4 py-4">Huésped Reservante</th>
-                                            <th className="px-4 py-4">Fechas & Itinerario</th>
-                                            <th className="px-4 py-4">Llegada</th>
-                                            <th className="px-4 py-4">Estado & Servicios</th>
-                                            <th className="px-4 py-4">Total Acordado</th>
-                                            <th className="px-4 py-4">Saldo Pendiente</th>
-                                            <th className="px-4 py-4 text-right">Acciones</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-white/5">
-                                        {reservasFiltradas.map((reserva) => {
-                                            const fechaEntrada = new Date(reserva.fechaEntrada);
-                                            const fechaSalida = new Date(reserva.fechaSalida);
-                                            const diffDiasLlegada = differenceInCalendarDays(fechaEntrada, hoy);
-                                            const noches = Math.max(1, differenceInCalendarDays(fechaSalida, fechaEntrada));
+                    </div>
 
-                                            const fechaEntradaNormlzd = new Date(reserva.fechaEntrada);
-                                            const fechaSalidaNormlzd = new Date(reserva.fechaSalida);
-                                            const duracion = Math.ceil((fechaSalidaNormlzd.getTime() - fechaEntradaNormlzd.getTime()) / (1000 * 60 * 60 * 24));
-                                            const precio = Number(reserva.precioAcordado) * duracion || 0;
-                                            const adelanto = Number(reserva.adelanto) || 0;
-                                            const saldo = Math.max(0, precio - adelanto);
-
-                                            const isLlegaHoy = isToday(fechaEntrada);
-                                            const isLlegaManana = isTomorrow(fechaEntrada);
-
-                                            return (
-                                                <tr
-                                                    key={reserva.id}
-                                                    className="hover:bg-white/4 transition-colors duration-200 group"
-                                                >
-                                                    {/* Habitación */}
-                                                    <td className="px-4 py-4 font-bold">
-                                                        <div className="flex items-center gap-2.5">
-                                                            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-lime-400/10 border border-lime-400/25 text-lime-300 font-black text-xs shadow-inner shrink-0">
-                                                                {reserva.habitacion?.numero || "?"}
-                                                            </span>
-                                                            <div>
-                                                                <span className="block font-bold text-white group-hover:text-lime-200 transition-colors">
-                                                                    Hab. {reserva.habitacion?.numero}
-                                                                </span>
-                                                                <span className="text-[10px] text-stone-400 font-normal">
-                                                                    {reserva.habitacion?.tipoHabitacion?.nombre || "Estándar"}
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-
-                                                    {/* Huésped */}
-                                                    <td className="px-4 py-4">
-                                                        <div className="space-y-0.5 max-w-[220px]">
-                                                            <div className="flex items-center gap-2">
-                                                                <span className="font-bold text-white truncate block">
-                                                                    {reserva.clienteReservante?.nombreCompleto || "Sin Nombre Registrado"}
-                                                                </span>
-                                                                {reserva.clienteReservante?.agenciaViaje && (
-                                                                    <span className="rounded-full bg-stone-800 px-1.5 py-0.2 text-[9px] font-bold text-lime-300 border border-white/5 shrink-0">
-                                                                        {reserva.clienteReservante.agenciaViaje}
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                            <div className="flex flex-wrap items-center gap-2 text-[10px] text-stone-400">
-                                                                {reserva.clienteReservante?.numeroDocumento && (
-                                                                    <span>Doc: {reserva.clienteReservante.numeroDocumento}</span>
-                                                                )}
-                                                                {reserva.clienteReservante?.telefono && (
-                                                                    <a
-                                                                        href={`https://wa.me/${reserva.clienteReservante.telefono.replace(/\D/g, "")}`}
-                                                                        target="_blank"
-                                                                        rel="noopener noreferrer"
-                                                                        className="text-emerald-400 hover:underline font-semibold flex items-center gap-1"
-                                                                        title="Contactar por WhatsApp"
-                                                                    >
-                                                                        <PhoneIcon className="h-3 w-3" />
-                                                                        <span>{reserva.clienteReservante.telefono}</span>
-                                                                    </a>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    </td>
-
-                                                    {/* Fechas & Itinerario */}
-                                                    <td className="px-4 py-4">
-                                                        <div className="space-y-0.5">
-                                                            <span className="font-semibold text-stone-200 block">
-                                                                {format(fechaEntrada, "dd MMM", { locale: es })} → {format(fechaSalida, "dd MMM yyyy", { locale: es })}
-                                                            </span>
-                                                            <span className="text-[10px] text-stone-400">
-                                                                {noches} {noches === 1 ? "noche" : "noches"} ({format(fechaEntrada, "hh:mm a", { locale: es })})
-                                                            </span>
-                                                        </div>
-                                                    </td>
-
-                                                    {/* Llegada Countdown */}
-                                                    <td className="px-4 py-4">
-                                                        {isLlegaHoy ? (
-                                                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[10px] font-black text-emerald-300 shadow-[0_0_8px_rgba(16,185,129,0.2)]">
-                                                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
-                                                                HOY
-                                                            </span>
-                                                        ) : isLlegaManana ? (
-                                                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
-                                                                Mañana
-                                                            </span>
-                                                        ) : (
-                                                            <span className="text-[11px] font-semibold text-stone-300">
-                                                                En {diffDiasLlegada} días
-                                                            </span>
-                                                        )}
-                                                    </td>
-
-                                                    {/* Estado & Servicios */}
-                                                    <td className="px-4 py-4">
-                                                        <div className="flex flex-wrap items-center gap-1.5">
-                                                            {reserva.estado === "no-confirmado" ? (
-                                                                <span className="rounded-full bg-amber-400/10 border border-amber-400/25 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
-                                                                    Por Confirmar
-                                                                </span>
-                                                            ) : (
-                                                                <span className="rounded-full bg-emerald-400/10 border border-emerald-400/25 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                                                                    Confirmada
-                                                                </span>
-                                                            )}
-                                                            {reserva.isReingreso && (
-                                                                <span className="rounded-full bg-purple-400/15 border border-purple-400/30 px-2.5 py-0.5 text-[10px] font-bold text-purple-300">
-                                                                    VIP
-                                                                </span>
-                                                            )}
-                                                            {(reserva.horaRecojo || reserva.recojo) && (
-                                                                <span className="rounded-full bg-sky-400/15 border border-sky-400/30 px-2.5 py-0.5 text-[10px] font-bold text-sky-300 flex items-center gap-1">
-                                                                    <TruckIcon size={11} />
-                                                                    {reserva.horaRecojo ? format(new Date(reserva.horaRecojo.toString()), "hh:mm a", { locale: es }) : "Recojo"}
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                    </td>
-
-                                                    {/* Precio Total */}
-                                                    <td className="px-4 py-4 font-bold text-white">
-                                                        S/ {precio.toFixed(2)}
-                                                    </td>
-
-                                                    {/* Saldo Pendiente */}
-                                                    <td className="px-4 py-4">
-                                                        {saldo > 0 ? (
-                                                            <div className="space-y-0.5">
-                                                                <span className="font-bold text-amber-400 block">
-                                                                    S/ {saldo.toFixed(2)}
-                                                                </span>
-                                                                <span className="text-[9px] text-stone-400 block">
-                                                                    Adelanto: S/ {adelanto.toFixed(2)}
-                                                                </span>
-                                                            </div>
-                                                        ) : (
-                                                            <span className="font-bold text-emerald-400 text-[11px] bg-emerald-400/10 border border-emerald-400/20 px-2 py-0.5 rounded-full inline-block">
-                                                                Liquidado 100%
-                                                            </span>
-                                                        )}
-                                                    </td>
-
-                                                    {/* Acciones */}
-                                                    <td className="px-4 py-4 text-right">
-                                                        <div className="flex items-center justify-end gap-2">
-                                                            {/* Copy Details Button */}
-                                                            <button
-                                                                onClick={() => handleCopyDetails(reserva)}
-                                                                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/5 hover:bg-white/10 text-stone-300 hover:text-white transition-colors"
-                                                                title="Copiar Ficha de Reserva"
-                                                            >
-                                                                {copiedId === reserva.id ? (
-                                                                    <CheckIcon className="h-4 w-4 text-emerald-400" />
-                                                                ) : (
-                                                                    <DocumentDuplicateIcon className="h-4 w-4" />
-                                                                )}
-                                                            </button>
-
-                                                            {/* Manage Button */}
-                                                            <Link
-                                                                href={`/dashboard/reservas/edit?id=${reserva.id}&room=${reserva.habitacionId}`}
-                                                                className="group/btn inline-flex items-center gap-1.5 rounded-full bg-lime-400/10 hover:bg-lime-400 hover:text-stone-950 border border-lime-400/30 px-3 py-1 text-xs font-bold text-lime-300 transition-all duration-300"
-                                                            >
-                                                                <span>Gestionar</span>
-                                                                <span className="transition-transform duration-300 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5">
-                                                                    ↗
-                                                                </span>
-                                                            </Link>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            </div>
+                    {/* Fila de Filtros Rápidos (Rango de Tiempo y Estado) */}
+                    <div className="flex flex-col gap-2.5 pt-2 border-t border-white/5 lg:flex-row lg:items-center lg:justify-between text-xs">
+                        {/* Filtros de Rango Temporal */}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-stone-500 mr-1 text-[11px] font-medium hidden sm:inline">
+                                Rango:
+                            </span>
+                            {(
+                                [
+                                    { id: "todas", label: "Todas" },
+                                    { id: "hoy_manana", label: "Hoy y mañana" },
+                                    { id: "proximos_7_dias", label: "Próximos 7 días" },
+                                    { id: "proximas_2_semanas", label: "2 semanas" },
+                                    { id: "este_mes", label: "Próximo mes" },
+                                ] as const
+                            ).map((tab) => (
+                                <button
+                                    key={tab.id}
+                                    onClick={() => setTimeFilter(tab.id)}
+                                    className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                                        timeFilter === tab.id
+                                            ? "bg-stone-800 text-white border border-white/20"
+                                            : "text-stone-400 hover:text-stone-200 border border-transparent"
+                                    }`}
+                                >
+                                    {tab.label}
+                                </button>
+                            ))}
                         </div>
-                    ) : (
-                        /* BENTO CARDS GRID VIEW */
-                        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-                            {reservasFiltradas.map((reserva) => {
-                                const fechaEntrada = new Date(reserva.fechaEntrada);
-                                const fechaSalida = new Date(reserva.fechaSalida);
-                                const diffDiasLlegada = differenceInCalendarDays(fechaEntrada, hoy);
-                                const noches = Math.max(
-                                    1,
-                                    differenceInCalendarDays(fechaSalida, fechaEntrada)
-                                );
-                                const fechaEntradaNormlzd = new Date(reserva.fechaEntrada);
-                                const fechaSalidaNormlzd = new Date(reserva.fechaSalida);
-                                const duracion = Math.ceil((fechaSalidaNormlzd.getTime() - fechaEntradaNormlzd.getTime()) / (1000 * 60 * 60 * 24));
 
-                                const precio = Number(reserva.precioAcordado) * duracion || 0;
-                                const adelanto = Number(reserva.adelanto) || 0;
-                                const saldo = Math.max(0, precio - adelanto);
-                                const porcentajePago = precio > 0 ? Math.min(100, Math.round((adelanto / precio) * 100)) : 100;
+                        {/* Filtros de Estado de Reserva */}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-stone-500 mr-1 text-[11px] font-medium hidden sm:inline">
+                                Estado:
+                            </span>
+                            {(
+                                [
+                                    { id: "todos", label: "Todos" },
+                                    { id: "confirmadas", label: "Confirmadas" },
+                                    { id: "recojo", label: "Con recojo" },
+                                    { id: "vip", label: "VIP / Reingreso" },
+                                    { id: "pendientes", label: "Por confirmar" },
+                                    { id: "con_saldo", label: "Con saldo" },
+                                ] as const
+                            ).map((chip) => (
+                                <button
+                                    key={chip.id}
+                                    onClick={() => setStatusFilter(chip.id)}
+                                    className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                                        statusFilter === chip.id
+                                            ? "bg-stone-800 text-white border border-white/20"
+                                            : "text-stone-400 hover:text-stone-200 border border-transparent"
+                                    }`}
+                                >
+                                    {chip.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
 
-                                const isLlegaHoy = isToday(fechaEntrada);
-                                const isLlegaManana = isTomorrow(fechaEntrada);
+                {/* Contador de Resultados y Reset */}
+                <div className="flex items-center justify-between px-4 py-2 border-b border-white/5 bg-stone-900/30 text-xs text-stone-400">
+                    <div className="flex items-center gap-1.5">
+                        <span>Mostrando</span>
+                        <span className="font-semibold text-stone-200 tabular-nums">
+                            {reservasFiltradas.length}
+                        </span>
+                        <span>de {telemetria.total} reservas</span>
+                        {(searchQuery || timeFilter !== "todas" || statusFilter !== "todos") && (
+                            <button
+                                onClick={() => {
+                                    setSearchQuery("");
+                                    setTimeFilter("todas");
+                                    setStatusFilter("todos");
+                                }}
+                                className="ml-2 text-stone-300 hover:text-white underline text-[11px]"
+                            >
+                                Restablecer filtros
+                            </button>
+                        )}
+                    </div>
+                </div>
 
-                                const isReingreso = Boolean(reserva.isReingreso);
-                                const hasRecojo = Boolean(reserva.horaRecojo || reserva.recojo);
-                                const isPendiente = reserva.estado === "no-confirmado";
+                {/* Contenido: Vista de Tabla o Vista de Tarjetas */}
+                {reservasFiltradas.length === 0 ? (
+                    /* Estado Vacío */
+                    <div className="py-14 px-4 text-center space-y-3">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-stone-900 border border-white/10 mx-auto text-stone-400">
+                            <CalendarDaysIcon className="h-6 w-6" />
+                        </div>
+                        <div className="space-y-1 max-w-sm mx-auto">
+                            <h3 className="text-sm font-semibold text-stone-200">
+                                No se encontraron reservas programadas
+                            </h3>
+                            <p className="text-xs text-stone-400">
+                                No hay registros que coincidan con la búsqueda activa o los filtros seleccionados.
+                            </p>
+                        </div>
+                        <button
+                            onClick={() => {
+                                setSearchQuery("");
+                                setTimeFilter("todas");
+                                setStatusFilter("todos");
+                            }}
+                            className="rounded-md border border-white/10 bg-stone-900 hover:bg-stone-800 px-3.5 py-1.5 text-xs font-medium text-stone-200 transition-colors"
+                        >
+                            Limpiar filtros
+                        </button>
+                    </div>
+                ) : viewMode === "table" ? (
+                    /* Vista de Tabla */
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs text-stone-300">
+                            <thead className="bg-stone-900/90 text-[11px] font-medium text-stone-400 border-b border-white/10">
+                                <tr>
+                                    <th className="px-4 py-3">Habitación</th>
+                                    <th className="px-4 py-3">Huésped reservante</th>
+                                    <th className="px-4 py-3">Fechas & Itinerario</th>
+                                    <th className="px-4 py-3">Llegada</th>
+                                    <th className="px-4 py-3">Estado & Servicios</th>
+                                    <th className="px-4 py-3">Total acordado</th>
+                                    <th className="px-4 py-3">Saldo pendiente</th>
+                                    <th className="px-4 py-3 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-white/5">
+                                {reservasFiltradas.map((reserva) => {
+                                    const fechaEntrada = new Date(reserva.fechaEntrada);
+                                    const fechaSalida = new Date(reserva.fechaSalida);
+                                    const diffDiasLlegada = differenceInCalendarDays(fechaEntrada, hoy);
+                                    const noches = Math.max(1, differenceInCalendarDays(fechaSalida, fechaEntrada));
+                                    const duracion = Math.max(1, Math.ceil((fechaSalida.getTime() - fechaEntrada.getTime()) / (1000 * 60 * 60 * 24)));
+                                    const precio = (Number(reserva.precioAcordado) || 0) * duracion;
+                                    const adelanto = Number(reserva.adelanto) || 0;
+                                    const saldo = Math.max(0, precio - adelanto);
 
-                                return (
-                                    <div
-                                        key={reserva.id}
-                                        className="group relative rounded-3xl bg-linear-to-b from-white/6 to-white/1 p-1 ring-1 ring-white/10 hover:ring-lime-400/40 shadow-xl hover:shadow-2xl transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1 flex flex-col"
-                                    >
-                                        <div className="relative flex flex-1 flex-col justify-between rounded-[calc(1.5rem-0.25rem)] bg-linear-to-b from-stone-900/95 via-zinc-950/98 to-black p-5 border border-white/5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)] space-y-4">
+                                    const isLlegaHoy = isToday(fechaEntrada);
+                                    const isLlegaManana = isTomorrow(fechaEntrada);
 
-                                            {/* Room & Countdown */}
-                                            <div className="flex items-start justify-between gap-2">
-                                                <div className="flex items-center gap-2.5">
-                                                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-lime-400/10 border border-lime-400/25 text-lime-300 font-black text-sm shadow-inner shrink-0">
+                                    return (
+                                        <tr
+                                            key={reserva.id}
+                                            className="hover:bg-white/[0.02] transition-colors"
+                                        >
+                                            {/* Habitación */}
+                                            <td className="px-4 py-3">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="flex h-7 w-7 items-center justify-center rounded bg-stone-800 border border-white/10 text-stone-200 font-semibold text-xs tabular-nums shrink-0">
                                                         {reserva.habitacion?.numero || "?"}
-                                                    </div>
-                                                    <div className="min-w-0">
-                                                        <span className="text-[10px] font-black uppercase tracking-wider text-lime-400 block">
-                                                            Habitación {reserva.habitacion?.numero}
+                                                    </span>
+                                                    <div>
+                                                        <span className="block font-medium text-stone-200">
+                                                            Hab. {reserva.habitacion?.numero}
                                                         </span>
-                                                        <span className="text-xs font-bold text-stone-200 truncate block">
+                                                        <span className="text-[11px] text-stone-400">
                                                             {reserva.habitacion?.tipoHabitacion?.nombre || "Estándar"}
                                                         </span>
                                                     </div>
                                                 </div>
+                                            </td>
 
-                                                <div className="shrink-0">
-                                                    {isLlegaHoy ? (
-                                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.2)]">
-                                                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
-                                                            <span>Llega Hoy</span>
+                                            {/* Huésped */}
+                                            <td className="px-4 py-3">
+                                                <div className="space-y-0.5 max-w-[220px]">
+                                                    <div className="flex items-center gap-1.5">
+                                                        <span className="font-medium text-stone-200 truncate block">
+                                                            {reserva.clienteReservante?.nombreCompleto || "Sin nombre registrado"}
                                                         </span>
-                                                    ) : isLlegaManana ? (
-                                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-amber-300">
-                                                            <ClockIcon className="h-3 w-3" />
-                                                            <span>Llega Mañana</span>
-                                                        </span>
-                                                    ) : diffDiasLlegada > 1 ? (
-                                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-stone-800/80 border border-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-stone-300">
-                                                            <span>En {diffDiasLlegada} días</span>
-                                                        </span>
-                                                    ) : (
-                                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-500/15 border border-purple-500/30 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-purple-300">
-                                                            <span>En Estadía</span>
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            {/* Guest Identity */}
-                                            <div className="space-y-1.5 rounded-2xl bg-white/2 p-3 border border-white/5">
-                                                <div className="flex items-center justify-between">
-                                                    <span className="text-[10px] font-bold uppercase tracking-widest text-stone-400">
-                                                        Huésped Reservante
-                                                    </span>
-                                                    {reserva.clienteReservante?.agenciaViaje && (
-                                                        <span className="rounded-full bg-stone-800 px-2 py-0.5 text-[9px] font-bold text-lime-300 border border-white/5">
-                                                            {reserva.clienteReservante.agenciaViaje}
-                                                        </span>
-                                                    )}
-                                                </div>
-
-                                                <h4 className="text-sm font-black text-white leading-snug group-hover:text-lime-200 transition-colors duration-300">
-                                                    {reserva.clienteReservante?.nombreCompleto || "Sin Nombre Registrado"}
-                                                </h4>
-
-                                                <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-stone-400 font-medium">
-                                                    {reserva.clienteReservante?.numeroDocumento && (
-                                                        <span className="flex items-center gap-1">
-                                                            <IdentificationIcon className="h-3.5 w-3.5 text-stone-500" />
+                                                        {reserva.clienteReservante?.agenciaViaje && (
+                                                            <span className="rounded bg-stone-800 px-1.5 py-0.2 text-[9px] font-medium text-stone-300 border border-white/5 shrink-0">
+                                                                {reserva.clienteReservante.agenciaViaje}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-stone-400">
+                                                        {reserva.clienteReservante?.numeroDocumento && (
                                                             <span>Doc: {reserva.clienteReservante.numeroDocumento}</span>
-                                                        </span>
-                                                    )}
-                                                    {reserva.clienteReservante?.telefono && (
-                                                        <a
-                                                            href={`https://wa.me/${reserva.clienteReservante.telefono.replace(/\D/g, "")}`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="flex items-center gap-1 text-emerald-400 hover:underline font-semibold"
-                                                            title="Abrir WhatsApp"
-                                                        >
-                                                            <PhoneIcon className="h-3.5 w-3.5" />
-                                                            <span>{reserva.clienteReservante.telefono}</span>
-                                                        </a>
-                                                    )}
+                                                        )}
+                                                        {reserva.clienteReservante?.telefono && (
+                                                            <a
+                                                                href={`https://wa.me/${reserva.clienteReservante.telefono.replace(/\D/g, "")}`}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="text-stone-300 hover:text-white hover:underline flex items-center gap-1"
+                                                                title="Contactar por WhatsApp"
+                                                            >
+                                                                <PhoneIcon className="h-3 w-3" />
+                                                                <span>{reserva.clienteReservante.telefono}</span>
+                                                            </a>
+                                                        )}
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            </td>
 
-                                            {/* Stay Dates */}
-                                            <div className="grid grid-cols-2 gap-2 rounded-2xl bg-stone-900/60 p-2.5 border border-white/5 text-xs">
+                                            {/* Fechas & Itinerario */}
+                                            <td className="px-4 py-3">
                                                 <div className="space-y-0.5">
-                                                    <span className="text-[9px] font-bold uppercase tracking-wider text-stone-400 block">
-                                                        Check-In
+                                                    <span className="font-medium text-stone-200 block">
+                                                        {format(fechaEntrada, "dd MMM", { locale: es })} → {format(fechaSalida, "dd MMM yyyy", { locale: es })}
                                                     </span>
-                                                    <span className="font-bold text-stone-200 block text-[11px]">
-                                                        {format(fechaEntrada, "dd MMM yyyy", { locale: es })}
-                                                    </span>
-                                                    <span className="text-[10px] text-lime-400/80 font-medium block">
-                                                        {format(fechaEntrada, "hh:mm a", { locale: es })}
+                                                    <span className="text-[11px] text-stone-400">
+                                                        {noches} {noches === 1 ? "noche" : "noches"} ({format(fechaEntrada, "hh:mm a", { locale: es })})
                                                     </span>
                                                 </div>
+                                            </td>
 
-                                                <div className="space-y-0.5 border-l border-white/5 pl-2.5">
-                                                    <span className="text-[9px] font-bold uppercase tracking-wider text-stone-400 block">
-                                                        Check-Out ({noches} {noches === 1 ? "noche" : "noches"})
+                                            {/* Llegada Countdown */}
+                                            <td className="px-4 py-3">
+                                                {isLlegaHoy ? (
+                                                    <span className="inline-flex items-center rounded bg-emerald-950/80 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                                                        HOY
                                                     </span>
-                                                    <span className="font-bold text-stone-200 block text-[11px]">
-                                                        {format(fechaSalida, "dd MMM yyyy", { locale: es })}
-                                                    </span>
-                                                    <span className="text-[10px] text-stone-400 font-medium block">
-                                                        {format(fechaSalida, "hh:mm a", { locale: es })}
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            {/* Status Chips */}
-                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                {isPendiente ? (
-                                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/10 border border-amber-400/25 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
-                                                        <ClockIcon className="h-3 w-3" />
-                                                        <span>Por Confirmar</span>
+                                                ) : isLlegaManana ? (
+                                                    <span className="inline-flex items-center rounded bg-amber-950/80 border border-amber-500/30 px-2 py-0.5 text-[11px] font-medium text-amber-300">
+                                                        Mañana
                                                     </span>
                                                 ) : (
-                                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/10 border border-emerald-400/25 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                                                        <CheckCircleIcon className="h-3 w-3" />
-                                                        <span>Confirmada</span>
+                                                    <span className="text-[11px] text-stone-400 tabular-nums">
+                                                        En {diffDiasLlegada} días
                                                     </span>
                                                 )}
+                                            </td>
 
-                                                {isReingreso && (
-                                                    <span className="inline-flex items-center gap-1 rounded-full bg-purple-400/15 border border-purple-400/30 px-2.5 py-0.5 text-[10px] font-bold text-purple-300">
-                                                        <SparklesIcon className="h-3 w-3 text-lime-300" />
-                                                        <span>Huésped VIP</span>
-                                                    </span>
-                                                )}
-
-                                                {hasRecojo && (
-                                                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-400/15 border border-sky-400/30 px-2.5 py-0.5 text-[10px] font-bold text-sky-300">
-                                                        <TruckIcon size={12} />
-                                                        <span>
-                                                            Recojo{" "}
-                                                            {reserva.horaRecojo
-                                                                ? format(new Date(reserva.horaRecojo.toString()), "hh:mm a", { locale: es })
-                                                                : ""}
+                                            {/* Estado & Servicios */}
+                                            <td className="px-4 py-3">
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    {reserva.estado === "no-confirmado" ? (
+                                                        <span className="rounded bg-amber-950/60 border border-amber-500/20 px-2 py-0.5 text-[11px] font-medium text-amber-300">
+                                                            Por confirmar
                                                         </span>
-                                                    </span>
-                                                )}
-                                            </div>
-
-                                            {/* Special Notes */}
-                                            {reserva.observacion && (
-                                                <div className="rounded-xl bg-lime-400/5 p-2 border border-lime-400/15 text-[11px] text-lime-200/90 flex items-start gap-2">
-                                                    <ChatBubbleLeftRightIcon className="h-3.5 w-3.5 text-lime-400 shrink-0 mt-0.5" />
-                                                    <span className="italic line-clamp-2">
-                                                        &quot;{reserva.observacion}&quot;
-                                                    </span>
+                                                    ) : (
+                                                        <span className="rounded bg-emerald-950/60 border border-emerald-500/20 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                                                            Confirmada
+                                                        </span>
+                                                    )}
+                                                    {reserva.isReingreso && (
+                                                        <span className="rounded bg-stone-800 border border-white/10 px-2 py-0.5 text-[11px] font-medium text-stone-200">
+                                                            VIP
+                                                        </span>
+                                                    )}
+                                                    {(reserva.horaRecojo || reserva.recojo) && (
+                                                        <span className="rounded bg-sky-950/60 border border-sky-500/20 px-2 py-0.5 text-[11px] font-medium text-sky-300 flex items-center gap-1">
+                                                            <TruckIcon size={11} />
+                                                            <span>
+                                                                {reserva.horaRecojo ? format(new Date(reserva.horaRecojo.toString()), "hh:mm a", { locale: es }) : "Recojo"}
+                                                            </span>
+                                                        </span>
+                                                    )}
                                                 </div>
-                                            )}
+                                            </td>
 
-                                            {/* Financial Ledger */}
-                                            <div className="space-y-2 rounded-2xl bg-black/40 p-3 border border-white/5">
-                                                <div className="flex items-center justify-between text-xs font-bold">
-                                                    <span className="text-stone-400">Total Acordado:</span>
-                                                    <span className="text-white text-sm">
-                                                        S/ {precio.toFixed(2)}
-                                                    </span>
-                                                </div>
+                                            {/* Precio Total */}
+                                            <td className="px-4 py-3 font-medium text-stone-200 tabular-nums">
+                                                S/ {precio.toFixed(2)}
+                                            </td>
 
-                                                <div className="space-y-1">
-                                                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-900 border border-white/5">
-                                                        <div
-                                                            className={`h-full rounded-full transition-all duration-700 ease-out ${saldo === 0
-                                                                ? "bg-emerald-400 shadow-[0_0_8px_#34d399]"
-                                                                : "bg-linear-to-r from-lime-400 via-lime-300 to-emerald-400"
-                                                                }`}
-                                                            style={{ width: `${porcentajePago}%` }}
-                                                        />
-                                                    </div>
-                                                    <div className="flex justify-between text-[10px] font-semibold text-stone-400">
-                                                        <span>Adelanto: S/ {adelanto.toFixed(2)}</span>
-                                                        <span className={saldo > 0 ? "text-amber-400 font-bold" : "text-emerald-400"}>
-                                                            {saldo > 0 ? `Pendiente: S/ ${saldo.toFixed(2)}` : "Pagado 100%"}
+                                            {/* Saldo Pendiente */}
+                                            <td className="px-4 py-3">
+                                                {saldo > 0 ? (
+                                                    <div className="space-y-0.5">
+                                                        <span className="font-semibold text-amber-400 block tabular-nums">
+                                                            S/ {saldo.toFixed(2)}
+                                                        </span>
+                                                        <span className="text-[10px] text-stone-400 block tabular-nums">
+                                                            Adelanto: S/ {adelanto.toFixed(2)}
                                                         </span>
                                                     </div>
-                                                </div>
-                                            </div>
+                                                ) : (
+                                                    <span className="text-stone-400 text-[11px]">
+                                                        Liquidado
+                                                    </span>
+                                                )}
+                                            </td>
 
-                                            {/* Bottom Action Bar */}
-                                            <div className="flex items-center justify-between pt-2 border-t border-white/5 gap-2">
-                                                <span className="text-[10px] font-medium text-stone-400 truncate max-w-[130px]" title={reserva.userReservante?.name || "Sistema"}>
-                                                    Reg. por: {reserva.userReservante?.name || "Admin"}
-                                                </span>
-
-                                                <div className="flex items-center gap-2">
+                                            {/* Acciones */}
+                                            <td className="px-4 py-3 text-right">
+                                                <div className="flex items-center justify-end gap-1.5">
                                                     <button
                                                         onClick={() => handleCopyDetails(reserva)}
-                                                        className="flex h-8 w-8 items-center justify-center rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-stone-300 hover:text-white transition-all duration-300 active:scale-95"
+                                                        className="flex h-7 w-7 items-center justify-center rounded bg-stone-900 hover:bg-stone-800 border border-white/10 text-stone-300 hover:text-white transition-colors"
                                                         title="Copiar Ficha de Reserva"
                                                     >
                                                         {copiedId === reserva.id ? (
-                                                            <CheckIcon className="h-4 w-4 text-emerald-400" />
+                                                            <CheckIcon className="h-3.5 w-3.5 text-emerald-400" />
                                                         ) : (
-                                                            <DocumentDuplicateIcon className="h-4 w-4" />
+                                                            <DocumentDuplicateIcon className="h-3.5 w-3.5" />
                                                         )}
                                                     </button>
 
                                                     <Link
                                                         href={`/dashboard/reservas/edit?id=${reserva.id}&room=${reserva.habitacionId}`}
-                                                        className="group/btn inline-flex items-center gap-2 rounded-full bg-white/5 hover:bg-lime-400 hover:text-stone-950 border border-white/10 hover:border-lime-400 px-3.5 py-1.5 text-xs font-bold text-stone-200 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]"
+                                                        className="inline-flex items-center gap-1 rounded bg-stone-900 hover:bg-stone-800 border border-white/10 px-2.5 py-1 text-xs font-medium text-stone-200 hover:text-white transition-colors"
                                                     >
                                                         <span>Gestionar</span>
-                                                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/10 group-hover/btn:bg-stone-950/20 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5">
-                                                            ↗
-                                                        </span>
                                                     </Link>
                                                 </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                ) : (
+                    /* Vista de Tarjetas */
+                    <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">
+                        {reservasFiltradas.map((reserva) => {
+                            const fechaEntrada = new Date(reserva.fechaEntrada);
+                            const fechaSalida = new Date(reserva.fechaSalida);
+                            const diffDiasLlegada = differenceInCalendarDays(fechaEntrada, hoy);
+                            const noches = Math.max(1, differenceInCalendarDays(fechaSalida, fechaEntrada));
+                            const duracion = Math.max(1, Math.ceil((fechaSalida.getTime() - fechaEntrada.getTime()) / (1000 * 60 * 60 * 24)));
+
+                            const precio = (Number(reserva.precioAcordado) || 0) * duracion;
+                            const adelanto = Number(reserva.adelanto) || 0;
+                            const saldo = Math.max(0, precio - adelanto);
+                            const porcentajePago = precio > 0 ? Math.min(100, Math.round((adelanto / precio) * 100)) : 100;
+
+                            const isLlegaHoy = isToday(fechaEntrada);
+                            const isLlegaManana = isTomorrow(fechaEntrada);
+                            const isReingreso = Boolean(reserva.isReingreso);
+                            const hasRecojo = Boolean(reserva.horaRecojo || reserva.recojo);
+                            const isPendiente = reserva.estado === "no-confirmado";
+
+                            return (
+                                <div
+                                    key={reserva.id}
+                                    className="rounded-lg bg-stone-900/40 hover:bg-stone-900/70 border border-white/10 p-4 flex flex-col justify-between space-y-3.5 transition-colors"
+                                >
+                                    {/* Cabecera de la Tarjeta */}
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="flex items-center gap-2">
+                                            <span className="flex h-8 w-8 items-center justify-center rounded bg-stone-800 border border-white/10 text-stone-200 font-semibold text-xs tabular-nums shrink-0">
+                                                {reserva.habitacion?.numero || "?"}
+                                            </span>
+                                            <div className="min-w-0">
+                                                <span className="text-xs font-semibold text-stone-200 block truncate">
+                                                    Hab. {reserva.habitacion?.numero} • {reserva.habitacion?.tipoHabitacion?.nombre || "Estándar"}
+                                                </span>
+                                                <span className="text-[11px] text-stone-400 block truncate">
+                                                    {reserva.clienteReservante?.nombreCompleto || "Sin nombre registrado"}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <div className="shrink-0">
+                                            {isLlegaHoy ? (
+                                                <span className="inline-flex items-center rounded bg-emerald-950/80 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                                                    HOY
+                                                </span>
+                                            ) : isLlegaManana ? (
+                                                <span className="inline-flex items-center rounded bg-amber-950/80 border border-amber-500/30 px-2 py-0.5 text-[10px] font-medium text-amber-300">
+                                                    Mañana
+                                                </span>
+                                            ) : diffDiasLlegada > 1 ? (
+                                                <span className="inline-flex items-center rounded bg-stone-800 border border-white/10 px-2 py-0.5 text-[10px] font-medium text-stone-300 tabular-nums">
+                                                    En {diffDiasLlegada} días
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center rounded bg-stone-800 border border-white/10 px-2 py-0.5 text-[10px] font-medium text-stone-300">
+                                                    En estadía
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Fechas de Estadía */}
+                                    <div className="grid grid-cols-2 gap-2 rounded bg-stone-900/80 p-2.5 border border-white/5 text-xs">
+                                        <div className="space-y-0.5">
+                                            <span className="text-[10px] font-medium text-stone-400 block">
+                                                Check-In
+                                            </span>
+                                            <span className="font-medium text-stone-200 block text-[11px]">
+                                                {format(fechaEntrada, "dd MMM yyyy", { locale: es })}
+                                            </span>
+                                            <span className="text-[10px] text-stone-400 block">
+                                                {format(fechaEntrada, "hh:mm a", { locale: es })}
+                                            </span>
+                                        </div>
+
+                                        <div className="space-y-0.5 border-l border-white/5 pl-2.5">
+                                            <span className="text-[10px] font-medium text-stone-400 block">
+                                                Check-Out ({noches} {noches === 1 ? "noche" : "noches"})
+                                            </span>
+                                            <span className="font-medium text-stone-200 block text-[11px]">
+                                                {format(fechaSalida, "dd MMM yyyy", { locale: es })}
+                                            </span>
+                                            <span className="text-[10px] text-stone-400 block">
+                                                {format(fechaSalida, "hh:mm a", { locale: es })}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {/* Badges de Estado */}
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        {isPendiente ? (
+                                            <span className="rounded bg-amber-950/60 border border-amber-500/20 px-2 py-0.5 text-[10px] font-medium text-amber-300">
+                                                Por confirmar
+                                            </span>
+                                        ) : (
+                                            <span className="rounded bg-emerald-950/60 border border-emerald-500/20 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                                                Confirmada
+                                            </span>
+                                        )}
+
+                                        {isReingreso && (
+                                            <span className="rounded bg-stone-800 border border-white/10 px-2 py-0.5 text-[10px] font-medium text-stone-200">
+                                                VIP / Reingreso
+                                            </span>
+                                        )}
+
+                                        {hasRecojo && (
+                                            <span className="rounded bg-sky-950/60 border border-sky-500/20 px-2 py-0.5 text-[10px] font-medium text-sky-300 flex items-center gap-1">
+                                                <TruckIcon size={11} />
+                                                <span>
+                                                    Recojo {reserva.horaRecojo ? format(new Date(reserva.horaRecojo.toString()), "hh:mm a", { locale: es }) : ""}
+                                                </span>
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {/* Observación / Nota si existe */}
+                                    {reserva.observacion && (
+                                        <div className="rounded bg-stone-900 p-2 border border-white/5 text-[11px] text-stone-300 flex items-start gap-1.5">
+                                            <ChatBubbleLeftRightIcon className="h-3.5 w-3.5 text-stone-400 shrink-0 mt-0.5" />
+                                            <span className="italic line-clamp-2">
+                                                &quot;{reserva.observacion}&quot;
+                                            </span>
+                                        </div>
+                                    )}
+
+                                    {/* Bloque Financiero */}
+                                    <div className="space-y-1.5 rounded bg-stone-900/60 p-2.5 border border-white/5">
+                                        <div className="flex items-center justify-between text-xs">
+                                            <span className="text-stone-400">Total acordado:</span>
+                                            <span className="font-semibold text-stone-100 tabular-nums">
+                                                S/ {precio.toFixed(2)}
+                                            </span>
+                                        </div>
+
+                                        <div className="space-y-1">
+                                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-stone-800">
+                                                <div
+                                                    className="h-full rounded-full bg-stone-300 transition-transform duration-500 ease-out"
+                                                    style={{ width: `${porcentajePago}%` }}
+                                                />
+                                            </div>
+                                            <div className="flex justify-between text-[10px] text-stone-400 tabular-nums">
+                                                <span>Adelanto: S/ {adelanto.toFixed(2)}</span>
+                                                <span className={saldo > 0 ? "text-amber-400 font-medium" : "text-stone-400"}>
+                                                    {saldo > 0 ? `Pendiente: S/ ${saldo.toFixed(2)}` : "Pagado 100%"}
+                                                </span>
                                             </div>
                                         </div>
                                     </div>
-                                );
-                            })}
-                        </div>
-                    )}
-                </div>
+
+                                    {/* Barra de Acciones Inferior */}
+                                    <div className="flex items-center justify-between pt-1 border-t border-white/5 gap-2 text-xs">
+                                        <span className="text-[11px] text-stone-400 truncate max-w-[140px]">
+                                            Reg. por: {reserva.userReservante?.name || "Admin"}
+                                        </span>
+
+                                        <div className="flex items-center gap-1.5">
+                                            <button
+                                                onClick={() => handleCopyDetails(reserva)}
+                                                className="flex h-7 w-7 items-center justify-center rounded bg-stone-900 hover:bg-stone-800 border border-white/10 text-stone-300 hover:text-white transition-colors"
+                                                title="Copiar Ficha de Reserva"
+                                            >
+                                                {copiedId === reserva.id ? (
+                                                    <CheckIcon className="h-3.5 w-3.5 text-emerald-400" />
+                                                ) : (
+                                                    <DocumentDuplicateIcon className="h-3.5 w-3.5" />
+                                                )}
+                                            </button>
+
+                                            <Link
+                                                href={`/dashboard/reservas/edit?id=${reserva.id}&room=${reserva.habitacionId}`}
+                                                className="inline-flex items-center gap-1 rounded bg-stone-900 hover:bg-stone-800 border border-white/10 px-2.5 py-1 text-xs font-medium text-stone-200 hover:text-white transition-colors"
+                                            >
+                                                <span>Gestionar</span>
+                                            </Link>
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
         </div>
     );

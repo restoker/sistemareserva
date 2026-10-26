@@ -542,7 +542,7 @@ const RoomDown = ({
                                                     <ComboboxOptions
                                                         anchor={{ to: 'bottom start', gap: 4 }}
                                                         transition
-                                                        className="z-50 w-[var(--input-width)] min-w-[260px] max-h-52 overflow-y-auto rounded-lg bg-stone-950 border border-stone-800 p-1 shadow-2xl focus:outline-hidden transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0"
+                                                        className="z-50 w-(--input-width) min-w-[260px] max-h-52 overflow-y-auto rounded-lg bg-stone-950 border border-stone-800 p-1 shadow-2xl focus:outline-hidden transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0"
                                                     >
                                                         {filteredProductos.length === 0 ? (
                                                             <div className="px-3 py-2 text-xs text-stone-500 italic">

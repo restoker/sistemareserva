@@ -403,11 +403,10 @@ export default function TableReservasProgramadas({
                             <div className="flex items-center rounded-md bg-stone-900 p-0.5 border border-white/10">
                                 <button
                                     onClick={() => setViewMode("table")}
-                                    className={`flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-                                        viewMode === "table"
+                                    className={`flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${viewMode === "table"
                                             ? "bg-stone-800 text-white"
                                             : "text-stone-400 hover:text-stone-200"
-                                    }`}
+                                        }`}
                                     title="Vista de Tabla"
                                 >
                                     <ListBulletIcon className="h-3.5 w-3.5" />
@@ -416,11 +415,10 @@ export default function TableReservasProgramadas({
 
                                 <button
                                     onClick={() => setViewMode("cards")}
-                                    className={`flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-                                        viewMode === "cards"
+                                    className={`flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors ${viewMode === "cards"
                                             ? "bg-stone-800 text-white"
                                             : "text-stone-400 hover:text-stone-200"
-                                    }`}
+                                        }`}
                                     title="Vista de Tarjetas"
                                 >
                                     <Squares2X2Icon className="h-3.5 w-3.5" />
@@ -461,11 +459,10 @@ export default function TableReservasProgramadas({
                                 <button
                                     key={tab.id}
                                     onClick={() => setTimeFilter(tab.id)}
-                                    className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                                        timeFilter === tab.id
+                                    className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${timeFilter === tab.id
                                             ? "bg-stone-800 text-white border border-white/20"
                                             : "text-stone-400 hover:text-stone-200 border border-transparent"
-                                    }`}
+                                        }`}
                                 >
                                     {tab.label}
                                 </button>
@@ -490,11 +487,10 @@ export default function TableReservasProgramadas({
                                 <button
                                     key={chip.id}
                                     onClick={() => setStatusFilter(chip.id)}
-                                    className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                                        statusFilter === chip.id
+                                    className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${statusFilter === chip.id
                                             ? "bg-stone-800 text-white border border-white/20"
                                             : "text-stone-400 hover:text-stone-200 border border-transparent"
-                                    }`}
+                                        }`}
                                 >
                                     {chip.label}
                                 </button>
@@ -585,7 +581,7 @@ export default function TableReservasProgramadas({
                                     return (
                                         <tr
                                             key={reserva.id}
-                                            className="hover:bg-white/[0.02] transition-colors"
+                                            className="hover:bg-white/2 transition-colors"
                                         >
                                             {/* Habitación */}
                                             <td className="px-4 py-3">

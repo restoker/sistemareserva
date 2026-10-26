@@ -3,6 +3,7 @@ import Dashboard from "../../_ui/Dashboard";
 import FormReservation from "../_ui/FormReservation";
 import Link from "next/link";
 import { LockClosedIcon, ArrowRightIcon, SparklesIcon } from "@heroicons/react/24/outline";
+import { notFound } from "next/navigation";
 
 export default async function NewReservation({
     searchParams,
@@ -10,6 +11,9 @@ export default async function NewReservation({
     searchParams: Promise<{ room: string }>;
 }) {
     const { room } = await searchParams;
+    if (!room) {
+        notFound();
+    }
 
     const caja = await db.query.caja.findFirst({
         where: (caja, { eq }) => eq(caja.estado, 'abierto'),

@@ -409,7 +409,7 @@ export default function TablaEstadias({
             {/* 3. Search & Compound Filters Toolbar */}
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
                 {/* Search Bar */}
-                <div className="relative flex-1 min-w-[240px] max-w-md">
+                <div className="relative flex-1 min-w-60 max-w-md">
                     <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-500" />
                     <input
                         type="text"
@@ -660,7 +660,7 @@ export default function TablaEstadias({
                                                         Sin consumos
                                                     </span>
                                                 ) : (
-                                                    <div className="space-y-1 min-w-[190px] max-w-[240px]">
+                                                    <div className="space-y-1 min-w-[190px] max-w-60">
                                                         {adicionalesVisibles.map((a) => (
                                                             <div
                                                                 key={a.id}

@@ -14,8 +14,7 @@ import {
     ShoppingBagIcon,
     TagIcon,
     XMarkIcon,
-    SparklesIcon,
-    CheckCircleIcon
+    PlusIcon,
 } from '@heroicons/react/24/outline';
 import { addToast } from '@heroui/react';
 import formatPrice from '@/lib/format-price';
@@ -33,14 +32,14 @@ interface StoreProps {
 
 const ModalSearchProduct = ({ productos, open, setOpen, tipoCliente, addItemOrden }: StoreProps) => {
     const [query, setQuery] = useState('');
-    const recent = productos.slice(0, 4);
+    const recent = productos.slice(0, 6);
 
     const filteredProducts =
         query === ''
             ? recent
-            : productos.filter((product) => {
-                return product.nombre.toLowerCase().includes(query.toLowerCase());
-            });
+            : productos.filter((product) =>
+                  product.nombre.toLowerCase().includes(query.toLowerCase())
+              );
 
     return (
         <Dialog
@@ -53,13 +52,13 @@ const ModalSearchProduct = ({ productos, open, setOpen, tipoCliente, addItemOrde
         >
             <DialogBackdrop
                 transition
-                className="fixed inset-0 bg-zinc-950/80 backdrop-blur-xl transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"
+                className="fixed inset-0 bg-zinc-950/85 transition-opacity data-closed:opacity-0 data-enter:duration-200 data-enter:ease-out data-leave:duration-150 data-leave:ease-out"
             />
 
             <div className="fixed inset-0 z-10 w-screen overflow-y-auto p-4 sm:p-6 md:p-12">
                 <DialogPanel
                     transition
-                    className="mx-auto max-w-3xl transform overflow-hidden rounded-3xl bg-zinc-900/95 border border-white/10 shadow-2xl transition-all data-closed:scale-95 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"
+                    className="mx-auto max-w-3xl transform overflow-hidden rounded-xl bg-zinc-900 border border-zinc-800 transition-opacity data-closed:opacity-0 data-enter:duration-200 data-enter:ease-out data-leave:duration-150 data-leave:ease-out"
                 >
                     <Combobox
                         onChange={(product: Producto | null) => {
@@ -71,14 +70,14 @@ const ModalSearchProduct = ({ productos, open, setOpen, tipoCliente, addItemOrde
                         {({ activeOption }: { activeOption: Producto | null }) => (
                             <>
                                 {/* Header Search Input Bar */}
-                                <div className="relative border-b border-white/10 flex items-center px-4 py-3 bg-zinc-950/60">
+                                <div className="relative border-b border-zinc-800 flex items-center px-4 py-3 bg-zinc-950">
                                     <MagnifyingGlassIcon
-                                        className="h-5 w-5 text-lime-400 shrink-0 ml-2"
+                                        className="h-4 w-4 text-zinc-400 shrink-0 ml-1"
                                         aria-hidden="true"
                                     />
                                     <ComboboxInput
                                         autoFocus
-                                        className="w-full bg-transparent py-2 pl-3 pr-10 text-base text-white placeholder:text-zinc-500 focus:outline-none sm:text-sm font-medium"
+                                        className="w-full bg-transparent py-1.5 pl-3 pr-10 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none font-medium"
                                         placeholder="Buscar producto por nombre..."
                                         onChange={(event) => setQuery(event.target.value)}
                                         displayValue={() => query}
@@ -87,14 +86,22 @@ const ModalSearchProduct = ({ productos, open, setOpen, tipoCliente, addItemOrde
                                         <button
                                             type="button"
                                             onClick={() => setQuery('')}
-                                            className="p-1 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+                                            aria-label="Limpiar búsqueda"
+                                            className="p-1 rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors cursor-pointer"
                                         >
                                             <XMarkIcon className="h-4 w-4" />
                                         </button>
                                     )}
-                                    <kbd className="hidden sm:inline-flex items-center gap-1 ml-2 px-2 py-0.5 text-[10px] font-semibold text-zinc-500 bg-white/5 rounded border border-white/10">
-                                        ESC
-                                    </kbd>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setOpen(false);
+                                            setQuery('');
+                                        }}
+                                        className="hidden sm:inline-flex items-center ml-2 px-2 py-0.5 text-[11px] font-medium text-zinc-400 hover:text-zinc-200 bg-zinc-900 rounded border border-zinc-800 transition-colors cursor-pointer"
+                                    >
+                                        Esc
+                                    </button>
                                 </div>
 
                                 {/* Results & Detail View Container */}
@@ -103,35 +110,38 @@ const ModalSearchProduct = ({ productos, open, setOpen, tipoCliente, addItemOrde
                                         as="div"
                                         static
                                         hold
-                                        className="flex divide-x divide-white/10"
+                                        className="flex divide-x divide-zinc-800"
                                     >
                                         {/* Products List Pane */}
-                                        <div className="max-h-104 min-w-0 flex-auto scroll-py-3 overflow-y-auto p-4 custom-scrollbar">
-                                            <div className="px-2 pb-2 text-[11px] font-extrabold uppercase tracking-wider text-zinc-400">
-                                                {query === '' ? 'Sugerencias rápidas' : `Resultados (${filteredProducts.length})`}
+                                        <div className="max-h-96 min-w-0 flex-auto scroll-py-3 overflow-y-auto p-3">
+                                            <div className="px-2 pb-2 text-xs font-medium text-zinc-400">
+                                                {query === ''
+                                                    ? 'Catálogo disponible'
+                                                    : `Resultados encontrados (${filteredProducts.length})`}
                                             </div>
 
-                                            <div className="space-y-1">
+                                            <div className="divide-y divide-zinc-800/60">
                                                 {filteredProducts.map((product) => {
-                                                    const price = tipoCliente === 'turista'
-                                                        ? product.precioTurista
-                                                        : tipoCliente === 'personal'
-                                                            ? product.precioPersonal
-                                                            : product.precioVenta;
+                                                    const price =
+                                                        tipoCliente === 'turista'
+                                                            ? product.precioTurista
+                                                            : tipoCliente === 'personal'
+                                                              ? product.precioPersonal
+                                                              : product.precioVenta;
                                                     const outOfStock = product.stock <= 0;
 
                                                     return (
                                                         <ComboboxOption
                                                             key={product.id}
                                                             value={product}
-                                                            className="group flex cursor-pointer items-center justify-between rounded-xl p-3 select-none transition-all duration-200 border border-transparent data-focus:bg-lime-500/10 data-focus:border-lime-500/30 data-focus:text-white hover:bg-white/5"
+                                                            className="group flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 select-none transition-colors border-l-2 border-transparent data-focus:bg-zinc-800/70 data-focus:border-lime-400 hover:bg-zinc-800/40"
                                                         >
                                                             <div className="flex items-center gap-3 min-w-0 flex-1">
-                                                                <div className="relative h-10 w-10 shrink-0 rounded-lg bg-zinc-950 border border-white/10 p-1 flex items-center justify-center overflow-hidden">
+                                                                <div className="relative h-9 w-9 shrink-0 rounded-md bg-zinc-950 border border-zinc-800 p-1 flex items-center justify-center overflow-hidden">
                                                                     {product.imagen ? (
                                                                         <Image
-                                                                            width={40}
-                                                                            height={40}
+                                                                            width={36}
+                                                                            height={36}
                                                                             src={product.imagen}
                                                                             alt={product.nombre}
                                                                             className="h-full w-full object-contain"
@@ -142,26 +152,28 @@ const ModalSearchProduct = ({ productos, open, setOpen, tipoCliente, addItemOrde
                                                                 </div>
 
                                                                 <div className="min-w-0 flex-1">
-                                                                    <span className="block text-sm font-bold text-zinc-200 group-hover:text-white truncate">
+                                                                    <span className="block text-sm font-medium text-zinc-100 truncate">
                                                                         {product.nombre}
                                                                     </span>
-                                                                    <span className="block text-xs font-semibold text-lime-400 mt-0.5">
+                                                                    <span className="block text-xs font-semibold text-zinc-300 tabular-nums mt-0.5">
                                                                         {formatPrice(price)}
                                                                     </span>
                                                                 </div>
                                                             </div>
 
                                                             <div className="flex items-center gap-2 shrink-0 ml-3">
-                                                                <span className={clsx(
-                                                                    'text-[10px] font-extrabold px-2 py-0.5 rounded border uppercase',
-                                                                    outOfStock
-                                                                        ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
-                                                                        : 'bg-lime-500/10 text-lime-400 border-lime-500/20'
-                                                                )}>
-                                                                    {outOfStock ? 'Sin stock' : `${product.stock} un.`}
+                                                                <span
+                                                                    className={clsx(
+                                                                        'text-[11px] font-medium px-2 py-0.5 rounded tabular-nums',
+                                                                        outOfStock
+                                                                            ? 'bg-[#2c1a20] text-[#e5566f]'
+                                                                            : 'bg-[#1b2828] text-[#5fc39c]'
+                                                                    )}
+                                                                >
+                                                                    {outOfStock ? 'Agotado' : `${product.stock} un.`}
                                                                 </span>
                                                                 <ChevronRightIcon
-                                                                    className="h-4 w-4 text-zinc-500 group-data-focus:text-lime-400 group-data-focus:translate-x-0.5 transition-all"
+                                                                    className="h-4 w-4 text-zinc-500 group-data-focus:text-zinc-200 transition-colors"
                                                                     aria-hidden="true"
                                                                 />
                                                             </div>
@@ -173,43 +185,50 @@ const ModalSearchProduct = ({ productos, open, setOpen, tipoCliente, addItemOrde
 
                                         {/* Selected Product Detail Side Pane */}
                                         {activeOption && (
-                                            <div className="hidden sm:flex h-104 w-72 shrink-0 flex-col justify-between p-6 bg-zinc-950/40">
+                                            <div className="hidden sm:flex h-96 w-72 shrink-0 flex-col justify-between p-5 bg-zinc-950">
                                                 <div>
-                                                    <div className="relative w-full h-36 rounded-2xl bg-zinc-950 border border-white/10 p-3 flex items-center justify-center overflow-hidden mb-4 shadow-inner">
+                                                    <div className="relative w-full h-32 rounded-lg bg-zinc-900 border border-zinc-800 p-3 flex items-center justify-center overflow-hidden mb-4">
                                                         {activeOption.imagen ? (
                                                             <Image
                                                                 src={activeOption.imagen}
                                                                 alt={activeOption.nombre}
                                                                 className="h-full w-full object-contain"
-                                                                width={140}
-                                                                height={140}
+                                                                width={120}
+                                                                height={120}
                                                             />
                                                         ) : (
-                                                            <TagIcon className="h-10 w-10 text-zinc-600" />
+                                                            <TagIcon className="h-8 w-8 text-zinc-600" />
                                                         )}
                                                     </div>
 
-                                                    <h3 className="text-base font-extrabold text-white leading-tight">
+                                                    <h3 className="text-sm font-semibold text-zinc-100 leading-snug">
                                                         {activeOption.nombre}
                                                     </h3>
 
-                                                    <dl className="mt-4 space-y-2.5 text-xs border-t border-white/10 pt-3">
+                                                    <dl className="mt-4 space-y-2 text-xs border-t border-zinc-800 pt-3">
                                                         <div className="flex justify-between items-center">
-                                                            <dt className="text-zinc-400 font-medium">Tarifa ({tipoCliente === 'turista' ? 'Huésped' : tipoCliente === 'personal' ? 'Personal' : 'General'})</dt>
-                                                            <dd className="font-extrabold text-lime-400 text-sm">
+                                                            <dt className="text-zinc-400">
+                                                                Tarifa ({tipoCliente === 'turista' ? 'Huésped' : tipoCliente === 'personal' ? 'Personal' : 'General'})
+                                                            </dt>
+                                                            <dd className="font-semibold text-zinc-100 text-sm tabular-nums">
                                                                 {formatPrice(
                                                                     tipoCliente === 'turista'
                                                                         ? activeOption.precioTurista
                                                                         : tipoCliente === 'personal'
-                                                                            ? activeOption.precioPersonal
-                                                                            : activeOption.precioVenta
+                                                                          ? activeOption.precioPersonal
+                                                                          : activeOption.precioVenta
                                                                 )}
                                                             </dd>
                                                         </div>
                                                         <div className="flex justify-between items-center">
-                                                            <dt className="text-zinc-400 font-medium">Stock Disponible</dt>
-                                                            <dd className={clsx('font-bold', activeOption.stock > 0 ? 'text-zinc-200' : 'text-rose-400')}>
-                                                                {activeOption.stock} unidades
+                                                            <dt className="text-zinc-400">Stock disponible</dt>
+                                                            <dd
+                                                                className={clsx(
+                                                                    'font-medium tabular-nums',
+                                                                    activeOption.stock > 0 ? 'text-zinc-200' : 'text-[#e5566f]'
+                                                                )}
+                                                            >
+                                                                {activeOption.stock} un.
                                                             </dd>
                                                         </div>
                                                     </dl>
@@ -219,17 +238,17 @@ const ModalSearchProduct = ({ productos, open, setOpen, tipoCliente, addItemOrde
                                                     type="button"
                                                     disabled={activeOption.stock <= 0}
                                                     className={clsx(
-                                                        'w-full py-3 px-4 rounded-xl text-xs font-extrabold transition-all duration-200 flex items-center justify-center gap-2 shadow-lg cursor-pointer',
+                                                        'w-full h-9 px-4 rounded-md text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer',
                                                         activeOption.stock <= 0
-                                                            ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed border border-white/5'
-                                                            : 'bg-linear-to-r from-lime-500 to-lime-400 text-zinc-950 hover:from-lime-400 hover:to-lime-300 shadow-lime-500/20 hover:scale-[1.02] active:scale-[0.98]'
+                                                            ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
+                                                            : 'bg-lime-400 hover:bg-lime-300 text-zinc-950'
                                                     )}
                                                     onClick={(e) => {
                                                         e.preventDefault();
                                                         if (tipoCliente === '') {
                                                             addToast({
-                                                                title: 'Seleccione Tipo de Cliente',
-                                                                description: 'Debe elegir el tipo de tarifa en la vista principal',
+                                                                title: 'Seleccione tarifa de cliente',
+                                                                description: 'Elija Huésped Hotel o Personal antes de agregar productos',
                                                                 color: 'warning',
                                                                 timeout: 2000,
                                                             });
@@ -238,18 +257,18 @@ const ModalSearchProduct = ({ productos, open, setOpen, tipoCliente, addItemOrde
                                                         addItemOrden(activeOption);
                                                     }}
                                                 >
-                                                    <SparklesIcon className="h-4 w-4" />
-                                                    <span>Agregar al Carrito</span>
+                                                    <PlusIcon className="h-3.5 w-3.5" />
+                                                    <span>Agregar a comanda</span>
                                                 </button>
                                             </div>
                                         )}
                                     </ComboboxOptions>
                                 ) : (
-                                    <div className="px-6 py-16 text-center">
-                                        <ShoppingBagIcon className="mx-auto h-10 w-10 text-zinc-600 mb-3" />
-                                        <p className="text-sm font-bold text-white">No se encontró ningún producto</p>
+                                    <div className="px-6 py-12 text-center">
+                                        <ShoppingBagIcon className="mx-auto h-8 w-8 text-zinc-600 mb-2" />
+                                        <p className="text-sm font-semibold text-zinc-200">Sin coincidencias en el catálogo</p>
                                         <p className="mt-1 text-xs text-zinc-400 max-w-sm mx-auto">
-                                            No se encontraron resultados para &quot;{query}&quot;. Intente buscar con otro nombre.
+                                            No se encontraron productos para &ldquo;{query}&rdquo;.
                                         </p>
                                     </div>
                                 )}

@@ -185,7 +185,8 @@ function getDefaultDateStrings(): { start: string; end: string } {
 export default function FiltroClientes({ empresa, paises }: FiltroClientesProps) {
     const initialLoadRef = useRef(false);
 
-    // Two Independent Date Inputs State (YYYY-MM-DD in local time)
+    // Two Independent Date Inputs State (YYYY-MM-DD in local time, capped at today)
+    const maxTodayStr = useMemo(() => toInputDateString(new Date()), []);
     const [fechaInicio, setFechaInicio] = useState<string>(() => getDefaultDateStrings().start);
     const [fechaFin, setFechaFin] = useState<string>(() => getDefaultDateStrings().end);
     const [activePreset, setActivePreset] = useState<DatePresetKey>('week');
@@ -243,6 +244,19 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                 return;
             }
 
+            // Cap future dates at today (no future dates allowed)
+            const todayLimit = parseLocalInputDate(maxTodayStr);
+            if (todayLimit) {
+                if (finDate.getTime() > todayLimit.getTime()) {
+                    finDate = todayLimit;
+                    setFechaFin(maxTodayStr);
+                }
+                if (inicioDate.getTime() > todayLimit.getTime()) {
+                    inicioDate = todayLimit;
+                    setFechaInicio(maxTodayStr);
+                }
+            }
+
             // Auto-normalize if start date is after end date
             if (inicioDate.getTime() > finDate.getTime()) {
                 const temp = inicioDate;
@@ -289,7 +303,7 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                 setLoading(false);
             }
         },
-        []
+        [maxTodayStr]
     );
 
     // Load initial 7-day window automatically on first mount; if empty, widen once to current year
@@ -422,8 +436,8 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                     huesped.motivoViaje === 'turismo' || huesped.motivoViaje === 'negocios'
                         ? huesped.motivoViaje
                         : huesped.motivoViaje
-                          ? 'otros'
-                          : 'turismo';
+                            ? 'otros'
+                            : 'turismo';
 
                 const cardData: GuestCardData = {
                     nombreCompleto: huesped.nombreCompleto || '',
@@ -683,15 +697,13 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                 `"${h.numeroDocumento || ''}"`,
                 `"${h.habitacion?.numero || ''}"`,
                 `"${h.habitacion?.tipoHabitacion?.nombre || ''}"`,
-                `"${
-                    h.estadias?.fechaEntrada
-                        ? new Date(h.estadias.fechaEntrada).toLocaleDateString('es-PE')
-                        : ''
+                `"${h.estadias?.fechaEntrada
+                    ? new Date(h.estadias.fechaEntrada).toLocaleDateString('es-PE')
+                    : ''
                 }"`,
-                `"${
-                    h.estadias?.fechaSalida
-                        ? new Date(h.estadias.fechaSalida).toLocaleDateString('es-PE')
-                        : ''
+                `"${h.estadias?.fechaSalida
+                    ? new Date(h.estadias.fechaSalida).toLocaleDateString('es-PE')
+                    : ''
                 }"`,
                 nights,
                 `"${h.estadias?.checkOut ? 'Check-out' : 'En habitación'}"`,
@@ -888,8 +900,8 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                 {huesped.procedencia
                                     ? `Desde ${huesped.procedencia}`
                                     : nacional
-                                      ? 'Nacional'
-                                      : 'Extranjero'}
+                                        ? 'Nacional'
+                                        : 'Extranjero'}
                             </span>
                         </div>
                     );
@@ -1079,10 +1091,13 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                     id="filtro-fecha-inicio"
                                     type="date"
                                     value={fechaInicio}
-                                    max={fechaFin || undefined}
+                                    max={fechaFin && fechaFin <= maxTodayStr ? fechaFin : maxTodayStr}
                                     onChange={(e) => {
+                                        const val = e.target.value;
                                         setActivePreset('custom');
-                                        setFechaInicio(e.target.value);
+                                        setFechaInicio(
+                                            val && val > maxTodayStr ? maxTodayStr : val
+                                        );
                                     }}
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter') {
@@ -1090,7 +1105,7 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                             handleConsultar();
                                         }
                                     }}
-                                    className="w-full h-9 px-3 rounded-md bg-zinc-950 border border-zinc-800 hover:border-zinc-700 focus:border-lime-400 text-xs font-medium text-zinc-100 tabular-nums outline-none transition-colors [color-scheme:dark]"
+                                    className="w-full h-9 px-3 rounded-md bg-zinc-950 border border-zinc-800 hover:border-zinc-700 focus:border-lime-400 text-xs font-medium text-zinc-100 tabular-nums outline-none transition-colors scheme-dark"
                                 />
                             </div>
 
@@ -1108,9 +1123,13 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                     type="date"
                                     value={fechaFin}
                                     min={fechaInicio || undefined}
+                                    max={maxTodayStr}
                                     onChange={(e) => {
+                                        const val = e.target.value;
                                         setActivePreset('custom');
-                                        setFechaFin(e.target.value);
+                                        setFechaFin(
+                                            val && val > maxTodayStr ? maxTodayStr : val
+                                        );
                                     }}
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter') {
@@ -1118,7 +1137,7 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                             handleConsultar();
                                         }
                                     }}
-                                    className="w-full h-9 px-3 rounded-md bg-zinc-950 border border-zinc-800 hover:border-zinc-700 focus:border-lime-400 text-xs font-medium text-zinc-100 tabular-nums outline-none transition-colors [color-scheme:dark]"
+                                    className="w-full h-9 px-3 rounded-md bg-zinc-950 border border-zinc-800 hover:border-zinc-700 focus:border-lime-400 text-xs font-medium text-zinc-100 tabular-nums outline-none transition-colors scheme-dark"
                                 />
                             </div>
 
@@ -1179,7 +1198,7 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                     </>
                                 ) : (
                                     <>
-                                        <MagnifyingGlassIcon className="w-4 h-4 stroke-[2]" />
+                                        <MagnifyingGlassIcon className="w-4 h-4 stroke-2" />
                                         <span>Consultar rango</span>
                                     </>
                                 )}
@@ -1590,9 +1609,9 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                 const habNum = huesped.habitacion?.numero;
                                 const fechaIn = huesped.estadias?.fechaEntrada
                                     ? new Date(huesped.estadias.fechaEntrada).toLocaleDateString(
-                                          'es-PE',
-                                          { day: '2-digit', month: 'short' }
-                                      )
+                                        'es-PE',
+                                        { day: '2-digit', month: 'short' }
+                                    )
                                     : '';
                                 return (
                                     <div

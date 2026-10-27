@@ -1,17 +1,20 @@
 {
  "version": 1,
  "kind": "app",
- "at": "2026-10-26T21:09:59.898Z",
- "seed": 560906668,
+ "at": "2026-10-26T23:56:46.440Z",
+ "seed": 1215890385,
  "input": {
   "kind": "smb-admin",
-  "brief": "Hotel Sol del Oriente reservation management and room timeline",
+  "brief": "Registro y control de comprobantes de pago (tickets, boletas, facturas) del Hotel Sol del Oriente",
   "theme": "dark",
   "screens": [
-   "overview"
+   "list"
   ],
-  "keep": [],
-  "style": null
+  "keep": [
+   "palette",
+   "type"
+  ],
+  "style": "data-terminal"
  },
  "style": {
   "id": "data-terminal",
@@ -131,20 +134,21 @@
  },
  "screens": [
   {
-   "name": "overview",
+   "name": "list",
    "pattern": {
-    "id": "kpi-strip-chart-rail",
-    "name": "KPI strip, main chart and a side rail",
-    "screen": "overview",
+    "id": "table-filter-bar",
+    "name": "Table with tabs and a filter bar",
+    "screen": "list",
     "kinds": [
-     "creator",
-     "smb-admin",
      "community",
-     "analytics"
+     "devtools",
+     "commerce",
+     "support",
+     "smb-admin"
     ],
-    "basis": "a newsletter home; a community overview",
-    "blueprint": "Title row: a 24px noun or the product's name at 600-700, an optional 14-16px grey line under it, and the one primary action on the right, bottom-aligned with that line. 16-24px below, the scope row: section tabs and the date range in one row of 32-36px controls, or a 48px segmented track with the range select inside its right end. Then a grid of 1fr and a fixed 384px rail with a 24px gap. Main column: one KPI container split by 1px dividers into 3-5 equal cells (14px grey label, 24px value at 400-600, a 12px caption naming the baseline and window), then the main chart card, which is the largest thing on the screen, then the next card, all 16px apart. Rail: 16px headings outside their cards, 8px above each and 16px after the previous card; a recent-items list of 3-5 rows on a 45px pitch with 1px rules, closed by a 30px outlined 'View all' button instead of pagination. The rail starts level with the first card, not with the title.",
-    "phone": "The rail moves below the main column; the KPI container becomes a 2-column grid; tabs scroll inside their own row."
+    "basis": "an events back office, a tracks studio, a sessions overview",
+    "blueprint": "Title row: an 18-24px title on the left, at most an outlined secondary and the one primary (36px) on the right. Underline tabs for the list's states on a full-width 1px rule with a 2px indicator as wide as the label; 22-32px below, the toolbar: a search of about 252-316 x 32-36 on the left, the count ('7 events') and the sort on the right. The table sits on the panel or page ground with no card around it: a header of 12-13px grey sentence-case labels with no fill and no rule, rows on a 48-56px pitch for one line or 72-92px with a thumbnail (media height plus 24-32px), 1px rules 3-7% darker than the ground or no rules at all, the identity column given the most width, numbers right-aligned in tabular figures with the unit muted ('5 /10'), one status mark per row and one kebab at the far right. Drop a column that is empty in every row (a blank co-host column left a 300px dead band). On an overview, cap the rows and link to the full list; on the full list, state the total and load more at the end.",
+    "phone": "Rows become two-line items: identity and the key number on line 1, the secondary fields in 13px grey on line 2, the kebab at the right. Tabs scroll in their own row; the search becomes a full-width field."
    }
   }
  ]

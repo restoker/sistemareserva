@@ -1,7 +1,7 @@
 'use client';
 
 import type { Selection, SortDescriptor } from "@heroui/react";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import {
     Table,
     TableHeader,
@@ -9,8 +9,6 @@ import {
     TableBody,
     TableRow,
     TableCell,
-    Input,
-    Button,
     DropdownTrigger,
     Dropdown,
     DropdownMenu,
@@ -21,43 +19,73 @@ import {
 } from "@heroui/react";
 import { Huesped, Pais } from "@/interfaces";
 import {
-    UserGroupIcon,
-    IdentificationIcon,
-    GlobeAmericasIcon,
     MagnifyingGlassIcon,
-    PlusIcon,
     EllipsisVerticalIcon,
     PencilSquareIcon,
     PrinterIcon,
-    PhoneIcon,
-    EnvelopeIcon,
-    ChatBubbleBottomCenterTextIcon,
-    DocumentTextIcon,
+    ArrowDownTrayIcon,
+    XMarkIcon,
 } from "@heroicons/react/24/outline";
-import { motion } from "framer-motion";
 import {
     GuestCardData,
     printTarjetaPdf,
 } from "@/app/(home)/dashboard/recepcion/ocupado/[id]/tarjeta/_ui/tarjetaRegistroPdf";
 import { getNationality as resolveNationality } from "@/lib/nacionalidades";
+import type {
+    HuespedesKpiSummary,
+    HuespedSegmentFilter,
+    HuespedSortColumn,
+} from "@/server/actions/huesped/get-huespedes-paginated-action";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import clsx from "clsx";
 
 export function capitalize(s: string) {
     return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "";
 }
 
 export const columns = [
-    { name: "TIPO HUÉSPED", uid: "tipo huesped", sortable: true },
-    { name: "TIPO DOC.", uid: "tipo documento", sortable: true },
-    { name: "DOCUMENTO", uid: "documento", sortable: true },
-    { name: "NOMBRE COMPLETO", uid: "nombre", sortable: true },
-    { name: "TELÉFONO", uid: "telefono", sortable: true },
-    { name: "CORREO ELECTRÓNICO", uid: "email", sortable: true },
-    { name: "PAÍS DE ORIGEN", uid: "pais", sortable: true },
-    { name: "OBSERVACIONES", uid: "observacion", sortable: true },
-    { name: "ACCIONES", uid: "actions" },
+    { name: "Huésped", uid: "nombre", sortable: true },
+    { name: "Identificación", uid: "documento", sortable: true },
+    { name: "Procedencia", uid: "pais", sortable: true },
+    { name: "Última estadía", uid: "habitacion", sortable: true },
+    { name: "Contacto", uid: "telefono", sortable: true },
+    { name: "Observaciones", uid: "observacion", sortable: true },
+    { name: "Acciones", uid: "actions" },
 ];
 
-const INITIAL_VISIBLE_COLUMNS = ["tipo huesped", "tipo documento", "documento", "nombre", "telefono", "email", "pais", "observacion", "actions"];
+const INITIAL_VISIBLE_COLUMNS = [
+    "nombre",
+    "documento",
+    "pais",
+    "habitacion",
+    "telefono",
+    "observacion",
+    "actions",
+];
+
+// Pale dark identity tints spaced ~60 degrees apart (references/app-screens.md: "Its people and objects as themselves")
+const AVATAR_TINTS = [
+    "bg-[#1b2828] text-[#5fc39c] border-[#253838]",
+    "bg-[#1a2230] text-[#7aa8e8] border-[#243044]",
+    "bg-[#2a2416] text-[#d9a441] border-[#3a321f]",
+    "bg-[#281d24] text-[#d88ca8] border-[#382933]",
+    "bg-[#1f261b] text-[#94c973] border-[#2c3626]",
+    "bg-[#261f1b] text-[#d69874] border-[#362c26]",
+];
+
+function getInitials(name?: string | null): string {
+    if (!name) return "H";
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return "H";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function isNationalGuest(pais?: string | null): boolean {
+    if (!pais) return true;
+    const norm = pais.trim().toLowerCase();
+    return norm === "" || norm === "pe" || norm === "per" || norm === "peru" || norm === "perú";
+}
 
 export interface Empresa {
     nombre?: string | null;
@@ -75,73 +103,187 @@ interface TableClientesProps {
     huespedes: Huesped[];
     empresa?: Empresa | null;
     paises?: Pais[] | null;
+    summary?: HuespedesKpiSummary;
+    filteredTotal?: number;
+    currentPage?: number;
+    pageSize?: number;
+    totalPages?: number;
+    initialSegment?: HuespedSegmentFilter;
+    initialDocType?: string;
+    initialQuery?: string;
+    initialSortColumn?: HuespedSortColumn;
+    initialSortDirection?: "ascending" | "descending";
 }
 
-const TableClientes = ({ huespedes, empresa, paises }: TableClientesProps) => {
-    const [filterValue, setFilterValue] = useState("");
+const TableClientes = ({
+    huespedes,
+    empresa,
+    paises,
+    summary,
+    filteredTotal,
+    currentPage = 1,
+    pageSize = 10,
+    totalPages = 1,
+    initialSegment = "todos",
+    initialDocType = "all",
+    initialQuery = "",
+    initialSortColumn = "id",
+    initialSortDirection = "descending",
+}: TableClientesProps) => {
+    const router = useRouter();
+    const pathname = usePathname();
+    const searchParams = useSearchParams();
+    const [isPending, startTransition] = useTransition();
+
+    const [filterValue, setFilterValue] = useState(initialQuery);
     const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
     const [visibleColumns] = useState<Selection>(new Set(INITIAL_VISIBLE_COLUMNS));
-    const [rowsPerPage, setRowsPerPage] = useState(10);
-    const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-        column: "nombre",
-        direction: "ascending",
-    });
-
-    const [page, setPage] = useState(1);
-
-    const hasSearchFilter = Boolean(filterValue);
-
-    // Calculate metrics
-    const totalHuespedes = huespedes.length;
-    const totalDocTypes = useMemo(() => {
-        const set = new Set(huespedes.map(h => h.tipoDocumento?.nombre).filter(Boolean));
-        return set.size;
-    }, [huespedes]);
-
-    const totalPaises = useMemo(() => {
-        const set = new Set(huespedes.map(h => h.pais).filter(Boolean));
-        return set.size;
-    }, [huespedes]);
-
-    const headerColumns = useMemo(() => {
-        if (visibleColumns === "all") return columns;
-        return columns.filter((column) => Array.from(visibleColumns).includes(column.uid));
-    }, [visibleColumns]);
-
-    const filteredItems = useMemo(() => {
-        let filteredUsers = [...huespedes];
-
-        if (hasSearchFilter) {
-            filteredUsers = filteredUsers.filter((user) =>
-                (user.nombreCompleto || "").toLowerCase().includes(filterValue.toLowerCase()) ||
-                (user.numeroDocumento || "").toLowerCase().includes(filterValue.toLowerCase()) ||
-                (user.telefono || "").toLowerCase().includes(filterValue.toLowerCase()) ||
-                (user.email || "").toLowerCase().includes(filterValue.toLowerCase()) ||
-                (user.pais || "").toLowerCase().includes(filterValue.toLowerCase())
-            );
-        }
-
-        return filteredUsers;
-    }, [huespedes, filterValue, hasSearchFilter]);
-
-    const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
-
-    const items = useMemo(() => {
-        const start = (page - 1) * rowsPerPage;
-        const end = start + rowsPerPage;
-        return filteredItems.slice(start, end);
-    }, [page, filteredItems, rowsPerPage]);
-
-    const sortedItems = useMemo(() => {
-        return [...items].sort((a: Huesped, b: Huesped) => {
-            const first = (a[sortDescriptor.column as keyof Huesped] || "") as string;
-            const second = (b[sortDescriptor.column as keyof Huesped] || "") as string;
-            const cmp = first < second ? -1 : first > second ? 1 : 0;
-            return sortDescriptor.direction === "descending" ? -cmp : cmp;
-        });
-    }, [sortDescriptor, items]);
-
     const [printingGuestId, setPrintingGuestId] = useState<number | null>(null);
+    const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    // Derive base view state directly from server props and layer optimistic updates via useOptimistic
+    const serverView = useMemo(
+        () => ({
+            segment: initialSegment,
+            docType: initialDocType,
+            rowsPerPage: pageSize,
+            page: currentPage,
+            sortColumn: initialSortColumn,
+            sortDirection: initialSortDirection,
+        }),
+        [
+            initialSegment,
+            initialDocType,
+            pageSize,
+            currentPage,
+            initialSortColumn,
+            initialSortDirection,
+        ]
+    );
+
+    const [optimisticView, setOptimisticView] = useOptimistic(
+        serverView,
+        (state, updates: Partial<typeof serverView>) => ({ ...state, ...updates })
+    );
+
+    const {
+        segment: segmentFilter,
+        docType: docTypeFilter,
+        rowsPerPage,
+        page,
+    } = optimisticView;
+
+    const sortDescriptor = useMemo<SortDescriptor>(
+        () => ({
+            column: optimisticView.sortColumn,
+            direction: optimisticView.sortDirection,
+        }),
+        [optimisticView.sortColumn, optimisticView.sortDirection]
+    );
+
+    // Helper to push updated query parameters to the server route
+    const navigateWithParams = useCallback(
+        (
+            updates: Partial<{
+                page: number;
+                pageSize: number;
+                segment: HuespedSegmentFilter;
+                docType: string;
+                q: string;
+                sort: HuespedSortColumn;
+                dir: "ascending" | "descending";
+            }>
+        ) => {
+            const params = new URLSearchParams(searchParams?.toString() || "");
+
+            const nextSegment = updates.segment ?? segmentFilter;
+            const nextDocType = updates.docType ?? docTypeFilter;
+            const nextQuery = updates.q !== undefined ? updates.q : filterValue;
+            const nextPageSize = updates.pageSize ?? rowsPerPage;
+            const nextPage = updates.page ?? page;
+            const nextSort =
+                updates.sort ?? (optimisticView.sortColumn || "id");
+            const nextDir =
+                updates.dir ?? (optimisticView.sortDirection || "descending");
+
+            if (nextSegment && nextSegment !== "todos") {
+                params.set("segment", nextSegment);
+            } else {
+                params.delete("segment");
+            }
+
+            if (nextDocType && nextDocType !== "all") {
+                params.set("docType", nextDocType);
+            } else {
+                params.delete("docType");
+            }
+
+            if (nextQuery && nextQuery.trim() !== "") {
+                params.set("q", nextQuery.trim());
+            } else {
+                params.delete("q");
+            }
+
+            if (nextPageSize !== 10) {
+                params.set("pageSize", String(nextPageSize));
+            } else {
+                params.delete("pageSize");
+            }
+
+            if (nextPage > 1) {
+                params.set("page", String(nextPage));
+            } else {
+                params.delete("page");
+            }
+
+            if (nextSort !== "id" || nextDir !== "descending") {
+                params.set("sort", nextSort);
+                params.set("dir", nextDir);
+            } else {
+                params.delete("sort");
+                params.delete("dir");
+            }
+
+            const qs = params.toString();
+            startTransition(() => {
+                setOptimisticView({
+                    segment: nextSegment,
+                    docType: nextDocType,
+                    rowsPerPage: nextPageSize,
+                    page: nextPage,
+                    sortColumn: nextSort,
+                    sortDirection: nextDir,
+                });
+                router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+            });
+        },
+        [
+            searchParams,
+            segmentFilter,
+            docTypeFilter,
+            filterValue,
+            rowsPerPage,
+            page,
+            optimisticView.sortColumn,
+            optimisticView.sortDirection,
+            pathname,
+            router,
+            setOptimisticView,
+        ]
+    );
+
+    const handleSearchInputChange = useCallback(
+        (value: string) => {
+            setFilterValue(value);
+            if (searchTimeoutRef.current) {
+                clearTimeout(searchTimeoutRef.current);
+            }
+            searchTimeoutRef.current = setTimeout(() => {
+                navigateWithParams({ q: value, page: 1 });
+            }, 300);
+        },
+        [navigateWithParams]
+    );
 
     const getNombrePais = useCallback(
         (abreviatura?: string | null): string => {
@@ -156,13 +298,95 @@ const TableClientes = ({ huespedes, empresa, paises }: TableClientesProps) => {
         [paises]
     );
 
+    // Use SQL-aggregated summary provided by the server (with local fallback if rendered standalone)
+    const metrics: HuespedesKpiSummary = useMemo(() => {
+        if (summary) return summary;
+
+        const total = huespedes.length;
+        let nacionales = 0;
+        let extranjeros = 0;
+        let empresas = 0;
+        let naturales = 0;
+        let conEstadia = 0;
+        let conContacto = 0;
+        let conObservacion = 0;
+        const foreignCountries = new Set<string>();
+        const docTypesMap = new Map<string, { id: string; nombre: string; count: number }>();
+
+        huespedes.forEach((h) => {
+            if (isNationalGuest(h.pais)) {
+                nacionales += 1;
+            } else {
+                extranjeros += 1;
+                foreignCountries.add(getNombrePais(h.pais).toLowerCase());
+            }
+
+            if (h.tipoHuesped === "empresa" || Boolean(h.facurarRazonSocial)) {
+                empresas += 1;
+            } else {
+                naturales += 1;
+            }
+
+            if (h.habitacion?.numero != null || h.estadias != null) {
+                conEstadia += 1;
+            }
+
+            if (
+                (h.telefono && h.telefono.trim() !== "") ||
+                (h.email && h.email.trim() !== "")
+            ) {
+                conContacto += 1;
+            }
+
+            if (h.observation && h.observation.trim() !== "") {
+                conObservacion += 1;
+            }
+
+            const docName = (h.tipoDocumento?.nombre || "DNI").trim().toUpperCase();
+            const docId = h.tipoDocumento?.id || docName;
+            const prev = docTypesMap.get(docName);
+            docTypesMap.set(docName, {
+                id: docId,
+                nombre: docName,
+                count: (prev?.count ?? 0) + 1,
+            });
+        });
+
+        const nacionalesPct = total > 0 ? Math.round((nacionales / total) * 100) : 0;
+
+        return {
+            total,
+            nacionales,
+            extranjeros,
+            nacionalesPct,
+            paisesUnicos: foreignCountries.size + (nacionales > 0 ? 1 : 0),
+            foreignCountriesCount: foreignCountries.size,
+            empresas,
+            naturales,
+            conEstadia,
+            conContacto,
+            conObservacion,
+            docTypes: Array.from(docTypesMap.values()).sort((a, b) => b.count - a.count),
+        };
+    }, [summary, huespedes, getNombrePais]);
+
+    const headerColumns = useMemo(() => {
+        if (visibleColumns === "all") return columns;
+        return columns.filter((column) => Array.from(visibleColumns).includes(column.uid));
+    }, [visibleColumns]);
+
+    const totalMatchingRows = filteredTotal ?? huespedes.length;
+    const rangeStart = totalMatchingRows === 0 ? 0 : (page - 1) * rowsPerPage + 1;
+    const rangeEnd = Math.min(page * rowsPerPage, totalMatchingRows);
+
     const handlePrintTarjeta = useCallback(
         async (huesped: Huesped) => {
             try {
                 setPrintingGuestId(huesped.id);
                 const paisNombre = getNombrePais(huesped.pais);
                 const defaultGentilicio = huesped.genero === "F" ? "Peruana" : "Peruano";
-                const nacionalidad = resolveNationality(huesped.pais, huesped.genero) || defaultGentilicio;
+                const nacionalidad =
+                    resolveNationality(huesped.pais, huesped.genero) || defaultGentilicio;
                 const docTipoName = huesped.tipoDocumento?.nombre || "DNI";
                 const habNumero = huesped.habitacion?.numero || "";
                 const habTipo = huesped.habitacion?.tipoHabitacion?.nombre || "";
@@ -172,11 +396,10 @@ const TableClientes = ({ huespedes, empresa, paises }: TableClientesProps) => {
                     huesped.motivoViaje === "turismo" || huesped.motivoViaje === "negocios"
                         ? huesped.motivoViaje
                         : huesped.motivoViaje
-                            ? "otros"
-                            : "turismo";
+                          ? "otros"
+                          : "turismo";
 
                 const cardData: GuestCardData = {
-                    // Guest data
                     nombreCompleto: huesped.nombreCompleto || "",
                     numeroDocumento: huesped.numeroDocumento || "",
                     tipoDocumentoNombre: docTipoName,
@@ -203,7 +426,6 @@ const TableClientes = ({ huespedes, empresa, paises }: TableClientesProps) => {
                     tarjetaCreditoNumero: "",
                     contactoEmergencia: huesped.telefono || "",
 
-                    // Stay data
                     fechaEntrada: huesped.estadias?.fechaEntrada || new Date(),
                     fechaSalida: huesped.estadias?.fechaSalida || new Date(),
                     horaEntrada: "",
@@ -212,20 +434,25 @@ const TableClientes = ({ huespedes, empresa, paises }: TableClientesProps) => {
                     tipoHabitacion: habTipo,
                     numeroFolio: String(huesped.id).padStart(6, "0"),
 
-                    // Hotel Info
                     empresaImagen: empresa?.logo || "",
                     empresaNombre: empresa?.nombre || 'HOTEL "SOL DEL ORIENTE"',
                     empresaRazonSocial: empresa?.razonSocial || "SOL DEL CUSCO PERÚ S.R.L.",
-                    empresaSlogan: empresa?.slogan || "Disfrute la Excelencia de Nuestro Servicio",
-                    empresaDireccion: empresa?.direccion || "AV. TULLUMAYO N° 872 - CUSCO",
+                    empresaSlogan:
+                        empresa?.slogan || "Disfrute la Excelencia de Nuestro Servicio",
+                    empresaDireccion:
+                        empresa?.direccion || "AV. TULLUMAYO N° 872 - CUSCO",
                     empresaTelefono: empresa?.telefono || "084 233990",
                     empresaEmail: empresa?.email || "hsolorientecusco@gmail.com",
                     empresaRuc: empresa?.ruc || "20564517659",
                 };
 
                 await printTarjetaPdf(cardData);
-            } catch (error) {
-                // console.error("Error al imprimir tarjeta de registro:", error);
+            } catch {
+                addToast({
+                    title: "Error de impresión",
+                    description: "No se pudo generar la tarjeta de registro del huésped.",
+                    color: "danger",
+                });
             } finally {
                 setPrintingGuestId(null);
             }
@@ -233,349 +460,795 @@ const TableClientes = ({ huespedes, empresa, paises }: TableClientesProps) => {
         [empresa, getNombrePais]
     );
 
-    const renderCell = useCallback((huesped: Huesped, columnKey: React.Key) => {
-        switch (columnKey) {
-            case "tipo huesped":
-                return (
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-lime-500/10 border border-lime-500/20 text-lime-400 text-xs font-semibold capitalize">
-                        <UserGroupIcon className="w-3.5 h-3.5" />
-                        <span>{huesped.tipoHuesped || 'Huésped Standard'}</span>
-                    </div>
-                );
+    const handleExportCSV = useCallback(() => {
+        if (huespedes.length === 0) return;
+        const headers = [
+            "Folio",
+            "Nombre Completo",
+            "Tipo Huésped",
+            "Tipo Documento",
+            "N° Documento",
+            "País",
+            "Habitación",
+            "Teléfono",
+            "Correo Electrónico",
+            "Observaciones",
+        ];
+        const rows = huespedes.map((h) => [
+            String(h.id).padStart(6, "0"),
+            `"${(h.nombreCompleto || "").replace(/"/g, '""')}"`,
+            `"${h.tipoHuesped || "natural"}"`,
+            `"${h.tipoDocumento?.nombre || "DNI"}"`,
+            `"${h.numeroDocumento || ""}"`,
+            `"${getNombrePais(h.pais)}"`,
+            `"${h.habitacion?.numero || ""}"`,
+            `"${h.telefono || ""}"`,
+            `"${h.email || ""}"`,
+            `"${(h.observation || "").replace(/"/g, '""')}"`,
+        ]);
+        const csvContent =
+            "data:text/csv;charset=utf-8," +
+            [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute(
+            "download",
+            `Padron_Huespedes_P${page}_${new Date().toISOString().slice(0, 10)}.csv`
+        );
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }, [huespedes, getNombrePais, page]);
 
-            case "tipo documento":
-                return (
-                    <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zinc-950/80 border border-zinc-800 text-zinc-300 text-[11px] font-mono uppercase">
-                        <DocumentTextIcon className="w-3.5 h-3.5 text-zinc-500" />
-                        <span>{huesped.tipoDocumento?.nombre || 'Doc.'}</span>
-                    </div>
-                );
+    const handleSegmentSelect = useCallback(
+        (seg: HuespedSegmentFilter) => {
+            navigateWithParams({ segment: seg, page: 1 });
+        },
+        [navigateWithParams]
+    );
 
-            case "documento":
-                return (
-                    <div className="font-mono text-xs font-bold text-zinc-100 bg-zinc-950/60 px-2.5 py-1 rounded-lg border border-zinc-800/80 inline-block">
-                        {huesped.numeroDocumento || 'S/N'}
-                    </div>
-                );
+    const handleDocTypeChange = useCallback(
+        (e: React.ChangeEvent<HTMLSelectElement>) => {
+            const val = e.target.value;
+            navigateWithParams({ docType: val, page: 1 });
+        },
+        [navigateWithParams]
+    );
 
-            case "nombre":
-                return (
-                    <div className="flex flex-col">
-                        <span className="text-xs font-bold text-zinc-100 capitalize">
-                            {huesped.nombreCompleto}
-                        </span>
-                        <span className="text-[11px] text-zinc-500 font-mono">
-                            ID: {huesped.id ? `${String(huesped.id).slice(0, 8)}` : 'N/A'}
-                        </span>
-                    </div>
-                );
-
-            case "telefono":
-                return (
-                    <div className="flex items-center gap-1.5 text-xs text-zinc-300">
-                        <PhoneIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-                        <span>{huesped.telefono || 'Sin teléfono'}</span>
-                    </div>
-                );
-
-            case "email":
-                return (
-                    <div className="flex items-center gap-1.5 text-xs text-zinc-300">
-                        <EnvelopeIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-                        <span className="truncate max-w-[180px]">{huesped.email || 'Sin correo'}</span>
-                    </div>
-                );
-
-            case "pais":
-                return (
-                    <div className="inline-flex items-center gap-1.5 text-xs text-zinc-300 capitalize">
-                        <GlobeAmericasIcon className="w-3.5 h-3.5 text-lime-400 shrink-0" />
-                        <span>{huesped.pais || 'No especificado'}</span>
-                    </div>
-                );
-
-            case "observacion":
-                return (
-                    <div className="flex items-center gap-1.5 text-xs text-zinc-400 italic max-w-[200px] truncate">
-                        <ChatBubbleBottomCenterTextIcon className="w-3.5 h-3.5 text-zinc-600 shrink-0" />
-                        <span>{huesped.observation || 'Sin observaciones'}</span>
-                    </div>
-                );
-
-            case "actions": {
-                const isPrintingThis = printingGuestId === huesped.id;
-                return (
-                    <Dropdown
-                        classNames={{
-                            content: "bg-zinc-900 border border-zinc-800 text-zinc-100 min-w-[170px]"
-                        }}
-                    >
-                        <DropdownTrigger>
-                            <Button
-                                isIconOnly
-                                size="sm"
-                                variant="light"
-                                className="text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 rounded-lg cursor-pointer"
-                            >
-                                <EllipsisVerticalIcon className="w-5 h-5" />
-                            </Button>
-                        </DropdownTrigger>
-                        <DropdownMenu aria-label="Acciones de cliente">
-                            <DropdownItem
-                                key="edit"
-                                startContent={<PencilSquareIcon className="w-4 h-4 text-lime-400" />}
-                                className="text-zinc-200 data-[hover=true]:bg-zinc-800 data-[hover=true]:text-lime-400 hover:text-lime-400 cursor-pointer transition-colors"
-                            >
-                                Editar
-                            </DropdownItem>
-                            <DropdownItem
-                                key="print-tarjeta"
-                                onPress={() => handlePrintTarjeta(huesped)}
-                                startContent={
-                                    isPrintingThis ? (
-                                        <Spinner size="sm" color="current" className="w-4 h-4 text-lime-400" />
-                                    ) : (
-                                        <PrinterIcon className="w-4 h-4 text-lime-400" />
-                                    )
-                                }
-                                className="text-zinc-200 data-[hover=true]:bg-zinc-800 data-[hover=true]:text-lime-400 hover:text-lime-400 cursor-pointer transition-colors"
-                            >
-                                {isPrintingThis ? "Generando registro" : "Imprimir"}
-                            </DropdownItem>
-                        </DropdownMenu>
-                    </Dropdown>
-                );
-            }
-            default:
-                return huesped[columnKey as keyof Huesped] as React.ReactNode;
-        }
-    }, [printingGuestId, handlePrintTarjeta]);
+    const handlePageChange = useCallback(
+        (nextPage: number) => {
+            navigateWithParams({ page: nextPage });
+        },
+        [navigateWithParams]
+    );
 
     const onNextPage = useCallback(() => {
-        if (page < pages) {
-            setPage(page + 1);
+        if (page < totalPages) {
+            handlePageChange(page + 1);
         }
-    }, [page, pages]);
+    }, [page, totalPages, handlePageChange]);
 
     const onPreviousPage = useCallback(() => {
         if (page > 1) {
-            setPage(page - 1);
+            handlePageChange(page - 1);
         }
-    }, [page]);
+    }, [page, handlePageChange]);
 
-    const onRowsPerPageChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
-        setRowsPerPage(Number(e.target.value));
-        setPage(1);
-    }, []);
+    const onRowsPerPageChange = useCallback(
+        (e: React.ChangeEvent<HTMLSelectElement>) => {
+            const nextSize = Number(e.target.value);
+            navigateWithParams({ pageSize: nextSize, page: 1 });
+        },
+        [navigateWithParams]
+    );
 
-    const onSearchChange = useCallback((value?: string) => {
-        if (value) {
-            setFilterValue(value);
-            setPage(1);
-        } else {
-            setFilterValue("");
+    const handleSortChange = useCallback(
+        (descriptor: SortDescriptor) => {
+            navigateWithParams({
+                sort: (descriptor.column as HuespedSortColumn) || "id",
+                dir: descriptor.direction || "descending",
+                page: 1,
+            });
+        },
+        [navigateWithParams]
+    );
+
+    const onClearFilters = useCallback(() => {
+        if (searchTimeoutRef.current) {
+            clearTimeout(searchTimeoutRef.current);
         }
-    }, []);
-
-    const onClear = useCallback(() => {
         setFilterValue("");
-        setPage(1);
-    }, []);
+        navigateWithParams({
+            segment: "todos",
+            docType: "all",
+            q: "",
+            page: 1,
+        });
+    }, [navigateWithParams]);
 
-    const topContent = useMemo(() => {
-        return (
-            <div className="flex flex-col gap-6">
-                {/* Metrics Bento Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl shadow-lg flex items-center justify-between">
-                        <div>
-                            <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Total Huéspedes</p>
-                            <p className="text-2xl font-extrabold text-zinc-100 mt-1">{totalHuespedes}</p>
+    const renderCell = useCallback(
+        (huesped: Huesped, columnKey: React.Key) => {
+            switch (columnKey) {
+                case "nombre": {
+                    const tintClass = AVATAR_TINTS[Math.abs(huesped.id || 0) % AVATAR_TINTS.length];
+                    const isEmpresa =
+                        huesped.tipoHuesped === "empresa" || Boolean(huesped.facurarRazonSocial);
+                    return (
+                        <div className="flex items-center gap-3 py-0.5 min-w-[210px]">
+                            <div
+                                className={clsx(
+                                    "w-8 h-8 rounded-full border flex items-center justify-center text-xs font-semibold shrink-0 select-none",
+                                    tintClass
+                                )}
+                                aria-hidden="true"
+                            >
+                                {getInitials(huesped.nombreCompleto)}
+                            </div>
+                            <div className="min-w-0 flex flex-col">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-[13px] font-semibold text-zinc-100 capitalize truncate">
+                                        {huesped.nombreCompleto || "Sin nombre"}
+                                    </span>
+                                    {isEmpresa && (
+                                        <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[#212023] text-[#bdbdc0] shrink-0">
+                                            Empresa
+                                        </span>
+                                    )}
+                                </div>
+                                <span className="text-xs text-zinc-400 tabular-nums truncate">
+                                    Folio #{String(huesped.id || 0).padStart(6, "0")}
+                                    {huesped.ciudad ? ` · ${huesped.ciudad}` : ""}
+                                </span>
+                            </div>
                         </div>
-                        <div className="p-2.5 rounded-xl bg-zinc-800/80 border border-zinc-700/50 text-zinc-300">
-                            <UserGroupIcon className="w-6 h-6" />
+                    );
+                }
+
+                case "documento": {
+                    const docType = huesped.tipoDocumento?.nombre || "DNI";
+                    const guestKind =
+                        huesped.tipoHuesped === "empresa" ? "Corporativo" : "Persona natural";
+                    return (
+                        <div className="flex flex-col min-w-[120px]">
+                            <span className="text-[13px] font-medium text-zinc-100 tabular-nums">
+                                {huesped.numeroDocumento || "-"}
+                            </span>
+                            <span className="text-xs text-zinc-400">
+                                {docType} · {guestKind}
+                            </span>
                         </div>
+                    );
+                }
+
+                case "pais": {
+                    const nombrePais = getNombrePais(huesped.pais);
+                    const nacional = isNationalGuest(huesped.pais);
+                    return (
+                        <div className="flex flex-col min-w-[120px]">
+                            <span className="text-[13px] text-zinc-200 capitalize truncate">
+                                {nombrePais}
+                            </span>
+                            <span className="text-xs text-zinc-400 truncate">
+                                {huesped.procedencia
+                                    ? `Desde ${huesped.procedencia}`
+                                    : nacional
+                                      ? "Nacional"
+                                      : "Extranjero"}
+                            </span>
+                        </div>
+                    );
+                }
+
+                case "habitacion": {
+                    const habNum = huesped.habitacion?.numero;
+                    const habTipo = huesped.habitacion?.tipoHabitacion?.nombre;
+                    const fechaIn = huesped.estadias?.fechaEntrada
+                        ? new Date(huesped.estadias.fechaEntrada)
+                        : null;
+
+                    if (!habNum && !fechaIn) {
+                        return <span className="text-xs text-zinc-500">-</span>;
+                    }
+
+                    return (
+                        <div className="flex flex-col min-w-[125px]">
+                            <div className="flex items-center gap-1.5">
+                                <span className="text-[13px] font-medium text-zinc-100 tabular-nums">
+                                    {habNum ? `Hab. ${habNum}` : "Estadía registrada"}
+                                </span>
+                                {habTipo && (
+                                    <span className="text-xs text-zinc-400 truncate max-w-[100px]">
+                                        · {habTipo}
+                                    </span>
+                                )}
+                            </div>
+                            <span className="text-xs text-zinc-400 tabular-nums">
+                                {fechaIn
+                                    ? fechaIn.toLocaleDateString("es-PE", {
+                                          day: "2-digit",
+                                          month: "short",
+                                          year: "numeric",
+                                      })
+                                    : "Sin fecha"}
+                            </span>
+                        </div>
+                    );
+                }
+
+                case "telefono": {
+                    const hasPhone = Boolean(huesped.telefono && huesped.telefono.trim() !== "");
+                    const hasEmail = Boolean(huesped.email && huesped.email.trim() !== "");
+
+                    if (!hasPhone && !hasEmail) {
+                        return <span className="text-xs text-zinc-500">-</span>;
+                    }
+
+                    return (
+                        <div className="flex flex-col min-w-[140px]">
+                            <span className="text-[13px] text-zinc-200 tabular-nums">
+                                {hasPhone ? huesped.telefono : "-"}
+                            </span>
+                            {hasEmail && (
+                                <span className="text-xs text-zinc-400 truncate max-w-[190px]">
+                                    {huesped.email}
+                                </span>
+                            )}
+                        </div>
+                    );
+                }
+
+                case "observacion": {
+                    const obs = huesped.observation?.trim();
+                    if (!obs) {
+                        return <span className="text-xs text-zinc-500">-</span>;
+                    }
+                    return (
+                        <div className="max-w-[220px]">
+                            <span className="inline-flex items-center gap-1.5 text-xs text-zinc-300 line-clamp-2">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#d9a441] shrink-0" />
+                                <span>{obs}</span>
+                            </span>
+                        </div>
+                    );
+                }
+
+                case "actions": {
+                    const isPrintingThis = printingGuestId === huesped.id;
+                    return (
+                        <div className="flex items-center justify-end gap-1.5">
+                            <button
+                                type="button"
+                                disabled={isPrintingThis}
+                                onClick={() => handlePrintTarjeta(huesped)}
+                                className="h-7 px-2.5 rounded bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-zinc-200 text-xs font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+                                title="Imprimir tarjeta de registro"
+                            >
+                                {isPrintingThis ? (
+                                    <Spinner size="sm" color="current" className="w-3.5 h-3.5 text-lime-400" />
+                                ) : (
+                                    <PrinterIcon className="w-3.5 h-3.5 text-zinc-400" />
+                                )}
+                                <span>{isPrintingThis ? "Generando..." : "Tarjeta"}</span>
+                            </button>
+
+                            <Dropdown
+                                classNames={{
+                                    content:
+                                        "bg-zinc-900 border border-zinc-800 text-zinc-100 min-w-[170px] rounded-lg p-1",
+                                }}
+                            >
+                                <DropdownTrigger>
+                                    <button
+                                        type="button"
+                                        aria-label="Más acciones de huésped"
+                                        className="w-7 h-7 rounded hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 inline-flex items-center justify-center transition-colors cursor-pointer"
+                                    >
+                                        <EllipsisVerticalIcon className="w-4 h-4" />
+                                    </button>
+                                </DropdownTrigger>
+                                <DropdownMenu aria-label="Acciones de cliente">
+                                    <DropdownItem
+                                        key="edit"
+                                        startContent={
+                                            <PencilSquareIcon className="w-4 h-4 text-zinc-400" />
+                                        }
+                                        className="text-zinc-200 data-[hover=true]:bg-zinc-800 data-[hover=true]:text-zinc-100 rounded-md cursor-pointer transition-colors"
+                                    >
+                                        Editar ficha
+                                    </DropdownItem>
+                                    <DropdownItem
+                                        key="print-tarjeta"
+                                        onPress={() => handlePrintTarjeta(huesped)}
+                                        startContent={
+                                            isPrintingThis ? (
+                                                <Spinner
+                                                    size="sm"
+                                                    color="current"
+                                                    className="w-4 h-4 text-lime-400"
+                                                />
+                                            ) : (
+                                                <PrinterIcon className="w-4 h-4 text-lime-400" />
+                                            )
+                                        }
+                                        className="text-zinc-200 data-[hover=true]:bg-zinc-800 data-[hover=true]:text-lime-400 rounded-md cursor-pointer transition-colors"
+                                    >
+                                        {isPrintingThis
+                                            ? "Generando registro..."
+                                            : "Imprimir tarjeta PDF"}
+                                    </DropdownItem>
+                                </DropdownMenu>
+                            </Dropdown>
+                        </div>
+                    );
+                }
+
+                default:
+                    return huesped[columnKey as keyof Huesped] as React.ReactNode;
+            }
+        },
+        [printingGuestId, handlePrintTarjeta, getNombrePais]
+    );
+
+    const hasActiveFilters =
+        Boolean(filterValue.trim()) || segmentFilter !== "todos" || docTypeFilter !== "all";
+
+    return (
+        <div className="flex flex-col gap-6">
+            {/* Divided KPI Strip (references/app-screens.md §5: one container split by 1px hairlines, label over value, no icon tiles) */}
+            <section
+                aria-label="Resumen del padrón de huéspedes"
+                className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-zinc-800 rounded-lg bg-zinc-900 border border-zinc-800 overflow-hidden"
+            >
+                <button
+                    type="button"
+                    onClick={() => handleSegmentSelect("todos")}
+                    className={clsx(
+                        "p-4 sm:p-5 text-left transition-colors cursor-pointer flex flex-col justify-between border-b-2",
+                        segmentFilter === "todos"
+                            ? "bg-zinc-900 border-b-lime-400"
+                            : "bg-zinc-900/60 hover:bg-zinc-900 border-b-transparent"
+                    )}
+                >
+                    <span className="text-xs font-medium text-zinc-400">
+                        Total registrados
+                    </span>
+                    <span className="text-2xl sm:text-[26px] font-bold text-zinc-100 tabular-nums mt-1.5 tracking-tight">
+                        {metrics.total.toLocaleString("es-PE")}
+                    </span>
+                    <span className="text-xs text-zinc-400 tabular-nums mt-1">
+                        {metrics.naturales.toLocaleString("es-PE")} naturales ·{" "}
+                        {metrics.empresas.toLocaleString("es-PE")} empresas
+                    </span>
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => handleSegmentSelect("nacionales")}
+                    className={clsx(
+                        "p-4 sm:p-5 text-left transition-colors cursor-pointer flex flex-col justify-between border-b-2",
+                        segmentFilter === "nacionales"
+                            ? "bg-zinc-900 border-b-lime-400"
+                            : "bg-zinc-900/60 hover:bg-zinc-900 border-b-transparent"
+                    )}
+                >
+                    <span className="text-xs font-medium text-zinc-400">
+                        Huéspedes nacionales
+                    </span>
+                    <div className="flex items-baseline gap-2 mt-1.5">
+                        <span className="text-2xl font-semibold text-zinc-100 tabular-nums tracking-tight">
+                            {metrics.nacionales.toLocaleString("es-PE")}
+                        </span>
+                        <span className="text-xs text-zinc-400 tabular-nums">
+                            {metrics.nacionalesPct}% del padrón
+                        </span>
+                    </div>
+                    <span className="text-xs text-zinc-400 mt-1">
+                        Procedencia Perú (DNI / RUC)
+                    </span>
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => handleSegmentSelect("extranjeros")}
+                    className={clsx(
+                        "p-4 sm:p-5 text-left transition-colors cursor-pointer flex flex-col justify-between border-b-2",
+                        segmentFilter === "extranjeros"
+                            ? "bg-zinc-900 border-b-lime-400"
+                            : "bg-zinc-900/60 hover:bg-zinc-900 border-b-transparent"
+                    )}
+                >
+                    <span className="text-xs font-medium text-zinc-400">
+                        Huéspedes extranjeros
+                    </span>
+                    <div className="flex items-baseline gap-2 mt-1.5">
+                        <span className="text-2xl font-semibold text-zinc-100 tabular-nums tracking-tight">
+                            {metrics.extranjeros.toLocaleString("es-PE")}
+                        </span>
+                        <span className="text-xs text-zinc-400 tabular-nums">
+                            {metrics.foreignCountriesCount}{" "}
+                            {metrics.foreignCountriesCount === 1 ? "país" : "países"}
+                        </span>
+                    </div>
+                    <span className="text-xs text-zinc-400 mt-1">
+                        Pasaporte y carnet de extranjería
+                    </span>
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => handleSegmentSelect("observaciones")}
+                    className={clsx(
+                        "p-4 sm:p-5 text-left transition-colors cursor-pointer flex flex-col justify-between border-b-2",
+                        segmentFilter === "observaciones"
+                            ? "bg-zinc-900 border-b-lime-400"
+                            : "bg-zinc-900/60 hover:bg-zinc-900 border-b-transparent"
+                    )}
+                >
+                    <span className="text-xs font-medium text-zinc-400">
+                        Estadías y notas
+                    </span>
+                    <div className="flex items-baseline gap-2 mt-1.5">
+                        <span className="text-2xl font-semibold text-zinc-100 tabular-nums tracking-tight">
+                            {metrics.conEstadia.toLocaleString("es-PE")}
+                        </span>
+                        <span className="text-xs text-zinc-400">con habitación</span>
+                    </div>
+                    <span className="text-xs text-zinc-400 tabular-nums mt-1">
+                        {metrics.conObservacion.toLocaleString("es-PE")} con observación ·{" "}
+                        {metrics.conContacto.toLocaleString("es-PE")} con contacto
+                    </span>
+                </button>
+            </section>
+
+            {/* Main Directory Block: Underline Tabs + Filter Bar + Table */}
+            <section className="flex flex-col gap-4">
+                {/* Underline Tabs on a full-width 1px rule (data-terminal move) */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800">
+                    <div
+                        role="tablist"
+                        aria-label="Segmentos de huéspedes"
+                        className="flex items-center gap-6 overflow-x-auto"
+                    >
+                        {(
+                            [
+                                { id: "todos", label: "Todos", count: metrics.total },
+                                { id: "nacionales", label: "Nacionales", count: metrics.nacionales },
+                                {
+                                    id: "extranjeros",
+                                    label: "Extranjeros",
+                                    count: metrics.extranjeros,
+                                },
+                                { id: "empresas", label: "Empresas", count: metrics.empresas },
+                                {
+                                    id: "observaciones",
+                                    label: "Con observaciones",
+                                    count: metrics.conObservacion,
+                                },
+                            ] as const
+                        ).map((tab) => {
+                            const active = segmentFilter === tab.id;
+                            return (
+                                <button
+                                    key={tab.id}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={active}
+                                    onClick={() => handleSegmentSelect(tab.id)}
+                                    className={clsx(
+                                        "pb-2.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer tabular-nums",
+                                        active
+                                            ? "border-lime-400 text-zinc-100"
+                                            : "border-transparent text-zinc-400 hover:text-zinc-200"
+                                    )}
+                                >
+                                    {tab.label} ({tab.count.toLocaleString("es-PE")})
+                                </button>
+                            );
+                        })}
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl shadow-lg flex items-center justify-between">
-                        <div>
-                            <p className="text-xs font-semibold text-lime-400 uppercase tracking-wider">Tipos de Documento</p>
-                            <p className="text-2xl font-extrabold text-white mt-1">{totalDocTypes}</p>
-                        </div>
-                        <div className="p-2.5 rounded-xl bg-lime-500/10 border border-lime-500/20 text-lime-400">
-                            <IdentificationIcon className="w-6 h-6" />
-                        </div>
-                    </div>
-
-                    <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl shadow-lg flex items-center justify-between">
-                        <div>
-                            <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Países de Origen</p>
-                            <p className="text-2xl font-extrabold text-white mt-1">{totalPaises}</p>
-                        </div>
-                        <div className="p-2.5 rounded-xl bg-zinc-800/80 border border-zinc-700/50 text-lime-400">
-                            <GlobeAmericasIcon className="w-6 h-6" />
-                        </div>
+                    <div className="pb-2 text-xs text-zinc-400 tabular-nums hidden md:flex items-center gap-2.5">
+                        {isPending && (
+                            <span className="inline-flex items-center gap-1.5 text-zinc-300">
+                                <Spinner size="sm" color="current" className="w-3 h-3 text-lime-400" />
+                                <span>Actualizando...</span>
+                            </span>
+                        )}
+                        <span>
+                            Mostrando{" "}
+                            <span className="text-zinc-200 font-medium">{rangeStart}</span>
+                            {" - "}
+                            <span className="text-zinc-200 font-medium">{rangeEnd}</span> de{" "}
+                            <span className="text-zinc-200 font-medium">
+                                {totalMatchingRows.toLocaleString("es-PE")}
+                            </span>{" "}
+                            {totalMatchingRows === 1 ? "huésped" : "huéspedes"}
+                        </span>
                     </div>
                 </div>
 
-                {/* Filter and Action Controls */}
-                <div className="flex flex-col sm:flex-row justify-between gap-4 items-stretch sm:items-center bg-zinc-900/60 p-4 rounded-2xl border border-zinc-800/80 backdrop-blur-xl">
-                    <Input
-                        isClearable
-                        className="w-full sm:max-w-md"
-                        placeholder="Buscar por nombre, documento, teléfono, país..."
-                        startContent={<MagnifyingGlassIcon className="w-4 h-4 text-zinc-500" />}
-                        value={filterValue}
-                        onClear={() => onClear()}
-                        onValueChange={onSearchChange}
+                {/* Filter & Action Toolbar (references/app-screens.md §4.4: 34-36px control height) */}
+                <div className="flex flex-col lg:flex-row justify-between gap-3 items-stretch lg:items-center">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+                        {/* Search Input */}
+                        <div className="relative flex-1 sm:max-w-sm">
+                            <MagnifyingGlassIcon className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                                type="text"
+                                value={filterValue}
+                                onChange={(e) => {
+                                    handleSearchInputChange(e.target.value);
+                                }}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        if (searchTimeoutRef.current) {
+                                            clearTimeout(searchTimeoutRef.current);
+                                        }
+                                        navigateWithParams({ q: filterValue, page: 1 });
+                                    }
+                                }}
+                                placeholder="Buscar por nombre, DNI/pasaporte, país, hab..."
+                                aria-label="Buscar huéspedes"
+                                className="w-full h-9 pl-9 pr-8 rounded-md bg-zinc-950 border border-zinc-800 focus:border-lime-400 text-xs text-zinc-100 placeholder:text-zinc-500 outline-none transition-colors"
+                            />
+                            {filterValue && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (searchTimeoutRef.current) {
+                                            clearTimeout(searchTimeoutRef.current);
+                                        }
+                                        setFilterValue("");
+                                        navigateWithParams({ q: "", page: 1 });
+                                    }}
+                                    aria-label="Limpiar búsqueda"
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                                >
+                                    <XMarkIcon className="w-3.5 h-3.5" />
+                                </button>
+                            )}
+                        </div>
+
+                        {/* Document Type Filter */}
+                        <div className="flex items-center gap-2">
+                            <label htmlFor="doc-type-select" className="text-xs text-zinc-400 shrink-0">
+                                Documento:
+                            </label>
+                            <select
+                                id="doc-type-select"
+                                value={docTypeFilter}
+                                onChange={handleDocTypeChange}
+                                className="h-9 bg-zinc-950 border border-zinc-800 hover:border-zinc-700 focus:border-lime-400 text-zinc-200 rounded-md px-2.5 text-xs outline-none cursor-pointer tabular-nums"
+                            >
+                                <option value="all">
+                                    Todos ({metrics.total.toLocaleString("es-PE")})
+                                </option>
+                                {metrics.docTypes.map((doc) => (
+                                    <option key={doc.id} value={doc.nombre}>
+                                        {doc.nombre} ({doc.count.toLocaleString("es-PE")})
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        {hasActiveFilters && (
+                            <button
+                                type="button"
+                                onClick={onClearFilters}
+                                className="h-9 px-3 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 hover:text-zinc-100 transition-colors cursor-pointer shrink-0"
+                            >
+                                Restablecer filtros
+                            </button>
+                        )}
+                    </div>
+
+                    {/* Right Utility Controls: Rows per page + CSV Export */}
+                    <div className="flex items-center justify-between sm:justify-end gap-2.5">
+                        <div className="flex items-center gap-2 text-xs text-zinc-400">
+                            <label htmlFor="rows-per-page-select">Filas:</label>
+                            <select
+                                id="rows-per-page-select"
+                                value={rowsPerPage}
+                                onChange={onRowsPerPageChange}
+                                className="h-9 bg-zinc-950 border border-zinc-800 hover:border-zinc-700 focus:border-lime-400 text-zinc-200 rounded-md px-2 text-xs outline-none cursor-pointer tabular-nums"
+                            >
+                                <option value="10">10</option>
+                                <option value="15">15</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                            </select>
+                        </div>
+
+                        <button
+                            type="button"
+                            disabled={huespedes.length === 0}
+                            onClick={handleExportCSV}
+                            className="h-9 px-3 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-zinc-200 text-xs font-medium transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-40"
+                        >
+                            <ArrowDownTrayIcon className="w-4 h-4 text-zinc-400" />
+                            <span>Exportar CSV</span>
+                        </button>
+                    </div>
+                </div>
+
+                {/* Mobile Two-Line List View (< 640px, references/app-screens.md §12) */}
+                <div
+                    className={clsx(
+                        "sm:hidden flex flex-col divide-y divide-zinc-800/80 rounded-lg bg-zinc-900 border border-zinc-800 overflow-hidden transition-opacity",
+                        isPending && "opacity-70"
+                    )}
+                >
+                    {huespedes.length === 0 ? (
+                        <div className="p-8 text-center">
+                            <p className="text-sm font-medium text-zinc-300">
+                                Sin huéspedes en esta vista
+                            </p>
+                            <p className="text-xs text-zinc-400 mt-1">
+                                Ajuste el término de búsqueda o cambie el filtro de segmento.
+                            </p>
+                        </div>
+                    ) : (
+                        huespedes.map((huesped) => {
+                            const isPrintingThis = printingGuestId === huesped.id;
+                            const docType = huesped.tipoDocumento?.nombre || "DNI";
+                            const paisNombre = getNombrePais(huesped.pais);
+                            const habNum = huesped.habitacion?.numero;
+                            return (
+                                <div
+                                    key={huesped.id}
+                                    className="p-3.5 flex items-center justify-between gap-3"
+                                >
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-[13px] font-semibold text-zinc-100 capitalize truncate">
+                                                {huesped.nombreCompleto || "Sin nombre"}
+                                            </span>
+                                            <span className="text-xs text-zinc-400 tabular-nums shrink-0">
+                                                {docType} {huesped.numeroDocumento || "-"}
+                                            </span>
+                                        </div>
+                                        <div className="text-xs text-zinc-400 mt-0.5 truncate tabular-nums">
+                                            {paisNombre}
+                                            {habNum ? ` · Hab. ${habNum}` : ""}
+                                            {huesped.telefono ? ` · ${huesped.telefono}` : ""}
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        disabled={isPrintingThis}
+                                        onClick={() => handlePrintTarjeta(huesped)}
+                                        className="h-8 px-2.5 rounded bg-zinc-950 border border-zinc-800 text-xs font-medium text-zinc-200 inline-flex items-center gap-1.5 shrink-0"
+                                    >
+                                        <PrinterIcon className="w-3.5 h-3.5 text-zinc-400" />
+                                        <span>{isPrintingThis ? "..." : "Tarjeta"}</span>
+                                    </button>
+                                </div>
+                            );
+                        })
+                    )}
+                </div>
+
+                {/* Desktop & Tablet Table (references/app-screens.md §7: sentence-case headers, rules and alignment) */}
+                <div
+                    className={clsx(
+                        "hidden sm:block rounded-lg bg-zinc-900 border border-zinc-800 overflow-hidden transition-opacity",
+                        isPending && "opacity-70"
+                    )}
+                >
+                    <Table
+                        isHeaderSticky
+                        aria-label="Tabla de padrón de huéspedes"
                         classNames={{
-                            inputWrapper: "bg-zinc-950/80 border-zinc-800 group-data-[focus=true]:border-lime-500 rounded-xl h-11",
-                            input: "text-zinc-100 placeholder:text-zinc-500 text-sm",
+                            wrapper:
+                                "max-h-[580px] bg-transparent p-0 rounded-none overflow-x-auto custom-scrollbar",
+                            th: "bg-zinc-950 text-zinc-400 font-normal text-xs border-b border-zinc-800 h-10 px-4 first:rounded-none last:rounded-none",
+                            td: "border-b border-zinc-800/60 py-2.5 px-4 text-xs text-zinc-200",
+                            tr: "hover:bg-zinc-800/40 transition-colors",
+                        }}
+                        selectedKeys={selectedKeys}
+                        selectionMode="none"
+                        sortDescriptor={sortDescriptor}
+                        onSelectionChange={setSelectedKeys}
+                        onSortChange={handleSortChange}
+                    >
+                        <TableHeader columns={headerColumns}>
+                            {(column) => (
+                                <TableColumn
+                                    key={column.uid}
+                                    align={column.uid === "actions" ? "end" : "start"}
+                                    allowsSorting={column.sortable}
+                                >
+                                    {column.name}
+                                </TableColumn>
+                            )}
+                        </TableHeader>
+                        <TableBody
+                            emptyContent={
+                                <div className="py-12 text-center">
+                                    <p className="text-sm font-medium text-zinc-300">
+                                        No se encontraron huéspedes con los criterios seleccionados
+                                    </p>
+                                    <p className="text-xs text-zinc-400 mt-1">
+                                        Pruebe con otro nombre, documento o restablezca los filtros activos.
+                                    </p>
+                                </div>
+                            }
+                            items={huespedes}
+                        >
+                            {(item) => (
+                                <TableRow key={item.id}>
+                                    {(columnKey) => (
+                                        <TableCell>
+                                            {renderCell(item, columnKey) as React.ReactNode}
+                                        </TableCell>
+                                    )}
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </div>
+
+                {/* Bottom Pagination Bar */}
+                <div className="flex flex-col sm:flex-row justify-between items-center gap-4 rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-3">
+                    <span className="text-xs text-zinc-400 tabular-nums">
+                        Página <strong className="text-zinc-200 font-medium">{page}</strong> de{" "}
+                        <strong className="text-zinc-200 font-medium">{totalPages}</strong> ·{" "}
+                        <span className="text-zinc-300">
+                            {totalMatchingRows.toLocaleString("es-PE")}
+                        </span>{" "}
+                        {totalMatchingRows === 1 ? "resultado" : "resultados"}
+                    </span>
+
+                    <Pagination
+                        isCompact
+                        showControls
+                        color="success"
+                        page={page}
+                        total={totalPages}
+                        onChange={handlePageChange}
+                        classNames={{
+                            wrapper: "gap-1",
+                            item: "bg-zinc-950 border border-zinc-800 text-zinc-300 hover:text-white rounded-md text-xs tabular-nums",
+                            cursor: "bg-lime-400 text-zinc-950 font-semibold rounded-md tabular-nums",
+                            prev: "bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-white rounded-md",
+                            next: "bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-white rounded-md",
                         }}
                     />
 
-                    {/* <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
                         <button
                             type="button"
-                            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-linear-to-r from-lime-500 to-lime-400 text-zinc-950 font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-lime-500/20 hover:from-lime-400 hover:to-lime-300 transition-all cursor-pointer flex items-center justify-center gap-2"
+                            disabled={page <= 1 || isPending}
+                            onClick={onPreviousPage}
+                            className="h-8 px-3 rounded-md bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
-                            <PlusIcon className="w-4 h-4 stroke-[3]" />
-                            <span>Agregar Nuevo</span>
+                            Anterior
                         </button>
-                    </div> */}
-                </div>
-
-                {/* Table Info Bar */}
-                <div className="flex justify-between items-center text-xs text-zinc-400 px-1">
-                    <span>Mostrando <strong className="text-zinc-200">{filteredItems.length}</strong> clientes registrados</span>
-                    <div className="flex items-center gap-2">
-                        <span>Filas por página:</span>
-                        <select
-                            value={rowsPerPage}
-                            className="bg-zinc-950 border border-zinc-800 text-zinc-200 rounded-lg px-2 py-1 text-xs outline-none focus:border-lime-500 cursor-pointer"
-                            onChange={onRowsPerPageChange}
+                        <button
+                            type="button"
+                            disabled={page >= totalPages || isPending}
+                            onClick={onNextPage}
+                            className="h-8 px-3 rounded-md bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
-                            <option value="5">5</option>
-                            <option value="10">10</option>
-                            <option value="15">15</option>
-                            <option value="20">20</option>
-                        </select>
+                            Siguiente
+                        </button>
                     </div>
                 </div>
-            </div>
-        );
-    }, [
-        filterValue,
-        onSearchChange,
-        onRowsPerPageChange,
-        onClear,
-        totalHuespedes,
-        totalDocTypes,
-        totalPaises,
-        filteredItems.length,
-        rowsPerPage
-    ]);
-
-    const bottomContent = useMemo(() => {
-        return (
-            <div className="py-4 px-2 flex flex-col sm:flex-row justify-between items-center gap-4 bg-zinc-900/60 rounded-2xl border border-zinc-800/80 p-4 mt-4">
-                <span className="text-xs text-zinc-400">
-                    Página <strong className="text-zinc-200">{page}</strong> de <strong className="text-zinc-200">{pages}</strong>
-                </span>
-
-                <Pagination
-                    isCompact
-                    showControls
-                    color="success"
-                    page={page}
-                    total={pages}
-                    onChange={setPage}
-                    classNames={{
-                        wrapper: "gap-1",
-                        item: "bg-zinc-950 border border-zinc-800 text-zinc-300 hover:text-white rounded-xl text-xs",
-                        cursor: "bg-lime-400 text-zinc-950 font-bold rounded-xl",
-                        prev: "bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-white rounded-xl",
-                        next: "bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-white rounded-xl",
-                    }}
-                />
-
-                <div className="flex items-center gap-2">
-                    <Button
-                        isDisabled={page === 1}
-                        size="sm"
-                        variant="flat"
-                        onPress={onPreviousPage}
-                        className="bg-zinc-950 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 text-xs rounded-xl cursor-pointer disabled:opacity-40"
-                    >
-                        Anterior
-                    </Button>
-                    <Button
-                        isDisabled={page === pages}
-                        size="sm"
-                        variant="flat"
-                        onPress={onNextPage}
-                        className="bg-zinc-950 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 text-xs rounded-xl cursor-pointer disabled:opacity-40"
-                    >
-                        Siguiente
-                    </Button>
-                </div>
-            </div>
-        );
-    }, [page, pages, onPreviousPage, onNextPage]);
-
-    return (
-        <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="space-y-4"
-        >
-            <Table
-                isHeaderSticky
-                aria-label="Tabla de directorio de clientes"
-                bottomContent={bottomContent}
-                bottomContentPlacement="outside"
-                classNames={{
-                    wrapper: "max-h-[500px] bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl rounded-2xl shadow-2xl p-4 overflow-x-auto custom-scrollbar",
-                    th: "bg-zinc-950/80 text-zinc-400 font-bold uppercase tracking-wider text-[11px] border-b border-zinc-800 py-3.5",
-                    td: "border-b border-zinc-800/40 py-3 text-xs text-zinc-200",
-                    tr: "hover:bg-zinc-800/40 transition-colors group",
-                }}
-                selectedKeys={selectedKeys}
-                selectionMode="multiple"
-                sortDescriptor={sortDescriptor}
-                topContent={topContent}
-                topContentPlacement="outside"
-                onSelectionChange={setSelectedKeys}
-                onSortChange={setSortDescriptor}
-            >
-                <TableHeader columns={headerColumns}>
-                    {(column) => (
-                        <TableColumn
-                            key={column.uid}
-                            align={column.uid === "actions" ? "center" : "start"}
-                            allowsSorting={column.sortable}
-                        >
-                            {column.name}
-                        </TableColumn>
-                    )}
-                </TableHeader>
-                <TableBody emptyContent={"Sin huéspedes registrados"} items={sortedItems}>
-                    {(item) => (
-                        <TableRow key={item.id}>
-                            {(columnKey) => <TableCell>{renderCell(item, columnKey) as React.ReactNode}</TableCell>}
-                        </TableRow>
-                    )}
-                </TableBody>
-            </Table>
+            </section>
 
             {printingGuestId !== null && (
-                <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-zinc-900/95 border border-lime-500/40 px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-xl text-xs text-zinc-200 animate-pulse">
+                <div
+                    role="status"
+                    aria-live="polite"
+                    className="fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-zinc-900 border border-lime-400/50 px-4 py-3 rounded-lg text-xs text-zinc-100"
+                >
                     <Spinner size="sm" color="success" />
-                    <span>Preparando tarjeta de registro para imprimir...</span>
+                    <span>Generando tarjeta de registro en PDF...</span>
                 </div>
             )}
-        </motion.div>
+        </div>
     );
 };
 

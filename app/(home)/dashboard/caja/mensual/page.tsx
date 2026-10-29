@@ -9,7 +9,9 @@ export const metadata = {
 export default function CajaMensualPage() {
     return (
         <Dashboard>
-            <CajaMensualView />
+            <div className="w-full max-w-[1536px] mx-auto px-2 sm:px-4 py-4 sm:py-6">
+                <CajaMensualView />
+            </div>
         </Dashboard>
     );
 }

@@ -3,8 +3,6 @@
 import React, { useMemo, useState, useRef } from 'react';
 import { Icon } from '@iconify/react';
 import formatPrice from '@/lib/format-price';
-import { useGSAP } from '@gsap/react';
-import gsap from 'gsap';
 
 export interface MovimientoConsolidado {
     id: string;
@@ -42,33 +40,11 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
     isLoading,
 }) => {
     const containerRef = useRef<HTMLDivElement>(null);
-    const bentoRef = useRef<HTMLDivElement>(null);
 
     // Filters state
     const [tipoFiltro, setTipoFiltro] = useState<'todos' | 'ingreso' | 'egreso'>('todos');
     const [metodoFiltro, setMetodoFiltro] = useState<string>('todos');
     const [searchQuery, setSearchQuery] = useState<string>('');
-
-    // GSAP Stagger Entrance for Bento and Controls
-    useGSAP(
-        () => {
-            if (!bentoRef.current) return;
-            const cards = bentoRef.current.querySelectorAll('.bento-item');
-            gsap.fromTo(
-                cards,
-                { opacity: 0, y: 18, scale: 0.98 },
-                {
-                    opacity: 1,
-                    y: 0,
-                    scale: 1,
-                    duration: 0.45,
-                    stagger: 0.05,
-                    ease: 'power2.out',
-                }
-            );
-        },
-        { dependencies: [data, fechaSeleccionada], scope: containerRef }
-    );
 
     // Consolidated chronological movements
     const movimientos = useMemo<MovimientoConsolidado[]>(() => {
@@ -80,8 +56,8 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
             list.push({
                 id: `alq-${alq.id}`,
                 tipo: 'ingreso',
-                categoria: 'Hospedaje Checkout',
-                descripcion: `Liquidación de Habitación - Alquiler`,
+                categoria: 'Hospedaje checkout',
+                descripcion: 'Liquidación de habitación en recepción',
                 monto: Number(alq.recivio) || 0,
                 metodoPago: alq.tipoPago?.nombre || 'Efectivo',
                 responsable: 'Recepción',
@@ -95,11 +71,11 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
         // 2. Ingresos table (Adelantos, Ventas, Otros)
         data.ingresos.forEach((ing) => {
             const dateObj = new Date(ing.createdAt);
-            let categoria = 'Otro Ingreso';
+            let categoria = 'Otro ingreso';
             if (ing.isfromAdelanto) {
-                categoria = 'Adelanto Reserva';
+                categoria = 'Adelanto de reserva';
             } else if (!ing.otros) {
-                categoria = 'Venta de Productos';
+                categoria = 'Venta de productos';
             }
 
             const responsable = ing.createdByUser
@@ -128,11 +104,11 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
             list.push({
                 id: `rec-${rec.id}`,
                 tipo: 'ingreso',
-                categoria: 'Servicio de Recojo',
-                descripcion: rec.observacion || 'Traslado / Recojo',
+                categoria: 'Servicio de traslado',
+                descripcion: rec.observacion || 'Recojo y traslado de huésped',
                 monto: Number(rec.precio) || 0,
                 metodoPago: rec.tipoPagoRecojo?.nombre || 'Efectivo',
-                responsable: 'Chofer / Operador',
+                responsable: 'Operador / chofer',
                 fecha: dateObj,
                 hora: dateObj.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: true }),
                 estado: 'activo',
@@ -163,11 +139,11 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
             });
         });
 
-        // Sort descending by date
+        // Sort descending by timestamp
         return list.sort((a, b) => b.fecha.getTime() - a.fecha.getTime());
     }, [data]);
 
-    // Financial Metrics Calculations
+    // Financial Metrics Calculations (matching CurrentCajaState logic + deposits)
     const metrics = useMemo(() => {
         let totalIngresos = 0;
         let totalEgresos = 0;
@@ -175,6 +151,7 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
         let yape = 0;
         let plin = 0;
         let tarjeta = 0;
+        let deposito = 0;
 
         let totalHospedajes = 0;
         let totalAdelantos = 0;
@@ -182,20 +159,33 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
         let totalOtros = 0;
         let totalRecojos = 0;
 
-        // Process active income
+        // Process active transactions
         movimientos.forEach((mov) => {
             if (mov.estado === 'anulado') return;
 
             if (mov.tipo === 'ingreso') {
                 totalIngresos += mov.monto;
 
-                const lowerMetodo = mov.metodoPago.toLowerCase();
-                if (lowerMetodo.includes('yape')) {
-                    yape += mov.monto;
-                } else if (lowerMetodo.includes('plin')) {
+                const lowerMetodo = (mov.metodoPago || '').toLowerCase();
+                if (lowerMetodo.includes('plin')) {
                     plin += mov.monto;
+                } else if (lowerMetodo.includes('yape')) {
+                    yape += mov.monto;
                 } else if (lowerMetodo.includes('tarjeta') || lowerMetodo.includes('card') || lowerMetodo.includes('pos')) {
                     tarjeta += mov.monto;
+                } else if (
+                    lowerMetodo.includes('deposito') ||
+                    lowerMetodo.includes('depósito') ||
+                    lowerMetodo.includes('transferencia') ||
+                    lowerMetodo.includes('bcp') ||
+                    lowerMetodo.includes('interbank') ||
+                    lowerMetodo.includes('bbva') ||
+                    lowerMetodo.includes('scotiabank') ||
+                    lowerMetodo.includes('banco')
+                ) {
+                    deposito += mov.monto;
+                } else if (lowerMetodo.includes('efectivo') || lowerMetodo.includes('cash')) {
+                    efectivoIn += mov.monto;
                 } else {
                     efectivoIn += mov.monto;
                 }
@@ -210,26 +200,50 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
             }
         });
 
+        const montoApertura = Number(data.cajaDia?.montoApertura) || 0;
         const balanceNeto = totalIngresos - totalEgresos;
-        const efectivoNeto = efectivoIn - totalEgresos;
-        const totalDigital = yape + plin + tarjeta;
+        const saldoFinal = montoApertura + totalIngresos - totalEgresos;
+        const efectivoEnCaja = montoApertura + efectivoIn - totalEgresos;
+        const efectivoNetoSinApertura = efectivoIn - totalEgresos;
+        const pagosDigitales = yape + plin + tarjeta + deposito;
 
         const baseTotal = totalIngresos || 1;
         const pctEfectivo = Math.round((efectivoIn / baseTotal) * 100);
-        const pctDigital = Math.round((totalDigital / baseTotal) * 100);
+        const pctDigital = Math.round((pagosDigitales / baseTotal) * 100);
+        const pctYape = Math.round((yape / baseTotal) * 100);
+        const pctPlin = Math.round((plin / baseTotal) * 100);
+        const pctTarjeta = Math.round((tarjeta / baseTotal) * 100);
+        const pctDeposito = Math.round((deposito / baseTotal) * 100);
+
+        const pctAlquileres = Math.round((totalHospedajes / baseTotal) * 100);
+        const pctAdelantos = Math.round((totalAdelantos / baseTotal) * 100);
+        const pctVentas = Math.round((totalVentas / baseTotal) * 100);
+        const pctOtros = Math.round(((totalOtros + totalRecojos) / baseTotal) * 100);
 
         return {
+            montoApertura,
             totalIngresos,
             totalEgresos,
             balanceNeto,
+            saldoFinal,
             efectivoIn,
-            efectivoNeto,
+            efectivoEnCaja,
+            efectivoNetoSinApertura,
             yape,
             plin,
             tarjeta,
-            totalDigital,
+            deposito,
+            pagosDigitales,
             pctEfectivo,
             pctDigital,
+            pctYape,
+            pctPlin,
+            pctTarjeta,
+            pctDeposito,
+            pctAlquileres,
+            pctAdelantos,
+            pctVentas,
+            pctOtros,
             totalHospedajes,
             totalAdelantos,
             totalVentas,
@@ -237,22 +251,34 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
             totalRecojos,
             cantidadIngresos: movimientos.filter((m) => m.tipo === 'ingreso' && m.estado === 'activo').length,
             cantidadEgresos: movimientos.filter((m) => m.tipo === 'egreso' && m.estado === 'activo').length,
+            totalOperaciones: movimientos.filter((m) => m.estado === 'activo').length,
         };
-    }, [movimientos]);
+    }, [movimientos, data.cajaDia]);
 
-    // Movements filtered by toolbar
+    // Filtered transaction list
     const movimientosFiltrados = useMemo(() => {
         return movimientos.filter((mov) => {
             // Type filter
             if (tipoFiltro !== 'todos' && mov.tipo !== tipoFiltro) return false;
 
-            // Payment method filter
+            // Payment method filter (including deposits)
             if (metodoFiltro !== 'todos') {
-                const lower = mov.metodoPago.toLowerCase();
+                const lower = (mov.metodoPago || '').toLowerCase();
                 if (metodoFiltro === 'efectivo' && !lower.includes('efectivo') && !lower.includes('cash')) return false;
                 if (metodoFiltro === 'yape' && !lower.includes('yape')) return false;
                 if (metodoFiltro === 'plin' && !lower.includes('plin')) return false;
-                if (metodoFiltro === 'tarjeta' && !lower.includes('tarjeta') && !lower.includes('card')) return false;
+                if (metodoFiltro === 'tarjeta' && !lower.includes('tarjeta') && !lower.includes('card') && !lower.includes('pos')) return false;
+                if (
+                    metodoFiltro === 'deposito' &&
+                    !lower.includes('deposito') &&
+                    !lower.includes('depósito') &&
+                    !lower.includes('transferencia') &&
+                    !lower.includes('bcp') &&
+                    !lower.includes('interbank') &&
+                    !lower.includes('bbva') &&
+                    !lower.includes('scotiabank') &&
+                    !lower.includes('banco')
+                ) return false;
             }
 
             // Search query filter
@@ -269,14 +295,11 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
         });
     }, [movimientos, tipoFiltro, metodoFiltro, searchQuery]);
 
-    // Date helper for offsets in local time (YYYY-MM-DD)
+    // Date presets helper without padStart
     const getDateOffsetStr = (offsetDays: number) => {
         const d = new Date();
         d.setDate(d.getDate() - offsetDays);
-        const y = d.getFullYear();
-        const m = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return `${y}-${m}-${day}`;
+        return d.toLocaleDateString('en-CA');
     };
 
     const todayStr = useMemo(() => getDateOffsetStr(0), []);
@@ -289,14 +312,443 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
 
     return (
         <div ref={containerRef} className="space-y-6">
-            {/* CONTROL PANEL & INTERACTIVE DATE FILTER */}
-            <div className="rounded-3xl bg-zinc-900/90 border border-zinc-800/80 p-5 md:p-6 backdrop-blur-xl shadow-xl space-y-4">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    {/* Left: Date Picker & Quick Selectors */}
-                    <div className="flex flex-wrap items-center gap-3">
-                        <div className="flex items-center gap-2 bg-zinc-950/80 border border-zinc-700/60 rounded-2xl px-3.5 py-2">
-                            <Icon icon="solar:calendar-date-bold-duotone" className="w-5 h-5 text-lime-400 shrink-0" />
-                            <label className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Fecha:</label>
+            {/* 1. EXECUTIVE FINANCIAL LEDGER STRIP (Aligned with CurrentCajaState metrics) */}
+            <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-zinc-800/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5">
+                {/* Balance Contable / Neto */}
+                <div className="p-4 sm:p-5 space-y-1">
+                    <span className="text-xs font-medium text-zinc-400 block">
+                        {data.cajaDia ? 'Balance total en libros' : 'Balance neto del día'}
+                    </span>
+                    <div className="text-2xl sm:text-3xl font-semibold text-white tracking-tight tabular-nums">
+                        {formatPrice(data.cajaDia ? metrics.saldoFinal : metrics.balanceNeto)}
+                    </div>
+                    <p className="text-[11px] text-zinc-500">
+                        {data.cajaDia
+                            ? 'Apertura + ingresos − egresos'
+                            : 'Flujo neto (ingresos − egresos)'}
+                    </p>
+                </div>
+
+                {/* Total Ingresos */}
+                <div className="p-4 sm:p-5 space-y-1">
+                    <span className="text-xs font-medium text-zinc-400 block">
+                        Total ingresos del día
+                    </span>
+                    <div className="text-xl sm:text-2xl font-semibold text-emerald-400 tracking-tight tabular-nums">
+                        +{formatPrice(metrics.totalIngresos)}
+                    </div>
+                    <p className="text-[11px] text-zinc-500">
+                        {metrics.cantidadIngresos} cobros confirmados
+                    </p>
+                </div>
+
+                {/* Total Egresos */}
+                <div className="p-4 sm:p-5 space-y-1">
+                    <span className="text-xs font-medium text-zinc-400 block">
+                        Total egresos del turno
+                    </span>
+                    <div className="text-xl sm:text-2xl font-semibold text-rose-400 tracking-tight tabular-nums">
+                        -{formatPrice(metrics.totalEgresos)}
+                    </div>
+                    <p className="text-[11px] text-zinc-500">
+                        {metrics.cantidadEgresos} salidas registradas
+                    </p>
+                </div>
+
+                {/* Efectivo en Caja (Gaveta) */}
+                <div className="p-4 sm:p-5 space-y-1">
+                    <span className="text-xs font-medium text-amber-400/90 block">
+                        Efectivo físico en caja
+                    </span>
+                    <div className="text-xl sm:text-2xl font-semibold text-amber-300 tracking-tight tabular-nums">
+                        {formatPrice(data.cajaDia ? metrics.efectivoEnCaja : metrics.efectivoNetoSinApertura)}
+                    </div>
+                    <p className="text-[11px] text-zinc-500">
+                        Cobrado {formatPrice(metrics.efectivoIn)} en cash
+                    </p>
+                </div>
+
+                {/* Recaudación Digital (Yape, Plin, POS y Depósitos) */}
+                <div className="p-4 sm:p-5 space-y-1 sm:col-span-2 lg:col-span-1">
+                    <span className="text-xs font-medium text-zinc-400 block">
+                        Recaudación digital &amp; bancos
+                    </span>
+                    <div className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums">
+                        {formatPrice(metrics.pagosDigitales)}
+                    </div>
+                    <p className="text-[11px] text-zinc-500">
+                        Yape, Plin, POS y depósitos ({metrics.pctDigital}% flujo)
+                    </p>
+                </div>
+            </div>
+
+            {/* 2. AUDIT EQUATION LEDGER BAR (Cuadre de Turno) */}
+            <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3 sm:px-4 sm:py-3 text-xs">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-zinc-400">
+                        <Icon icon="solar:calculator-minimalistic-linear" className="w-4 h-4 text-zinc-400 shrink-0" />
+                        <span className="font-medium text-zinc-200">Ecuación de cuadre contable:</span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 tabular-nums text-xs">
+                        {data.cajaDia ? (
+                            <>
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-zinc-950 border border-zinc-800">
+                                    <span className="text-zinc-500 text-[11px]">Apertura</span>
+                                    <span className="font-semibold text-zinc-200">{formatPrice(metrics.montoApertura)}</span>
+                                </div>
+                                <span className="text-zinc-600 font-bold">+</span>
+                            </>
+                        ) : null}
+
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-zinc-950 border border-zinc-800">
+                            <span className="text-zinc-500 text-[11px]">Ingresos</span>
+                            <span className="font-semibold text-emerald-400">+{formatPrice(metrics.totalIngresos)}</span>
+                        </div>
+
+                        <span className="text-zinc-600 font-bold">−</span>
+
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-zinc-950 border border-zinc-800">
+                            <span className="text-zinc-500 text-[11px]">Egresos</span>
+                            <span className="font-semibold text-rose-400">-{formatPrice(metrics.totalEgresos)}</span>
+                        </div>
+
+                        <span className="text-zinc-600 font-bold">=</span>
+
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-zinc-950 border border-zinc-700">
+                            <span className="text-zinc-400 text-[11px]">
+                                {data.cajaDia ? 'Saldo final en libros' : 'Balance neto del día'}
+                            </span>
+                            <span className="text-emerald-400 font-semibold">
+                                {formatPrice(data.cajaDia ? metrics.saldoFinal : metrics.balanceNeto)}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* 3. TWO-COLUMN ANALYTICAL BREAKDOWN (Proportional fills as in CurrentCajaState) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {/* Column 1: Canales de Pago (Efectivo, Yape, Plin, Tarjeta, Depósito) */}
+                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
+                    <div className="space-y-4">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-zinc-800 gap-2">
+                            <div className="space-y-0.5">
+                                <h2 className="text-sm font-semibold text-white tracking-tight">
+                                    Canales de pago y recaudación
+                                </h2>
+                                <p className="text-xs text-zinc-400">
+                                    Distribución de fondos entre efectivo físico y cobros bancarios
+                                </p>
+                            </div>
+                            <span className="text-xs font-medium text-zinc-300 bg-zinc-800 px-2.5 py-1 rounded-md tabular-nums self-start sm:self-auto">
+                                Total {formatPrice(metrics.totalIngresos)}
+                            </span>
+                        </div>
+
+                        {/* Proportional Segmented Bar: Cash vs Digital */}
+                        <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center justify-between text-xs text-zinc-400 gap-1">
+                                <span className="flex items-center gap-1.5">
+                                    <span className="w-2 h-2 rounded-full bg-amber-400" />
+                                    Efectivo: <strong className="text-zinc-200 tabular-nums">{metrics.pctEfectivo}%</strong>
+                                </span>
+                                <span className="flex items-center gap-1.5">
+                                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                                    Digital &amp; Depósitos: <strong className="text-zinc-200 tabular-nums">{metrics.pctDigital}%</strong>
+                                </span>
+                            </div>
+                            <div className="w-full h-2 rounded-full bg-zinc-800 overflow-hidden flex">
+                                <div
+                                    style={{ width: `${Math.max(metrics.pctEfectivo, metrics.totalIngresos ? 2 : 0)}%` }}
+                                    className="h-full bg-amber-400 transition-[width] duration-300"
+                                    title={`Efectivo: ${metrics.pctEfectivo}%`}
+                                />
+                                <div
+                                    style={{ width: `${Math.max(metrics.pctDigital, metrics.totalIngresos ? 2 : 0)}%` }}
+                                    className="h-full bg-emerald-400 transition-[width] duration-300"
+                                    title={`Digital: ${metrics.pctDigital}%`}
+                                />
+                            </div>
+                        </div>
+
+                        {/* Adaptive Channels List with Proportional Background Fills */}
+                        <div className="space-y-2">
+                            {/* EFECTIVO */}
+                            <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-zinc-800/80 bg-zinc-950/60 hover:border-zinc-700/60 transition-colors flex items-center justify-between gap-3">
+                                <div
+                                    className="absolute left-0 top-0 bottom-0 bg-amber-400/5 pointer-events-none transition-[width] duration-300"
+                                    style={{ width: `${metrics.pctEfectivo}%` }}
+                                />
+                                <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+                                    <span className="w-2 h-2 rounded-full shrink-0 bg-amber-400" />
+                                    <div className="min-w-0">
+                                        <span className="text-xs sm:text-sm font-medium text-zinc-200 block truncate">
+                                            Efectivo físico
+                                        </span>
+                                        <span className="text-[11px] text-zinc-500 block">
+                                            Gaveta física de recepción
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="relative z-10 text-right shrink-0">
+                                    <span className="text-xs sm:text-sm font-semibold tabular-nums text-amber-300 block">
+                                        {formatPrice(metrics.efectivoIn)}
+                                    </span>
+                                    <span className="text-[10px] text-zinc-500 tabular-nums block">
+                                        {metrics.pctEfectivo}% del flujo
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* YAPE */}
+                            <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-zinc-800/80 bg-zinc-950/60 hover:border-zinc-700/60 transition-colors flex items-center justify-between gap-3">
+                                <div
+                                    className="absolute left-0 top-0 bottom-0 bg-zinc-700/20 pointer-events-none transition-[width] duration-300"
+                                    style={{ width: `${metrics.pctYape}%` }}
+                                />
+                                <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+                                    <span className="w-2 h-2 rounded-full shrink-0 bg-zinc-400" />
+                                    <div className="min-w-0">
+                                        <span className="text-xs sm:text-sm font-medium text-zinc-200 block truncate">
+                                            Yape
+                                        </span>
+                                        <span className="text-[11px] text-zinc-500 block">
+                                            Billetera móvil BCP
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="relative z-10 text-right shrink-0">
+                                    <span className="text-xs sm:text-sm font-semibold tabular-nums text-zinc-100 block">
+                                        {formatPrice(metrics.yape)}
+                                    </span>
+                                    <span className="text-[10px] text-zinc-500 tabular-nums block">
+                                        {metrics.pctYape}% del flujo
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* PLIN */}
+                            <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-zinc-800/80 bg-zinc-950/60 hover:border-zinc-700/60 transition-colors flex items-center justify-between gap-3">
+                                <div
+                                    className="absolute left-0 top-0 bottom-0 bg-zinc-700/20 pointer-events-none transition-[width] duration-300"
+                                    style={{ width: `${metrics.pctPlin}%` }}
+                                />
+                                <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+                                    <span className="w-2 h-2 rounded-full shrink-0 bg-zinc-400" />
+                                    <div className="min-w-0">
+                                        <span className="text-xs sm:text-sm font-medium text-zinc-200 block truncate">
+                                            Plin
+                                        </span>
+                                        <span className="text-[11px] text-zinc-500 block">
+                                            Billetera móvil Interbank / BBVA / Scotiabank
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="relative z-10 text-right shrink-0">
+                                    <span className="text-xs sm:text-sm font-semibold tabular-nums text-zinc-100 block">
+                                        {formatPrice(metrics.plin)}
+                                    </span>
+                                    <span className="text-[10px] text-zinc-500 tabular-nums block">
+                                        {metrics.pctPlin}% del flujo
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* TARJETA / POS */}
+                            <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-zinc-800/80 bg-zinc-950/60 hover:border-zinc-700/60 transition-colors flex items-center justify-between gap-3">
+                                <div
+                                    className="absolute left-0 top-0 bottom-0 bg-zinc-700/20 pointer-events-none transition-[width] duration-300"
+                                    style={{ width: `${metrics.pctTarjeta}%` }}
+                                />
+                                <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+                                    <span className="w-2 h-2 rounded-full shrink-0 bg-zinc-400" />
+                                    <div className="min-w-0">
+                                        <span className="text-xs sm:text-sm font-medium text-zinc-200 block truncate">
+                                            Tarjeta bancaria / POS
+                                        </span>
+                                        <span className="text-[11px] text-zinc-500 block">
+                                            Terminal de cobro físico
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="relative z-10 text-right shrink-0">
+                                    <span className="text-xs sm:text-sm font-semibold tabular-nums text-zinc-100 block">
+                                        {formatPrice(metrics.tarjeta)}
+                                    </span>
+                                    <span className="text-[10px] text-zinc-500 tabular-nums block">
+                                        {metrics.pctTarjeta}% del flujo
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* DEPÓSITO / TRANSFERENCIA */}
+                            <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-zinc-800/80 bg-zinc-950/60 hover:border-zinc-700/60 transition-colors flex items-center justify-between gap-3">
+                                <div
+                                    className="absolute left-0 top-0 bottom-0 bg-emerald-500/10 pointer-events-none transition-[width] duration-300"
+                                    style={{ width: `${metrics.pctDeposito}%` }}
+                                />
+                                <div className="relative z-10 flex items-center gap-2.5 min-w-0">
+                                    <span className="w-2 h-2 rounded-full shrink-0 bg-emerald-400" />
+                                    <div className="min-w-0">
+                                        <span className="text-xs sm:text-sm font-medium text-zinc-200 block truncate">
+                                            Depósito / Transferencia
+                                        </span>
+                                        <span className="text-[11px] text-zinc-500 block">
+                                            Abono directo en cuenta bancaria
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="relative z-10 text-right shrink-0">
+                                    <span className="text-xs sm:text-sm font-semibold tabular-nums text-emerald-300 block">
+                                        {formatPrice(metrics.deposito)}
+                                    </span>
+                                    <span className="text-[10px] text-zinc-500 tabular-nums block">
+                                        {metrics.pctDeposito}% del flujo
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-zinc-800 flex justify-between text-xs text-zinc-500">
+                        <span>Total recaudación digital (bancos y billeteras):</span>
+                        <span className="font-semibold text-zinc-300 tabular-nums">{formatPrice(metrics.pagosDigitales)}</span>
+                    </div>
+                </div>
+
+                {/* Column 2: Origen de Ingresos (Hospedajes, Adelantos, Ventas, Traslados) */}
+                <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
+                    <div className="space-y-4">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-zinc-800 gap-2">
+                            <div className="space-y-0.5">
+                                <h2 className="text-sm font-semibold text-white tracking-tight">
+                                    Líneas de servicio hotelero
+                                </h2>
+                                <p className="text-xs text-zinc-400">
+                                    Desglose por concepto de estadía, tienda y servicios extraordinarios
+                                </p>
+                            </div>
+                            <span className="text-xs font-medium text-zinc-300 bg-zinc-800 px-2.5 py-1 rounded-md tabular-nums self-start sm:self-auto">
+                                {metrics.totalOperaciones} operaciones
+                            </span>
+                        </div>
+
+                        {/* Adaptive Service Breakdown with Proportional Fills */}
+                        <div className="space-y-2">
+                            {/* HOSPEDAJE / ALQUILERES */}
+                            <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-zinc-800/80 bg-zinc-950/60 hover:border-zinc-700/60 transition-colors flex items-center justify-between gap-3">
+                                <div
+                                    className="absolute left-0 top-0 bottom-0 bg-emerald-500/10 pointer-events-none transition-[width] duration-300"
+                                    style={{ width: `${metrics.pctAlquileres}%` }}
+                                />
+                                <div className="relative z-10 min-w-0 space-y-0.5">
+                                    <span className="text-xs sm:text-sm font-medium text-zinc-200 block truncate">
+                                        Hospedaje &amp; checkouts de habitación
+                                    </span>
+                                    <span className="text-[11px] text-zinc-500 block">
+                                        {data.alquileres.length} liquidaciones registradas
+                                    </span>
+                                </div>
+                                <div className="relative z-10 text-right shrink-0">
+                                    <span className="text-xs sm:text-sm font-semibold tabular-nums text-emerald-400 block">
+                                        {formatPrice(metrics.totalHospedajes)}
+                                    </span>
+                                    <span className="text-[10px] text-zinc-500 tabular-nums block">
+                                        {metrics.pctAlquileres}% del total
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* ADELANTOS DE RESERVA */}
+                            <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-zinc-800/80 bg-zinc-950/60 hover:border-zinc-700/60 transition-colors flex items-center justify-between gap-3">
+                                <div
+                                    className="absolute left-0 top-0 bottom-0 bg-emerald-500/10 pointer-events-none transition-[width] duration-300"
+                                    style={{ width: `${metrics.pctAdelantos}%` }}
+                                />
+                                <div className="relative z-10 min-w-0 space-y-0.5">
+                                    <span className="text-xs sm:text-sm font-medium text-zinc-200 block truncate">
+                                        Adelantos de reserva &amp; garantías
+                                    </span>
+                                    <span className="text-[11px] text-zinc-500 block">
+                                        {data.ingresos.filter((i) => i.isfromAdelanto && i.estado === 'activo').length} anticipos cobrados
+                                    </span>
+                                </div>
+                                <div className="relative z-10 text-right shrink-0">
+                                    <span className="text-xs sm:text-sm font-semibold tabular-nums text-emerald-400 block">
+                                        {formatPrice(metrics.totalAdelantos)}
+                                    </span>
+                                    <span className="text-[10px] text-zinc-500 tabular-nums block">
+                                        {metrics.pctAdelantos}% del total
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* VENTAS DE MARKET */}
+                            <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-zinc-800/80 bg-zinc-950/60 hover:border-zinc-700/60 transition-colors flex items-center justify-between gap-3">
+                                <div
+                                    className="absolute left-0 top-0 bottom-0 bg-emerald-500/10 pointer-events-none transition-[width] duration-300"
+                                    style={{ width: `${metrics.pctVentas}%` }}
+                                />
+                                <div className="relative z-10 min-w-0 space-y-0.5">
+                                    <span className="text-xs sm:text-sm font-medium text-zinc-200 block truncate">
+                                        Ventas market &amp; cafetería
+                                    </span>
+                                    <span className="text-[11px] text-zinc-500 block">
+                                        {data.ventas.length} ventas directas registradas
+                                    </span>
+                                </div>
+                                <div className="relative z-10 text-right shrink-0">
+                                    <span className="text-xs sm:text-sm font-semibold tabular-nums text-emerald-400 block">
+                                        {formatPrice(metrics.totalVentas)}
+                                    </span>
+                                    <span className="text-[10px] text-zinc-500 tabular-nums block">
+                                        {metrics.pctVentas}% del total
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* TRASLADOS Y OTROS */}
+                            <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-zinc-800/80 bg-zinc-950/60 hover:border-zinc-700/60 transition-colors flex items-center justify-between gap-3">
+                                <div
+                                    className="absolute left-0 top-0 bottom-0 bg-emerald-500/10 pointer-events-none transition-[width] duration-300"
+                                    style={{ width: `${metrics.pctOtros}%` }}
+                                />
+                                <div className="relative z-10 min-w-0 space-y-0.5">
+                                    <span className="text-xs sm:text-sm font-medium text-zinc-200 block truncate">
+                                        Traslados, recojos &amp; servicios varios
+                                    </span>
+                                    <span className="text-[11px] text-zinc-500 block">
+                                        {data.recojos.length} recojos y servicios adicionales
+                                    </span>
+                                </div>
+                                <div className="relative z-10 text-right shrink-0">
+                                    <span className="text-xs sm:text-sm font-semibold tabular-nums text-emerald-400 block">
+                                        {formatPrice(metrics.totalRecojos + metrics.totalOtros)}
+                                    </span>
+                                    <span className="text-[10px] text-zinc-500 tabular-nums block">
+                                        {metrics.pctOtros}% del total
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-zinc-800 flex justify-between text-xs text-zinc-500">
+                        <span>Total egresos registrados en el día:</span>
+                        <span className="font-semibold text-rose-400 tabular-nums">-{formatPrice(metrics.totalEgresos)}</span>
+                    </div>
+                </div>
+            </div>
+
+            {/* 4. INTERACTIVE FILTER & SEARCH TOOLBAR */}
+            <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-3.5 space-y-3">
+                {/* Top Row: Date Picker & Presets */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800/80">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex items-center gap-2 bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs">
+                            <Icon icon="solar:calendar-linear" className="w-4 h-4 text-zinc-400 shrink-0" />
+                            <span className="text-zinc-400 font-medium">Fecha:</span>
                             <input
                                 type="date"
                                 max={todayStr}
@@ -310,12 +762,12 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
                                     }
                                     onChangeFecha(val);
                                 }}
-                                className="bg-transparent text-white text-sm font-bold focus:outline-none cursor-pointer scheme-dark"
+                                className="bg-transparent text-white text-xs font-medium focus:outline-none cursor-pointer scheme-dark"
                             />
                         </div>
 
-                        {/* Quick preset buttons */}
-                        <div className="flex items-center gap-1.5 bg-zinc-950/50 p-1 border border-zinc-800 rounded-2xl">
+                        {/* Presets */}
+                        <div className="flex items-center gap-1 bg-zinc-950 p-1 border border-zinc-800 rounded-lg">
                             {datePresets.map((preset) => {
                                 const isSelected = fechaSeleccionada === preset.date;
                                 return (
@@ -323,11 +775,10 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
                                         key={preset.label}
                                         type="button"
                                         onClick={() => onChangeFecha(preset.date)}
-                                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                                            isSelected
-                                                ? 'bg-lime-400 text-zinc-950 shadow-md shadow-lime-400/20 font-extrabold'
-                                                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60'
-                                        }`}
+                                        className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${isSelected
+                                                ? 'bg-zinc-200 text-zinc-950'
+                                                : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800'
+                                            }`}
                                     >
                                         {preset.label}
                                     </button>
@@ -336,31 +787,30 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
                         </div>
                     </div>
 
-                    {/* Right: State indicator and loading spinner */}
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 text-xs text-zinc-400">
                         {isLoading && (
-                            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-lime-400/10 border border-lime-400/30 text-lime-400 text-xs font-semibold">
-                                <Icon icon="solar:refresh-circle-bold-duotone" className="w-4 h-4 animate-spin" />
-                                Actualizando libro diario...
+                            <span className="inline-flex items-center gap-1.5 text-zinc-300">
+                                <Icon icon="solar:refresh-linear" className="w-3.5 h-3.5 animate-spin" />
+                                Cargando datos…
                             </span>
                         )}
-                        <span className="text-xs text-zinc-400 font-medium">
+                        <span className="tabular-nums">
                             {movimientos.length} operaciones registradas el {fechaSeleccionada}
                         </span>
                     </div>
                 </div>
 
-                {/* Secondary Filters: Type, Method & Real-Time Search */}
-                <div className="pt-3 border-t border-zinc-800/80 flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    {/* Movement Type Selector */}
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs text-zinc-500 font-semibold uppercase tracking-wider mr-1">Filtrar:</span>
+                {/* Bottom Row: Filters (Type, Method & Search) */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    {/* Movement Type Filter */}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs text-zinc-400 mr-1 font-medium">Tipo:</span>
                         <button
                             type="button"
                             onClick={() => setTipoFiltro('todos')}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${tipoFiltro === 'todos'
-                                ? 'bg-zinc-200 text-zinc-950 font-extrabold'
-                                : 'bg-zinc-800/60 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800'
+                            className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${tipoFiltro === 'todos'
+                                    ? 'bg-zinc-200 text-zinc-950'
+                                    : 'bg-zinc-800/80 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800'
                                 }`}
                         >
                             Todos ({movimientos.length})
@@ -368,329 +818,93 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
                         <button
                             type="button"
                             onClick={() => setTipoFiltro('ingreso')}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${tipoFiltro === 'ingreso'
-                                ? 'bg-emerald-500 text-zinc-950 font-extrabold shadow-md shadow-emerald-500/20'
-                                : 'bg-zinc-800/60 text-zinc-400 hover:text-emerald-300 hover:bg-zinc-800'
+                            className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${tipoFiltro === 'ingreso'
+                                    ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
+                                    : 'bg-zinc-800/80 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800'
                                 }`}
                         >
-                            Solo Ingresos ({metrics.cantidadIngresos})
+                            Solo ingresos ({metrics.cantidadIngresos})
                         </button>
                         <button
                             type="button"
                             onClick={() => setTipoFiltro('egreso')}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${tipoFiltro === 'egreso'
-                                ? 'bg-rose-500 text-white font-extrabold shadow-md shadow-rose-500/20'
-                                : 'bg-zinc-800/60 text-zinc-400 hover:text-rose-300 hover:bg-zinc-800'
+                            className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${tipoFiltro === 'egreso'
+                                    ? 'bg-rose-950 text-rose-300 border border-rose-800'
+                                    : 'bg-zinc-800/80 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800'
                                 }`}
                         >
-                            Solo Egresos ({metrics.cantidadEgresos})
+                            Solo egresos ({metrics.cantidadEgresos})
                         </button>
                     </div>
 
-                    {/* Payment Method Selector & Search input */}
-                    <div className="flex flex-wrap items-center gap-2.5">
+                    {/* Method Selector (with Depósito) & Search Query */}
+                    <div className="flex flex-wrap items-center gap-2">
                         <select
                             value={metodoFiltro}
                             onChange={(e) => setMetodoFiltro(e.target.value)}
-                            className="bg-zinc-950/80 border border-zinc-700/60 text-xs font-semibold text-zinc-300 rounded-xl px-3 py-2 focus:outline-none focus:border-lime-400 cursor-pointer"
+                            aria-label="Filtrar por método de pago"
+                            className="bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-zinc-700 cursor-pointer"
                         >
                             <option value="todos">Todos los métodos de pago</option>
-                            <option value="efectivo">Efectivo Físico</option>
+                            <option value="efectivo">Efectivo físico</option>
                             <option value="yape">Yape</option>
                             <option value="plin">Plin</option>
                             <option value="tarjeta">Tarjeta / POS</option>
+                            <option value="deposito">Depósito / Transferencia</option>
                         </select>
 
-                        <div className="relative min-w-[200px]">
-                            <Icon icon="solar:magnifer-linear" className="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" />
+                        <div className="relative min-w-[220px]">
+                            <Icon icon="solar:magnifer-linear" className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-2.5" />
                             <input
                                 type="text"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="Buscar por concepto o usuario..."
-                                className="w-full bg-zinc-950/80 border border-zinc-700/60 rounded-xl pl-9 pr-3 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-lime-400 transition-colors"
+                                placeholder="Buscar por concepto o usuario…"
+                                className="w-full bg-zinc-950 border border-zinc-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-zinc-700 transition-colors"
                             />
                         </div>
                     </div>
                 </div>
             </div>
 
-            {/* GAPLESS FINANCIAL BENTO MATRIX (grid-flow-dense) */}
-            <div ref={bentoRef} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5 grid-flow-dense">
-
-                {/* CARD 1: BALANCE NETO DEL DÍA (SPAN 2 COLS) */}
-                <div className="bento-item lg:col-span-2 relative overflow-hidden rounded-3xl bg-linear-to-br from-zinc-900 via-zinc-900/90 to-emerald-950/40 border border-emerald-500/30 p-6 shadow-xl group hover:border-emerald-500/50 transition-all duration-300 flex flex-col justify-between min-h-[220px]">
-                    <div className="absolute -bottom-16 -right-16 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl group-hover:bg-emerald-500/20 transition-all pointer-events-none" />
-
-                    <div className="flex justify-between items-start">
-                        <div>
-                            <span className="text-xs font-bold uppercase tracking-wider text-emerald-400/90 bg-emerald-950/60 border border-emerald-800/40 px-3 py-1 rounded-full">
-                                Balance Neto del Día
-                            </span>
-                            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight mt-3 font-sans">
-                                {formatPrice(metrics.balanceNeto)}
-                            </h2>
-                            <p className="text-xs text-zinc-400 mt-1">
-                                Flujo consolidado del {fechaSeleccionada}
-                            </p>
-                        </div>
-                        <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:chart-2-bold-duotone" className="w-8 h-8" />
-                        </div>
-                    </div>
-
-                    <div className="mt-5 pt-4 border-t border-zinc-800/80 grid grid-cols-2 gap-2 text-center text-xs">
-                        <div className="bg-zinc-900/70 p-2.5 rounded-xl border border-zinc-800/60">
-                            <span className="text-zinc-400 block text-[11px]">Ingresos del Día</span>
-                            <span className="font-bold text-emerald-400 text-sm">+{formatPrice(metrics.totalIngresos)}</span>
-                        </div>
-                        <div className="bg-zinc-900/70 p-2.5 rounded-xl border border-zinc-800/60">
-                            <span className="text-zinc-400 block text-[11px]">Egresos del Día</span>
-                            <span className="font-bold text-rose-400 text-sm">-{formatPrice(metrics.totalEgresos)}</span>
-                        </div>
-                    </div>
-                </div>
-
-                {/* CARD 2: EFECTIVO FÍSICO (SPAN 1 COL) */}
-                <div className="bento-item relative overflow-hidden rounded-3xl bg-zinc-900/90 border border-zinc-800 p-6 shadow-xl group hover:border-amber-500/40 transition-all duration-300 flex flex-col justify-between">
-                    <div className="flex justify-between items-start">
-                        <div className="space-y-1">
-                            <span className="text-xs font-bold uppercase tracking-wider text-amber-400/90">
-                                Efectivo Físico Neto
-                            </span>
-                            <p className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-1 font-sans">
-                                {formatPrice(metrics.efectivoNeto)}
-                            </p>
-                        </div>
-                        <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:wallet-money-bold-duotone" className="w-6 h-6" />
-                        </div>
-                    </div>
-
-                    <div className="mt-4 pt-3 border-t border-zinc-800/60 space-y-1 text-xs text-zinc-400">
-                        <div className="flex justify-between">
-                            <span>Ingreso Cash:</span>
-                            <span className="font-semibold text-amber-300">+{formatPrice(metrics.efectivoIn)}</span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span>Egresos Cash:</span>
-                            <span className="font-semibold text-rose-300">-{formatPrice(metrics.totalEgresos)}</span>
-                        </div>
-                    </div>
-                </div>
-
-                {/* CARD 3: TOTAL EGRESOS (SPAN 1 COL) */}
-                <div className="bento-item relative overflow-hidden rounded-3xl bg-linear-to-br from-zinc-900 to-rose-950/30 border border-rose-500/20 p-6 shadow-xl group hover:border-rose-500/40 transition-all duration-300 flex flex-col justify-between">
-                    <div className="flex justify-between items-start">
-                        <div className="space-y-1">
-                            <span className="text-xs font-bold uppercase tracking-wider text-rose-400">
-                                Total Egresos
-                            </span>
-                            <p className="text-2xl sm:text-3xl font-extrabold text-rose-400 tracking-tight mt-1 font-sans">
-                                -{formatPrice(metrics.totalEgresos)}
-                            </p>
-                        </div>
-                        <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:card-send-bold-duotone" className="w-6 h-6" />
-                        </div>
-                    </div>
-
-                    <div className="mt-4 pt-3 border-t border-zinc-800/60 flex items-center justify-between text-xs text-zinc-400">
-                        <span>Salidas registradas:</span>
-                        <span className="font-semibold text-rose-300">{metrics.cantidadEgresos} egresos</span>
-                    </div>
-                </div>
-
-                {/* CARD 4: CANALES VIRTUALES / DIGITALES (SPAN 2 COLS) */}
-                <div className="bento-item lg:col-span-2 relative overflow-hidden rounded-3xl bg-linear-to-br from-zinc-900 via-zinc-900 to-purple-950/30 border border-purple-500/20 p-6 shadow-xl group hover:border-purple-500/40 transition-all duration-300 flex flex-col justify-between">
+            {/* 5. LIBRO CRONOLÓGICO DE MOVIMIENTOS TABLE */}
+            <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
+                <div className="p-4 sm:px-5 sm:py-3.5 border-b border-zinc-800 flex items-center justify-between">
                     <div>
-                        <div className="flex justify-between items-center mb-4">
-                            <div className="flex items-center gap-2">
-                                <Icon icon="solar:qr-code-bold-duotone" className="w-5 h-5 text-purple-400" />
-                                <span className="text-xs font-bold uppercase tracking-wider text-purple-300">
-                                    Canales Virtuales / Digitales
-                                </span>
-                            </div>
-                            <span className="text-xs font-extrabold text-purple-400 bg-purple-950/60 border border-purple-800/40 px-3 py-1 rounded-full">
-                                Total: {formatPrice(metrics.totalDigital)}
-                            </span>
-                        </div>
-
-                        {/* Channels Breakdown */}
-                        <div className="grid grid-cols-3 gap-2.5">
-                            <div className="bg-purple-950/30 border border-purple-500/20 p-3 rounded-2xl text-center">
-                                <span className="text-[11px] font-bold uppercase tracking-wider text-purple-300 block">Yape</span>
-                                <span className="text-base font-bold text-white block mt-0.5">{formatPrice(metrics.yape)}</span>
-                            </div>
-                            <div className="bg-cyan-950/30 border border-cyan-500/20 p-3 rounded-2xl text-center">
-                                <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-300 block">Plin</span>
-                                <span className="text-base font-bold text-white block mt-0.5">{formatPrice(metrics.plin)}</span>
-                            </div>
-                            <div className="bg-blue-950/30 border border-blue-500/20 p-3 rounded-2xl text-center">
-                                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-300 block">Tarjeta / POS</span>
-                                <span className="text-base font-bold text-white block mt-0.5">{formatPrice(metrics.tarjeta)}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Relative Bar */}
-                    <div className="mt-4 pt-3 border-t border-zinc-800/80">
-                        <div className="flex justify-between text-xs text-zinc-400 mb-1 font-medium">
-                            <span>Distribución de Ingresos</span>
-                            <span>{metrics.pctEfectivo}% Efectivo • {metrics.pctDigital}% Digital</span>
-                        </div>
-                        <div className="w-full h-2 rounded-full bg-zinc-800 overflow-hidden flex">
-                            <div
-                                style={{ width: `${Math.max(metrics.pctEfectivo, 5)}%` }}
-                                className="h-full bg-amber-400 transition-all duration-500"
-                                title={`Efectivo: ${metrics.pctEfectivo}%`}
-                            />
-                            <div
-                                style={{ width: `${Math.max(metrics.pctDigital, 5)}%` }}
-                                className="h-full bg-purple-500 transition-all duration-500"
-                                title={`Digital: ${metrics.pctDigital}%`}
-                            />
-                        </div>
-                    </div>
-                </div>
-
-                {/* CARD 5: HOSPEDAJES / ALQUILERES (SPAN 1 COL) */}
-                <div className="bento-item relative overflow-hidden rounded-3xl bg-zinc-900/90 border border-zinc-800 p-6 shadow-xl group hover:border-sky-500/40 transition-all duration-300 flex flex-col justify-between">
-                    <div className="flex justify-between items-start">
-                        <div className="space-y-1">
-                            <span className="text-xs font-bold uppercase tracking-wider text-sky-400">
-                                Hospedajes / Checkouts
-                            </span>
-                            <p className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-1 font-sans">
-                                {formatPrice(metrics.totalHospedajes)}
-                            </p>
-                        </div>
-                        <div className="p-3 rounded-2xl bg-sky-500/10 border border-sky-500/20 text-sky-400 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:bed-bold-duotone" className="w-6 h-6" />
-                        </div>
-                    </div>
-
-                    <div className="mt-4 pt-3 border-t border-zinc-800/60 flex items-center justify-between text-xs text-zinc-400">
-                        <span>Checkouts liquidados:</span>
-                        <span className="font-semibold text-sky-300">{data.alquileres.length} registros</span>
-                    </div>
-                </div>
-
-                {/* CARD 6: VENTAS DE MARKET (SPAN 1 COL) */}
-                <div className="bento-item relative overflow-hidden rounded-3xl bg-zinc-900/90 border border-zinc-800 p-6 shadow-xl group hover:border-lime-500/40 transition-all duration-300 flex flex-col justify-between">
-                    <div className="flex justify-between items-start">
-                        <div className="space-y-1">
-                            <span className="text-xs font-bold uppercase tracking-wider text-lime-400">
-                                Ventas de Productos
-                            </span>
-                            <p className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-1 font-sans">
-                                {formatPrice(metrics.totalVentas)}
-                            </p>
-                        </div>
-                        <div className="p-3 rounded-2xl bg-lime-500/10 border border-lime-500/20 text-lime-400 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:cart-large-minimalistic-bold-duotone" className="w-6 h-6" />
-                        </div>
-                    </div>
-
-                    <div className="mt-4 pt-3 border-t border-zinc-800/60 flex items-center justify-between text-xs text-zinc-400">
-                        <span>Ventas registradas:</span>
-                        <span className="font-semibold text-lime-300">{data.ventas.length} ventas</span>
-                    </div>
-                </div>
-
-                {/* CARD 7: ADELANTOS DE RESERVAS (SPAN 2 COLS) */}
-                <div className="bento-item lg:col-span-2 relative overflow-hidden rounded-3xl bg-zinc-900/90 border border-zinc-800 p-6 shadow-xl group hover:border-teal-500/40 transition-all duration-300 flex flex-col justify-between">
-                    <div className="flex justify-between items-start">
-                        <div className="space-y-1">
-                            <span className="text-xs font-bold uppercase tracking-wider text-teal-400">
-                                Adelantos de Reserva
-                            </span>
-                            <p className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-1 font-sans">
-                                {formatPrice(metrics.totalAdelantos)}
-                            </p>
-                        </div>
-                        <div className="p-3 rounded-2xl bg-teal-500/10 border border-teal-500/20 text-teal-400 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:card-recive-bold-duotone" className="w-6 h-6" />
-                        </div>
-                    </div>
-
-                    <div className="mt-4 pt-3 border-t border-zinc-800/60 flex items-center justify-between text-xs text-zinc-400">
-                        <span>Anticipos cobrados hoy:</span>
-                        <span className="font-semibold text-teal-300">
-                            {data.ingresos.filter((i) => i.isfromAdelanto && i.estado === 'activo').length} operaciones
-                        </span>
-                    </div>
-                </div>
-
-                {/* CARD 8: OTROS INGRESOS & RECOJOS (SPAN 2 COLS) */}
-                <div className="bento-item lg:col-span-2 relative overflow-hidden rounded-3xl bg-zinc-900/90 border border-zinc-800 p-6 shadow-xl group hover:border-purple-500/40 transition-all duration-300 flex flex-col justify-between">
-                    <div className="flex justify-between items-start">
-                        <div className="space-y-1">
-                            <span className="text-xs font-bold uppercase tracking-wider text-purple-400">
-                                Otros Ingresos & Traslados
-                            </span>
-                            <p className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-1 font-sans">
-                                {formatPrice(metrics.totalOtros + metrics.totalRecojos)}
-                            </p>
-                        </div>
-                        <div className="p-3 rounded-2xl bg-purple-500/10 border border-purple-500/20 text-purple-400 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:hand-stars-bold-duotone" className="w-6 h-6" />
-                        </div>
-                    </div>
-
-                    <div className="mt-4 pt-3 border-t border-zinc-800/60 flex items-center justify-between text-xs text-zinc-400">
-                        <span>Servicios y conceptos extraordinarios:</span>
-                        <span className="font-semibold text-purple-300">
-                            {data.ingresos.filter((i) => i.otros && i.estado === 'activo').length + data.recojos.length} movimientos
-                        </span>
-                    </div>
-                </div>
-
-            </div>
-
-            {/* CONSOLIDATED CHRONOLOGICAL MOVEMENTS TABLE */}
-            <div className="rounded-3xl bg-zinc-900/90 border border-zinc-800/80 backdrop-blur-xl shadow-2xl overflow-hidden">
-                <div className="p-5 md:p-6 border-b border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <h3 className="text-lg font-bold text-white tracking-tight flex items-center gap-2">
-                            <Icon icon="solar:document-text-bold-duotone" className="w-5 h-5 text-lime-400" />
-                            Libro Cronológico de Movimientos
-                        </h3>
+                        <h2 className="text-sm font-semibold text-white tracking-tight">
+                            Libro cronológico de movimientos
+                        </h2>
                         <p className="text-xs text-zinc-400 mt-0.5">
-                            Historial detallado de todas las transacciones financieras del día
+                            Historial detallado de todas las transacciones registradas
                         </p>
                     </div>
-
-                    <div className="flex items-center gap-2 text-xs text-zinc-400">
-                        <span className="px-2.5 py-1 rounded-full bg-zinc-800 border border-zinc-700 font-semibold text-zinc-200">
-                            {movimientosFiltrados.length} mostrados
-                        </span>
-                    </div>
+                    <span className="text-xs text-zinc-400 tabular-nums">
+                        {movimientosFiltrados.length} de {movimientos.length} operaciones
+                    </span>
                 </div>
 
                 {movimientosFiltrados.length === 0 ? (
-                    <div className="py-16 text-center space-y-3">
-                        <div className="w-12 h-12 rounded-2xl bg-zinc-800/80 border border-zinc-700/60 flex items-center justify-center mx-auto text-zinc-500">
-                            <Icon icon="solar:box-minimalistic-linear" className="w-6 h-6" />
-                        </div>
-                        <p className="text-sm font-semibold text-zinc-300">No se encontraron movimientos para esta fecha o filtro</p>
-                        <p className="text-xs text-zinc-500 max-w-sm mx-auto">
-                            Verifica la fecha seleccionada o limpia los términos de búsqueda para ver más transacciones.
+                    <div className="py-12 px-4 text-center space-y-2">
+                        <p className="text-xs font-medium text-zinc-300">
+                            No se encontraron movimientos registrados para la fecha o los filtros aplicados
+                        </p>
+                        <p className="text-xs text-zinc-500 max-w-md mx-auto">
+                            Verifica la fecha seleccionada o limpia los términos de búsqueda para visualizar operaciones.
                         </p>
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs border-collapse">
                             <thead>
-                                <tr className="border-b border-zinc-800 bg-zinc-950/40 text-zinc-400 font-bold uppercase tracking-wider text-[11px]">
-                                    <th className="py-3.5 px-4">Hora</th>
-                                    <th className="py-3.5 px-4">Tipo</th>
-                                    <th className="py-3.5 px-4">Categoría</th>
-                                    <th className="py-3.5 px-4">Descripción / Concepto</th>
-                                    <th className="py-3.5 px-4">Método de Pago</th>
-                                    <th className="py-3.5 px-4">Registrado Por</th>
-                                    <th className="py-3.5 px-4 text-right">Monto</th>
-                                    <th className="py-3.5 px-4 text-center">Estado</th>
+                                <tr className="border-b border-zinc-800 bg-zinc-950/40 text-zinc-400 font-medium">
+                                    <th className="py-2.5 px-3.5">Hora</th>
+                                    <th className="py-2.5 px-3.5">Tipo</th>
+                                    <th className="py-2.5 px-3.5">Categoría</th>
+                                    <th className="py-2.5 px-3.5">Descripción / concepto</th>
+                                    <th className="py-2.5 px-3.5">Método de pago</th>
+                                    <th className="py-2.5 px-3.5">Registrado por</th>
+                                    <th className="py-2.5 px-3.5 text-right">Monto</th>
+                                    <th className="py-2.5 px-3.5 text-center">Estado</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-zinc-800/60 text-zinc-300">
@@ -705,54 +919,51 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
                                                 }`}
                                         >
                                             {/* Hora */}
-                                            <td className="py-3 px-4 font-mono text-zinc-400 font-semibold whitespace-nowrap">
+                                            <td className="py-2.5 px-3.5 text-zinc-400 tabular-nums whitespace-nowrap">
                                                 {mov.hora}
                                             </td>
 
                                             {/* Tipo Badge */}
-                                            <td className="py-3 px-4 whitespace-nowrap">
+                                            <td className="py-2.5 px-3.5 whitespace-nowrap">
                                                 {isIngreso ? (
-                                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                                        <Icon icon="solar:arrow-down-left-bold" className="w-3 h-3" />
+                                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-950/50 text-emerald-400 border border-emerald-800/40">
                                                         Ingreso
                                                     </span>
                                                 ) : (
-                                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                                                        <Icon icon="solar:arrow-up-right-bold" className="w-3 h-3" />
+                                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-rose-950/50 text-rose-400 border border-rose-800/40">
                                                         Egreso
                                                     </span>
                                                 )}
                                             </td>
 
                                             {/* Categoria */}
-                                            <td className="py-3 px-4 whitespace-nowrap">
-                                                <span className="font-semibold text-zinc-200">
+                                            <td className="py-2.5 px-3.5 whitespace-nowrap">
+                                                <span className="font-medium text-zinc-200">
                                                     {mov.categoria}
                                                 </span>
                                             </td>
 
                                             {/* Descripcion */}
-                                            <td className="py-3 px-4 max-w-xs truncate text-zinc-300">
+                                            <td className="py-2.5 px-3.5 max-w-xs truncate text-zinc-300">
                                                 {mov.descripcion}
                                             </td>
 
                                             {/* Metodo de pago */}
-                                            <td className="py-3 px-4 whitespace-nowrap">
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-zinc-800 border border-zinc-700/60 text-zinc-300 text-[11px]">
-                                                    <Icon icon="solar:card-bold-duotone" className="w-3 h-3 text-zinc-400" />
+                                            <td className="py-2.5 px-3.5 whitespace-nowrap text-zinc-400">
+                                                <span className="inline-flex items-center gap-1.5">
                                                     {mov.metodoPago}
                                                 </span>
                                             </td>
 
                                             {/* Responsable */}
-                                            <td className="py-3 px-4 text-zinc-400 whitespace-nowrap">
+                                            <td className="py-2.5 px-3.5 text-zinc-400 whitespace-nowrap">
                                                 {mov.responsable}
                                             </td>
 
                                             {/* Monto */}
-                                            <td className="py-3 px-4 text-right whitespace-nowrap">
+                                            <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
                                                 <span
-                                                    className={`text-sm font-bold font-mono ${isIngreso ? 'text-emerald-400' : 'text-rose-400'
+                                                    className={`tabular-nums font-semibold ${isIngreso ? 'text-emerald-400' : 'text-rose-400'
                                                         }`}
                                                 >
                                                     {isIngreso ? '+' : '-'}
@@ -761,14 +972,13 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
                                             </td>
 
                                             {/* Estado */}
-                                            <td className="py-3 px-4 text-center whitespace-nowrap">
+                                            <td className="py-2.5 px-3.5 text-center whitespace-nowrap">
                                                 {isAnulado ? (
-                                                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-zinc-800 text-zinc-500 border border-zinc-700">
+                                                    <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-zinc-800 text-zinc-500 border border-zinc-700">
                                                         Anulado
                                                     </span>
                                                 ) : (
-                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                                    <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-zinc-800/80 text-zinc-300">
                                                         Activo
                                                     </span>
                                                 )}

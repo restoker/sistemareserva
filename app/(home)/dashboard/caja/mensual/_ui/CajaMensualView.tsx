@@ -3,12 +3,8 @@
 import React, { useState, useRef, useEffect, useTransition } from 'react';
 import Link from 'next/link';
 import { Icon } from '@iconify/react';
-import { useGSAP } from '@gsap/react';
-import gsap from 'gsap';
 import TablaMensual from './TablaMensual';
 import { getCajaMensualAction, type DatosDiaCaja } from '@/server/actions/caja/get-caja-mensual-action';
-
-gsap.registerPlugin(useGSAP);
 
 interface MonthYear {
     month: number; // 0-11
@@ -34,19 +30,6 @@ const CajaMensualView = () => {
     const [isPending, startTransition] = useTransition();
     const [hasFetched, setHasFetched] = useState(false);
 
-    // GSAP entrance for main container
-    // useGSAP(
-    //     () => {
-    //         if (!mainRef.current) return;
-    //         gsap.fromTo(
-    //             mainRef.current,
-    //             { opacity: 0, y: 15 },
-    //             { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out' }
-    //         );
-    //     },
-    //     { scope: mainRef }
-    // );
-
     // Close dropdown when clicking outside
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
@@ -70,8 +53,6 @@ const CajaMensualView = () => {
             setHasFetched(true);
         });
     };
-
-
 
     const handleMonthSelect = (monthIndex: number): void => {
         setSelected({ month: monthIndex, year: panelYear });
@@ -117,71 +98,43 @@ const CajaMensualView = () => {
     const isCurrentMonth = selected.month === new Date().getMonth() && selected.year === new Date().getFullYear();
 
     return (
-        <main ref={mainRef} className="overflow-x-hidden w-full max-w-[1600px] mx-auto space-y-8 pb-16 py-4">
-            {/* Full-screen loader overlay */}
-            {isPending && (
-                <div className="fixed inset-0 z-100 flex flex-col items-center justify-center bg-zinc-950/70 backdrop-blur-sm">
-                    <div className="flex flex-col items-center gap-5 p-8 rounded-3xl bg-zinc-900/80 border border-zinc-700/50 shadow-2xl">
-                        <div className="relative w-14 h-14">
-                            <div className="absolute inset-0 rounded-full border-[3px] border-zinc-700/40" />
-                            <div className="absolute inset-0 rounded-full border-[3px] border-transparent border-t-lime-400 animate-spin" />
-                        </div>
-                        <div className="text-center space-y-1">
-                            <p className="text-sm font-semibold text-zinc-200">Generando reporte…</p>
-                            <p className="text-xs text-zinc-500">{MESES[selected.month]} {selected.year}</p>
-                        </div>
-                    </div>
-                </div>
-            )}
-            {/* EXECUTIVE HERO HEADER */}
-            <div className="relative z-20 rounded-3xl bg-linear-to-r from-zinc-950 via-zinc-900 to-zinc-950 border border-zinc-800/80 p-6 md:p-8 backdrop-blur-xl shadow-2xl">
-                {/* Radial Glow Overlays – wrapped in its own overflow-hidden layer so glows clip but popover doesn't */}
-                <div className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none">
-                    <div className="absolute -top-24 -right-24 w-96 h-96 bg-lime-500/10 rounded-full blur-3xl" />
-                    <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl" />
-                </div>
+        <main ref={mainRef} className="w-full space-y-6 pb-12">
+            {/* Header & Navigation */}
+            <div className="space-y-4">
+                <nav aria-label="Migas de pan" className="flex items-center gap-1.5 text-xs text-zinc-400">
+                    <Link href="/dashboard" className="hover:text-zinc-200 transition-colors">
+                        Dashboard
+                    </Link>
+                    <span className="text-zinc-600">/</span>
+                    <Link href="/dashboard/caja" className="hover:text-zinc-200 transition-colors">
+                        Caja
+                    </Link>
+                    <span className="text-zinc-600">/</span>
+                    <span className="text-zinc-200 font-medium">Reporte mensual</span>
+                </nav>
 
-                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                    {/* Left: Breadcrumb & Title */}
-                    <div className="space-y-3 max-w-4xl">
-                        <div className="flex flex-wrap items-center gap-2.5 text-xs text-zinc-400 font-semibold">
-                            <Link href="/dashboard" className="hover:text-lime-400 transition-colors">
-                                Dashboard
-                            </Link>
-                            <Icon icon="solar:alt-arrow-right-linear" className="w-3.5 h-3.5 text-zinc-600" />
-                            <Link href="/dashboard/caja" className="hover:text-lime-400 transition-colors">
-                                Caja
-                            </Link>
-                            <Icon icon="solar:alt-arrow-right-linear" className="w-3.5 h-3.5 text-zinc-600" />
-                            <span className="text-lime-400 font-bold">Reporte Mensual</span>
-
-                            <span className="ml-2 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-lime-500/10 text-lime-400 border border-lime-500/30 text-[11px] font-bold uppercase tracking-wider">
-                                <span className="w-2 h-2 rounded-full bg-lime-400 animate-pulse" />
-                                Consolidado
-                            </span>
-                        </div>
-
-                        <div>
-                            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight leading-tight">
-                                Reporte Mensual de Caja
-                            </h1>
-                            <p className="text-xs sm:text-sm text-zinc-400 mt-1.5 leading-relaxed max-w-3xl">
-                                Consolidado diario de ingresos por método de pago, comprobantes de pago y canales de cobro para el mes seleccionado.
-                            </p>
-                        </div>
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-3 border-b border-zinc-800/80">
+                    <div>
+                        <h1 className="text-2xl font-semibold text-white tracking-tight">
+                            Reporte mensual de caja
+                        </h1>
+                        <p className="text-xs text-zinc-400 mt-1 max-w-2xl leading-normal">
+                            Consolidado diario de ingresos por canal de cobro, emisión de comprobantes (boletas y facturas) y recaudación acumulada del mes.
+                        </p>
                     </div>
 
                     {/* Right: Controls */}
-                    <div className="flex flex-wrap items-center gap-3">
-                        {/* Month Navigation Arrows */}
-                        <div className="flex items-center gap-1 bg-zinc-950/80 border border-zinc-700/60 rounded-2xl p-1">
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                        {/* Month Navigation & Picker */}
+                        <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-1">
                             <button
                                 type="button"
                                 onClick={goToPrevMonth}
                                 disabled={isPending}
-                                className="p-2 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                                aria-label="Mes anterior"
+                                className="p-1.5 hover:bg-zinc-800 rounded-md text-zinc-400 hover:text-white transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                             >
-                                <Icon icon="solar:alt-arrow-left-bold" className="w-4 h-4" />
+                                <Icon icon="solar:alt-arrow-left-linear" className="w-4 h-4" />
                             </button>
 
                             {/* Picker Trigger */}
@@ -193,44 +146,50 @@ const CajaMensualView = () => {
                                         setIsOpen(!isOpen);
                                         setPanelYear(selected.year);
                                     }}
-                                    className="flex items-center gap-2 px-4 py-2 bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-700/40 rounded-xl text-left transition-all cursor-pointer min-w-[180px] disabled:opacity-50 disabled:cursor-not-allowed"
+                                    className="flex items-center gap-2 px-3 py-1 bg-zinc-950 hover:bg-zinc-800/80 border border-zinc-800 rounded-md text-left transition-colors cursor-pointer min-w-40 disabled:opacity-50 disabled:cursor-not-allowed"
                                 >
-                                    <Icon icon="solar:calendar-date-bold-duotone" className="w-4 h-4 text-lime-400 shrink-0" />
-                                    <span className="text-sm font-bold text-white">{formatDisplay()}</span>
+                                    <Icon icon="solar:calendar-linear" className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                                    <span className="text-xs font-medium text-white tabular-nums">{formatDisplay()}</span>
                                     <Icon
-                                        icon="solar:alt-arrow-down-bold"
+                                        icon="solar:alt-arrow-down-linear"
                                         className={`w-3.5 h-3.5 text-zinc-400 ml-auto transition-transform ${isOpen ? 'rotate-180' : ''}`}
                                     />
                                 </button>
 
                                 {/* Popover Panel */}
                                 {isOpen && (
-                                    <div className="absolute z-50 mt-2 right-0 w-72 bg-zinc-900 border border-zinc-700 rounded-2xl shadow-2xl p-4 animate-in fade-in duration-100">
+                                    <div
+                                        data-ui="month-popover"
+                                        className="absolute z-50 mt-2 right-0 w-64 bg-zinc-900 border border-zinc-700 rounded-xl p-3.5"
+                                    >
                                         {/* Header Navigation */}
-                                        <div className="flex items-center justify-between border-b border-zinc-800 pb-3 mb-3">
+                                        <div className="flex items-center justify-between border-b border-zinc-800 pb-2.5 mb-2.5">
                                             <button
                                                 type="button"
                                                 onClick={() => setPanelYear((prev) => prev - 1)}
-                                                className="p-1.5 hover:bg-zinc-800 rounded-lg text-zinc-400 transition cursor-pointer"
+                                                aria-label="Año anterior"
+                                                className="p-1 hover:bg-zinc-800 rounded-md text-zinc-400 hover:text-white transition-colors cursor-pointer"
                                             >
-                                                <Icon icon="solar:alt-arrow-left-bold" className="w-4 h-4" />
+                                                <Icon icon="solar:alt-arrow-left-linear" className="w-4 h-4" />
                                             </button>
 
-                                            <span className="text-base font-bold text-white tracking-wide">
+                                            <span className="text-xs font-semibold text-white tabular-nums">
                                                 {panelYear}
                                             </span>
 
                                             <button
                                                 type="button"
                                                 onClick={() => setPanelYear((prev) => prev + 1)}
-                                                className="p-1.5 hover:bg-zinc-800 rounded-lg text-zinc-400 transition cursor-pointer"
+                                                disabled={panelYear >= new Date().getFullYear()}
+                                                aria-label="Año siguiente"
+                                                className="p-1 hover:bg-zinc-800 rounded-md text-zinc-400 hover:text-white transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                                             >
-                                                <Icon icon="solar:alt-arrow-right-bold" className="w-4 h-4" />
+                                                <Icon icon="solar:alt-arrow-right-linear" className="w-4 h-4" />
                                             </button>
                                         </div>
 
                                         {/* Month Grid */}
-                                        <div className="grid grid-cols-3 gap-2">
+                                        <div className="grid grid-cols-3 gap-1.5">
                                             {MESES.map((mesNombre, index) => {
                                                 const isSelected = selected.month === index && selected.year === panelYear;
                                                 const isCurrent = new Date().getMonth() === index && new Date().getFullYear() === panelYear;
@@ -243,10 +202,10 @@ const CajaMensualView = () => {
                                                         type="button"
                                                         disabled={isFuture}
                                                         onClick={() => handleMonthSelect(index)}
-                                                        className={`py-2.5 text-xs font-semibold rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-30 ${isSelected
-                                                            ? 'bg-lime-400 text-zinc-950 font-extrabold shadow-md shadow-lime-400/20'
+                                                        className={`py-2 text-xs font-medium rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-30 ${isSelected
+                                                            ? 'bg-zinc-100 text-zinc-950 font-semibold'
                                                             : isCurrent
-                                                                ? 'bg-lime-500/10 text-lime-400 hover:bg-lime-500/20 border border-lime-500/30'
+                                                                ? 'bg-zinc-800/80 text-zinc-200 border border-zinc-700'
                                                                 : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
                                                             }`}
                                                     >
@@ -263,45 +222,50 @@ const CajaMensualView = () => {
                                 type="button"
                                 onClick={goToNextMonth}
                                 disabled={isCurrentMonth || isPending}
-                                className="p-2 hover:bg-zinc-800 rounded-xl text-zinc-400 hover:text-white transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                                aria-label="Mes siguiente"
+                                className="p-1.5 hover:bg-zinc-800 rounded-md text-zinc-400 hover:text-white transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                             >
-                                <Icon icon="solar:alt-arrow-right-bold" className="w-4 h-4" />
+                                <Icon icon="solar:alt-arrow-right-linear" className="w-4 h-4" />
                             </button>
                         </div>
 
-                        {/* Generar Reporte */}
+                        {/* Generar Reporte (Primary Control) */}
                         <button
                             type="button"
                             onClick={() => fetchData(selected.month, selected.year)}
                             disabled={isPending}
-                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-lime-400 hover:bg-lime-300 text-zinc-950 text-xs font-extrabold shadow-lg shadow-lime-400/20 transition-all active:scale-95 cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
                         >
-                            <Icon icon={isPending ? 'solar:refresh-linear' : 'solar:chart-2-bold-duotone'} className={`w-4 h-4 ${isPending ? 'animate-spin' : ''}`} />
-                            <span>{isPending ? 'Generando...' : 'Generar Reporte'}</span>
+                            <Icon
+                                icon={isPending ? 'solar:refresh-linear' : 'solar:chart-square-linear'}
+                                className={`w-3.5 h-3.5 ${isPending ? 'animate-spin' : ''}`}
+                            />
+                            <span>{isPending ? 'Consultando…' : 'Generar reporte'}</span>
                         </button>
 
-                        {/* Link to daily */}
+                        {/* Link to daily report */}
                         <Link
                             href="/dashboard/caja/diario"
-                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-zinc-800/80 hover:bg-zinc-700 text-zinc-200 hover:text-white border border-zinc-700/60 text-xs font-bold transition-all active:scale-95"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700/80 text-xs font-medium transition-colors"
                         >
-                            <Icon icon="solar:document-text-bold" className="w-4 h-4" />
-                            <span>Reporte Diario</span>
+                            <Icon icon="solar:document-text-linear" className="w-3.5 h-3.5" />
+                            <span>Reporte diario</span>
                         </Link>
                     </div>
                 </div>
             </div>
 
-            {/* TABLE SECTION – only shown after user clicks "Generar Reporte" */}
+            {/* Report Content Area */}
             {isPending ? (
-                <div className="flex flex-col items-center justify-center py-32 text-center space-y-5">
-                    <div className="relative w-14 h-14">
-                        <div className="absolute inset-0 rounded-full border-[3px] border-zinc-700/40" />
-                        <div className="absolute inset-0 rounded-full border-[3px] border-transparent border-t-lime-400 animate-spin" />
-                    </div>
+                <div className="bg-zinc-900 border border-zinc-800 rounded-xl py-20 px-4 text-center space-y-3">
+                    <Icon icon="solar:refresh-linear" className="w-5 h-5 text-zinc-400 animate-spin mx-auto" />
                     <div className="space-y-1">
-                        <p className="text-sm font-semibold text-zinc-300">Generando reporte…</p>
-                        <p className="text-xs text-zinc-500">{MESES[selected.month]} {selected.year}</p>
+                        <p className="text-xs font-medium text-zinc-200">
+                            Consolidando registros de {MESES[selected.month]} {selected.year}…
+                        </p>
+                        <p className="text-xs text-zinc-500">
+                            Procesando alquileres, ventas, recojos y comprobantes emitidos.
+                        </p>
                     </div>
                 </div>
             ) : hasFetched ? (
@@ -312,13 +276,22 @@ const CajaMensualView = () => {
                     isLoading={false}
                 />
             ) : (
-                <div className="flex flex-col items-center justify-center py-24 text-center space-y-4">
-                    <div className="w-16 h-16 rounded-2xl bg-zinc-800/60 border border-zinc-700/40 flex items-center justify-center">
-                        <Icon icon="solar:chart-2-bold-duotone" className="w-8 h-8 text-zinc-500" />
-                    </div>
-                    <div className="space-y-1">
-                        <p className="text-sm font-semibold text-zinc-300">Seleccione un período</p>
-                        <p className="text-xs text-zinc-500 max-w-xs">Elija el mes y año deseado, luego presione <span className="text-lime-400 font-bold">Generar Reporte</span> para ver el consolidado.</p>
+                <div className="bg-zinc-900/60 border border-zinc-800 rounded-xl py-16 px-4 text-center space-y-3">
+                    <div className="space-y-1 max-w-md mx-auto">
+                        <p className="text-sm font-medium text-zinc-200">
+                            Período seleccionado: {MESES[selected.month]} {selected.year}
+                        </p>
+                        <p className="text-xs text-zinc-400 leading-relaxed">
+                            Seleccione el mes y año que desea auditar en el selector superior y presione{' '}
+                            <button
+                                type="button"
+                                onClick={() => fetchData(selected.month, selected.year)}
+                                className="text-zinc-200 hover:text-white underline underline-offset-2 font-medium cursor-pointer"
+                            >
+                                Generar reporte
+                            </button>{' '}
+                            para cargar el libro mensual consolidado.
+                        </p>
                     </div>
                 </div>
             )}

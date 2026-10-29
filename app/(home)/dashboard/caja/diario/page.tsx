@@ -8,12 +8,9 @@ export const metadata = {
 };
 
 export default async function CajaDiarioPage() {
-    // Current date formatted YYYY-MM-DD
+    // Current date formatted YYYY-MM-DD cleanly using standard ISO date
     const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const todayStr = `${year}-${month}-${day}`;
+    const todayStr = now.toLocaleDateString('en-CA');
 
     // Fetch initial data on the server
     const response = await getCajaDiarioAction({ fecha: todayStr });
@@ -31,7 +28,7 @@ export default async function CajaDiarioPage() {
 
     return (
         <Dashboard>
-            <div className="w-full max-w-[1600px] mx-auto py-4">
+            <div className="w-full max-w-[1536px] mx-auto px-2 sm:px-4 py-4 sm:py-6">
                 <CajaDiarioView initialData={initialData} />
             </div>
         </Dashboard>

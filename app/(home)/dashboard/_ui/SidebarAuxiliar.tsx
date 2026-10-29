@@ -26,6 +26,7 @@ import {
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
+import { cn } from '@heroui/react';
 
 export type UserRole = 'superadmin' | 'admin' | 'encargado' | 'recepcionista' | 'saler';
 
@@ -371,30 +372,30 @@ const SidebarAuxiliar = () => {
     }, [searchQuery, roleAuthorizedSections]);
 
     return (
-        <div className="flex h-full w-full flex-col overflow-hidden bg-transparent">
+        <div className="flex h-full w-full flex-col min-h-0 overflow-hidden bg-transparent">
             {/* Quick Filter Search Bar */}
-            <div className="px-3 pb-3">
+            <div className="shrink-0 px-3 py-2.5 border-b border-zinc-800/60">
                 <div className="relative flex items-center">
-                    <MagnifyingGlassIcon className="pointer-events-none absolute left-3 size-4 text-zinc-400" />
+                    <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 size-3.5 text-zinc-400" />
                     <input
                         ref={searchInputRef}
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Buscar módulo..."
-                        className="w-full rounded-lg border border-white/10 bg-zinc-900/60 py-1.5 pr-8 pl-9 text-xs text-zinc-200 placeholder-zinc-500 backdrop-blur-sm transition-all focus:border-amber-400/50 focus:bg-zinc-900/90 focus:text-white focus:outline-none focus:ring-2 focus:ring-amber-400/20"
+                        className="w-full h-8 rounded-md border border-zinc-800 bg-zinc-900/90 pl-8 pr-8 text-xs text-zinc-200 placeholder:text-zinc-500 transition-colors focus:border-zinc-700 focus:bg-zinc-900 focus:outline-none"
                     />
                     {searchQuery ? (
                         <button
                             type="button"
                             onClick={() => setSearchQuery('')}
-                            className="absolute right-2.5 rounded-full p-0.5 text-zinc-400 transition-colors hover:bg-white/10 hover:text-white"
+                            className="absolute right-2 rounded p-0.5 text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
                             aria-label="Limpiar búsqueda"
                         >
                             <XMarkIcon className="size-3.5" />
                         </button>
                     ) : (
-                        <span className="pointer-events-none absolute right-2.5 flex items-center rounded border border-white/10 bg-white/5 px-1.5 py-0.5 text-[9px] font-medium text-zinc-500">
+                        <span className="pointer-events-none absolute right-2 flex items-center rounded border border-zinc-800 bg-zinc-950 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500">
                             ⌘K
                         </span>
                     )}
@@ -402,35 +403,38 @@ const SidebarAuxiliar = () => {
             </div>
 
             {/* Navigation Menu List */}
-            <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-1 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-zinc-700/60 hover:scrollbar-thumb-zinc-600">
+            <nav className="flex-1 min-h-0 space-y-4 overflow-y-auto px-2.5 py-3 overscroll-contain [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-zinc-800 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-zinc-700">
                 {status === 'loading' ? (
-                    <div className="space-y-4 px-2 py-2 animate-pulse" aria-label="Cargando navegación...">
+                    <div className="space-y-4 px-2 py-3" aria-label="Cargando navegación...">
                         <div className="space-y-2">
-                            <div className="h-2.5 w-16 rounded bg-zinc-700/50 mb-2" />
-                            <div className="h-8 w-full rounded-lg bg-zinc-800/60" />
-                            <div className="h-8 w-full rounded-lg bg-zinc-800/60" />
-                            <div className="h-8 w-full rounded-lg bg-zinc-800/60" />
+                            <div className="h-2 w-14 rounded bg-zinc-800 mb-2" />
+                            <div className="h-7 w-full rounded-md bg-zinc-900/70" />
+                            <div className="h-7 w-full rounded-md bg-zinc-900/70" />
+                            <div className="h-7 w-full rounded-md bg-zinc-900/70" />
                         </div>
                         <div className="space-y-2 pt-2">
-                            <div className="h-2.5 w-20 rounded bg-zinc-700/50 mb-2" />
-                            <div className="h-8 w-full rounded-lg bg-zinc-800/60" />
-                            <div className="h-8 w-full rounded-lg bg-zinc-800/60" />
+                            <div className="h-2 w-18 rounded bg-zinc-800 mb-2" />
+                            <div className="h-7 w-full rounded-md bg-zinc-900/70" />
+                            <div className="h-7 w-full rounded-md bg-zinc-900/70" />
                         </div>
                     </div>
                 ) : filteredSections.length === 0 ? (
-                    <div className="py-8 text-center px-3">
-                        <p className="text-xs text-zinc-500">
+                    <div className="py-10 px-3 text-center flex flex-col items-center justify-center gap-1.5">
+                        <p className="text-xs font-medium text-zinc-300">
+                            {searchQuery ? 'Sin resultados' : 'Sin módulos asignados'}
+                        </p>
+                        <p className="text-[11px] text-zinc-400">
                             {searchQuery
-                                ? 'No se encontraron módulos coincidentes'
-                                : 'No tienes módulos asignados para tu rol'}
+                                ? `No hay módulos que coincidan con "${searchQuery}"`
+                                : 'No tienes módulos disponibles para tu rol actual'}
                         </p>
                     </div>
                 ) : (
                     filteredSections.map((section) => (
                         <div key={section.id} className="space-y-1">
                             {/* Section Category Header */}
-                            <div className="px-2.5 py-1">
-                                <h3 className="text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400/80 select-none">
+                            <div className="px-2 py-1">
+                                <h3 className="text-[11px] font-medium uppercase tracking-wider text-zinc-400 select-none">
                                     {section.title}
                                 </h3>
                             </div>
@@ -448,25 +452,25 @@ const SidebarAuxiliar = () => {
                                             <Link
                                                 key={item.name}
                                                 href={item.href || '#'}
-                                                className={`group relative flex items-center gap-x-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-all duration-150 select-none active:scale-[0.99] ${isItemActive
-                                                    ? 'border border-amber-500/20 bg-amber-500/10 text-amber-300 font-semibold shadow-xs'
-                                                    : 'text-zinc-300 hover:bg-white/6 hover:text-white'
-                                                    }`}
-                                            >
-                                                {/* Left Accent Glow Pill for Active Route */}
-                                                {isItemActive && (
-                                                    <span className="absolute left-0 top-1/2 h-4 w-1 -translate-y-1/2 rounded-r-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.6)]" />
+                                                className={cn(
+                                                    'group flex items-center gap-x-2.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors select-none',
+                                                    isItemActive
+                                                        ? 'bg-zinc-800 text-white font-medium'
+                                                        : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
                                                 )}
+                                            >
                                                 <item.icon
-                                                    className={`size-4.5 shrink-0 transition-colors ${isItemActive
-                                                        ? 'text-amber-400'
-                                                        : 'text-zinc-400 group-hover:text-zinc-200'
-                                                        }`}
+                                                    className={cn(
+                                                        'size-4 shrink-0 transition-colors',
+                                                        isItemActive
+                                                            ? 'text-zinc-100'
+                                                            : 'text-zinc-400 group-hover:text-zinc-200'
+                                                    )}
                                                     aria-hidden="true"
                                                 />
                                                 <span className="truncate">{item.name}</span>
                                                 {item.badge && (
-                                                    <span className="ml-auto rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-400">
+                                                    <span className="ml-auto rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-400 font-medium">
                                                         {item.badge}
                                                     </span>
                                                 )}
@@ -485,41 +489,37 @@ const SidebarAuxiliar = () => {
                                             {({ open }) => (
                                                 <>
                                                     <DisclosureButton
-                                                        className={`group relative flex w-full items-center gap-x-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-all duration-150 select-none active:scale-[0.99] ${hasActiveSub
-                                                            ? 'border border-amber-500/15 bg-white/4 text-amber-200'
-                                                            : open
-                                                                ? 'bg-white/3 text-zinc-200'
-                                                                : 'text-zinc-300 hover:bg-white/5 hover:text-white'
-                                                            }`}
-                                                    >
-                                                        {hasActiveSub && (
-                                                            <span className="absolute left-0 top-1/2 h-4 w-1 -translate-y-1/2 rounded-r-full bg-amber-400/80" />
+                                                        className={cn(
+                                                            'group flex w-full items-center gap-x-2.5 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors select-none cursor-pointer',
+                                                            hasActiveSub
+                                                                ? 'text-zinc-100 font-medium'
+                                                                : open
+                                                                    ? 'text-zinc-200 bg-zinc-900/50'
+                                                                    : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
                                                         )}
+                                                    >
                                                         <item.icon
-                                                            className={`size-4.5 shrink-0 transition-colors ${hasActiveSub
-                                                                ? 'text-amber-400'
-                                                                : 'text-zinc-400 group-hover:text-zinc-200'
-                                                                }`}
+                                                            className={cn(
+                                                                'size-4 shrink-0 transition-colors',
+                                                                hasActiveSub
+                                                                    ? 'text-zinc-100'
+                                                                    : 'text-zinc-400 group-hover:text-zinc-200'
+                                                            )}
                                                             aria-hidden="true"
                                                         />
                                                         <span className="flex-1 truncate">{item.name}</span>
-                                                        <span className="flex items-center gap-1.5">
-                                                            {item.children && (
-                                                                <span className="text-[10px] text-zinc-400/80">
-                                                                    {item.children.length}
-                                                                </span>
+                                                        <ChevronRightIcon
+                                                            className={cn(
+                                                                'size-3.5 text-zinc-400 transition-transform duration-150',
+                                                                open && 'rotate-90 text-zinc-300'
                                                             )}
-                                                            <ChevronRightIcon
-                                                                className={`size-4 text-zinc-400 transition-transform duration-200 ease-out group-hover:text-zinc-200 ${open ? 'rotate-90 text-zinc-300' : ''
-                                                                    }`}
-                                                                aria-hidden="true"
-                                                            />
-                                                        </span>
+                                                            aria-hidden="true"
+                                                        />
                                                     </DisclosureButton>
 
                                                     <DisclosurePanel
                                                         as="div"
-                                                        className="relative mt-0.5 ml-4.5 space-y-0.5 border-l border-zinc-700/50 pl-2.5 py-0.5"
+                                                        className="mt-0.5 ml-4.5 pl-2.5 space-y-0.5 border-l border-zinc-800"
                                                     >
                                                         {item.children?.map((subItem) => {
                                                             const isSubActive = isPathActive(
@@ -530,24 +530,18 @@ const SidebarAuxiliar = () => {
                                                                 <Link
                                                                     key={subItem.name}
                                                                     href={subItem.href}
-                                                                    className={`group flex items-center justify-between rounded-md px-2.5 py-1.5 text-[12.5px] transition-all duration-150 select-none ${isSubActive
-                                                                        ? 'border border-amber-500/20 bg-amber-500/10 font-semibold text-amber-300 shadow-xs'
-                                                                        : 'text-zinc-400 hover:bg-white/4 hover:text-zinc-100'
-                                                                        }`}
+                                                                    className={cn(
+                                                                        'group flex items-center justify-between rounded-md px-2 py-1 text-xs transition-colors select-none',
+                                                                        isSubActive
+                                                                            ? 'bg-zinc-800 text-white font-medium'
+                                                                            : 'text-zinc-400 hover:bg-zinc-900/70 hover:text-zinc-200'
+                                                                    )}
                                                                 >
-                                                                    <div className="flex items-center gap-2 truncate">
-                                                                        <span
-                                                                            className={`size-1.5 rounded-full transition-all ${isSubActive
-                                                                                ? 'scale-110 bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.8)]'
-                                                                                : 'bg-zinc-600 group-hover:bg-zinc-400'
-                                                                                }`}
-                                                                        />
-                                                                        <span className="truncate">
-                                                                            {subItem.name}
-                                                                        </span>
-                                                                    </div>
+                                                                    <span className="truncate">
+                                                                        {subItem.name}
+                                                                    </span>
                                                                     {subItem.badge && (
-                                                                        <span className="rounded bg-white/10 px-1 py-0.2 text-[9px] text-zinc-400">
+                                                                        <span className="rounded bg-zinc-800 px-1 py-0.5 text-[9px] text-zinc-400">
                                                                             {subItem.badge}
                                                                         </span>
                                                                     )}

@@ -1,94 +1,122 @@
 'use client';
 
-import { Avatar, Button, cn, Spacer } from '@heroui/react'
-import React, { useState } from 'react'
-// import Sidebar from './sidebar';
-import { Icon } from '@iconify/react';
-// import { sectionItems } from './sidebar-items';
+import { cn } from '@heroui/react';
+import React, { useState } from 'react';
 import Image from 'next/image';
 import { signOut, useSession } from 'next-auth/react';
 import SidebarAuxiliar from './SidebarAuxiliar';
+import {
+    Bars3Icon,
+    ArrowRightCircleIcon,
+} from '@heroicons/react/24/outline';
 
 const Dashboard = ({ children }: { children: React.ReactNode }) => {
     const [isHidden, setIsHidden] = useState(false);
     const { data } = useSession();
     const user = data?.user;
-    // const [isMounted, setIsMounted] = useState(false);
+
     return (
-        <div className="dark flex h-full min-h-svh w-full bg-zinc-800 overflow-x-hidden overflow-y-scroll">
-            <div
+        <div className="dark flex h-screen min-h-screen w-full bg-zinc-950 text-zinc-100 overflow-hidden">
+            {/* Sidebar Shell */}
+            <aside
                 className={cn(
-                    "relative flex h-full w-72 max-w-[288px] flex-1 flex-col py-6 transition-[transform,opacity,margin] duration-250 ease-in-out",
+                    'relative flex h-full w-64 max-w-[256px] shrink-0 flex-col border-r border-zinc-800 bg-zinc-950 transition-[transform,margin] duration-200 ease-in-out z-30 select-none',
                     {
-                        "-ml-72 -translate-x-72": isHidden,
-                    },
+                        '-ml-64': isHidden,
+                    }
                 )}
             >
-                <div className="flex items-center gap-2 px-2">
-                    <div className="flex h-10 w-10 items-center justify-center">
-                        <Image className='w-10 h-10' src="/img/logo.svg" alt="Logo" sizes='100vw' width={0} height={0} />
-                    </div>
-                    <span className="text-small font-bold uppercase text-white">Sol del Oriente</span>
-                </div>
-                <Spacer y={2} />
-                <div className="flex justify-center items-center gap-3 px-6 pb-8">
-                    <Avatar isBordered size="sm" src="https://i.pravatar.cc/150?u=a04258114e29026708c" />
-                    <div className="flex flex-col">
-                        <p className="text-small font-medium text-white">{user?.name}</p>
-                        <p className="text-tiny text-default-600">{user?.role}</p>
-                    </div>
-                </div>
-                <Spacer y={4} />
-                {/* <ScrollShadow className="-mr-6 h-full max-h-full py-6 pr-6">z */}
-                {/* <Sidebar defaultSelectedKey="reservas" items={sectionItems} /> */}
-                <SidebarAuxiliar />
-                {/* </ScrollShadow> */}
-                <Spacer y={4} />
-                <div className="mt-auto flex flex-col">
-                    {/* <Button
-                        fullWidth
-                        className="justify-start text-default-800 data-[hover=true]:text-white data-[hover=true]:bg-default-300"
-                        startContent={
-                            <Icon className="text-default-900" icon="solar:info-circle-line-duotone" width={24} />
-                        }
-                        variant="light"
-                    >
-                        Help & Information
-                    </Button> */}
-                    <Button
-                        className="dark justify-start text-default-800 data-[hover=true]:text-white data-[hover=true]:bg-default-300"
-                        startContent={
-                            <Icon
-                                className="rotate-180 text-default-900"
-                                icon="solar:minus-circle-line-duotone"
-                                width={24}
+                {/* 1. Brand Header */}
+                <div className="flex h-14 items-center justify-between px-4 border-b border-zinc-800 shrink-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="size-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0">
+                            <Image
+                                className="size-4.5 object-contain"
+                                src="/img/logo.svg"
+                                alt="Logo Sol del Oriente"
+                                width={18}
+                                height={18}
                             />
-                        }
-                        variant="light"
-                        onPress={() => signOut()}
-                    >
-                        Log Out
-                    </Button>
+                        </div>
+                        <div className="flex flex-col min-w-0">
+                            <span className="text-xs font-semibold text-zinc-100 tracking-tight truncate">
+                                Sol del Oriente
+                            </span>
+                            <span className="text-[11px] text-zinc-500 truncate">
+                                Gestión Hotelera
+                            </span>
+                        </div>
+                    </div>
                 </div>
-            </div>
-            <div className="w-full min-w-0 flex-1 flex-col p-4 border-l border-white/10 overflow-x-hidden">
-                <header className="flex items-center gap-3 rounded-medium border-small border-divider p-4">
-                    <Button isIconOnly size="sm" variant="light" onPress={() => setIsHidden(!isHidden)}>
-                        <Icon
-                            className="text-default-500"
-                            height={24}
-                            icon="solar:sidebar-minimalistic-outline"
-                            width={24}
-                        />
-                    </Button>
-                    <h2 className="text-medium font-medium text-default-700">Overview</h2>
+
+                {/* 2. Navigation Container */}
+                <div className="flex-1 min-h-0 flex flex-col">
+                    <SidebarAuxiliar />
+                </div>
+
+                {/* 3. Pinned User & Session Footer */}
+                <div className="mt-auto border-t border-zinc-800 p-3 shrink-0">
+                    <div className="flex items-center justify-between gap-2.5 rounded-lg p-2 bg-zinc-900/40 border border-zinc-800/80">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            {user?.image ? (
+                                <img
+                                    src={user.image}
+                                    alt={user?.name || 'Usuario'}
+                                    className="size-8 rounded-md object-cover border border-zinc-800"
+                                />
+                            ) : (
+                                <div className="size-8 rounded-md bg-zinc-800 border border-zinc-700/60 flex items-center justify-center text-xs font-semibold text-zinc-200 shrink-0">
+                                    {user?.name ? user.name.slice(0, 2).toUpperCase() : 'SO'}
+                                </div>
+                            )}
+                            <div className="flex flex-col min-w-0">
+                                <p className="text-xs font-medium text-zinc-200 truncate">
+                                    {user?.name || 'Personal'}
+                                </p>
+                                <p className="text-[11px] text-zinc-500 capitalize truncate">
+                                    {user?.role || 'Recepcionista'}
+                                </p>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => signOut()}
+                            title="Cerrar sesión"
+                            aria-label="Cerrar sesión"
+                            className="size-7 rounded-md text-zinc-400 hover:text-rose-400 hover:bg-zinc-800 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+                        >
+                            <ArrowRightCircleIcon className="size-4" />
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            {/* Main Content Area */}
+            <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden bg-zinc-900">
+                <header className="h-14 px-4 sm:px-6 border-b border-zinc-800 bg-zinc-950 flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={() => setIsHidden(!isHidden)}
+                            className="size-8 rounded-lg border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                            title={isHidden ? 'Mostrar menú lateral' : 'Ocultar menú lateral'}
+                            aria-label={isHidden ? 'Mostrar menú lateral' : 'Ocultar menú lateral'}
+                        >
+                            <Bars3Icon className="size-4" />
+                        </button>
+                        <span className="text-xs text-zinc-400 font-medium">
+                            Panel de Recepción y Control
+                        </span>
+                    </div>
                 </header>
-                <main className="w-full min-w-0 overflow-x-hidden">
+
+                <main className="flex-1 min-w-0 overflow-y-auto p-4 sm:p-6 overscroll-contain">
                     {children}
                 </main>
             </div>
         </div>
-    )
-}
+    );
+};
 
-export default Dashboard
+export default Dashboard;

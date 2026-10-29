@@ -2,6 +2,8 @@ import db from "@/server";
 import Dashboard from "../../_ui/Dashboard";
 import ResumentChart from "./_ui/ResumentChart";
 
+export const dynamic = 'force-dynamic';
+
 export interface SerializedProductItem {
     id: string;
     nombre: string;
@@ -50,6 +52,7 @@ export default async function ReportePage() {
                 },
             },
         },
+        orderBy: (p, { asc }) => [asc(p.nombre)],
     });
 
     const productos: SerializedProductItem[] = rawProductos.map((p) => ({
@@ -69,6 +72,7 @@ export default async function ReportePage() {
     // 2. Obtener todas las categorías
     const rawCategorias = await db.query.categoriaProducto.findMany({
         where: (cat, { eq }) => eq(cat.activo, true),
+        orderBy: (c, { asc }) => [asc(c.nombre)],
     });
 
     const categorias: SerializedCategory[] = rawCategorias.map((c) => ({
@@ -144,13 +148,13 @@ export default async function ReportePage() {
 
     return (
         <Dashboard>
-            <main className="overflow-x-hidden w-full max-w-full min-h-screen p-4 sm:p-6 lg:p-8 space-y-6">
+            <div className="w-full min-w-0 max-w-full space-y-6 px-3 py-4 sm:px-6 sm:py-6 overflow-x-hidden font-sans">
                 <ResumentChart
                     productos={productos}
                     ventasItems={ventasItems}
                     categorias={categorias}
                 />
-            </main>
+            </div>
         </Dashboard>
     );
 }

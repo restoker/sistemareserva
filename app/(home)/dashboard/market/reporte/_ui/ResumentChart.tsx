@@ -1,17 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from "react";
-import {
-    Button,
-    Chip,
-    Input,
-    Select,
-    SelectItem,
-    Tooltip as HeroTooltip,
-    Tabs,
-    Tab,
-} from "@heroui/react";
-import { Icon } from "@iconify/react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
     ResponsiveContainer,
     BarChart,
@@ -22,6 +11,22 @@ import {
     Tooltip as RechartsTooltip,
     Cell,
 } from "recharts";
+import {
+    ChartBarIcon,
+    BanknotesIcon,
+    CubeIcon,
+    ArrowTrendingUpIcon,
+    ArrowTrendingDownIcon,
+    CalendarDaysIcon,
+    TagIcon,
+    MagnifyingGlassIcon,
+    XMarkIcon,
+    ArrowPathIcon,
+    ArrowsRightLeftIcon,
+    ArrowTopRightOnSquareIcon,
+    AdjustmentsHorizontalIcon,
+} from "@heroicons/react/24/outline";
+import { cn } from "@heroui/react";
 import formatPrice from "@/lib/format-price";
 import {
     SerializedCategory,
@@ -74,6 +79,7 @@ export default function ResumentChart({
     categorias,
 }: ResumentChartProps) {
     const [isMounted, setIsMounted] = useState(false);
+    const chartSectionRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         setIsMounted(true);
@@ -109,7 +115,7 @@ export default function ResumentChart({
     const [topBottomSubFilter, setTopBottomSubFilter] = useState<"all" | "top5" | "bottom5">("all");
     const [selectedProductId, setSelectedProductId] = useState<string>(() => productos[0]?.id || "");
     const [searchTable, setSearchTable] = useState<string>("");
-    const [chartOrientation, setChartOrientation] = useState<"horizontal" | "vertical">("vertical");
+    const [chartOrientation, setChartOrientation] = useState<"vertical" | "horizontal">("vertical");
 
     // Actualizar producto seleccionado si cambia la lista
     useEffect(() => {
@@ -133,7 +139,7 @@ export default function ResumentChart({
         });
     }, [ventasItems, selectedYear, selectedCategory, productos]);
 
-    // Calcular volumen de ventas por cada mes del año actual (para badges en selector de meses)
+    // Volumen de ventas por mes para badges
     const monthsActivityMap = useMemo(() => {
         const targetYear = parseInt(selectedYear, 10);
         const map = new Map<number, { units: number; amount: number }>();
@@ -154,33 +160,7 @@ export default function ResumentChart({
         return map;
     }, [ventasItems, selectedYear]);
 
-    // Opciones para los selects con metadatos enriquecidos
-    const yearOptions = useMemo(() => {
-        return availableYears.map((year) => ({
-            key: year.toString(),
-            label: `Año ${year}`,
-        }));
-    }, [availableYears]);
-
-    const monthOptions = useMemo(() => {
-        const totalYearUnits = Array.from(monthsActivityMap.values()).reduce((acc, curr) => acc + curr.units, 0);
-        return [
-            {
-                key: "all",
-                label: "Todo el año (Consolidado)",
-                sublabel: `${totalYearUnits.toLocaleString()} uds totales`,
-            },
-            ...MESES.map((m) => {
-                const act = monthsActivityMap.get(parseInt(m.key, 10)) || { units: 0, amount: 0 };
-                return {
-                    key: m.key,
-                    label: m.name,
-                    sublabel: act.units > 0 ? `${act.units.toLocaleString()} uds` : "Sin ventas",
-                };
-            }),
-        ];
-    }, [monthsActivityMap]);
-
+    // Categorías con conteo
     const categoryOptions = useMemo(() => {
         return [
             {
@@ -195,15 +175,6 @@ export default function ResumentChart({
             })),
         ];
     }, [categorias, productos]);
-
-    const productOptions = useMemo(() => {
-        return productos.map((p) => ({
-            key: p.id,
-            label: p.nombre,
-            category: p.categoriaNombre,
-            stock: p.stock,
-        }));
-    }, [productos]);
 
     // 2. Filtrar ventas del mes (o todo el año)
     const currentPeriodSales = useMemo(() => {
@@ -284,7 +255,7 @@ export default function ResumentChart({
             type: "top",
             displayName: item.nombre.length > 20 ? `${item.nombre.substring(0, 18)}...` : item.nombre,
             valor: metricType === "cantidad" ? item.cantidadVendida : item.totalRecaudado,
-            fillColor: "#84cc16",
+            fillColor: "#10b981", // Emerald
         }));
 
         const bottom5Items: ChartItem[] = sorted
@@ -296,7 +267,7 @@ export default function ResumentChart({
                 type: "bottom",
                 displayName: item.nombre.length > 20 ? `${item.nombre.substring(0, 18)}...` : item.nombre,
                 valor: metricType === "cantidad" ? item.cantidadVendida : item.totalRecaudado,
-                fillColor: "#f43f5e",
+                fillColor: "#f43f5e", // Rose
             }));
 
         if (topBottomSubFilter === "top5") return top5Items;
@@ -311,7 +282,7 @@ export default function ResumentChart({
         return combined;
     }, [productsPeriodStats, metricType, topBottomSubFilter]);
 
-    // 6. Data para MODO 2: Evolución Mensual de un Producto a lo largo del Año
+    // 6. Data para MODO 2: Evolución Mensual de un Producto en el Año
     const singleProductMonthlyData = useMemo(() => {
         const targetProd = productos.find((p) => p.id === selectedProductId) || productos[0];
         if (!targetProd) return [];
@@ -343,7 +314,7 @@ export default function ResumentChart({
         }));
     }, [productos, selectedProductId, yearFilteredSales, metricType]);
 
-    // Estadísticas del producto seleccionado
+    // Estadísticas anuales del producto seleccionado
     const selectedProductAnnualTotal = useMemo(() => {
         const totalQty = singleProductMonthlyData.reduce((acc, curr) => acc + curr.cantidad, 0);
         const totalMonto = singleProductMonthlyData.reduce((acc, curr) => acc + curr.total, 0);
@@ -360,7 +331,7 @@ export default function ResumentChart({
         };
     }, [singleProductMonthlyData, productos, selectedProductId]);
 
-    // 7. Data para MODO 3: Visión Global de los 12 Meses del Año
+    // 7. Data para MODO 3: Visión Anual 12 Meses
     const allMonthsOverviewData = useMemo(() => {
         return Array.from({ length: 12 }, (_, i) => {
             const monthSales = yearFilteredSales.filter((s) => new Date(s.fecha).getMonth() === i);
@@ -394,12 +365,12 @@ export default function ResumentChart({
         });
     }, [yearFilteredSales, metricType]);
 
-    // 8. Tabla de productos filtrada y ordenada
+    // 8. Tabla detallada filtrada
     const filteredTableProducts = useMemo(() => {
         let list = [...productsPeriodStats];
 
         if (searchTable.trim()) {
-            const query = searchTable.toLowerCase();
+            const query = searchTable.toLowerCase().trim();
             list = list.filter(
                 (p) =>
                     p.nombre.toLowerCase().includes(query) ||
@@ -421,37 +392,51 @@ export default function ResumentChart({
         return m ? m.name : "Mes";
     };
 
-    // Componente Custom Tooltip para Recharts
+    const hasActiveFilters =
+        selectedMonth !== "all" ||
+        selectedCategory !== "all" ||
+        topBottomSubFilter !== "all" ||
+        searchTable !== "";
+
+    // Acción para ver el gráfico del producto directamente
+    const handleViewProductChart = (prodId: string) => {
+        setSelectedProductId(prodId);
+        setViewMode("single_product");
+        setTimeout(() => {
+            chartSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 50);
+    };
+
+    // Custom Tooltip Recharts
     const CustomRechartsTooltip = ({ active, payload }: any) => {
         if (active && payload && payload.length) {
             const data = payload[0].payload;
             const isMonetary = metricType === "monto";
 
             return (
-                <div className="bg-zinc-950/95 backdrop-blur-xl border border-zinc-700/80 p-4 rounded-2xl shadow-2xl min-w-[220px] space-y-2 text-xs">
-                    <div className="flex items-center justify-between gap-2 border-b border-zinc-800 pb-2">
-                        <span className="font-bold text-white text-sm truncate max-w-[160px]">
+                <div className="bg-stone-900/95 border border-stone-700/90 p-3.5 rounded-xl shadow-2xl min-w-[210px] space-y-2 text-xs backdrop-blur-md pointer-events-none select-none transition-transform duration-75 ease-out animate-in fade-in-0 duration-100">
+                    <div className="flex items-center justify-between gap-2 border-b border-stone-800 pb-1.5">
+                        <span className="font-semibold text-stone-100 truncate max-w-[150px]">
                             {data.nombre || data.mesCompleto || data.nombreProducto || "Detalle"}
                         </span>
                         {data.type && (
-                            <Chip
-                                size="sm"
-                                variant="flat"
-                                color={data.type === "top" ? "success" : "danger"}
-                                classNames={{
-                                    base: "h-5 px-1.5",
-                                    content: "text-[10px] font-bold uppercase",
-                                }}
+                            <span
+                                className={cn(
+                                    "px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold uppercase",
+                                    data.type === "top"
+                                        ? "bg-emerald-950/80 text-emerald-300 border border-emerald-600/60"
+                                        : "bg-rose-950/80 text-rose-300 border border-rose-600/60"
+                                )}
                             >
-                                {data.type === "top" ? `Top #${data.rank}` : `Menor #${data.rank}`}
-                            </Chip>
+                                #{data.rank}
+                            </span>
                         )}
                     </div>
 
-                    <div className="space-y-1.5 pt-1">
-                        <div className="flex items-center justify-between text-zinc-400">
-                            <span>{isMonetary ? "Facturación Total:" : "Unidades Vendidas:"}</span>
-                            <span className="font-extrabold text-white text-sm font-mono">
+                    <div className="space-y-1.5 pt-0.5">
+                        <div className="flex items-center justify-between text-stone-400">
+                            <span>{isMonetary ? "Recaudación:" : "Unidades:"}</span>
+                            <span className="font-bold text-stone-100 font-mono tabular-nums">
                                 {isMonetary
                                     ? formatPrice(data.totalRecaudado ?? data.total ?? data.valor ?? 0)
                                     : `${(data.cantidadVendida ?? data.cantidad ?? data.valor ?? 0).toLocaleString()} uds`}
@@ -460,15 +445,15 @@ export default function ResumentChart({
 
                         {data.cantidadVendida !== undefined && data.totalRecaudado !== undefined && (
                             <>
-                                <div className="flex items-center justify-between text-zinc-400">
+                                <div className="flex items-center justify-between text-stone-400">
                                     <span>Unidades:</span>
-                                    <span className="font-semibold text-lime-400 font-mono">
+                                    <span className="font-medium text-stone-200 font-mono tabular-nums">
                                         {data.cantidadVendida.toLocaleString()} uds
                                     </span>
                                 </div>
-                                <div className="flex items-center justify-between text-zinc-400">
-                                    <span>Total S/:</span>
-                                    <span className="font-semibold text-teal-300 font-mono">
+                                <div className="flex items-center justify-between text-stone-400">
+                                    <span>Ingreso S/:</span>
+                                    <span className="font-medium text-stone-200 font-mono tabular-nums">
                                         {formatPrice(data.totalRecaudado)}
                                     </span>
                                 </div>
@@ -476,16 +461,16 @@ export default function ResumentChart({
                         )}
 
                         {data.stock !== undefined && (
-                            <div className="flex items-center justify-between text-zinc-500 pt-1 border-t border-zinc-800/80">
-                                <span>Stock Disponible:</span>
-                                <span className="font-mono text-zinc-300 font-medium">{data.stock} uds</span>
+                            <div className="flex items-center justify-between text-stone-500 pt-1 border-t border-stone-800">
+                                <span>Stock actual:</span>
+                                <span className="font-mono text-stone-300 tabular-nums">{data.stock} uds</span>
                             </div>
                         )}
 
                         {data.topProduct && (
-                            <div className="flex items-center justify-between text-zinc-400 pt-1 border-t border-zinc-800/80">
-                                <span>Más vendido del mes:</span>
-                                <span className="font-semibold text-lime-400 truncate max-w-[120px]">
+                            <div className="flex items-center justify-between text-stone-400 pt-1 border-t border-stone-800">
+                                <span>Producto líder:</span>
+                                <span className="font-semibold text-emerald-400 truncate max-w-[120px]">
                                     {data.topProduct}
                                 </span>
                             </div>
@@ -498,438 +483,286 @@ export default function ResumentChart({
     };
 
     return (
-        <div className="w-full space-y-6">
-            {/* HERO HEADER SECTION */}
-            <header className="relative overflow-hidden rounded-3xl bg-linear-to-b from-zinc-900 via-zinc-900/90 to-zinc-950 p-6 sm:p-8 border border-zinc-800/80 shadow-2xl">
-                {/* Ambient Glows */}
-                <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-lime-500/15 blur-3xl" />
-                <div className="pointer-events-none absolute -left-20 -bottom-20 h-64 w-64 rounded-full bg-teal-500/15 blur-3xl" />
-
-                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                    <div className="max-w-4xl space-y-3">
-                        <div className="inline-flex items-center gap-2 rounded-full bg-lime-500/10 px-3 py-1 border border-lime-500/20 text-xs font-bold text-lime-400">
-                            <Icon icon="solar:chart-square-bold-duotone" width={16} />
-                            Análisis &amp; Reporte Estadístico Comercial
-                        </div>
-
-                        <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-white leading-tight">
-                            Rendimiento &amp; Ventas de <span className="bg-linear-to-r from-lime-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">Productos</span>
-                        </h1>
-
-                        <p className="text-zinc-400 text-xs sm:text-sm max-w-2xl font-normal leading-relaxed">
-                            Visualiza y filtra los productos más y menos vendidos del mes o año, analiza la evolución mensual de cada artículo y toma decisiones comerciales basadas en datos reales.
-                        </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        {/* Selector Rápido de Métrica */}
-                        <div className="bg-zinc-950/80 p-1 rounded-2xl border border-zinc-800 flex items-center shadow-inner">
-                            <button
-                                onClick={() => setMetricType("cantidad")}
-                                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${metricType === "cantidad"
-                                    ? "bg-lime-500 text-zinc-950 shadow-md shadow-lime-950/40"
-                                    : "text-zinc-400 hover:text-white"
-                                    }`}
-                            >
-                                <Icon icon="solar:box-minimalistic-bold-duotone" width={16} />
-                                Cantidad (Uds)
-                            </button>
-                            <button
-                                onClick={() => setMetricType("monto")}
-                                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${metricType === "monto"
-                                    ? "bg-teal-500 text-zinc-950 shadow-md shadow-teal-950/40"
-                                    : "text-zinc-400 hover:text-white"
-                                    }`}
-                            >
-                                <Icon icon="solar:wallet-money-bold-duotone" width={16} />
-                                Ingresos (S/.)
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </header>
-
-            {/* GAPLESS BENTO METRICS GRID (grid-flow-dense) */}
-            <section className="grid grid-cols-12 grid-flow-dense gap-4 sm:gap-6">
-                {/* Bento Card 1: Total Unidades Vendidas */}
-                <div className="col-span-12 sm:col-span-6 lg:col-span-3 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-5 sm:p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-lime-500/40 transition-all duration-300 group">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">Unidades Vendidas</span>
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime-500/10 text-lime-400 border border-lime-500/20 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:box-bold-duotone" width={22} />
-                        </div>
-                    </div>
-                    <div className="mt-4 space-y-1">
-                        <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-                            {kpis.totalUnidades.toLocaleString()} <span className="text-xs text-zinc-500 font-normal">uds</span>
-                        </div>
-                        <p className="text-xs text-zinc-400 flex items-center gap-1">
-                            <Icon icon="solar:calendar-date-bold-duotone" className="text-lime-400" width={15} />
-                            <span>Período: {getMonthLabel(selectedMonth)} {selectedYear}</span>
-                        </p>
-                    </div>
+        <div className="w-full space-y-6 pb-16 font-sans">
+            {/* 1. Header: Page Title and Scope */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-stone-800/80 pb-5">
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-100">
+                        Rendimiento y Ventas de Productos
+                    </h1>
+                    <p className="mt-1.5 text-xs sm:text-sm text-stone-400 max-w-2xl leading-relaxed">
+                        Análisis estadístico de rotación de inventario, productos más y menos vendidos, y evolución comercial de ventas y consumos.
+                    </p>
                 </div>
 
-                {/* Bento Card 2: Ingresos Totales */}
-                <div className="col-span-12 sm:col-span-6 lg:col-span-3 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-5 sm:p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-teal-500/40 transition-all duration-300 group">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-teal-400">Recaudación Total</span>
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/20 text-teal-300 border border-teal-500/30 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:wallet-money-bold-duotone" width={22} />
-                        </div>
+                <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto shrink-0">
+                    {/* Switcher Destacado de Métrica */}
+                    <div className="flex items-center border border-stone-700/80 bg-stone-900/90 rounded-lg p-1 shadow-inner gap-1">
+                        <button
+                            type="button"
+                            onClick={() => setMetricType("cantidad")}
+                            className={cn(
+                                "px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5",
+                                metricType === "cantidad"
+                                    ? "bg-stone-100 text-stone-950 shadow-sm"
+                                    : "text-stone-400 hover:text-stone-200 hover:bg-stone-800/60"
+                            )}
+                        >
+                            <CubeIcon className="w-3.5 h-3.5" />
+                            <span>Cantidad (Uds)</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setMetricType("monto")}
+                            className={cn(
+                                "px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5",
+                                metricType === "monto"
+                                    ? "bg-stone-100 text-stone-950 shadow-sm"
+                                    : "text-stone-400 hover:text-stone-200 hover:bg-stone-800/60"
+                            )}
+                        >
+                            <BanknotesIcon className="w-3.5 h-3.5" />
+                            <span>Ingresos (S/.)</span>
+                        </button>
                     </div>
-                    <div className="mt-4 space-y-1">
-                        <div className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                            {formatPrice(kpis.totalIngresos)}
-                        </div>
-                        <p className="text-xs text-zinc-400 flex items-center gap-1">
-                            <Icon icon="solar:chart-2-bold-duotone" className="text-teal-400" width={15} />
-                            <span>Promedio/ud: {formatPrice(kpis.ticketPromedio)}</span>
-                        </p>
-                    </div>
-                </div>
 
-                {/* Bento Card 3: Producto Estrella (#1 Más Vendido) */}
-                <div className="col-span-12 sm:col-span-6 lg:col-span-3 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-5 sm:p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-amber-500/40 transition-all duration-300 group">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1">
-                            <Icon icon="solar:crown-star-bold-duotone" width={16} />
-                            Producto Estrella
+                    {/* Botón de Restablecer Destacado */}
+                    {hasActiveFilters && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSelectedMonth("all");
+                                setSelectedCategory("all");
+                                setTopBottomSubFilter("all");
+                                setSearchTable("");
+                            }}
+                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-amber-500/40 bg-amber-950/30 text-amber-300 hover:bg-amber-950/50 hover:border-amber-500/60 text-xs font-semibold transition-all shadow-xs cursor-pointer"
+                        >
+                            <ArrowPathIcon className="w-3.5 h-3.5 text-amber-400" />
+                            <span>Restablecer Filtros</span>
+                        </button>
+                    )}
+                </div>
+            </div>
+
+            {/* 2. Key Operational Metrics Strip (Divided Hairlines - Lead Figure First) */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/10 rounded-xl overflow-hidden border border-white/10">
+                {/* Metric 1: Unidades Vendidas */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Unidades vendidas
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight tabular-nums font-mono">
+                            {kpis.totalUnidades.toLocaleString()}
                         </span>
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/30 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:medal-ribbons-star-bold-duotone" width={22} />
-                        </div>
+                        <span className="text-xs text-stone-500 font-medium">uds</span>
                     </div>
-                    <div className="mt-4 space-y-1">
-                        <div className="text-lg sm:text-xl font-bold text-white truncate max-w-full" title={kpis.topProduct?.nombre || "Sin ventas"}>
-                            {kpis.topProduct ? kpis.topProduct.nombre : "Sin ventas registradas"}
-                        </div>
-                        <p className="text-xs text-zinc-400 flex items-center gap-2">
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400 tabular-nums">
+                            {getMonthLabel(selectedMonth)} {selectedYear} • {kpis.productosConVentas} artículos con rotación
+                        </p>
+                    </div>
+                </div>
+
+                {/* Metric 2: Recaudación Total */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Recaudación total
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-stone-100 tracking-tight tabular-nums font-mono">
+                            {formatPrice(kpis.totalIngresos)}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400 tabular-nums">
+                            ticket promedio {formatPrice(kpis.ticketPromedio)} por unidad
+                        </p>
+                    </div>
+                </div>
+
+                {/* Metric 3: Producto Estrella */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider flex items-center gap-1">
+                        <ArrowTrendingUpIcon className="w-3.5 h-3.5" />
+                        Mayor rotación
+                    </span>
+                    <div className="mt-2">
+                        <span
+                            className="text-base sm:text-lg font-bold text-stone-100 truncate block tracking-tight"
+                            title={kpis.topProduct?.nombre || "Sin ventas"}
+                        >
+                            {kpis.topProduct ? kpis.topProduct.nombre : "Sin actividad"}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400 tabular-nums">
                             {kpis.topProduct ? (
                                 <>
-                                    <span className="font-semibold text-lime-400">{kpis.topProduct.cantidadVendida} uds</span>
-                                    <span>•</span>
-                                    <span className="font-mono text-zinc-300">{formatPrice(kpis.topProduct.totalRecaudado)}</span>
+                                    <span className="font-semibold text-emerald-400">{kpis.topProduct.cantidadVendida} uds</span>
+                                    {" • "}
+                                    <span className="font-mono text-stone-300">{formatPrice(kpis.topProduct.totalRecaudado)}</span>
                                 </>
                             ) : (
-                                <span>No hay actividad en el período</span>
+                                "Sin ventas registradas en el período"
                             )}
                         </p>
                     </div>
                 </div>
 
-                {/* Bento Card 4: Menor Rotación */}
-                <div className="col-span-12 sm:col-span-6 lg:col-span-3 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-5 sm:p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-rose-500/40 transition-all duration-300 group">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold uppercase tracking-wider text-rose-400 flex items-center gap-1">
-                            <Icon icon="solar:danger-triangle-bold-duotone" width={16} />
-                            Menor Rotación
-                        </span>
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:sort-from-top-to-bottom-bold-duotone" width={22} />
-                        </div>
-                    </div>
-                    <div className="mt-4 space-y-1">
-                        <div className="text-lg sm:text-xl font-bold text-white truncate max-w-full" title={kpis.bottomProduct?.nombre || "N/A"}>
+                {/* Metric 4: Menor Rotación */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-rose-400 uppercase tracking-wider flex items-center gap-1">
+                        <ArrowTrendingDownIcon className="w-3.5 h-3.5" />
+                        Menor rotación
+                    </span>
+                    <div className="mt-2">
+                        <span
+                            className="text-base sm:text-lg font-bold text-stone-100 truncate block tracking-tight"
+                            title={kpis.bottomProduct?.nombre || "N/A"}
+                        >
                             {kpis.bottomProduct ? kpis.bottomProduct.nombre : "N/A"}
-                        </div>
-                        <p className="text-xs text-zinc-400 flex items-center gap-2">
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400 tabular-nums">
                             {kpis.bottomProduct ? (
                                 <>
-                                    <span className="font-semibold text-rose-400">{kpis.bottomProduct.cantidadVendida} uds</span>
-                                    <span>•</span>
-                                    <span className="text-zinc-500">Stock: {kpis.bottomProduct.stock}</span>
+                                    <span className="font-semibold text-stone-300">{kpis.bottomProduct.cantidadVendida} uds</span>
+                                    {" • "}
+                                    <span className="text-stone-500">Stock: {kpis.bottomProduct.stock} uds</span>
                                 </>
                             ) : (
-                                <span>Sin datos</span>
+                                "Sin registros en catálogo"
                             )}
                         </p>
                     </div>
                 </div>
-            </section>
+            </div>
 
-            {/* FILTER TOOLBAR & VIEW CONTROLS */}
-            <section className="bg-zinc-900/90 border border-zinc-800 backdrop-blur-xl p-5 sm:p-6 rounded-3xl shadow-2xl space-y-5">
-                {/* 1. Header Fila de Modos y Selectores Principales */}
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    {/* View Modes Tabs */}
-                    <div className="flex flex-wrap items-center gap-2">
-                        <Tabs
-                            selectedKey={viewMode}
-                            onSelectionChange={(key) => setViewMode(key as any)}
-                            variant="solid"
-                            classNames={{
-                                base: "w-full sm:w-auto",
-                                tabList: "bg-zinc-950/90 p-1.5 border border-zinc-800/90 rounded-2xl gap-1.5 shadow-inner",
-                                cursor: "bg-linear-to-r from-lime-400 via-lime-300 to-emerald-400 rounded-xl shadow-lg shadow-lime-500/25",
-                                tab: "text-xs font-bold h-10 px-4 rounded-xl transition-all duration-200",
-                                tabContent: "text-zinc-400 group-hover:text-zinc-200 group-data-[selected=true]:text-zinc-950 group-data-[selected=true]:font-black flex items-center gap-2",
-                            }}
-                        >
-                            <Tab
-                                key="top_bottom"
-                                title={
-                                    <div className="flex items-center gap-2">
-                                        <Icon icon="solar:ranking-bold-duotone" width={18} />
-                                        <span>Top 5 Más &amp; Menos Vendidos</span>
-                                    </div>
-                                }
-                            />
-                            <Tab
-                                key="single_product"
-                                title={
-                                    <div className="flex items-center gap-2">
-                                        <Icon icon="solar:chart-square-bold-duotone" width={18} />
-                                        <span>Evolución Mensual por Producto</span>
-                                    </div>
-                                }
-                            />
-                            <Tab
-                                key="monthly_overview"
-                                title={
-                                    <div className="flex items-center gap-2">
-                                        <Icon icon="solar:calendar-minimalistic-bold-duotone" width={18} />
-                                        <span>Visión Anual 12 Meses</span>
-                                    </div>
-                                }
-                            />
-                        </Tabs>
+            {/* 3. Global Filter Toolbar (Period & Category) - Controls Both Table & Charts */}
+            <div className="rounded-xl border border-stone-800 bg-stone-900/70 p-4 sm:p-5 space-y-4 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-800/80 pb-3">
+                    <div className="flex items-center gap-2">
+                        <AdjustmentsHorizontalIcon className="w-4 h-4 text-emerald-400" />
+                        <h2 className="text-xs font-semibold text-stone-200 uppercase tracking-wider">
+                            Filtros de Período y Catálogo
+                        </h2>
                     </div>
 
-                    {/* Controles de Año y Producto Específico */}
-                    <div className="flex flex-wrap items-center gap-3">
-                        {/* Selector de Año */}
-                        <div className="w-36">
-                            <Select
-                                size="sm"
-                                label="Año de Análisis"
-                                placeholder="Año"
-                                selectedKeys={[selectedYear]}
-                                items={yearOptions}
-                                onChange={(e) => setSelectedYear(e.target.value || selectedYear)}
-                                startContent={<Icon icon="solar:calendar-bold-duotone" className="text-lime-400" width={16} />}
-                                classNames={{
-                                    trigger: "bg-zinc-800/90 hover:bg-zinc-800 border border-zinc-700/80 rounded-2xl h-11",
-                                    value: "text-white text-xs font-bold",
-                                    label: "text-zinc-400 text-[10px] font-semibold",
-                                }}
-                                popoverProps={{
-                                    classNames: {
-                                        content: "dark bg-zinc-950/98 backdrop-blur-2xl border border-zinc-800 text-white shadow-2xl p-1.5 rounded-2xl min-w-[170px]",
-                                    },
-                                    offset: 6,
-                                }}
-                                listboxProps={{
-                                    itemClasses: {
-                                        base: "text-zinc-200 data-[hover=true]:text-white data-[hover=true]:bg-zinc-800 data-[selected=true]:bg-lime-500/20 data-[selected=true]:text-lime-400 rounded-xl text-xs font-semibold py-2.5 px-3",
-                                    },
-                                }}
-                            >
-                                {(item) => (
-                                    <SelectItem key={item.key} textValue={item.label}>
-                                        <div className="flex items-center gap-2">
-                                            <Icon icon="solar:calendar-date-bold" className="text-lime-400" width={16} />
-                                            <span>{item.label}</span>
-                                        </div>
-                                    </SelectItem>
-                                )}
-                            </Select>
-                        </div>
-
-                        {/* Selector de Producto Específico (si vista es single_product) */}
-                        {viewMode === "single_product" && (
-                            <div className="w-64">
-                                <Select
-                                    size="sm"
-                                    label="Producto Seleccionado"
-                                    placeholder="Seleccionar producto"
-                                    selectedKeys={selectedProductId ? [selectedProductId] : []}
-                                    items={productOptions}
-                                    onChange={(e) => setSelectedProductId(e.target.value)}
-                                    startContent={<Icon icon="solar:box-bold-duotone" className="text-cyan-400" width={16} />}
-                                    classNames={{
-                                        trigger: "bg-zinc-800/90 hover:bg-zinc-800 border border-zinc-700/80 rounded-2xl h-11",
-                                        value: "text-white text-xs font-bold truncate",
-                                        label: "text-zinc-400 text-[10px] font-semibold",
-                                    }}
-                                    popoverProps={{
-                                        classNames: {
-                                            content: "dark bg-zinc-950/98 backdrop-blur-2xl border border-zinc-800 text-white shadow-2xl p-2 rounded-2xl max-h-[320px] overflow-y-auto min-w-[280px]",
-                                        },
-                                        offset: 6,
-                                    }}
-                                    listboxProps={{
-                                        itemClasses: {
-                                            base: "text-zinc-200 data-[hover=true]:text-white data-[hover=true]:bg-zinc-800 data-[selected=true]:bg-cyan-500/20 data-[selected=true]:text-cyan-400 rounded-xl text-xs font-medium py-2 px-3",
-                                        },
-                                    }}
-                                >
-                                    {(item) => (
-                                        <SelectItem key={item.key} textValue={item.label}>
-                                            <div className="flex flex-col">
-                                                <span className="text-xs font-bold text-white">{item.label}</span>
-                                                <div className="flex items-center justify-between text-[10px] text-zinc-400 mt-0.5">
-                                                    <span>{item.category}</span>
-                                                    <span className="font-mono text-zinc-500">Stock: {item.stock}</span>
-                                                </div>
-                                            </div>
-                                        </SelectItem>
-                                    )}
-                                </Select>
-                            </div>
-                        )}
+                    {/* Selector de Año Destacado */}
+                    <div className="flex items-center gap-2 text-xs">
+                        <span className="text-stone-400 font-medium">Año fiscal:</span>
+                        <select
+                            value={selectedYear}
+                            onChange={(e) => setSelectedYear(e.target.value)}
+                            className="h-8 bg-stone-950 border border-stone-700 hover:border-stone-600 rounded-lg px-3 text-stone-100 text-xs font-semibold focus:outline-hidden cursor-pointer shadow-xs transition-colors"
+                        >
+                            {availableYears.map((y) => (
+                                <option key={y} value={y.toString()}>
+                                    Año {y}
+                                </option>
+                            ))}
+                        </select>
                     </div>
                 </div>
 
-                {/* 2. SELECTOR DE MESES MEJORADO (Barra Interactiva con todos los 12 meses + Dropdown Desplegable) */}
-                {viewMode === "top_bottom" && (
-                    <div className="space-y-2 pt-2 border-t border-zinc-800/80">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
-                                <Icon icon="solar:calendar-mark-bold-duotone" className="text-lime-400" width={16} />
-                                Seleccionar Período de Análisis:
-                            </span>
-
-                            <div className="w-52">
-                                <Select
-                                    size="sm"
-                                    aria-label="Selector de Mes desplegable"
-                                    selectedKeys={[selectedMonth]}
-                                    items={monthOptions}
-                                    onChange={(e) => setSelectedMonth(e.target.value || "all")}
-                                    startContent={<Icon icon="solar:calendar-bold-duotone" className="text-lime-400" width={15} />}
-                                    classNames={{
-                                        trigger: "bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/80 rounded-xl h-9",
-                                        value: "text-white text-xs font-bold",
-                                    }}
-                                    popoverProps={{
-                                        classNames: {
-                                            content: "dark bg-zinc-950/98 backdrop-blur-2xl border border-zinc-800 text-white shadow-2xl p-2 rounded-2xl max-h-[380px] overflow-y-auto min-w-[240px]",
-                                        },
-                                        offset: 6,
-                                    }}
-                                    listboxProps={{
-                                        itemClasses: {
-                                            base: "text-zinc-200 data-[hover=true]:text-white data-[hover=true]:bg-zinc-800 data-[selected=true]:bg-lime-500/20 data-[selected=true]:text-lime-400 rounded-xl text-xs font-semibold py-2 px-3",
-                                        },
-                                    }}
-                                >
-                                    {(item) => (
-                                        <SelectItem key={item.key} textValue={item.label}>
-                                            <div className="flex items-center justify-between w-full">
-                                                <span className="font-bold">{item.label}</span>
-                                                <span className="text-[10px] text-zinc-400 font-mono">{item.sublabel}</span>
-                                            </div>
-                                        </SelectItem>
-                                    )}
-                                </Select>
-                            </div>
-                        </div>
-
-                        {/* Interactive Horizontal Months Strip */}
-                        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 no-scrollbar">
-                            <button
-                                onClick={() => setSelectedMonth("all")}
-                                className={`shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${selectedMonth === "all"
-                                    ? "bg-lime-500 text-zinc-950 shadow-md shadow-lime-950/50 scale-[1.02]"
-                                    : "bg-zinc-950/80 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white"
-                                    }`}
-                            >
-                                <Icon icon="solar:calendar-bold-duotone" width={16} />
-                                <span>Todo el año</span>
-                            </button>
-
-                            {MESES.map((mes) => {
-                                const act = monthsActivityMap.get(parseInt(mes.key, 10)) || { units: 0, amount: 0 };
-                                const isSelected = selectedMonth === mes.key;
-                                const hasSales = act.units > 0;
-
-                                return (
-                                    <button
-                                        key={mes.key}
-                                        onClick={() => setSelectedMonth(mes.key)}
-                                        className={`shrink-0 px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${isSelected
-                                            ? "bg-linear-to-r from-lime-500 to-teal-500 text-zinc-950 font-extrabold shadow-md shadow-lime-950/40 scale-[1.03]"
-                                            : hasSales
-                                                ? "bg-zinc-950/80 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 hover:text-white"
-                                                : "bg-zinc-950/40 hover:bg-zinc-800/60 border border-zinc-900 text-zinc-500 hover:text-zinc-300"
-                                            }`}
-                                    >
-                                        <span>{mes.name}</span>
-                                        {hasSales && (
-                                            <span
-                                                className={`w-2 h-2 rounded-full ${isSelected ? "bg-zinc-950" : "bg-lime-400"
-                                                    }`}
-                                            />
-                                        )}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-                )}
-
-                {/* 3. SELECTOR DE CATEGORÍAS MEJORADO (Filtro Horizontal con Conteo + Dropdown) */}
-                <div className="space-y-2 pt-2 border-t border-zinc-800/80">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-zinc-300 flex items-center gap-1.5">
-                            <Icon icon="solar:tag-bold-duotone" className="text-teal-400" width={16} />
-                            Filtrar por Categoría:
+                {/* Selector Horizontal de Meses con botones destacados */}
+                <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs text-stone-400">
+                        <span className="font-medium text-stone-300">
+                            Mes de análisis:
                         </span>
-
-                        <div className="w-52">
-                            <Select
-                                size="sm"
-                                aria-label="Selector de Categoría desplegable"
-                                selectedKeys={[selectedCategory]}
-                                items={categoryOptions}
-                                onChange={(e) => setSelectedCategory(e.target.value || "all")}
-                                startContent={<Icon icon="solar:tag-price-bold-duotone" className="text-teal-400" width={15} />}
-                                classNames={{
-                                    trigger: "bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/80 rounded-xl h-9",
-                                    value: "text-white text-xs font-bold",
-                                }}
-                                popoverProps={{
-                                    classNames: {
-                                        content: "dark bg-zinc-950/98 backdrop-blur-2xl border border-zinc-800 text-white shadow-2xl p-2 rounded-2xl max-h-[350px] overflow-y-auto min-w-[240px]",
-                                    },
-                                    offset: 6,
-                                }}
-                                listboxProps={{
-                                    itemClasses: {
-                                        base: "text-zinc-200 data-[hover=true]:text-white data-[hover=true]:bg-zinc-800 data-[selected=true]:bg-teal-500/20 data-[selected=true]:text-teal-400 rounded-xl text-xs font-semibold py-2 px-3",
-                                    },
-                                }}
-                            >
-                                {(item) => (
-                                    <SelectItem key={item.key} textValue={item.label}>
-                                        <div className="flex items-center justify-between w-full">
-                                            <span className="font-bold">{item.label}</span>
-                                            <span className="text-[10px] text-zinc-400 font-mono">{item.count} prods</span>
-                                        </div>
-                                    </SelectItem>
-                                )}
-                            </Select>
-                        </div>
+                        <span className="text-[11px] font-mono text-stone-400">
+                            {selectedMonth === "all" ? "Consolidado 12 meses" : getMonthLabel(selectedMonth)}
+                        </span>
                     </div>
 
-                    {/* Interactive Horizontal Category Pills */}
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1 no-scrollbar">
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                        <button
+                            type="button"
+                            onClick={() => setSelectedMonth("all")}
+                            className={cn(
+                                "shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer shadow-xs",
+                                selectedMonth === "all"
+                                    ? "bg-stone-100 text-stone-950 border border-stone-200"
+                                    : "bg-stone-900 border border-stone-800 text-stone-300 hover:text-white hover:bg-stone-800 hover:border-stone-700"
+                            )}
+                        >
+                            Todo el año
+                        </button>
+
+                        {MESES.map((m) => {
+                            const act = monthsActivityMap.get(parseInt(m.key, 10)) || { units: 0, amount: 0 };
+                            const isSelected = selectedMonth === m.key;
+                            const hasSales = act.units > 0;
+
+                            return (
+                                <button
+                                    key={m.key}
+                                    type="button"
+                                    onClick={() => setSelectedMonth(m.key)}
+                                    className={cn(
+                                        "shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 shadow-xs",
+                                        isSelected
+                                            ? "bg-stone-100 text-stone-950 border border-stone-200"
+                                            : hasSales
+                                                ? "bg-stone-900 border border-stone-800 text-stone-200 hover:text-white hover:bg-stone-800 hover:border-stone-700"
+                                                : "bg-stone-900/50 border border-stone-850 text-stone-500 hover:text-stone-300 hover:bg-stone-850"
+                                    )}
+                                >
+                                    <span>{m.short}</span>
+                                    {hasSales && (
+                                        <span
+                                            className={cn(
+                                                "w-1.5 h-1.5 rounded-full",
+                                                isSelected ? "bg-stone-950" : "bg-emerald-400"
+                                            )}
+                                        />
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                {/* Filtro de Categorías con botones destacados */}
+                <div className="space-y-2 pt-2 border-t border-stone-800/80">
+                    <div className="flex items-center justify-between text-xs text-stone-400">
+                        <span className="font-medium text-stone-300">
+                            Categoría:
+                        </span>
+                        <span className="text-[11px] font-mono text-stone-400">
+                            {selectedCategory === "all"
+                                ? "Todas las categorías"
+                                : categorias.find((c) => c.id === selectedCategory)?.nombre}
+                        </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
                         {categoryOptions.map((cat) => {
                             const isSelected = selectedCategory === cat.key;
                             return (
                                 <button
                                     key={cat.key}
+                                    type="button"
                                     onClick={() => setSelectedCategory(cat.key)}
-                                    className={`shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${isSelected
-                                        ? "bg-teal-500 text-zinc-950 shadow-md shadow-teal-950/40 scale-[1.02]"
-                                        : "bg-zinc-950/80 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white"
-                                        }`}
+                                    className={cn(
+                                        "shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 shadow-xs",
+                                        isSelected
+                                            ? "bg-stone-100 text-stone-950 border border-stone-200"
+                                            : "bg-stone-900 border border-stone-800 text-stone-300 hover:text-white hover:bg-stone-800 hover:border-stone-700"
+                                    )}
                                 >
                                     <span>{cat.label}</span>
                                     <span
-                                        className={`px-1.5 py-0.2 rounded-md text-[10px] font-mono ${isSelected ? "bg-zinc-950/30 text-zinc-950 font-black" : "bg-zinc-800 text-zinc-400"
-                                            }`}
+                                        className={cn(
+                                            "text-[10px] font-mono px-1.5 py-0.5 rounded",
+                                            isSelected
+                                                ? "bg-stone-300 text-stone-950 font-bold"
+                                                : "bg-stone-800 text-stone-400"
+                                        )}
                                     >
                                         {cat.count}
                                     </span>
@@ -938,216 +771,443 @@ export default function ResumentChart({
                         })}
                     </div>
                 </div>
+            </div>
 
-                {/* 4. Sub-filtros para MODO 1: Top 5 / Menos Vendidos */}
-                {viewMode === "top_bottom" && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-zinc-800/80">
-                        <div className="flex items-center gap-2 bg-zinc-950/90 p-1.5 rounded-2xl border border-zinc-800/90 shadow-inner">
-                            <button
-                                onClick={() => setTopBottomSubFilter("all")}
-                                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${topBottomSubFilter === "all"
-                                        ? "bg-zinc-700 text-white shadow-md border border-zinc-500/40"
-                                        : "text-zinc-400 hover:text-white"
-                                    }`}
-                            >
-                                Top 5 y Menos Vendidos
-                            </button>
-                            <button
-                                onClick={() => setTopBottomSubFilter("top5")}
-                                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer ${topBottomSubFilter === "top5"
-                                        ? "bg-linear-to-r from-lime-400 to-emerald-400 text-zinc-950 shadow-md shadow-lime-500/30"
-                                        : "text-zinc-400 hover:text-lime-300"
-                                    }`}
-                            >
-                                <Icon icon="solar:star-bold" width={15} />
-                                Solo Top 5 Más Vendidos
-                            </button>
-                            <button
-                                onClick={() => setTopBottomSubFilter("bottom5")}
-                                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer ${topBottomSubFilter === "bottom5"
-                                        ? "bg-linear-to-r from-rose-500 to-pink-500 text-white shadow-md shadow-rose-500/30"
-                                        : "text-zinc-400 hover:text-rose-300"
-                                    }`}
-                            >
-                                <Icon icon="solar:arrow-down-bold" width={15} />
-                                Solo Top 5 Menos Vendidos
-                            </button>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                            <HeroTooltip content="Alternar orientación de las barras">
-                                <Button
-                                    size="sm"
-                                    variant="flat"
-                                    className="bg-zinc-800/90 hover:bg-zinc-800 text-zinc-300 rounded-xl text-xs font-bold border border-zinc-700/60"
-                                    startContent={<Icon icon="solar:mirror-left-bold-duotone" width={16} />}
-                                    onPress={() =>
-                                        setChartOrientation((prev) => (prev === "vertical" ? "horizontal" : "vertical"))
-                                    }
-                                >
-                                    {chartOrientation === "vertical" ? "Barras Verticales" : "Barras Horizontales"}
-                                </Button>
-                            </HeroTooltip>
-                        </div>
-                    </div>
-                )}
-            </section>
-
-            {/* CHART DISPLAY CONTAINER */}
-            <section className="bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-5 sm:p-8 rounded-3xl shadow-2xl space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-800/80">
+            {/* 4. TABLA PRINCIPAL (ARRIBA): Desglose Detallado y Ranking por Producto */}
+            <div className="rounded-xl border border-stone-800 bg-stone-900/60 p-5 sm:p-6 space-y-4 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                        <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-                            {viewMode === "top_bottom" && (
-                                <>
-                                    <Icon icon="solar:chart-2-bold-duotone" className="text-lime-400" width={22} />
-                                    <span>
-                                        {topBottomSubFilter === "top5"
-                                            ? "Top 5 Productos Más Vendidos"
-                                            : topBottomSubFilter === "bottom5"
-                                                ? "Top 5 Productos Menos Vendidos"
-                                                : "Comparativa: Top 5 Más Vendidos vs Menos Vendidos"}
-                                    </span>
-                                </>
-                            )}
-                            {viewMode === "single_product" && (
-                                <>
-                                    <Icon icon="solar:calendar-mark-bold-duotone" className="text-cyan-400" width={22} />
-                                    <span>
-                                        Evolución Mensual:{" "}
-                                        <span className="text-lime-400">
-                                            {productos.find((p) => p.id === selectedProductId)?.nombre || "Producto"}
-                                        </span>{" "}
-                                        ({selectedYear})
-                                    </span>
-                                </>
-                            )}
-                            {viewMode === "monthly_overview" && (
-                                <>
-                                    <Icon icon="solar:graph-up-bold-duotone" className="text-teal-400" width={22} />
-                                    <span>Volumen de Ventas por Mes ({selectedYear})</span>
-                                </>
-                            )}
+                        <h2 className="text-base sm:text-lg font-bold text-stone-100 tracking-tight flex items-center gap-2">
+                            <span>Desglose y Ranking por Producto</span>
+                            <span className="text-xs px-2 py-0.5 rounded-full bg-stone-800 text-stone-300 border border-stone-700 font-mono font-medium">
+                                {filteredTableProducts.length} productos
+                            </span>
                         </h2>
-                        <p className="text-xs text-zinc-400 mt-1">
-                            {viewMode === "top_bottom" &&
-                                `Período evaluado: ${getMonthLabel(selectedMonth)} del ${selectedYear} • Métrica: ${metricType === "cantidad" ? "Unidades vendidas" : "Ingresos totales (S/.)"
-                                }`}
-                            {viewMode === "single_product" &&
-                                `Total anual: ${selectedProductAnnualTotal.totalQty} uds • Facturación: ${formatPrice(
-                                    selectedProductAnnualTotal.totalMonto
-                                )} • Mes pico: ${selectedProductAnnualTotal.peakMonth}`}
-                            {viewMode === "monthly_overview" &&
-                                `Desglose consolidado de los 12 meses del año ${selectedYear}`}
+                        <p className="text-xs text-stone-400 mt-0.5">
+                            Catálogo completo ordenado por rotación. Haz clic en <span className="text-emerald-400 font-medium">"Ver gráfico"</span> en cualquier producto para inspeccionar su histórico mensual.
                         </p>
                     </div>
 
-                    {/* Chart Legend / Color Badges */}
-                    <div className="flex items-center gap-4 text-xs font-semibold">
+                    {/* Buscador de Tabla */}
+                    <div className="relative w-full sm:w-72">
+                        <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-500" />
+                        <input
+                            type="text"
+                            value={searchTable}
+                            onChange={(e) => setSearchTable(e.target.value)}
+                            placeholder="Buscar producto o categoría..."
+                            className="w-full h-9 pl-9 pr-8 bg-stone-950 border border-stone-750 hover:border-stone-600 focus:border-stone-500 rounded-lg text-xs text-stone-100 placeholder:text-stone-500 focus:outline-hidden transition-colors shadow-xs"
+                        />
+                        {searchTable && (
+                            <button
+                                type="button"
+                                onClick={() => setSearchTable("")}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-stone-400 hover:text-stone-200 transition-colors"
+                            >
+                                <XMarkIcon className="w-3.5 h-3.5" />
+                            </button>
+                        )}
+                    </div>
+                </div>
+
+                {/* Table Container con Scroll Suave y Sticky Header */}
+                <div className="rounded-xl border border-stone-800 bg-stone-950/80 overflow-hidden shadow-xs">
+                    <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
+                        <table className="w-full text-left border-collapse text-xs">
+                            <thead className="sticky top-0 bg-stone-950 z-10 border-b border-stone-800">
+                                <tr className="text-stone-400 text-[11px] font-semibold uppercase tracking-wider">
+                                    <th className="py-3 px-3.5 w-12 text-center">#</th>
+                                    <th className="py-3 px-4">Producto</th>
+                                    <th className="py-3 px-4">Categoría</th>
+                                    <th className="py-3 px-4 text-right">Precio Venta</th>
+                                    <th className="py-3 px-4 text-center">Stock</th>
+                                    <th className="py-3 px-4 text-right">Uds Vendidas</th>
+                                    <th className="py-3 px-4 text-right">Recaudación (S/.)</th>
+                                    <th className="py-3 px-4 w-36 text-center">Contribución</th>
+                                    <th className="py-3 px-3.5 text-center w-24">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-stone-800/60">
+                                {filteredTableProducts.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={9} className="text-center py-12 text-stone-500">
+                                            No se encontraron productos para el criterio de búsqueda o filtros seleccionados.
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    filteredTableProducts.map((prod, index) => {
+                                        const percentage = kpis.totalUnidades > 0
+                                            ? (prod.cantidadVendida / kpis.totalUnidades) * 100
+                                            : 0;
+
+                                        const isTopRank = index < 5 && prod.cantidadVendida > 0;
+                                        const isBottomRank = index >= filteredTableProducts.length - 5 && prod.cantidadVendida === 0;
+
+                                        return (
+                                            <tr
+                                                key={prod.id}
+                                                className="hover:bg-stone-900/60 transition-colors group"
+                                            >
+                                                <td className="py-3 px-3.5 text-center font-mono text-stone-400">
+                                                    {isTopRank ? (
+                                                        <span className="inline-flex items-center justify-center w-5 h-5 rounded bg-emerald-950/80 border border-emerald-600/70 text-emerald-300 font-bold text-[11px]">
+                                                            {index + 1}
+                                                        </span>
+                                                    ) : (
+                                                        <span>{index + 1}</span>
+                                                    )}
+                                                </td>
+
+                                                <td className="py-3 px-4">
+                                                    <div className="flex flex-col">
+                                                        <span className="font-semibold text-stone-100 text-sm group-hover:text-emerald-300 transition-colors">
+                                                            {prod.nombre}
+                                                        </span>
+                                                        {isTopRank && (
+                                                            <span className="text-[10px] text-emerald-400 font-medium">
+                                                                Top más vendido
+                                                            </span>
+                                                        )}
+                                                        {isBottomRank && (
+                                                            <span className="text-[10px] text-rose-400 font-medium">
+                                                                Sin rotación
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </td>
+
+                                                <td className="py-3 px-4">
+                                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-stone-900 border border-stone-800 text-stone-300">
+                                                        {prod.categoriaNombre}
+                                                    </span>
+                                                </td>
+
+                                                <td className="py-3 px-4 text-right font-mono text-stone-300 tabular-nums">
+                                                    {formatPrice(prod.precioVenta)}
+                                                </td>
+
+                                                <td className="py-3 px-4 text-center">
+                                                    <span
+                                                        className={cn(
+                                                            "font-mono text-xs px-2 py-0.5 rounded border tabular-nums font-medium",
+                                                            prod.stock <= 0
+                                                                ? "bg-rose-950/40 text-rose-300 border-rose-800/60"
+                                                                : prod.stock <= 5
+                                                                    ? "bg-amber-950/40 text-amber-300 border-amber-800/60"
+                                                                    : "bg-stone-900 text-stone-300 border-stone-800"
+                                                        )}
+                                                    >
+                                                        {prod.stock} uds
+                                                    </span>
+                                                </td>
+
+                                                <td className="py-3 px-4 text-right font-mono font-bold text-stone-100 tabular-nums">
+                                                    {prod.cantidadVendida.toLocaleString()}
+                                                </td>
+
+                                                <td className="py-3 px-4 text-right font-mono font-bold text-stone-100 tabular-nums">
+                                                    {formatPrice(prod.totalRecaudado)}
+                                                </td>
+
+                                                <td className="py-3 px-4 text-center">
+                                                    <div className="flex items-center gap-2">
+                                                        <div className="w-full bg-stone-900 border border-stone-800 rounded-full h-1.5 overflow-hidden">
+                                                            <div
+                                                                className={cn(
+                                                                    "h-1.5 rounded-full",
+                                                                    isTopRank ? "bg-emerald-500" : "bg-teal-500"
+                                                                )}
+                                                                style={{
+                                                                    width: `${Math.min(
+                                                                        (prod.cantidadVendida / maxSalesInTable) * 100,
+                                                                        100
+                                                                    )}%`,
+                                                                }}
+                                                            />
+                                                        </div>
+                                                        <span className="text-[10px] text-stone-400 font-mono w-9 text-right tabular-nums">
+                                                            {percentage.toFixed(1)}%
+                                                        </span>
+                                                    </div>
+                                                </td>
+
+                                                {/* Botón interactivo para ver gráfico del producto */}
+                                                <td className="py-3 px-3.5 text-center">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleViewProductChart(prod.id)}
+                                                        title={`Ver gráfico mensual de ${prod.nombre}`}
+                                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-stone-750 hover:border-emerald-500/70 bg-stone-900 hover:bg-emerald-950/40 text-stone-300 hover:text-emerald-300 transition-all text-[11px] font-semibold cursor-pointer shadow-2xs"
+                                                    >
+                                                        <ChartBarIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                                        <span>Gráfico</span>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            {/* 5. SECCIÓN DE ANÁLISIS GRÁFICO (ABAJO DE LA TABLA) */}
+            <div
+                ref={chartSectionRef}
+                className="rounded-xl border border-stone-800 bg-stone-900/60 p-5 sm:p-6 space-y-5 shadow-sm scroll-mt-6"
+            >
+                {/* Header de la sección de gráficos */}
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-stone-800/80 pb-4">
+                    <div>
+                        <h2 className="text-base sm:text-lg font-bold text-stone-100 flex items-center gap-2 tracking-tight">
+                            <span>Gráfico Analítico de Distribución y Tendencias</span>
+                        </h2>
+                        <p className="text-xs text-stone-400 mt-0.5">
+                            {viewMode === "top_bottom" &&
+                                `Período: ${getMonthLabel(selectedMonth)} ${selectedYear} • Métrica: ${metricType === "cantidad" ? "Unidades vendidas" : "Ingresos totales (S/.)"
+                                }`}
+                            {viewMode === "single_product" &&
+                                `Evolución mensual de ${productos.find((p) => p.id === selectedProductId)?.nombre || "Producto"} en ${selectedYear} • Total: ${selectedProductAnnualTotal.totalQty} uds (${formatPrice(selectedProductAnnualTotal.totalMonto)})`}
+                            {viewMode === "monthly_overview" &&
+                                `Desglose consolidado mes a mes del año fiscal ${selectedYear}`}
+                        </p>
+                    </div>
+
+                    {/* Selector de Modos de Gráfico con Botones Resaltados */}
+                    <div className="flex items-center border border-stone-700/80 bg-stone-950/80 rounded-xl p-1 gap-1 shadow-inner overflow-x-auto no-scrollbar">
+                        <button
+                            type="button"
+                            onClick={() => setViewMode("top_bottom")}
+                            className={cn(
+                                "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 shadow-xs",
+                                viewMode === "top_bottom"
+                                    ? "bg-emerald-950/80 text-emerald-300 border border-emerald-600/80 font-bold"
+                                    : "text-stone-400 hover:text-stone-200 hover:bg-stone-900 border border-transparent"
+                            )}
+                        >
+                            <ChartBarIcon className="w-3.5 h-3.5" />
+                            <span>Top 5 Comparativa</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setViewMode("single_product")}
+                            className={cn(
+                                "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 shadow-xs",
+                                viewMode === "single_product"
+                                    ? "bg-emerald-950/80 text-emerald-300 border border-emerald-600/80 font-bold"
+                                    : "text-stone-400 hover:text-stone-200 hover:bg-stone-900 border border-transparent"
+                            )}
+                        >
+                            <CalendarDaysIcon className="w-3.5 h-3.5" />
+                            <span>Evolución por Producto</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setViewMode("monthly_overview")}
+                            className={cn(
+                                "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 shrink-0 shadow-xs",
+                                viewMode === "monthly_overview"
+                                    ? "bg-emerald-950/80 text-emerald-300 border border-emerald-600/80 font-bold"
+                                    : "text-stone-400 hover:text-stone-200 hover:bg-stone-900 border border-transparent"
+                            )}
+                        >
+                            <BanknotesIcon className="w-3.5 h-3.5" />
+                            <span>Visión Anual 12 Meses</span>
+                        </button>
+                    </div>
+                </div>
+
+                {/* Barra de Sub-controles y Leyenda del Gráfico */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    {/* Controles específicos por modo */}
+                    {viewMode === "top_bottom" && (
+                        <div className="flex flex-wrap items-center gap-2">
+                            {/* Botones de Sub-filtro Resaltados */}
+                            <div className="flex items-center border border-stone-750 bg-stone-950 rounded-lg p-0.5 gap-0.5 shadow-xs">
+                                <button
+                                    type="button"
+                                    onClick={() => setTopBottomSubFilter("all")}
+                                    className={cn(
+                                        "px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer",
+                                        topBottomSubFilter === "all"
+                                            ? "bg-stone-100 text-stone-950 shadow-xs"
+                                            : "text-stone-400 hover:text-stone-200"
+                                    )}
+                                >
+                                    Ambos grupos
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setTopBottomSubFilter("top5")}
+                                    className={cn(
+                                        "px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer",
+                                        topBottomSubFilter === "top5"
+                                            ? "bg-emerald-950 text-emerald-300 border border-emerald-600/80 shadow-xs"
+                                            : "text-emerald-400/80 hover:text-emerald-300"
+                                    )}
+                                >
+                                    Solo más vendidos
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setTopBottomSubFilter("bottom5")}
+                                    className={cn(
+                                        "px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer",
+                                        topBottomSubFilter === "bottom5"
+                                            ? "bg-rose-950 text-rose-300 border border-rose-600/80 shadow-xs"
+                                            : "text-rose-400/80 hover:text-rose-300"
+                                    )}
+                                >
+                                    Solo menor rotación
+                                </button>
+                            </div>
+
+                            {/* Botón de Orientación */}
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setChartOrientation((prev) => (prev === "vertical" ? "horizontal" : "vertical"))
+                                }
+                                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-stone-700 bg-stone-950 hover:bg-stone-850 text-stone-200 hover:text-white text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+                            >
+                                <ArrowsRightLeftIcon className="w-3.5 h-3.5 text-stone-400" />
+                                <span>{chartOrientation === "vertical" ? "Barras Verticales" : "Barras Horizontales"}</span>
+                            </button>
+                        </div>
+                    )}
+
+                    {viewMode === "single_product" && (
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-stone-400 font-medium">Seleccionar producto:</span>
+                            <select
+                                value={selectedProductId}
+                                onChange={(e) => setSelectedProductId(e.target.value)}
+                                className="h-8 bg-stone-950 border border-stone-700 hover:border-stone-600 rounded-lg px-2.5 text-stone-100 text-xs font-semibold focus:outline-hidden max-w-xs truncate cursor-pointer shadow-xs"
+                            >
+                                {productos.map((p) => (
+                                    <option key={p.id} value={p.id}>
+                                        {p.nombre} ({p.categoriaNombre})
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
+
+                    {viewMode === "monthly_overview" && (
+                        <div className="text-stone-400 text-xs font-medium">
+                            <span>Resumen estadístico de facturación por mes calendario</span>
+                        </div>
+                    )}
+
+                    {/* Chart Legend */}
+                    <div className="flex items-center h-8 px-3 rounded-lg bg-stone-950/90 border border-stone-800 text-xs font-medium shrink-0 shadow-xs transition-all duration-200 ease-out">
                         {viewMode === "top_bottom" && (
-                            <>
-                                <div className="flex items-center gap-1.5 text-zinc-300">
-                                    <span className="w-3 h-3 rounded-md bg-lime-500 shadow-sm shadow-lime-500/50" />
-                                    <span>Más Vendidos</span>
+                            <div className="flex items-center gap-3 animate-in fade-in-50 duration-200">
+                                <div className="flex items-center gap-1.5 text-stone-300">
+                                    <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-xs shadow-emerald-500/50" />
+                                    <span>Más vendidos</span>
                                 </div>
-                                <div className="flex items-center gap-1.5 text-zinc-300">
-                                    <span className="w-3 h-3 rounded-md bg-rose-500 shadow-sm shadow-rose-500/50" />
-                                    <span>Menos Vendidos</span>
+                                <span className="text-stone-700">•</span>
+                                <div className="flex items-center gap-1.5 text-stone-300">
+                                    <span className="w-2 h-2 rounded-full bg-rose-400 shadow-xs shadow-rose-500/50" />
+                                    <span>Menor rotación</span>
                                 </div>
-                            </>
+                            </div>
                         )}
                         {viewMode === "single_product" && (
-                            <div className="flex items-center gap-1.5 text-zinc-300">
-                                <span className="w-3 h-3 rounded-md bg-cyan-400 shadow-sm shadow-cyan-400/50" />
-                                <span>{metricType === "cantidad" ? "Unidades / Mes" : "S/. / Mes"}</span>
+                            <div className="flex items-center gap-1.5 text-stone-300 animate-in fade-in-50 duration-200">
+                                <span className="w-2 h-2 rounded-full bg-sky-400 shadow-xs shadow-sky-500/50" />
+                                <span>{metricType === "cantidad" ? "Unidades vendidas" : "Ingresos (S/.)"}</span>
                             </div>
                         )}
                         {viewMode === "monthly_overview" && (
-                            <div className="flex items-center gap-1.5 text-zinc-300">
-                                <span className="w-3 h-3 rounded-md bg-teal-400 shadow-sm shadow-teal-400/50" />
+                            <div className="flex items-center gap-1.5 text-stone-300 animate-in fade-in-50 duration-200">
+                                <span className="w-2 h-2 rounded-full bg-teal-400 shadow-xs shadow-teal-500/50" />
                                 <span>{metricType === "cantidad" ? "Total Unidades" : "Total Recaudado"}</span>
                             </div>
                         )}
                     </div>
                 </div>
 
-                {/* RECHARTS RENDER */}
-                <div className="w-full min-h-[380px] sm:min-h-[440px] pt-4">
+                {/* Recharts Render Container */}
+                <div className="w-full min-h-[380px] pt-1">
                     {!isMounted ? (
-                        <div className="flex items-center justify-center h-[380px] text-zinc-500 text-sm">
-                            <Icon icon="solar:refresh-circle-bold-duotone" className="animate-spin mr-2" width={24} />
+                        <div className="flex items-center justify-center h-[380px] text-stone-500 text-xs">
                             Cargando gráficos estadísticos...
                         </div>
                     ) : viewMode === "top_bottom" && topBottomChartData.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center h-[380px] gap-3 text-center">
-                            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-800 text-zinc-500 border border-zinc-700">
-                                <Icon icon="solar:chart-square-bold-duotone" width={28} />
-                            </div>
-                            <p className="text-zinc-300 font-semibold text-sm">No hay registros de ventas para este período</p>
-                            <p className="text-zinc-500 text-xs max-w-sm">
-                                Selecciona otro mes, año o categoría para ver el rendimiento de los productos.
+                        <div className="flex flex-col items-center justify-center h-[380px] gap-2 text-center text-stone-400">
+                            <TagIcon className="w-8 h-8 text-stone-600 stroke-1" />
+                            <p className="text-sm font-semibold text-stone-200">No hay ventas registradas para este período</p>
+                            <p className="text-xs text-stone-500 max-w-sm">
+                                Selecciona otro mes, año o categoría en los filtros superiores para ver el análisis de rotación.
                             </p>
                         </div>
                     ) : viewMode === "top_bottom" ? (
-                        /* MODO 1: TOP 5 / BOTTOM 5 */
                         chartOrientation === "vertical" ? (
-                            <ResponsiveContainer width="100%" height={420}>
+                            <ResponsiveContainer width="100%" height={400} debounce={50}>
                                 <BarChart
                                     data={topBottomChartData}
-                                    margin={{ top: 20, right: 20, left: 10, bottom: 60 }}
+                                    margin={{ top: 20, right: 20, left: 10, bottom: 50 }}
                                 >
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#27272a" vertical={false} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#292524" vertical={false} />
                                     <XAxis
                                         dataKey="displayName"
-                                        stroke="#71717a"
-                                        tick={{ fill: "#a1a1aa", fontSize: 11 }}
+                                        stroke="#78716c"
+                                        tick={{ fill: "#a8a29e", fontSize: 11 }}
                                         interval={0}
-                                        angle={-25}
+                                        angle={-20}
                                         textAnchor="end"
                                         tickLine={false}
-                                        axisLine={{ stroke: "#3f3f46" }}
+                                        axisLine={{ stroke: "#44403c" }}
                                     />
                                     <YAxis
-                                        stroke="#71717a"
-                                        tick={{ fill: "#a1a1aa", fontSize: 11 }}
+                                        stroke="#78716c"
+                                        tick={{ fill: "#a8a29e", fontSize: 11 }}
                                         tickLine={false}
                                         axisLine={false}
                                         tickFormatter={(val) =>
                                             metricType === "monto" ? `S/${val}` : val.toString()
                                         }
                                     />
-                                    <RechartsTooltip content={<CustomRechartsTooltip />} cursor={{ fill: "#27272a40" }} />
+                                    <RechartsTooltip
+                                        content={<CustomRechartsTooltip />}
+                                        cursor={{ fill: "rgba(255, 255, 255, 0.04)" }}
+                                        isAnimationActive={false}
+                                    />
                                     <Bar
                                         dataKey="valor"
-                                        name={metricType === "cantidad" ? "Cantidad Vendida" : "Total (S/.)"}
-                                        radius={[8, 8, 0, 0]}
-                                        maxBarSize={55}
+                                        radius={[4, 4, 0, 0]}
+                                        maxBarSize={48}
+                                        isAnimationActive={true}
+                                        animationDuration={350}
+                                        animationEasing="ease-out"
                                     >
                                         {topBottomChartData.map((entry, index) => (
                                             <Cell
                                                 key={`cell-${index}`}
-                                                fill={entry.type === "top" ? "#84cc16" : "#f43f5e"}
-                                                className="transition-opacity hover:opacity-80 cursor-pointer"
+                                                fill={entry.type === "top" ? "#10b981" : "#f43f5e"}
                                             />
                                         ))}
                                     </Bar>
                                 </BarChart>
                             </ResponsiveContainer>
                         ) : (
-                            /* Horizontal Bar Chart */
-                            <ResponsiveContainer width="100%" height={Math.max(topBottomChartData.length * 48, 380)}>
+                            <ResponsiveContainer width="100%" height={Math.max(topBottomChartData.length * 44, 380)} debounce={50}>
                                 <BarChart
                                     data={topBottomChartData}
                                     layout="vertical"
-                                    margin={{ top: 10, right: 30, left: 80, bottom: 20 }}
+                                    margin={{ top: 10, right: 30, left: 90, bottom: 20 }}
                                 >
-                                    <CartesianGrid strokeDasharray="3 3" stroke="#27272a" horizontal={false} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#292524" horizontal={false} />
                                     <XAxis
                                         type="number"
-                                        stroke="#71717a"
-                                        tick={{ fill: "#a1a1aa", fontSize: 11 }}
+                                        stroke="#78716c"
+                                        tick={{ fill: "#a8a29e", fontSize: 11 }}
                                         tickLine={false}
-                                        axisLine={{ stroke: "#3f3f46" }}
+                                        axisLine={{ stroke: "#44403c" }}
                                         tickFormatter={(val) =>
                                             metricType === "monto" ? `S/${val}` : val.toString()
                                         }
@@ -1155,23 +1215,29 @@ export default function ResumentChart({
                                     <YAxis
                                         type="category"
                                         dataKey="displayName"
-                                        stroke="#71717a"
-                                        tick={{ fill: "#e4e4e7", fontSize: 12, fontWeight: 500 }}
+                                        stroke="#78716c"
+                                        tick={{ fill: "#e7e5e4", fontSize: 11, fontWeight: 500 }}
                                         tickLine={false}
                                         axisLine={false}
                                         width={110}
                                     />
-                                    <RechartsTooltip content={<CustomRechartsTooltip />} cursor={{ fill: "#27272a40" }} />
+                                    <RechartsTooltip
+                                        content={<CustomRechartsTooltip />}
+                                        cursor={{ fill: "rgba(255, 255, 255, 0.04)" }}
+                                        isAnimationActive={false}
+                                    />
                                     <Bar
                                         dataKey="valor"
-                                        radius={[0, 8, 8, 0]}
-                                        maxBarSize={30}
+                                        radius={[0, 4, 4, 0]}
+                                        maxBarSize={28}
+                                        isAnimationActive={true}
+                                        animationDuration={350}
+                                        animationEasing="ease-out"
                                     >
                                         {topBottomChartData.map((entry, index) => (
                                             <Cell
                                                 key={`cell-h-${index}`}
-                                                fill={entry.type === "top" ? "#84cc16" : "#f43f5e"}
-                                                className="transition-opacity hover:opacity-80 cursor-pointer"
+                                                fill={entry.type === "top" ? "#10b981" : "#f43f5e"}
                                             />
                                         ))}
                                     </Bar>
@@ -1179,84 +1245,92 @@ export default function ResumentChart({
                             </ResponsiveContainer>
                         )
                     ) : viewMode === "single_product" ? (
-                        /* MODO 2: EVOLUCIÓN MENSUAL DEL PRODUCTO */
-                        <ResponsiveContainer width="100%" height={420}>
+                        <ResponsiveContainer width="100%" height={400} debounce={50}>
                             <BarChart
                                 data={singleProductMonthlyData}
                                 margin={{ top: 20, right: 20, left: 10, bottom: 20 }}
                             >
-                                <CartesianGrid strokeDasharray="3 3" stroke="#27272a" vertical={false} />
+                                <CartesianGrid strokeDasharray="3 3" stroke="#292524" vertical={false} />
                                 <XAxis
                                     dataKey="mes"
-                                    stroke="#71717a"
-                                    tick={{ fill: "#a1a1aa", fontSize: 12 }}
+                                    stroke="#78716c"
+                                    tick={{ fill: "#a8a29e", fontSize: 11 }}
                                     tickLine={false}
-                                    axisLine={{ stroke: "#3f3f46" }}
+                                    axisLine={{ stroke: "#44403c" }}
                                 />
                                 <YAxis
-                                    stroke="#71717a"
-                                    tick={{ fill: "#a1a1aa", fontSize: 11 }}
+                                    stroke="#78716c"
+                                    tick={{ fill: "#a8a29e", fontSize: 11 }}
                                     tickLine={false}
                                     axisLine={false}
                                     tickFormatter={(val) =>
                                         metricType === "monto" ? `S/${val}` : val.toString()
                                     }
                                 />
-                                <RechartsTooltip content={<CustomRechartsTooltip />} cursor={{ fill: "#27272a40" }} />
+                                <RechartsTooltip
+                                    content={<CustomRechartsTooltip />}
+                                    cursor={{ fill: "rgba(255, 255, 255, 0.04)" }}
+                                    isAnimationActive={false}
+                                />
                                 <Bar
                                     dataKey="valor"
-                                    name={metricType === "cantidad" ? "Unidades" : "Ingresos (S/.)"}
-                                    fill="#22d3ee"
-                                    radius={[8, 8, 0, 0]}
-                                    maxBarSize={45}
+                                    fill="#0ea5e9"
+                                    radius={[4, 4, 0, 0]}
+                                    maxBarSize={40}
+                                    isAnimationActive={true}
+                                    animationDuration={350}
+                                    animationEasing="ease-out"
                                 >
                                     {singleProductMonthlyData.map((entry, idx) => (
                                         <Cell
                                             key={`cell-m-${idx}`}
-                                            fill={entry.valor > 0 ? "#06b6d4" : "#3f3f46"}
-                                            className="transition-all hover:brightness-125"
+                                            fill={entry.valor > 0 ? "#0ea5e9" : "#292524"}
                                         />
                                     ))}
                                 </Bar>
                             </BarChart>
                         </ResponsiveContainer>
                     ) : (
-                        /* MODO 3: VISIÓN GLOBAL DE TODOS LOS MESES */
-                        <ResponsiveContainer width="100%" height={420}>
+                        <ResponsiveContainer width="100%" height={400} debounce={50}>
                             <BarChart
                                 data={allMonthsOverviewData}
                                 margin={{ top: 20, right: 20, left: 10, bottom: 20 }}
                             >
-                                <CartesianGrid strokeDasharray="3 3" stroke="#27272a" vertical={false} />
+                                <CartesianGrid strokeDasharray="3 3" stroke="#292524" vertical={false} />
                                 <XAxis
                                     dataKey="mes"
-                                    stroke="#71717a"
-                                    tick={{ fill: "#a1a1aa", fontSize: 12 }}
+                                    stroke="#78716c"
+                                    tick={{ fill: "#a8a29e", fontSize: 11 }}
                                     tickLine={false}
-                                    axisLine={{ stroke: "#3f3f46" }}
+                                    axisLine={{ stroke: "#44403c" }}
                                 />
                                 <YAxis
-                                    stroke="#71717a"
-                                    tick={{ fill: "#a1a1aa", fontSize: 11 }}
+                                    stroke="#78716c"
+                                    tick={{ fill: "#a8a29e", fontSize: 11 }}
                                     tickLine={false}
                                     axisLine={false}
                                     tickFormatter={(val) =>
                                         metricType === "monto" ? `S/${val}` : val.toString()
                                     }
                                 />
-                                <RechartsTooltip content={<CustomRechartsTooltip />} cursor={{ fill: "#27272a40" }} />
+                                <RechartsTooltip
+                                    content={<CustomRechartsTooltip />}
+                                    cursor={{ fill: "rgba(255, 255, 255, 0.04)" }}
+                                    isAnimationActive={false}
+                                />
                                 <Bar
                                     dataKey="valor"
-                                    name={metricType === "cantidad" ? "Total Unidades" : "Total Recaudado (S/.)"}
                                     fill="#14b8a6"
-                                    radius={[8, 8, 0, 0]}
-                                    maxBarSize={45}
+                                    radius={[4, 4, 0, 0]}
+                                    maxBarSize={40}
+                                    isAnimationActive={true}
+                                    animationDuration={350}
+                                    animationEasing="ease-out"
                                 >
                                     {allMonthsOverviewData.map((entry, idx) => (
                                         <Cell
                                             key={`cell-all-${idx}`}
-                                            fill={entry.valor > 0 ? "#14b8a6" : "#3f3f46"}
-                                            className="transition-all hover:brightness-125"
+                                            fill={entry.valor > 0 ? "#14b8a6" : "#292524"}
                                         />
                                     ))}
                                 </Bar>
@@ -1264,177 +1338,7 @@ export default function ResumentChart({
                         </ResponsiveContainer>
                     )}
                 </div>
-            </section>
-
-            {/* DETAILED RANKING & PERFORMANCE DATA TABLE */}
-            <section className="bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-5 sm:p-8 rounded-3xl shadow-2xl space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                            <Icon icon="solar:list-check-bold-duotone" className="text-lime-400" width={22} />
-                            <span>Desglose Detallado del Catálogo en el Período</span>
-                        </h3>
-                        <p className="text-xs text-zinc-400 mt-1">
-                            Ranking de rotación comercial, unidades vendidas, ingresos y porcentaje de contribución.
-                        </p>
-                    </div>
-
-                    <div className="w-full sm:w-72">
-                        <Input
-                            isClearable
-                            size="sm"
-                            placeholder="Buscar en la tabla..."
-                            value={searchTable}
-                            onValueChange={setSearchTable}
-                            onClear={() => setSearchTable("")}
-                            startContent={<Icon icon="solar:magnifer-linear" className="text-zinc-400" width={16} />}
-                            classNames={{
-                                inputWrapper: "bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/60 rounded-xl h-10 text-white",
-                                input: "text-white text-xs placeholder:text-zinc-500",
-                            }}
-                        />
-                    </div>
-                </div>
-
-                {/* Tabla de Productos */}
-                <div className="overflow-x-auto rounded-2xl border border-zinc-800">
-                    <table className="w-full text-left border-collapse text-xs">
-                        <thead>
-                            <tr className="bg-zinc-950/80 text-zinc-400 uppercase tracking-wider font-bold border-b border-zinc-800">
-                                <th className="py-3.5 px-4 w-14 text-center">#</th>
-                                <th className="py-3.5 px-4">Producto</th>
-                                <th className="py-3.5 px-4">Categoría</th>
-                                <th className="py-3.5 px-4 text-right">Precio Unit.</th>
-                                <th className="py-3.5 px-4 text-center">Stock Actual</th>
-                                <th className="py-3.5 px-4 text-right">Uds Vendidas</th>
-                                <th className="py-3.5 px-4 text-right">Recaudación (S/.)</th>
-                                <th className="py-3.5 px-4 w-36 text-center">Contribución</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-zinc-800/60">
-                            {filteredTableProducts.length === 0 ? (
-                                <tr>
-                                    <td colSpan={8} className="text-center py-10 text-zinc-500">
-                                        No se encontraron productos que coincidan con los filtros.
-                                    </td>
-                                </tr>
-                            ) : (
-                                filteredTableProducts.map((prod, index) => {
-                                    const percentage = kpis.totalUnidades > 0
-                                        ? (prod.cantidadVendida / kpis.totalUnidades) * 100
-                                        : 0;
-
-                                    const isTopRank = index < 5 && prod.cantidadVendida > 0;
-                                    const isBottomRank = index >= filteredTableProducts.length - 5 && prod.cantidadVendida === 0;
-
-                                    return (
-                                        <tr
-                                            key={prod.id}
-                                            className="hover:bg-zinc-800/40 transition-colors duration-150 group"
-                                        >
-                                            <td className="py-3.5 px-4 text-center font-mono">
-                                                {index === 0 && prod.cantidadVendida > 0 ? (
-                                                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">
-                                                        🥇
-                                                    </span>
-                                                ) : index === 1 && prod.cantidadVendida > 0 ? (
-                                                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-400/20 text-slate-300 font-bold border border-slate-400/30">
-                                                        🥈
-                                                    </span>
-                                                ) : index === 2 && prod.cantidadVendida > 0 ? (
-                                                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-700/20 text-amber-600 font-bold border border-amber-700/30">
-                                                        🥉
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-zinc-500">#{index + 1}</span>
-                                                )}
-                                            </td>
-
-                                            <td className="py-3.5 px-4">
-                                                <div className="flex flex-col">
-                                                    <span className="font-bold text-white text-sm group-hover:text-lime-300 transition-colors">
-                                                        {prod.nombre}
-                                                    </span>
-                                                    {isTopRank && (
-                                                        <span className="text-[10px] text-lime-400 font-semibold flex items-center gap-1">
-                                                            <Icon icon="solar:star-bold" width={11} /> Top Más Vendido
-                                                        </span>
-                                                    )}
-                                                    {isBottomRank && (
-                                                        <span className="text-[10px] text-rose-400 font-medium">
-                                                            Baja rotación / Sin ventas
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </td>
-
-                                            <td className="py-3.5 px-4">
-                                                <Chip
-                                                    size="sm"
-                                                    variant="flat"
-                                                    classNames={{
-                                                        base: "bg-zinc-800/80 border border-zinc-700/60 h-6 px-2",
-                                                        content: "text-[11px] text-zinc-300 font-medium",
-                                                    }}
-                                                >
-                                                    {prod.categoriaNombre}
-                                                </Chip>
-                                            </td>
-
-                                            <td className="py-3.5 px-4 text-right font-mono font-medium text-zinc-300">
-                                                {formatPrice(prod.precioVenta)}
-                                            </td>
-
-                                            <td className="py-3.5 px-4 text-center">
-                                                <span
-                                                    className={`font-mono text-xs font-semibold px-2 py-0.5 rounded-md ${prod.stock <= 5
-                                                        ? "bg-rose-500/20 text-rose-400 border border-rose-500/30"
-                                                        : prod.stock <= 15
-                                                            ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                                                            : "bg-zinc-800 text-zinc-300"
-                                                        }`}
-                                                >
-                                                    {prod.stock} uds
-                                                </span>
-                                            </td>
-
-                                            <td className="py-3.5 px-4 text-right">
-                                                <span className="font-extrabold text-white font-mono text-sm">
-                                                    {prod.cantidadVendida.toLocaleString()}
-                                                </span>
-                                            </td>
-
-                                            <td className="py-3.5 px-4 text-right font-mono font-extrabold text-lime-400">
-                                                {formatPrice(prod.totalRecaudado)}
-                                            </td>
-
-                                            <td className="py-3.5 px-4 text-center">
-                                                <div className="flex items-center gap-2">
-                                                    <div className="w-full bg-zinc-800 rounded-full h-2 overflow-hidden">
-                                                        <div
-                                                            className={`h-2 rounded-full ${isTopRank ? "bg-lime-500" : "bg-teal-500"
-                                                                }`}
-                                                            style={{
-                                                                width: `${Math.min(
-                                                                    (prod.cantidadVendida / maxSalesInTable) * 100,
-                                                                    100
-                                                                )}%`,
-                                                            }}
-                                                        />
-                                                    </div>
-                                                    <span className="text-[10px] text-zinc-400 font-mono w-9 text-right">
-                                                        {percentage.toFixed(1)}%
-                                                    </span>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    );
-                                })
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-            </section>
+            </div>
         </div>
     );
 }

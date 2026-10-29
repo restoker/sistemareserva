@@ -1,735 +1,1027 @@
 'use client';
 
-import React from "react";
-import type { Key, SVGProps } from "react";
-import type { Selection, SortDescriptor } from "@heroui/react";
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { cn } from '@heroui/react';
 import {
-    Input,
-    Button,
-    DropdownTrigger,
-    Dropdown,
-    DropdownMenu,
-    DropdownItem,
-    Chip,
-    Pagination,
-    Table,
-    TableHeader,
-    TableColumn,
-    TableBody,
-    TableRow,
-    TableCell,
-    cn,
-} from "@heroui/react";
-import { Producto } from "@/interfaces";
-import { useRouter } from "next/navigation";
-import formatPrice from "@/lib/format-price";
-import { productoStore } from "@/store/productoStore";
-import ModalDeleteProduct from "./ModalDeleteProducto";
-import { motion } from "framer-motion";
+    Menu,
+    MenuButton,
+    MenuItem,
+    MenuItems,
+} from '@headlessui/react';
 import {
-    MagnifyingGlassIcon,
     PlusIcon,
+    MagnifyingGlassIcon,
+    XMarkIcon,
+    FunnelIcon,
     ChevronDownIcon,
-    CubeIcon,
-    BanknotesIcon,
-    ExclamationTriangleIcon,
-    BuildingStorefrontIcon,
-    EllipsisVerticalIcon,
+    ChevronLeftIcon,
+    ChevronRightIcon,
+    ArrowPathIcon,
+    ListBulletIcon,
+    Squares2X2Icon,
     PencilSquareIcon,
     TrashIcon,
-    SparklesIcon,
-    FunnelIcon,
-    ArrowPathIcon,
+    BuildingStorefrontIcon,
+    CheckCircleIcon,
+    ClipboardDocumentCheckIcon,
+    DocumentDuplicateIcon,
     TagIcon,
-} from "@heroicons/react/24/outline";
+} from '@heroicons/react/24/outline';
+import { useRouter } from 'next/navigation';
+import { Producto } from '@/interfaces';
+import formatPrice from '@/lib/format-price';
+import { productoStore } from '@/store/productoStore';
+import ModalDeleteProduct from './ModalDeleteProducto';
 
-export const columns = [
-    { name: "ID", uid: "id" },
-    { name: "IMAGEN", uid: "imagen" },
-    { name: "NOMBRE DEL PRODUCTO", uid: "nombre", sortable: true },
-    { name: "P. COSTO", uid: "precio costo" },
-    { name: "P. VENTA", uid: "precio venta" },
-    { name: "LUGAR DE VENTA", uid: "lugar venta" },
-    { name: "STOCK DISPONIBLE", uid: "stock", sortable: true },
-    { name: "ESTADO", uid: "status" },
-    { name: "ACCIONES", uid: "acciones" },
-];
-
-export const statusOptions = [
-    { name: "Activo", uid: "active" },
-    { name: "Inactivo", uid: "inactive" },
-];
-
-const INITIAL_VISIBLE_COLUMNS = ["imagen", "nombre", "precio costo", "precio venta", "stock", "lugar venta", "status", "acciones"];
-
-export function capitalize(s: string) {
-    return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "";
+interface TableProductsProps {
+    products: Producto[];
 }
 
-const TableProducts = ({ products }: { products: Producto[] }) => {
-    const { handleProductId, handleOpen } = productoStore();
+type StatusFilter = 'all' | 'active' | 'inactive';
+type StockFilter = 'all' | 'in-stock' | 'low-stock' | 'out-of-stock';
+type SortOption =
+    | 'nombre-asc'
+    | 'nombre-desc'
+    | 'precio-desc'
+    | 'precio-asc'
+    | 'stock-desc'
+    | 'stock-asc'
+    | 'estado-asc';
+
+export default function TableProducts({ products = [] }: TableProductsProps) {
     const router = useRouter();
-    const [filterValue, setFilterValue] = React.useState("");
-    const [selectedKeys, setSelectedKeys] = React.useState<Selection>(new Set([]));
-    const [visibleColumns, setVisibleColumns] = React.useState<Selection>(
-        new Set(INITIAL_VISIBLE_COLUMNS),
-    );
-    const [statusFilter, setStatusFilter] = React.useState<Selection>("all");
-    const [lugarFilter, setLugarFilter] = React.useState<Selection>("all");
-    const [rowsPerPage, setRowsPerPage] = React.useState(8);
-    const [sortDescriptor, setSortDescriptor] = React.useState<SortDescriptor>({
-        column: "nombre",
-        direction: "ascending",
-    });
+    const { handleProductId, handleOpen } = productoStore();
 
-    const [page, setPage] = React.useState(1);
+    // Filtering, sorting and pagination state
+    const [searchQuery, setSearchQuery] = useState('');
+    const [selectedLugar, setSelectedLugar] = useState<string>('all');
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+    const [stockFilter, setStockFilter] = useState<StockFilter>('all');
+    const [sortOption, setSortOption] = useState<SortOption>('nombre-asc');
+    const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
+    const [rowsPerPage, setRowsPerPage] = useState(10);
+    const [page, setPage] = useState(1);
+    const [copiedId, setCopiedId] = useState<string | null>(null);
 
-    // Dynamic stats computation
-    const stats = React.useMemo(() => {
-        const totalProducts = products.length;
-        const totalValuation = products.reduce((acc, p) => acc + (((p.precioTurista || p.precioVenta || 0)) * (p.stock || 0)), 0);
-        const lowStockCount = products.filter((p) => (p.stock || 0) <= 5).length;
-        const locationsCount = new Set(products.map((p) => p.lugarVenta?.nombre).filter(Boolean)).size;
-        return { totalProducts, totalValuation, lowStockCount, locationsCount };
-    }, [products]);
-
-    // Unique location options
-    const locationOptions = React.useMemo(() => {
+    // Extract available locations
+    const locationOptions = useMemo(() => {
         const locations = new Set<string>();
         products.forEach((p) => {
-            if (p.lugarVenta?.nombre) locations.add(p.lugarVenta.nombre);
+            if (p.lugarVenta?.nombre) {
+                locations.add(p.lugarVenta.nombre);
+            }
         });
-        return Array.from(locations);
+        return Array.from(locations).sort();
     }, [products]);
 
-    const hasSearchFilter = Boolean(filterValue);
+    // Operational Metrics calculation
+    const stats = useMemo(() => {
+        const totalProducts = products.length;
+        let totalValuation = 0;
+        let lowStockCount = 0;
+        let outOfStockCount = 0;
+        let activeCount = 0;
 
-    const headerColumns = React.useMemo(() => {
-        if (visibleColumns === "all") return columns;
-        return columns.filter((column) => Array.from(visibleColumns).includes(column.uid));
-    }, [visibleColumns]);
+        products.forEach((p) => {
+            const stock = p.stock || 0;
+            const price = p.precioTurista || p.precioVenta || 0;
+            totalValuation += price * stock;
 
-    const filteredItems = React.useMemo(() => {
-        let filteredProducts = [...products];
+            if (stock <= 0) outOfStockCount += 1;
+            else if (stock <= 5) lowStockCount += 1;
 
-        if (hasSearchFilter) {
-            filteredProducts = filteredProducts.filter((p) =>
-                p.nombre.toLowerCase().includes(filterValue.toLowerCase()),
-            );
-        }
+            if (p.activo) activeCount += 1;
+        });
 
-        if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
-            const selectedStatus = Array.from(statusFilter);
-            filteredProducts = filteredProducts.filter((p) => {
-                if (selectedStatus.includes("active") && p.activo) return true;
-                if (selectedStatus.includes("inactive") && !p.activo) return true;
-                return false;
+        const locationsCount = locationOptions.length;
+
+        return {
+            totalProducts,
+            totalValuation,
+            lowStockCount,
+            outOfStockCount,
+            activeCount,
+            locationsCount,
+        };
+    }, [products, locationOptions]);
+
+    // Filtering and sorting logic
+    const filteredAndSortedItems = useMemo(() => {
+        let result = [...products];
+
+        // Search filter (name, id/sku, location, category)
+        if (searchQuery.trim()) {
+            const q = searchQuery.toLowerCase().trim();
+            result = result.filter((p) => {
+                const nombre = (p.nombre || '').toLowerCase();
+                const id = (p.id || '').toLowerCase();
+                const lugar = (p.lugarVenta?.nombre || '').toLowerCase();
+                const categoria = (p.categoria?.nombre || '').toLowerCase();
+                return nombre.includes(q) || id.includes(q) || lugar.includes(q) || categoria.includes(q);
             });
         }
 
-        if (lugarFilter !== "all" && Array.from(lugarFilter).length > 0) {
-            const selectedLugares = Array.from(lugarFilter);
-            filteredProducts = filteredProducts.filter((p) =>
-                p.lugarVenta?.nombre ? selectedLugares.includes(p.lugarVenta.nombre) : false,
-            );
+        // Location filter
+        if (selectedLugar !== 'all') {
+            result = result.filter((p) => p.lugarVenta?.nombre === selectedLugar);
         }
 
-        return filteredProducts;
-    }, [products, filterValue, statusFilter, lugarFilter, hasSearchFilter]);
+        // Status filter
+        if (statusFilter === 'active') {
+            result = result.filter((p) => Boolean(p.activo));
+        } else if (statusFilter === 'inactive') {
+            result = result.filter((p) => !Boolean(p.activo));
+        }
 
-    const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
+        // Stock filter
+        if (stockFilter === 'out-of-stock') {
+            result = result.filter((p) => (p.stock || 0) <= 0);
+        } else if (stockFilter === 'low-stock') {
+            const s = (p: Producto) => p.stock || 0;
+            result = result.filter((p) => s(p) > 0 && s(p) <= 5);
+        } else if (stockFilter === 'in-stock') {
+            result = result.filter((p) => (p.stock || 0) > 5);
+        }
 
-    const items = React.useMemo(() => {
-        const start = (page - 1) * rowsPerPage;
-        const end = start + rowsPerPage;
-
-        return filteredItems.slice(start, end);
-    }, [page, filteredItems, rowsPerPage]);
-
-    const sortedItems = React.useMemo(() => {
-        return [...items].sort((a: Producto, b: Producto) => {
-            let first = a[sortDescriptor.column as keyof Producto];
-            let second = b[sortDescriptor.column as keyof Producto];
-
-            if (typeof first === "string") {
-                first = first.toLowerCase();
-                second = (second as string).toLowerCase();
+        // Sorting
+        result.sort((a, b) => {
+            if (sortOption === 'nombre-asc') {
+                return a.nombre.localeCompare(b.nombre);
             }
-
-            const cmp = first! < second! ? -1 : first! > second! ? 1 : 0;
-            return sortDescriptor.direction === "descending" ? -cmp : cmp;
+            if (sortOption === 'nombre-desc') {
+                return b.nombre.localeCompare(a.nombre);
+            }
+            if (sortOption === 'precio-desc') {
+                const pA = a.precioTurista || a.precioVenta || 0;
+                const pB = b.precioTurista || b.precioVenta || 0;
+                return pB - pA;
+            }
+            if (sortOption === 'precio-asc') {
+                const pA = a.precioTurista || a.precioVenta || 0;
+                const pB = b.precioTurista || b.precioVenta || 0;
+                return pA - pB;
+            }
+            if (sortOption === 'stock-desc') {
+                return (b.stock || 0) - (a.stock || 0);
+            }
+            if (sortOption === 'stock-asc') {
+                return (a.stock || 0) - (b.stock || 0);
+            }
+            if (sortOption === 'estado-asc') {
+                return (b.activo ? 1 : 0) - (a.activo ? 1 : 0);
+            }
+            return 0;
         });
-    }, [sortDescriptor, items]);
 
-    const renderCell = React.useCallback((user: Producto, columnKey: Key) => {
-        switch (columnKey) {
-            case "id":
-                return (
-                    <span className="font-mono text-xs text-zinc-400 font-semibold">
-                        #{user.id.slice(0, 8)}
-                    </span>
-                );
+        return result;
+    }, [products, searchQuery, selectedLugar, statusFilter, stockFilter, sortOption]);
 
-            case "imagen":
-                return (
-                    <div className="relative group/img overflow-hidden rounded-xl bg-zinc-950 p-1 border border-zinc-800 w-12 h-12 flex items-center justify-center shadow-inner">
-                        <img
-                            src={user.imagen || '/img/product.webp'}
-                            alt={user.nombre}
-                            className="object-contain size-10 group-hover/img:scale-110 transition-transform duration-300 ease-out"
-                        />
-                    </div>
-                );
+    // Pagination calculations
+    const totalPages = Math.ceil(filteredAndSortedItems.length / rowsPerPage) || 1;
 
-            case "nombre":
-                return (
-                    <div className="flex flex-col gap-0.5 max-w-60">
-                        <span className="font-semibold text-sm text-zinc-100 group-hover:text-lime-400 transition-colors line-clamp-1">
-                            {user.nombre}
-                        </span>
-                        <span className="text-[11px] text-zinc-400 flex items-center gap-1 font-mono">
-                            <TagIcon className="w-3 h-3 text-zinc-500 inline" /> SKU-{user.id.slice(-6).toUpperCase()}
-                        </span>
-                    </div>
-                );
-
-            case "precio costo":
-                return (
-                    <div className="flex flex-col">
-                        <span className="font-mono text-xs text-zinc-300 font-medium">
-                            {formatPrice(user.precioCompra)}
-                        </span>
-                    </div>
-                );
-
-            case "precio venta":
-                const margin = user.precioCompra > 0
-                    ? Math.round(((user.precioTurista - user.precioCompra) / user.precioCompra) * 100)
-                    : 0;
-                return (
-                    <div className="flex flex-col gap-0.5">
-                        <span className="font-mono text-sm text-lime-400 font-bold">
-                            {formatPrice(user.precioTurista)}
-                        </span>
-                        {margin > 0 && (
-                            <span className="text-[10px] text-lime-500/80 font-medium">
-                                +{margin}% margen
-                            </span>
-                        )}
-                    </div>
-                );
-
-            case "lugar venta":
-                return (
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-800/80 text-zinc-200 border border-zinc-700/60 shadow-xs">
-                        <BuildingStorefrontIcon className="w-3.5 h-3.5 text-zinc-400" />
-                        <span>{user.lugarVenta?.nombre || "General"}</span>
-                    </div>
-                );
-
-            case "stock":
-                const stock = user.stock || 0;
-                const isOutOfStock = stock <= 0;
-                const isLowStock = stock > 0 && stock <= 5;
-                return (
-                    <div className="flex items-center">
-                        <span
-                            className={cn(
-                                "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shadow-xs transition-colors",
-                                isOutOfStock
-                                    ? "bg-rose-500/10 text-rose-400 border-rose-500/30"
-                                    : isLowStock
-                                        ? "bg-amber-500/10 text-amber-400 border-amber-500/30"
-                                        : "bg-lime-500/10 text-lime-400 border-lime-500/30"
-                            )}
-                        >
-                            <span
-                                className={cn(
-                                    "w-1.5 h-1.5 rounded-full animate-pulse",
-                                    isOutOfStock ? "bg-rose-500" : isLowStock ? "bg-amber-500" : "bg-lime-500"
-                                )}
-                            />
-                            {isOutOfStock ? "Agotado" : `${stock} unids`}
-                        </span>
-                    </div>
-                );
-
-            case "status":
-                return (
-                    <Chip
-                        className="capitalize font-semibold text-xs border"
-                        color={user.activo ? "success" : "danger"}
-                        size="sm"
-                        variant="flat"
-                    >
-                        {user.activo ? "Activo" : "Inactivo"}
-                    </Chip>
-                );
-
-            case "acciones":
-                return (
-                    <Dropdown placement="bottom-end">
-                        <DropdownTrigger>
-                            <Button
-                                isIconOnly
-                                size="sm"
-                                variant="light"
-                                className="text-zinc-400 hover:text-white hover:bg-zinc-800/80 rounded-xl"
-                            >
-                                <EllipsisVerticalIcon className="w-5 h-5" />
-                            </Button>
-                        </DropdownTrigger>
-                        <DropdownMenu aria-label="Acciones de producto">
-                            <DropdownItem
-                                key="edit"
-                                startContent={<PencilSquareIcon className="w-4 h-4 text-indigo-400" />}
-                                onPress={() => router.push(`/dashboard/market/products/new?id=${user.id}`)}
-                            >
-                                Editar producto
-                            </DropdownItem>
-                            <DropdownItem
-                                key="delete"
-                                className="text-danger"
-                                color="danger"
-                                startContent={<TrashIcon className="w-4 h-4 text-rose-400" />}
-                                onPress={() => {
-                                    handleProductId(user.id);
-                                    handleOpen(true);
-                                }}
-                            >
-                                Eliminar producto
-                            </DropdownItem>
-                        </DropdownMenu>
-                    </Dropdown>
-                );
-
-            default:
-                return user[columnKey as keyof Producto] as React.ReactNode;
-        }
-    }, [handleProductId, handleOpen, router]);
-
-    const onNextPage = React.useCallback(() => {
-        if (page < pages) setPage(page + 1);
-    }, [page, pages]);
-
-    const onPreviousPage = React.useCallback(() => {
-        if (page > 1) setPage(page - 1);
-    }, [page]);
-
-    const onRowsPerPageChange = React.useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
-        setRowsPerPage(Number(e.target.value));
-        setPage(1);
-    }, []);
-
-    const onSearchChange = React.useCallback((value?: string) => {
-        if (value) {
-            setFilterValue(value);
+    useEffect(() => {
+        if (page > totalPages) {
             setPage(1);
-        } else {
-            setFilterValue("");
         }
+    }, [page, totalPages]);
+
+    const paginatedItems = useMemo(() => {
+        const start = (page - 1) * rowsPerPage;
+        return filteredAndSortedItems.slice(start, start + rowsPerPage);
+    }, [filteredAndSortedItems, page, rowsPerPage]);
+
+    // Handlers
+    const handleEditProduct = useCallback((id: string) => {
+        router.push(`/dashboard/market/products/new?id=${id}`);
+    }, [router]);
+
+    const handleDeleteProduct = useCallback((id: string) => {
+        handleProductId(id);
+        handleOpen(true);
+    }, [handleProductId, handleOpen]);
+
+    const handleCopyId = useCallback((id: string) => {
+        navigator.clipboard.writeText(id);
+        setCopiedId(id);
+        setTimeout(() => setCopiedId(null), 2000);
     }, []);
 
-    const onClear = React.useCallback(() => {
-        setFilterValue("");
-        setPage(1);
-    }, []);
-
-    const topContent = React.useMemo(() => {
-        return (
-            <div className="flex flex-col gap-6 mb-2">
-                {/* Search & Action Filter Bar */}
-                <div className="flex flex-col lg:flex-row justify-between gap-4 items-stretch lg:items-center bg-zinc-900/80 backdrop-blur-xl p-4 rounded-2xl border border-zinc-800 shadow-xl">
-                    <div className="w-full lg:max-w-md">
-                        <Input
-                            isClearable
-                            className="w-full"
-                            classNames={{
-                                inputWrapper: "bg-zinc-950/80 border border-zinc-800 hover:border-zinc-700 focus-within:!border-lime-500/80 rounded-xl transition-all shadow-inner",
-                                input: "text-zinc-100 placeholder:text-zinc-500 text-sm",
-                            }}
-                            placeholder="Buscar productos por nombre..."
-                            startContent={<MagnifyingGlassIcon className="size-5 text-lime-400 shrink-0" />}
-                            value={filterValue}
-                            onClear={() => onClear()}
-                            onValueChange={onSearchChange}
-                        />
-                    </div>
-
-                    <div className="flex flex-wrap gap-2.5 items-center justify-end">
-                        {/* Location Filter Dropdown */}
-                        {locationOptions.length > 0 && (
-                            <Dropdown>
-                                <DropdownTrigger>
-                                    <Button
-                                        size="md"
-                                        variant="flat"
-                                        startContent={<BuildingStorefrontIcon className="size-4 text-zinc-400" />}
-                                        endContent={<ChevronDownIcon className="size-3.5 text-zinc-400" />}
-                                        className="bg-zinc-950/80 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 text-xs font-medium rounded-xl"
-                                    >
-                                        Ubicación
-                                    </Button>
-                                </DropdownTrigger>
-                                <DropdownMenu
-                                    disallowEmptySelection
-                                    aria-label="Filtro por Ubicación"
-                                    closeOnSelect={false}
-                                    selectedKeys={lugarFilter}
-                                    selectionMode="multiple"
-                                    onSelectionChange={setLugarFilter}
-                                >
-                                    {locationOptions.map((loc) => (
-                                        <DropdownItem key={loc} className="capitalize text-zinc-200">
-                                            {loc}
-                                        </DropdownItem>
-                                    ))}
-                                </DropdownMenu>
-                            </Dropdown>
-                        )}
-
-                        {/* Status Dropdown */}
-                        <Dropdown>
-                            <DropdownTrigger>
-                                <Button
-                                    size="md"
-                                    variant="flat"
-                                    startContent={<FunnelIcon className="size-4 text-zinc-400" />}
-                                    endContent={<ChevronDownIcon className="size-3.5 text-zinc-400" />}
-                                    className="bg-zinc-950/80 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 text-xs font-medium rounded-xl"
-                                >
-                                    Estado
-                                </Button>
-                            </DropdownTrigger>
-                            <DropdownMenu
-                                disallowEmptySelection
-                                aria-label="Filtro de Estado"
-                                closeOnSelect={false}
-                                selectedKeys={statusFilter}
-                                selectionMode="multiple"
-                                onSelectionChange={setStatusFilter}
-                            >
-                                {statusOptions.map((status) => (
-                                    <DropdownItem key={status.uid} className="capitalize text-zinc-200">
-                                        {status.name}
-                                    </DropdownItem>
-                                ))}
-                            </DropdownMenu>
-                        </Dropdown>
-
-                        {/* Columns Dropdown */}
-                        <Dropdown>
-                            <DropdownTrigger>
-                                <Button
-                                    size="md"
-                                    variant="flat"
-                                    endContent={<ChevronDownIcon className="size-3.5 text-zinc-400" />}
-                                    className="bg-zinc-950/80 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 text-xs font-medium rounded-xl"
-                                >
-                                    Columnas
-                                </Button>
-                            </DropdownTrigger>
-                            <DropdownMenu
-                                disallowEmptySelection
-                                aria-label="Columnas Visibles"
-                                closeOnSelect={false}
-                                selectedKeys={visibleColumns}
-                                selectionMode="multiple"
-                                onSelectionChange={setVisibleColumns}
-                            >
-                                {columns.map((column) => (
-                                    <DropdownItem key={column.uid} className="capitalize text-zinc-200">
-                                        {capitalize(column.name)}
-                                    </DropdownItem>
-                                ))}
-                            </DropdownMenu>
-                        </Dropdown>
-
-                        {/* Add Product Primary CTA */}
-                        <Button
-                            className="bg-linear-to-r from-lime-600 to-lime-600 hover:from-lime-500 hover:to-lime-500 text-white font-semibold text-xs shadow-lg shadow-lime-950/50 border border-lime-400/20 rounded-xl transition-all"
-                            size="md"
-                            endContent={<PlusIcon className="size-4 stroke-[2.5]" />}
-                            onPress={() => router.push('/dashboard/market/products/new')}
-                        >
-                            Agregar producto
-                        </Button>
-                    </div>
-                </div>
-
-                {/* Sub-header info */}
-                <div className="flex justify-between items-center px-1">
-                    <span className="text-xs text-zinc-400 font-medium">
-                        Mostrando <strong className="text-zinc-200">{filteredItems.length}</strong> de{" "}
-                        <strong className="text-zinc-200">{products.length}</strong> productos
-                    </span>
-                    <div className="flex items-center gap-2">
-                        <label className="text-xs text-zinc-400 font-medium flex items-center gap-2">
-                            Filas por página:
-                            <select
-                                className="bg-zinc-900 border border-zinc-800 rounded-lg px-2 py-1 text-xs text-zinc-200 focus:outline-none focus:border-lime-500"
-                                value={rowsPerPage}
-                                onChange={onRowsPerPageChange}
-                            >
-                                <option value="8">8</option>
-                                <option value="12">12</option>
-                                <option value="20">20</option>
-                                <option value="50">50</option>
-                            </select>
-                        </label>
-                    </div>
-                </div>
-            </div>
-        );
-    }, [
-        filterValue,
-        statusFilter,
-        lugarFilter,
-        visibleColumns,
-        locationOptions,
-        onSearchChange,
-        onRowsPerPageChange,
-        rowsPerPage,
-        products.length,
-        filteredItems.length,
-        onClear,
-        router,
-    ]);
-
-    const bottomContent = React.useMemo(() => {
-        return (
-            <div className="py-4 px-3 flex flex-col sm:flex-row justify-between items-center gap-4 bg-zinc-900/60 backdrop-blur-xl border border-zinc-800/80 rounded-2xl">
-                <span className="text-xs text-zinc-400 font-medium">
-                    {selectedKeys === "all"
-                        ? "Todos los productos seleccionados"
-                        : `${selectedKeys.size} de ${filteredItems.length} seleccionados`}
-                </span>
-                <Pagination
-                    isCompact
-                    showControls
-                    showShadow
-                    color="success"
-                    page={page}
-                    total={pages}
-                    onChange={setPage}
-                    classNames={{
-                        wrapper: "gap-1 bg-zinc-950/80 border border-zinc-800 rounded-xl p-1",
-                        item: "bg-transparent text-zinc-300 hover:bg-zinc-800 text-xs font-semibold rounded-lg",
-                        cursor: "bg-lime-600 text-white font-bold rounded-lg",
-                    }}
-                />
-                <div className="hidden sm:flex items-center gap-2">
-                    <Button
-                        isDisabled={page === 1}
-                        size="sm"
-                        variant="flat"
-                        className="bg-zinc-950/80 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 rounded-xl text-xs"
-                        onPress={onPreviousPage}
-                    >
-                        Anterior
-                    </Button>
-                    <Button
-                        isDisabled={page === pages}
-                        size="sm"
-                        variant="flat"
-                        className="bg-zinc-950/80 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 rounded-xl text-xs"
-                        onPress={onNextPage}
-                    >
-                        Siguiente
-                    </Button>
-                </div>
-            </div>
-        );
-    }, [selectedKeys, filteredItems.length, page, pages, onPreviousPage, onNextPage]);
+    const hasActiveFilters =
+        searchQuery !== '' ||
+        selectedLugar !== 'all' ||
+        statusFilter !== 'all' ||
+        stockFilter !== 'all' ||
+        sortOption !== 'nombre-asc';
 
     return (
-        <div className="flex flex-col gap-8">
+        <div className="w-full space-y-6 pb-12 font-sans">
+            {/* Modal Dialog */}
             <ModalDeleteProduct />
 
-            {/* HERO EDITORIAL SPLIT SECTION */}
-            <motion.section
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                className="relative overflow-hidden rounded-3xl bg-linear-to-br from-zinc-900 via-zinc-900/90 to-zinc-950 p-6 md:p-8 border border-zinc-800 shadow-2xl"
-            >
-                {/* Ambient Radial linear Accent */}
-                <div className="absolute -top-24 -right-24 w-96 h-96 bg-lime-500/10 blur-[120px] pointer-events-none rounded-full" />
-                <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-lime-500/10 blur-[120px] pointer-events-none rounded-full" />
+            {/* 1. Header: Page Title and Scope */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-stone-800/80 pb-5">
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-100">
+                        Catálogo de Productos
+                    </h1>
+                    <p className="mt-1.5 text-xs sm:text-sm text-stone-400 max-w-2xl leading-relaxed">
+                        Control de inventario, márgenes de comercialización, niveles de stock y distribución por punto de venta.
+                    </p>
+                </div>
 
-                <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                    <div className="flex flex-col gap-2 max-w-3xl">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-lime-500/10 border border-lime-500/20 text-lime-400 text-xs font-semibold w-fit">
-                            <SparklesIcon className="w-3.5 h-3.5" />
-                            <span>Mercado & Inventario Activo</span>
-                        </div>
-                        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
-                            Catálogo & Control de Productos
-                        </h1>
-                        <p className="text-sm md:text-base text-zinc-400 leading-relaxed max-w-2xl">
-                            Administra precios, niveles de stock en tiempo real y ubicaciones de venta con precisión ejecutiva.
+                <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                    {hasActiveFilters && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setSelectedLugar('all');
+                                setStatusFilter('all');
+                                setStockFilter('all');
+                                setSortOption('nombre-asc');
+                                setPage(1);
+                            }}
+                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+                        >
+                            <ArrowPathIcon className="w-3.5 h-3.5 text-stone-400" />
+                            <span>Restablecer</span>
+                        </button>
+                    )}
+
+                    <button
+                        type="button"
+                        onClick={() => router.push('/dashboard/market/products/new')}
+                        className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-stone-100 hover:bg-white text-stone-900 text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+                    >
+                        <PlusIcon className="w-4 h-4 stroke-[2.5]" />
+                        <span>Nuevo producto</span>
+                    </button>
+                </div>
+            </div>
+
+            {/* 2. Key Operational Metrics Strip (Divided Hairlines - Lead Figure First) */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/10 rounded-xl overflow-hidden border border-white/10">
+                {/* Metric 1: Total Productos */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Total en catálogo
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight tabular-nums font-mono">
+                            {stats.totalProducts}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400 tabular-nums">
+                            <span className="font-semibold text-stone-200">{stats.activeCount}</span> activos para comercialización
                         </p>
                     </div>
-
-                    <div className="flex items-center gap-3 shrink-0">
-                        <Button
-                            className="bg-zinc-800/80 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/60 font-semibold text-xs rounded-xl px-4 py-5"
-                            startContent={<ArrowPathIcon className="size-4 text-zinc-400" />}
-                            onPress={() => router.refresh()}
-                        >
-                            Actualizar
-                        </Button>
-                        <Button
-                            className="bg-linear-to-r from-lime-500 to-lime-500 hover:from-lime-400 hover:to-lime-400 text-white font-bold text-xs shadow-lg shadow-lime-950/60 border border-lime-400/20 rounded-xl px-5 py-5 transition-all"
-                            startContent={<PlusIcon className="size-4 stroke-[2.5]" />}
-                            onPress={() => router.push('/dashboard/market/products/new')}
-                        >
-                            Nuevo producto
-                        </Button>
-                    </div>
-                </div>
-            </motion.section>
-
-            {/* GAPLESS BENTO GRID STATS */}
-            <motion.section
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 grid-flow-dense"
-            >
-                {/* Bento Card 1: Total Products */}
-                <div className="group relative overflow-hidden bg-zinc-900/70 backdrop-blur-xl p-5 rounded-2xl border border-zinc-800 hover:border-zinc-700 transition-all duration-300 shadow-lg hover:-translate-y-1">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Total Productos</span>
-                        <div className="p-2.5 rounded-xl bg-lime-500/10 text-lime-400 border border-lime-500/20">
-                            <CubeIcon className="w-5 h-5" />
-                        </div>
-                    </div>
-                    <div className="mt-4 flex items-baseline gap-2">
-                        <span className="text-3xl font-black text-white tracking-tight">{stats.totalProducts}</span>
-                        <span className="text-xs text-zinc-400 font-medium">unidades en sistema</span>
-                    </div>
                 </div>
 
-                {/* Bento Card 2: Inventory Valuation */}
-                <div className="group relative overflow-hidden bg-zinc-900/70 backdrop-blur-xl p-5 rounded-2xl border border-zinc-800 hover:border-zinc-700 transition-all duration-300 shadow-lg hover:-translate-y-1">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Valor del Inventario</span>
-                        <div className="p-2.5 rounded-xl bg-lime-500/10 text-lime-400 border border-lime-500/20">
-                            <BanknotesIcon className="w-5 h-5" />
-                        </div>
-                    </div>
-                    <div className="mt-4 flex items-baseline gap-2">
-                        <span className="text-2xl lg:text-3xl font-black text-lime-400 tracking-tight">
+                {/* Metric 2: Valorización Total */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Valorización de inventario
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-stone-100 tracking-tight tabular-nums font-mono">
                             {formatPrice(stats.totalValuation)}
                         </span>
                     </div>
-                    <p className="text-[11px] text-zinc-500 mt-1">Estimado a precio de venta</p>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400">
+                            estimado total a precio de venta
+                        </p>
+                    </div>
                 </div>
 
-                {/* Bento Card 3: Low Stock Warnings */}
-                <div className="group relative overflow-hidden bg-zinc-900/70 backdrop-blur-xl p-5 rounded-2xl border border-zinc-800 hover:border-zinc-700 transition-all duration-300 shadow-lg hover:-translate-y-1">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Stock Crítico</span>
-                        <div className={cn(
-                            "p-2.5 rounded-xl border",
-                            stats.lowStockCount > 0
-                                ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                                : "bg-lime-500/10 text-lime-400 border-lime-500/20"
-                        )}>
-                            <ExclamationTriangleIcon className="w-5 h-5" />
-                        </div>
-                    </div>
-                    <div className="mt-4 flex items-baseline gap-2">
+                {/* Metric 3: Alertas de Stock */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Stock crítico (≤ 5)
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
                         <span className={cn(
-                            "text-3xl font-black tracking-tight",
-                            stats.lowStockCount > 0 ? "text-amber-400" : "text-zinc-200"
+                            'text-2xl sm:text-3xl font-bold tracking-tight tabular-nums font-mono',
+                            stats.lowStockCount + stats.outOfStockCount > 0 ? 'text-amber-400' : 'text-stone-300'
                         )}>
-                            {stats.lowStockCount}
+                            {stats.lowStockCount + stats.outOfStockCount}
                         </span>
-                        <span className="text-xs text-zinc-400 font-medium">productos ≤ 5 stock</span>
+                        {stats.outOfStockCount > 0 && (
+                            <span className="text-xs text-rose-400 font-medium">
+                                ({stats.outOfStockCount} agotados)
+                            </span>
+                        )}
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400">
+                            ítems que requieren reposición inmediata
+                        </p>
                     </div>
                 </div>
 
-                {/* Bento Card 4: Active Locations */}
-                <div className="group relative overflow-hidden bg-zinc-900/70 backdrop-blur-xl p-5 rounded-2xl border border-zinc-800 hover:border-zinc-700 transition-all duration-300 shadow-lg hover:-translate-y-1">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Puntos de Venta</span>
-                        <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                            <BuildingStorefrontIcon className="w-5 h-5" />
-                        </div>
+                {/* Metric 4: Puntos de Venta */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Puntos de venta
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-stone-100 tracking-tight tabular-nums font-mono">
+                            {stats.locationsCount}
+                        </span>
                     </div>
-                    <div className="mt-4 flex items-baseline gap-2">
-                        <span className="text-3xl font-black text-white tracking-tight">{stats.locationsCount}</span>
-                        <span className="text-xs text-zinc-400 font-medium">ubicaciones registradas</span>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400">
+                            ubicaciones comerciales activas
+                        </p>
                     </div>
                 </div>
-            </motion.section>
+            </div>
 
-            {/* TABLE CONTAINER */}
-            <motion.section
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                className="flex flex-col gap-4"
-            >
-                <Table
-                    isHeaderSticky
-                    aria-label="Tabla de gestión de productos e inventario"
-                    bottomContent={bottomContent}
-                    bottomContentPlacement="outside"
-                    classNames={{
-                        base: "overflow-hidden",
-                        wrapper: "bg-zinc-900/80 backdrop-blur-xl border border-zinc-800 rounded-2xl p-0 shadow-2xl overflow-x-auto",
-                        th: "bg-zinc-950/90 text-zinc-400 font-bold text-[11px] uppercase tracking-wider border-b border-zinc-800 py-4 px-4",
-                        td: "py-3 px-4 border-b border-zinc-800/60 group-hover:bg-zinc-800/40 transition-colors",
-                        tr: "group hover:bg-zinc-800/40 transition-colors cursor-pointer",
-                    }}
-                    selectedKeys={selectedKeys}
-                    selectionMode="multiple"
-                    sortDescriptor={sortDescriptor}
-                    topContent={topContent}
-                    topContentPlacement="outside"
-                    onSelectionChange={setSelectedKeys}
-                    onSortChange={setSortDescriptor}
-                >
-                    <TableHeader columns={headerColumns}>
-                        {(column) => (
-                            <TableColumn
-                                key={column.uid}
-                                align={column.uid === "acciones" ? "center" : "start"}
-                                allowsSorting={column.sortable}
+            {/* 3. Search & Compound Filters Toolbar */}
+            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                {/* Search Bar */}
+                <div className="relative flex-1 min-w-60 max-w-md">
+                    <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-500" />
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => {
+                            setSearchQuery(e.target.value);
+                            setPage(1);
+                        }}
+                        placeholder="Buscar por nombre, SKU, ubicación o categoría..."
+                        className="w-full h-9 pl-9 pr-8 bg-stone-900 border border-stone-800 hover:border-stone-700 focus:border-stone-600 rounded-lg text-xs text-stone-100 placeholder:text-stone-500 focus:outline-hidden transition-colors"
+                    />
+                    {searchQuery && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setPage(1);
+                            }}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
+                            aria-label="Limpiar búsqueda"
+                        >
+                            <XMarkIcon className="w-3.5 h-3.5" />
+                        </button>
+                    )}
+                </div>
+
+                {/* Filter Controls */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                    {/* Location Filter Menu */}
+                    {locationOptions.length > 0 && (
+                        <Menu as="div" className="relative inline-block text-left">
+                            <MenuButton
+                                className="h-9 border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer"
+                                aria-label="Filtrar por ubicación"
                             >
-                                {column.name}
-                            </TableColumn>
-                        )}
-                    </TableHeader>
-                    <TableBody
-                        emptyContent={
-                            <div className="py-12 flex flex-col items-center justify-center gap-3 text-center">
-                                <div className="p-4 rounded-full bg-zinc-800/60 border border-zinc-700/60 text-zinc-400">
-                                    <CubeIcon className="w-8 h-8" />
-                                </div>
-                                <p className="text-zinc-300 font-semibold text-base">No se encontraron productos</p>
-                                <p className="text-zinc-500 text-xs max-w-sm">
-                                    Prueba ajustando los filtros de búsqueda o agrega un nuevo producto al catálogo.
-                                </p>
-                            </div>
-                        }
-                        items={sortedItems}
-                    >
-                        {(item) => (
-                            <TableRow key={item.id}>
-                                {(columnKey) => (
-                                    <TableCell>{renderCell(item, columnKey) as React.ReactNode}</TableCell>
+                                <BuildingStorefrontIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                                <span>
+                                    {selectedLugar === 'all' ? 'Todas las ubicaciones' : selectedLugar}
+                                </span>
+                                <ChevronDownIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                            </MenuButton>
+
+                            <MenuItems className="absolute right-0 z-30 mt-1 w-52 max-h-60 overflow-y-auto origin-top-right rounded-xl border border-stone-800 bg-stone-900 py-1.5 shadow-2xl focus:outline-hidden text-xs">
+                                <MenuItem>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedLugar('all');
+                                                setPage(1);
+                                            }}
+                                            className={cn(
+                                                'w-full text-left px-3.5 py-2 transition-colors cursor-pointer flex items-center justify-between',
+                                                focus ? 'bg-stone-800 text-stone-100' : 'text-stone-300',
+                                                selectedLugar === 'all' && 'font-semibold text-emerald-400'
+                                            )}
+                                        >
+                                            <span>Todas las ubicaciones</span>
+                                            {selectedLugar === 'all' && <CheckCircleIcon className="w-4 h-4" />}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                                {locationOptions.map((loc) => (
+                                    <MenuItem key={loc}>
+                                        {({ focus }) => (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setSelectedLugar(loc);
+                                                    setPage(1);
+                                                }}
+                                                className={cn(
+                                                    'w-full text-left px-3.5 py-2 transition-colors cursor-pointer flex items-center justify-between',
+                                                    focus ? 'bg-stone-800 text-stone-100' : 'text-stone-300',
+                                                    selectedLugar === loc && 'font-semibold text-emerald-400'
+                                                )}
+                                            >
+                                                <span className="truncate">{loc}</span>
+                                                {selectedLugar === loc && <CheckCircleIcon className="w-4 h-4" />}
+                                            </button>
+                                        )}
+                                    </MenuItem>
+                                ))}
+                            </MenuItems>
+                        </Menu>
+                    )}
+
+                    {/* Stock Status Filter Menu */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton
+                            className="h-9 border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer"
+                            aria-label="Filtrar por nivel de stock"
+                        >
+                            <FunnelIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                            <span>
+                                {stockFilter === 'all'
+                                    ? 'Todo el stock'
+                                    : stockFilter === 'in-stock'
+                                        ? 'En stock (> 5)'
+                                        : stockFilter === 'low-stock'
+                                            ? 'Stock bajo (1-5)'
+                                            : 'Agotados'}
+                            </span>
+                            <ChevronDownIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                        </MenuButton>
+
+                        <MenuItems className="absolute right-0 z-30 mt-1 w-44 origin-top-right rounded-xl border border-stone-800 bg-stone-900 py-1.5 shadow-2xl focus:outline-hidden text-xs">
+                            {[
+                                { key: 'all', label: 'Todo el stock' },
+                                { key: 'in-stock', label: 'En stock (> 5)' },
+                                { key: 'low-stock', label: 'Stock bajo (1-5)' },
+                                { key: 'out-of-stock', label: 'Agotados (0)' },
+                            ].map((opt) => (
+                                <MenuItem key={opt.key}>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setStockFilter(opt.key as StockFilter);
+                                                setPage(1);
+                                            }}
+                                            className={cn(
+                                                'w-full text-left px-3.5 py-2 transition-colors cursor-pointer flex items-center justify-between',
+                                                focus ? 'bg-stone-800 text-stone-100' : 'text-stone-300',
+                                                stockFilter === opt.key && 'font-semibold text-emerald-400'
+                                            )}
+                                        >
+                                            <span>{opt.label}</span>
+                                            {stockFilter === opt.key && <CheckCircleIcon className="w-4 h-4" />}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                            ))}
+                        </MenuItems>
+                    </Menu>
+
+                    {/* Status Filter Menu */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton
+                            className="h-9 border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer"
+                            aria-label="Filtrar por estado activo"
+                        >
+                            <span>
+                                {statusFilter === 'all'
+                                    ? 'Todos los estados'
+                                    : statusFilter === 'active'
+                                        ? 'Solo activos'
+                                        : 'Solo inactivos'}
+                            </span>
+                            <ChevronDownIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                        </MenuButton>
+
+                        <MenuItems className="absolute right-0 z-30 mt-1 w-44 origin-top-right rounded-xl border border-stone-800 bg-stone-900 py-1.5 shadow-2xl focus:outline-hidden text-xs">
+                            {[
+                                { key: 'all', label: 'Todos los estados' },
+                                { key: 'active', label: 'Solo activos' },
+                                { key: 'inactive', label: 'Solo inactivos' },
+                            ].map((opt) => (
+                                <MenuItem key={opt.key}>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setStatusFilter(opt.key as StatusFilter);
+                                                setPage(1);
+                                            }}
+                                            className={cn(
+                                                'w-full text-left px-3.5 py-2 transition-colors cursor-pointer flex items-center justify-between',
+                                                focus ? 'bg-stone-800 text-stone-100' : 'text-stone-300',
+                                                statusFilter === opt.key && 'font-semibold text-emerald-400'
+                                            )}
+                                        >
+                                            <span>{opt.label}</span>
+                                            {statusFilter === opt.key && <CheckCircleIcon className="w-4 h-4" />}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                            ))}
+                        </MenuItems>
+                    </Menu>
+
+                    {/* Sort Order Menu */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton
+                            className="h-9 border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer"
+                            aria-label="Ordenar productos"
+                        >
+                            <span>
+                                {sortOption === 'nombre-asc'
+                                    ? 'Nombre (A - Z)'
+                                    : sortOption === 'nombre-desc'
+                                        ? 'Nombre (Z - A)'
+                                        : sortOption === 'precio-desc'
+                                            ? 'Mayor precio'
+                                            : sortOption === 'precio-asc'
+                                                ? 'Menor precio'
+                                                : sortOption === 'stock-desc'
+                                                    ? 'Mayor stock'
+                                                    : sortOption === 'stock-asc'
+                                                        ? 'Menor stock'
+                                                        : 'Activos primero'}
+                            </span>
+                            <ChevronDownIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                        </MenuButton>
+
+                        <MenuItems className="absolute right-0 z-30 mt-1 w-48 origin-top-right rounded-xl border border-stone-800 bg-stone-900 py-1.5 shadow-2xl focus:outline-hidden text-xs">
+                            {[
+                                { key: 'nombre-asc', label: 'Nombre (A - Z)' },
+                                { key: 'nombre-desc', label: 'Nombre (Z - A)' },
+                                { key: 'precio-desc', label: 'Mayor precio venta' },
+                                { key: 'precio-asc', label: 'Menor precio venta' },
+                                { key: 'stock-desc', label: 'Mayor stock' },
+                                { key: 'stock-asc', label: 'Menor stock' },
+                                { key: 'estado-asc', label: 'Activos primero' },
+                            ].map((opt) => (
+                                <MenuItem key={opt.key}>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => setSortOption(opt.key as SortOption)}
+                                            className={cn(
+                                                'w-full text-left px-3.5 py-2 transition-colors cursor-pointer flex items-center justify-between',
+                                                focus ? 'bg-stone-800 text-stone-100' : 'text-stone-300',
+                                                sortOption === opt.key && 'font-semibold text-emerald-400'
+                                            )}
+                                        >
+                                            <span>{opt.label}</span>
+                                            {sortOption === opt.key && <CheckCircleIcon className="w-4 h-4" />}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                            ))}
+                        </MenuItems>
+                    </Menu>
+
+                    {/* View Switcher (Table vs Grid) */}
+                    <div className="flex items-center border border-stone-800 bg-stone-900 rounded-lg p-0.5">
+                        <button
+                            type="button"
+                            onClick={() => setViewMode('table')}
+                            title="Vista en tabla"
+                            className={cn(
+                                'p-1.5 rounded-md transition-colors cursor-pointer',
+                                viewMode === 'table'
+                                    ? 'bg-stone-800 text-stone-100'
+                                    : 'text-stone-400 hover:text-stone-200'
+                            )}
+                        >
+                            <ListBulletIcon className="w-4 h-4" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setViewMode('grid')}
+                            title="Vista en cuadrícula"
+                            className={cn(
+                                'p-1.5 rounded-md transition-colors cursor-pointer',
+                                viewMode === 'grid'
+                                    ? 'bg-stone-800 text-stone-100'
+                                    : 'text-stone-400 hover:text-stone-200'
+                            )}
+                        >
+                            <Squares2X2Icon className="w-4 h-4" />
+                        </button>
+                    </div>
+
+                    {/* Count tag */}
+                    <div className="h-9 px-3 rounded-lg border border-stone-800 bg-stone-900/60 text-stone-400 text-xs font-medium inline-flex items-center tabular-nums">
+                        {filteredAndSortedItems.length} {filteredAndSortedItems.length === 1 ? 'producto' : 'productos'}
+                    </div>
+                </div>
+            </div>
+
+            {/* 4. Main Operational Data View (Table vs Cards) */}
+            {viewMode === 'table' ? (
+                <div className="rounded-xl border border-stone-800 bg-stone-900/60 overflow-hidden shadow-xs">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr className="border-b border-stone-800 bg-stone-950/90 text-stone-400 text-[11px] font-semibold uppercase tracking-wider">
+                                    <th className="py-3 px-4">Producto</th>
+                                    <th className="py-3 px-4">Ubicación</th>
+                                    <th className="py-3 px-4">Precios / Margen</th>
+                                    <th className="py-3 px-4">Stock</th>
+                                    <th className="py-3 px-4">Estado</th>
+                                    <th className="py-3 px-4 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+
+                            <tbody className="divide-y divide-stone-800/60">
+                                {paginatedItems.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={6} className="py-16 text-center text-stone-400 space-y-2">
+                                            <TagIcon className="w-9 h-9 mx-auto text-stone-600 stroke-1" />
+                                            <p className="text-sm font-semibold text-stone-200">
+                                                No se encontraron productos
+                                            </p>
+                                            <p className="text-xs text-stone-500 max-w-sm mx-auto">
+                                                {searchQuery || selectedLugar !== 'all' || stockFilter !== 'all' || statusFilter !== 'all'
+                                                    ? 'No hay resultados que coincidan con los filtros aplicados.'
+                                                    : 'No hay productos registrados en el catálogo aún.'}
+                                            </p>
+                                            {hasActiveFilters && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setSearchQuery('');
+                                                        setSelectedLugar('all');
+                                                        setStatusFilter('all');
+                                                        setStockFilter('all');
+                                                        setSortOption('nombre-asc');
+                                                    }}
+                                                    className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-stone-300 hover:text-white border border-stone-800 bg-stone-900 rounded-lg transition-colors cursor-pointer"
+                                                >
+                                                    <ArrowPathIcon className="w-3.5 h-3.5 text-stone-400" />
+                                                    <span>Restablecer filtros</span>
+                                                </button>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    paginatedItems.map((prod) => {
+                                        const stock = prod.stock || 0;
+                                        const isOutOfStock = stock <= 0;
+                                        const isLowStock = stock > 0 && stock <= 5;
+                                        const precioVenta = prod.precioTurista || prod.precioVenta || 0;
+                                        const precioCompra = prod.precioCompra || 0;
+                                        const margin =
+                                            precioCompra > 0
+                                                ? Math.round(((precioVenta - precioCompra) / precioCompra) * 100)
+                                                : 0;
+                                        const shortId = prod.id.length > 8 ? prod.id.slice(-6).toUpperCase() : prod.id;
+
+                                        return (
+                                            <tr key={prod.id} className="hover:bg-stone-800/30 transition-colors">
+                                                {/* 1. Producto (Avatar, Name, SKU) */}
+                                                <td className="py-3.5 px-4 align-middle">
+                                                    <div className="flex items-center gap-3">
+                                                        {prod.imagen ? (
+                                                            <img
+                                                                src={prod.imagen}
+                                                                alt={prod.nombre}
+                                                                className="h-10 w-10 rounded-lg object-cover border border-stone-800 bg-stone-950 shrink-0"
+                                                            />
+                                                        ) : (
+                                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-stone-800 border border-stone-700/60 text-stone-200 font-semibold text-sm">
+                                                                {prod.nombre.charAt(0).toUpperCase()}
+                                                            </div>
+                                                        )}
+                                                        <div className="min-w-0">
+                                                            <span className="block font-semibold text-stone-100 text-sm truncate max-w-xs">
+                                                                {prod.nombre}
+                                                            </span>
+                                                            <div className="flex items-center gap-2 text-[11px] text-stone-500 font-mono mt-0.5">
+                                                                <span>SKU-{shortId}</span>
+                                                                {prod.categoria?.nombre && (
+                                                                    <>
+                                                                        <span>•</span>
+                                                                        <span className="text-stone-400 font-sans">
+                                                                            {prod.categoria.nombre}
+                                                                        </span>
+                                                                    </>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                {/* 2. Ubicación */}
+                                                <td className="py-3.5 px-4 align-middle">
+                                                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-stone-900 border border-stone-800 text-stone-300">
+                                                        <BuildingStorefrontIcon className="w-3.5 h-3.5 text-stone-500" />
+                                                        <span>{prod.lugarVenta?.nombre || 'General'}</span>
+                                                    </div>
+                                                </td>
+
+                                                {/* 3. Precios y margen */}
+                                                <td className="py-3.5 px-4 align-middle">
+                                                    <div className="flex flex-col gap-0.5 font-mono">
+                                                        <div className="flex items-baseline gap-2">
+                                                            <span className="text-sm font-bold text-stone-100 tabular-nums">
+                                                                {formatPrice(precioVenta)}
+                                                            </span>
+                                                            {margin > 0 && (
+                                                                <span className="text-[10px] text-emerald-400 font-medium">
+                                                                    +{margin}%
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <span className="text-[11px] text-stone-500 tabular-nums">
+                                                            Costo: {formatPrice(precioCompra)}
+                                                        </span>
+                                                    </div>
+                                                </td>
+
+                                                {/* 4. Stock disponible */}
+                                                <td className="py-3.5 px-4 align-middle">
+                                                    <span
+                                                        className={cn(
+                                                            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border tabular-nums font-mono',
+                                                            isOutOfStock
+                                                                ? 'bg-rose-950/40 text-rose-300 border-rose-800/50'
+                                                                : isLowStock
+                                                                    ? 'bg-amber-950/40 text-amber-300 border-amber-800/50'
+                                                                    : 'bg-emerald-950/40 text-emerald-300 border-emerald-800/50'
+                                                        )}
+                                                    >
+                                                        <span
+                                                            className={cn(
+                                                                'w-1.5 h-1.5 rounded-full',
+                                                                isOutOfStock
+                                                                    ? 'bg-rose-500'
+                                                                    : isLowStock
+                                                                        ? 'bg-amber-500'
+                                                                        : 'bg-emerald-500'
+                                                            )}
+                                                        />
+                                                        {isOutOfStock ? 'Agotado' : `${stock} unids`}
+                                                    </span>
+                                                </td>
+
+                                                {/* 5. Estado */}
+                                                <td className="py-3.5 px-4 align-middle">
+                                                    {prod.activo ? (
+                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-900 border border-stone-800 text-stone-300">
+                                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                            Activo
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-900 border border-stone-800 text-stone-500">
+                                                            <span className="w-1.5 h-1.5 rounded-full bg-stone-600"></span>
+                                                            Inactivo
+                                                        </span>
+                                                    )}
+                                                </td>
+
+                                                {/* 6. Acciones */}
+                                                <td className="py-3.5 px-4 align-middle text-right">
+                                                    <div className="flex items-center justify-end gap-1.5">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleCopyId(prod.id)}
+                                                            title="Copiar ID del producto"
+                                                            className="p-1.5 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
+                                                        >
+                                                            {copiedId === prod.id ? (
+                                                                <ClipboardDocumentCheckIcon className="w-4 h-4 text-emerald-400" />
+                                                            ) : (
+                                                                <DocumentDuplicateIcon className="w-4 h-4" />
+                                                            )}
+                                                        </button>
+
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleEditProduct(prod.id)}
+                                                            title="Editar producto"
+                                                            className="px-2.5 py-1.5 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                                                        >
+                                                            <PencilSquareIcon className="w-3.5 h-3.5 text-stone-400" />
+                                                            <span>Editar</span>
+                                                        </button>
+
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDeleteProduct(prod.id)}
+                                                            title="Eliminar producto"
+                                                            className="p-1.5 rounded-lg border border-stone-800 hover:border-rose-900/50 bg-stone-900 hover:bg-rose-950/40 text-stone-400 hover:text-rose-300 transition-colors cursor-pointer"
+                                                        >
+                                                            <TrashIcon className="w-3.5 h-3.5" />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
                                 )}
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </motion.section>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            ) : (
+                /* Grid View Mode */
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {paginatedItems.length === 0 ? (
+                        <div className="col-span-full py-16 text-center text-stone-400 bg-stone-900/40 border border-stone-800 rounded-xl space-y-2">
+                            <TagIcon className="w-9 h-9 mx-auto text-stone-600 stroke-1" />
+                            <p className="text-sm font-semibold text-stone-200">
+                                No se encontraron productos
+                            </p>
+                            <p className="text-xs text-stone-500 max-w-sm mx-auto">
+                                Prueba ajustando los términos de búsqueda o filtros aplicados.
+                            </p>
+                        </div>
+                    ) : (
+                        paginatedItems.map((prod) => {
+                            const stock = prod.stock || 0;
+                            const isOutOfStock = stock <= 0;
+                            const isLowStock = stock > 0 && stock <= 5;
+                            const precioVenta = prod.precioTurista || prod.precioVenta || 0;
+                            const precioCompra = prod.precioCompra || 0;
+                            const margin =
+                                precioCompra > 0
+                                    ? Math.round(((precioVenta - precioCompra) / precioCompra) * 100)
+                                    : 0;
+                            const shortId = prod.id.length > 8 ? prod.id.slice(-6).toUpperCase() : prod.id;
+
+                            return (
+                                <div
+                                    key={prod.id}
+                                    className="bg-stone-900/80 border border-stone-800 hover:border-stone-700 rounded-xl p-5 transition-colors flex flex-col justify-between space-y-4"
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            {prod.imagen ? (
+                                                <img
+                                                    src={prod.imagen}
+                                                    alt={prod.nombre}
+                                                    className="h-11 w-11 rounded-lg object-cover border border-stone-800 bg-stone-950 shrink-0"
+                                                />
+                                            ) : (
+                                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-stone-800 border border-stone-700/60 text-stone-200 font-semibold text-base">
+                                                    {prod.nombre.charAt(0).toUpperCase()}
+                                                </div>
+                                            )}
+                                            <div className="min-w-0">
+                                                <h3 className="font-semibold text-stone-100 text-sm truncate">
+                                                    {prod.nombre}
+                                                </h3>
+                                                <span className="font-mono text-[11px] text-stone-500">
+                                                    SKU-{shortId}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <span
+                                            className={cn(
+                                                'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border tabular-nums font-mono shrink-0',
+                                                isOutOfStock
+                                                    ? 'bg-rose-950/40 text-rose-300 border-rose-800/50'
+                                                    : isLowStock
+                                                        ? 'bg-amber-950/40 text-amber-300 border-amber-800/50'
+                                                        : 'bg-emerald-950/40 text-emerald-300 border-emerald-800/50'
+                                            )}
+                                        >
+                                            <span
+                                                className={cn(
+                                                    'w-1.5 h-1.5 rounded-full',
+                                                    isOutOfStock
+                                                        ? 'bg-rose-500'
+                                                        : isLowStock
+                                                            ? 'bg-amber-500'
+                                                            : 'bg-emerald-500'
+                                                )}
+                                            />
+                                            {isOutOfStock ? 'Agotado' : `${stock} unids`}
+                                        </span>
+                                    </div>
+
+                                    {/* Sub-strip with Location and Financials */}
+                                    <div className="rounded-lg border border-stone-800/80 bg-stone-950/50 p-3 flex flex-col gap-2 text-xs">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-stone-400">Punto de venta:</span>
+                                            <span className="font-medium text-stone-200 truncate max-w-[140px]">
+                                                {prod.lugarVenta?.nombre || 'General'}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center justify-between border-t border-stone-800/60 pt-2 font-mono">
+                                            <span className="text-stone-400 font-sans">Precio venta:</span>
+                                            <div className="flex items-baseline gap-1.5">
+                                                <span className="font-bold text-stone-100 text-sm tabular-nums">
+                                                    {formatPrice(precioVenta)}
+                                                </span>
+                                                {margin > 0 && (
+                                                    <span className="text-[10px] text-emerald-400">
+                                                        (+{margin}%)
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Action Buttons */}
+                                    <div className="pt-2 border-t border-stone-800/60 flex items-center justify-between">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleCopyId(prod.id)}
+                                            className="text-[11px] font-mono text-stone-500 hover:text-stone-300 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                                        >
+                                            {copiedId === prod.id ? (
+                                                <>
+                                                    <ClipboardDocumentCheckIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                                    <span className="text-emerald-400">Copiado</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <DocumentDuplicateIcon className="w-3.5 h-3.5" />
+                                                    <span>Copiar ID</span>
+                                                </>
+                                            )}
+                                        </button>
+
+                                        <div className="flex items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleEditProduct(prod.id)}
+                                                className="px-2.5 py-1.5 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs transition-colors inline-flex items-center gap-1 cursor-pointer"
+                                            >
+                                                <PencilSquareIcon className="w-3.5 h-3.5 text-stone-400" />
+                                                <span>Editar</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDeleteProduct(prod.id)}
+                                                className="p-1.5 rounded-lg border border-stone-800 hover:border-rose-900/50 bg-stone-900 hover:bg-rose-950/40 text-stone-400 hover:text-rose-300 transition-colors cursor-pointer"
+                                                title="Eliminar producto"
+                                            >
+                                                <TrashIcon className="w-3.5 h-3.5" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })
+                    )}
+                </div>
+            )}
+
+            {/* 5. Pagination & Footer Controls */}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-400 pt-2 border-t border-stone-800/60">
+                <div className="flex items-center gap-2">
+                    <span>Filas por página:</span>
+                    <select
+                        value={rowsPerPage}
+                        onChange={(e) => {
+                            setRowsPerPage(Number(e.target.value));
+                            setPage(1);
+                        }}
+                        className="h-8 bg-stone-900 border border-stone-800 rounded-md px-2 text-stone-200 text-xs focus:outline-hidden cursor-pointer"
+                    >
+                        <option value={8}>8</option>
+                        <option value={12}>12</option>
+                        <option value={24}>24</option>
+                        <option value={50}>50</option>
+                    </select>
+                    <span className="tabular-nums ml-2">
+                        {filteredAndSortedItems.length > 0
+                            ? `${(page - 1) * rowsPerPage + 1} - ${Math.min(page * rowsPerPage, filteredAndSortedItems.length)} de ${filteredAndSortedItems.length}`
+                            : '0 de 0'}
+                    </span>
+                </div>
+
+                {totalPages > 1 && (
+                    <div className="flex items-center gap-1.5">
+                        <button
+                            type="button"
+                            disabled={page === 1}
+                            onClick={() => setPage((p) => Math.max(1, p - 1))}
+                            className="p-1.5 rounded-md border border-stone-800 bg-stone-900 text-stone-400 hover:text-stone-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            aria-label="Página anterior"
+                        >
+                            <ChevronLeftIcon className="w-4 h-4" />
+                        </button>
+
+                        <div className="flex items-center gap-1 px-1 text-xs tabular-nums font-mono text-stone-300">
+                            <span>{page}</span>
+                            <span className="text-stone-600">/</span>
+                            <span>{totalPages}</span>
+                        </div>
+
+                        <button
+                            type="button"
+                            disabled={page === totalPages}
+                            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                            className="p-1.5 rounded-md border border-stone-800 bg-stone-900 text-stone-400 hover:text-stone-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            aria-label="Página siguiente"
+                        >
+                            <ChevronRightIcon className="w-4 h-4" />
+                        </button>
+                    </div>
+                )}
+            </div>
         </div>
     );
-};
-
-export default TableProducts;
+}

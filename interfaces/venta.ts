@@ -9,6 +9,9 @@ export interface Venta {
     numeroDocument: string | null;
     tipoDePagoId: string;
     comprobantePagoId: number;
+    lugarVenta?: {
+        nombre: string;
+    } | null;
     user: {
         name: string;
     } | null;
@@ -18,6 +21,7 @@ export interface Venta {
     };
     comprobantePago: {
         monto: number;
+        numero?: string;
         tipoComprobantePago: {
             nombre: string;
             serie: string;
@@ -26,5 +30,15 @@ export interface Venta {
     productoVenta: {
         precio: number;
         cantidad: number;
+        producto?: {
+            nombre: string;
+        } | null;
+    }[];
+    adicional?: {
+        precio: number;
+        cantidad: number;
+        producto?: {
+            nombre: string;
+        } | null;
     }[];
 }

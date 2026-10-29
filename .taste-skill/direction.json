@@ -1,16 +1,19 @@
 {
  "version": 1,
  "kind": "app",
- "at": "2026-10-28T22:32:30.356Z",
- "seed": 673684912,
+ "at": "2026-10-29T19:31:43.708Z",
+ "seed": 5528518,
  "input": {
-  "kind": "wallet",
-  "brief": "Control y arqueo diario de caja del hotel Sol del Oriente, flujo de efectivo y canales digitales",
+  "kind": "commerce",
+  "brief": "Ventas y punto de venta comercial de hotel (market, bar, restaurante, botica, lavandería)",
   "theme": "dark",
   "screens": [
-   "overview"
+   "list"
   ],
-  "keep": [],
+  "keep": [
+   "palette",
+   "type"
+  ],
   "style": "true-black-flat"
  },
  "style": {
@@ -132,18 +135,19 @@
  },
  "screens": [
   {
-   "name": "overview",
+   "name": "list",
    "pattern": {
-    "id": "finance-home-pinned-rail",
-    "name": "Finance home with a pinned accounts column",
-    "screen": "overview",
+    "id": "count-cards-filter",
+    "name": "Count cards that filter",
+    "screen": "list",
     "kinds": [
-     "finance",
-     "wallet"
+     "community",
+     "commerce",
+     "support"
     ],
-    "basis": "a personal finance home",
-    "blueprint": "No page header and no KPI strip: cards start 36px from the top and each headline sum sits in the card that explains it. On the left, a 306px accounts card pinned at the viewport height minus the 36px margins opens with net worth (16/600 label left, value right) and holds the account tree with no dividers: groups 16px ink, categories 14px ink, leaves 14px grey indented 8px, values right-aligned, a 30px pitch and about 45px between groups; an empty group is a bordered box with an '+ Add account' link instead of $0.00. On the right, a 2-column grid with 24px gaps of cards that answer this month's questions, each with its own period caption: the plan (spanning both columns; a ring with an empty hole, a dot legend, the available figure beside it with a per-day line), recent spending as 61px two-line rows (payee over category, amount over date, right-aligned) and upcoming bills. Income is green with a plus sign; spending stays in ink.",
-    "phone": "Net worth becomes the first card; the account tree collapses to its groups with totals; the month cards stack."
+    "basis": "an events back office",
+    "blueprint": "Above a list, 3-5 equal count cards (61px tall, 12px padding, a 13px grey label over a 16/600 value, 8px gap) are the type filter: the selected card gets a 1.5px accent border and a pale accent fill, and the list below shows that type only. Zero counts print as '0' in the same style; no deltas, no icons. This is one place where a row of identical small cards is right: the cards are peers and each one does work.",
+    "phone": "The count cards become a horizontally scrolling row of chips with the count inside each, or a select above the list."
    }
   }
  ]

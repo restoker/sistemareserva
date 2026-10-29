@@ -2,13 +2,26 @@ import db from "@/server";
 import Dashboard from "../../_ui/Dashboard";
 import TableLugar from "./_ui/TableLugar";
 
+export const dynamic = 'force-dynamic';
+
 export default async function LugarPage() {
-    const lugares = await db.query.lugarVenta.findMany();
+    const lugares = await db.query.lugarVenta.findMany({
+        with: {
+            productos: {
+                columns: {
+                    id: true,
+                    activo: true,
+                },
+            },
+        },
+        orderBy: (lugar, { asc }) => [asc(lugar.nombre)],
+    });
+
     return (
         <Dashboard>
-            <main className="overflow-x-hidden w-full max-w-full min-h-screen p-4 sm:p-6 lg:p-8 space-y-6">
+            <div className="w-full min-w-0 max-w-full space-y-6 px-3 py-4 sm:px-6 sm:py-6 overflow-x-hidden font-sans">
                 <TableLugar lugares={lugares} />
-            </main>
+            </div>
         </Dashboard>
     );
 }

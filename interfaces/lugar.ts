@@ -3,4 +3,8 @@ export interface Lugar {
     nombre: string;
     activo: boolean | null;
     imagen?: string | null;
+    productos?: {
+        id: string;
+        activo?: boolean | null;
+    }[];
 }

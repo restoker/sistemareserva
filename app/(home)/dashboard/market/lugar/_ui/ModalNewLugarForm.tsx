@@ -8,7 +8,6 @@ import {
     PhotoIcon,
     ArrowUpTrayIcon,
     XMarkIcon,
-    SparklesIcon,
     BuildingStorefrontIcon,
 } from "@heroicons/react/24/outline";
 import {
@@ -85,6 +84,7 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange, onClose }: ModalNewLugarFormP
                     });
                     resetFormState();
                     onClose();
+                    router.refresh();
                     if (editMode) router.push('/dashboard/market/lugar');
                 } else {
                     addToast({
@@ -162,7 +162,6 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange, onClose }: ModalNewLugarFormP
 
         form.clearErrors('imagen');
 
-        // Crear DataTransfer para simular FileList
         const dataTransfer = new DataTransfer();
         dataTransfer.items.add(file);
         form.setValue('imagen', dataTransfer.files, { shouldValidate: true });
@@ -231,11 +230,11 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange, onClose }: ModalNewLugarFormP
     return (
         <>
             {(isSubmitting || loading) && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md">
-                    <div className="flex flex-col items-center gap-3 p-6 rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl">
-                        <div className="animate-spin rounded-full h-9 w-9 border-b-2 border-lime-400" />
-                        <span className="text-xs font-semibold text-zinc-300">
-                            {loading ? "Cargando datos del lugar..." : "Guardando información..."}
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-xs">
+                    <div className="flex flex-col items-center gap-3 p-6 rounded-xl bg-stone-900 border border-stone-800 shadow-2xl">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-stone-100" />
+                        <span className="text-xs font-medium text-stone-300">
+                            {loading ? "Cargando datos del punto..." : "Guardando información..."}
                         </span>
                     </div>
                 </div>
@@ -250,34 +249,33 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange, onClose }: ModalNewLugarFormP
                 onOpenChange={handleOpenChange}
                 data-ui="modal"
                 classNames={{
-                    base: "bg-zinc-900/95 border border-zinc-800 text-zinc-100 shadow-2xl rounded-2xl sm:rounded-3xl",
-                    header: "border-b border-zinc-800/80 px-6 py-4",
+                    base: "bg-stone-900 border border-stone-800 text-stone-100 shadow-2xl rounded-2xl",
+                    header: "border-b border-stone-800/80 px-6 py-4",
                     body: "px-6 py-5 space-y-4",
-                    footer: "border-t border-zinc-800/80 px-6 py-3.5",
-                    closeButton: "hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100",
+                    footer: "border-t border-stone-800/80 px-6 py-3.5",
+                    closeButton: "hover:bg-stone-800 text-stone-400 hover:text-stone-100",
                 }}
             >
                 <ModalContent>
                     {(modalClose) => (
                         <>
                             <ModalHeader className="flex items-center gap-3">
-                                <div className="p-2 rounded-xl bg-lime-500/10 text-lime-400 border border-lime-500/20">
+                                <div className="p-2 rounded-lg bg-stone-800 border border-stone-700/60 text-stone-300">
                                     <BuildingStorefrontIcon className="w-5 h-5" />
                                 </div>
                                 <div className="flex flex-col">
                                     <div className="flex items-center gap-2">
-                                        <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
+                                        <h2 className="text-base sm:text-lg font-bold text-stone-100 tracking-tight">
                                             {editMode ? 'Editar Punto de Venta' : 'Nuevo Punto de Venta'}
                                         </h2>
-                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-lime-500/10 text-lime-400 border border-lime-500/30">
-                                            <SparklesIcon className="w-3 h-3" />
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-800 text-stone-300 border border-stone-700">
                                             {editMode ? 'Edición' : 'Creación'}
                                         </span>
                                     </div>
-                                    <p className="text-xs text-zinc-400 font-normal">
+                                    <p className="text-xs text-stone-400 font-normal">
                                         {editMode
-                                            ? 'Modifica los datos del lugar y su imagen representativa.'
-                                            : 'Registra un nuevo punto comercial en el sistema de ventas.'}
+                                            ? 'Modifica los datos del punto de venta y su imagen representativa.'
+                                            : 'Registra una nueva ubicación o almacén de venta en el hotel.'}
                                     </p>
                                 </div>
                             </ModalHeader>
@@ -286,8 +284,8 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange, onClose }: ModalNewLugarFormP
                                 <ModalBody>
                                     {/* Nombre Field */}
                                     <div className="space-y-1.5">
-                                        <label htmlFor="nombre-lugar" className="text-xs font-semibold text-zinc-300">
-                                            Nombre del Lugar <span className="text-rose-400">*</span>
+                                        <label htmlFor="nombre-lugar" className="text-xs font-semibold text-stone-300">
+                                            Nombre del Punto de Venta <span className="text-rose-400">*</span>
                                         </label>
                                         <Controller
                                             control={form.control}
@@ -299,7 +297,7 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange, onClose }: ModalNewLugarFormP
                                                     onChange={onChange}
                                                     endContent={
                                                         <ClipboardDocumentCheckIcon
-                                                            className="text-zinc-500 pointer-events-none shrink-0 w-5 h-5"
+                                                            className="text-stone-500 pointer-events-none shrink-0 w-5 h-5"
                                                         />
                                                     }
                                                     placeholder="Ej. Bar Central, Recepción, Restaurante..."
@@ -307,8 +305,8 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange, onClose }: ModalNewLugarFormP
                                                     aria-describedby="nombre-error"
                                                     classNames={{
                                                         inputWrapper:
-                                                            "bg-zinc-950/60 border-zinc-800 hover:border-zinc-700 focus-within:!border-lime-500 rounded-xl transition-colors",
-                                                        input: "text-zinc-100 placeholder:text-zinc-500 text-sm font-medium",
+                                                            "bg-stone-950/60 border-stone-800 hover:border-stone-700 focus-within:!border-stone-600 rounded-xl transition-colors",
+                                                        input: "text-stone-100 placeholder:text-stone-500 text-sm font-medium",
                                                     }}
                                                     isInvalid={Boolean(form.formState.errors.nombre)}
                                                 />
@@ -324,18 +322,18 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange, onClose }: ModalNewLugarFormP
                                     {/* Image Upload Area */}
                                     <div className="space-y-1.5">
                                         <div className="flex items-center justify-between">
-                                            <label className="text-xs font-semibold text-zinc-300">
-                                                Imagen del Lugar
+                                            <label className="text-xs font-semibold text-stone-300">
+                                                Fotografía del Lugar
                                             </label>
-                                            <span className="text-[11px] text-zinc-400 font-normal">
+                                            <span className="text-[11px] text-stone-500 font-normal">
                                                 JPG, PNG, WEBP · Máx. 2MB
                                             </span>
                                         </div>
 
                                         {displayImage ? (
                                             /* Image Preview State */
-                                            <div className="relative rounded-xl border border-zinc-800 bg-zinc-950/60 p-3 flex flex-col sm:flex-row items-center gap-4">
-                                                <div className="relative h-28 w-28 shrink-0 rounded-lg overflow-hidden border border-zinc-700/60 bg-zinc-900 flex items-center justify-center">
+                                            <div className="relative rounded-xl border border-stone-800 bg-stone-950/60 p-3 flex flex-col sm:flex-row items-center gap-4">
+                                                <div className="relative h-24 w-24 shrink-0 rounded-lg overflow-hidden border border-stone-700/60 bg-stone-900 flex items-center justify-center">
                                                     {/* eslint-disable-next-line @next/next/no-img-element */}
                                                     <img
                                                         src={displayImage}
@@ -346,11 +344,11 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange, onClose }: ModalNewLugarFormP
 
                                                 <div className="flex flex-col gap-2 flex-1 w-full text-center sm:text-left">
                                                     <div className="flex items-center justify-center sm:justify-start gap-2">
-                                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-lime-500/10 text-lime-400 border border-lime-500/20">
-                                                            {imagePreview ? 'Nueva imagen cargada' : 'Imagen actual'}
+                                                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-stone-800 text-stone-300 border border-stone-700">
+                                                            {imagePreview ? 'Nueva imagen seleccionada' : 'Imagen actual'}
                                                         </span>
                                                     </div>
-                                                    <p className="text-xs text-zinc-400">
+                                                    <p className="text-xs text-stone-400">
                                                         {imagePreview
                                                             ? 'Esta imagen reemplazará la anterior al guardar los cambios.'
                                                             : 'Punto comercial con fotografía asignada.'}
@@ -360,7 +358,7 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange, onClose }: ModalNewLugarFormP
                                                             type="button"
                                                             size="sm"
                                                             variant="flat"
-                                                            className="text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-lg"
+                                                            className="text-xs font-medium bg-stone-800 hover:bg-stone-700 text-stone-200 rounded-lg"
                                                             startContent={<ArrowUpTrayIcon className="w-3.5 h-3.5" />}
                                                             onPress={() => fileInputRef.current?.click()}
                                                         >
@@ -371,11 +369,11 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange, onClose }: ModalNewLugarFormP
                                                                 type="button"
                                                                 size="sm"
                                                                 variant="light"
-                                                                className="text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded-lg"
+                                                                className="text-xs font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 rounded-lg"
                                                                 startContent={<XMarkIcon className="w-3.5 h-3.5" />}
                                                                 onPress={handleRemoveSelectedImage}
                                                             >
-                                                                Descartar nueva
+                                                                Descartar
                                                             </Button>
                                                         )}
                                                     </div>
@@ -390,17 +388,17 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange, onClose }: ModalNewLugarFormP
                                                 onClick={() => fileInputRef.current?.click()}
                                                 className={`group relative flex flex-col items-center justify-center p-6 rounded-xl border-2 border-dashed cursor-pointer transition-colors duration-200 ${
                                                     isDragging
-                                                        ? 'border-lime-400 bg-lime-500/10'
-                                                        : 'border-zinc-800 hover:border-zinc-700 bg-zinc-950/40 hover:bg-zinc-950/70'
+                                                        ? 'border-emerald-500 bg-emerald-950/20'
+                                                        : 'border-stone-800 hover:border-stone-700 bg-stone-950/40 hover:bg-stone-950/70'
                                                 }`}
                                             >
-                                                <div className="p-3 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 group-hover:text-lime-400 group-hover:border-lime-500/30 transition-colors mb-2">
+                                                <div className="p-3 rounded-full bg-stone-900 border border-stone-800 text-stone-400 group-hover:text-stone-200 group-hover:border-stone-700 transition-colors mb-2">
                                                     <PhotoIcon className="w-6 h-6" />
                                                 </div>
-                                                <span className="text-xs sm:text-sm font-semibold text-zinc-200 group-hover:text-white">
-                                                    Arrastra y suelta tu imagen aquí o <span className="text-lime-400 underline underline-offset-2">explora</span>
+                                                <span className="text-xs sm:text-sm font-medium text-stone-300 group-hover:text-white">
+                                                    Arrastra y suelta tu imagen aquí o <span className="text-stone-100 underline underline-offset-2">explora archivos</span>
                                                 </span>
-                                                <span className="text-[11px] text-zinc-500 mt-1">
+                                                <span className="text-[11px] text-stone-500 mt-1">
                                                     Formatos soportados: JPG, PNG, WEBP (hasta 2MB)
                                                 </span>
                                             </div>
@@ -427,13 +425,13 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange, onClose }: ModalNewLugarFormP
                                             control={form.control}
                                             name="activo"
                                             render={({ field: { onChange, value } }) => (
-                                                <div className="flex items-center justify-between p-3 rounded-xl bg-zinc-950/40 border border-zinc-800">
+                                                <div className="flex items-center justify-between p-3.5 rounded-xl bg-stone-950/40 border border-stone-800">
                                                     <div className="flex flex-col">
-                                                        <span className="text-xs font-semibold text-zinc-200">
+                                                        <span className="text-xs font-semibold text-stone-200">
                                                             Estado Operativo
                                                         </span>
-                                                        <span className="text-[11px] text-zinc-400">
-                                                            Habilita o deshabilita este punto de venta en el sistema.
+                                                        <span className="text-[11px] text-stone-400">
+                                                            Habilita o deshabilita este punto de venta para registrar comandas y ventas.
                                                         </span>
                                                     </div>
                                                     <Switch
@@ -453,7 +451,7 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange, onClose }: ModalNewLugarFormP
                                     <Button
                                         type="button"
                                         variant="flat"
-                                        className="text-xs font-semibold text-zinc-400 hover:text-zinc-200 bg-zinc-800/60 hover:bg-zinc-800 rounded-xl"
+                                        className="text-xs font-medium text-stone-400 hover:text-stone-200 bg-stone-800/60 hover:bg-stone-800 rounded-xl"
                                         onPress={() => {
                                             if (editMode) {
                                                 resetFormState();
@@ -467,15 +465,15 @@ const ModalNewLugarForm = ({ isOpen, onOpenChange, onClose }: ModalNewLugarFormP
                                     <button
                                         type="submit"
                                         disabled={isSubmitting}
-                                        className="inline-flex items-center justify-center gap-1.5 bg-lime-400 hover:bg-lime-500 text-zinc-950 font-bold text-xs px-4 py-2.5 rounded-xl cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="inline-flex items-center justify-center gap-1.5 bg-stone-100 hover:bg-white text-stone-900 font-semibold text-xs px-4 py-2.5 rounded-xl cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
                                     >
                                         {isSubmitting ? (
                                             <>
-                                                <span className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-zinc-950" />
+                                                <span className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-stone-900" />
                                                 <span>Guardando...</span>
                                             </>
                                         ) : (
-                                            <span>{editMode ? 'Actualizar Lugar' : 'Crear Punto de Venta'}</span>
+                                            <span>{editMode ? 'Guardar cambios' : 'Crear punto de venta'}</span>
                                         )}
                                     </button>
                                 </ModalFooter>

@@ -1,709 +1,798 @@
 'use client';
 
-import React, { useRef, useState, useMemo, useCallback } from "react";
-import type { SVGProps } from "react";
-import type { Selection, ChipProps, SortDescriptor } from "@heroui/react";
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { cn, useDisclosure } from '@heroui/react';
 import {
-    Input,
-    Button,
-    DropdownTrigger,
-    Dropdown,
-    DropdownMenu,
-    DropdownItem,
-    Chip,
-    Pagination,
-    Table,
-    TableHeader,
-    TableColumn,
-    TableBody,
-    TableRow,
-    TableCell,
-    useDisclosure,
-    Tooltip,
-} from "@heroui/react";
-import { Icon } from "@iconify/react";
-// import { useGSAP } from "@gsap/react";
-// import gsap from "gsap";
-import ModalNewLugarForm from "./ModalNewLugarForm";
-import ModalDeleteLugar from "./ModalDeleteLugar";
-import { Lugar } from "@/interfaces";
-import { useRouter } from "next/navigation";
-import { lugarStore } from "@/store/lugarStore";
+    Menu,
+    MenuButton,
+    MenuItem,
+    MenuItems,
+} from '@headlessui/react';
+import {
+    BuildingStorefrontIcon,
+    PlusIcon,
+    MagnifyingGlassIcon,
+    XMarkIcon,
+    FunnelIcon,
+    ChevronDownIcon,
+    ChevronLeftIcon,
+    ChevronRightIcon,
+    ArrowPathIcon,
+    ListBulletIcon,
+    Squares2X2Icon,
+    PencilSquareIcon,
+    TrashIcon,
+    ShoppingBagIcon,
+    CheckCircleIcon,
+    ClipboardDocumentCheckIcon,
+    DocumentDuplicateIcon,
+} from '@heroicons/react/24/outline';
+import { useRouter } from 'next/navigation';
+import { lugarStore } from '@/store/lugarStore';
+import { Lugar } from '@/interfaces';
+import ModalNewLugarForm from './ModalNewLugarForm';
+import ModalDeleteLugar from './ModalDeleteLugar';
 
-export type IconSvgProps = SVGProps<SVGSVGElement> & {
-    size?: number;
-};
-
-export function capitalize(s: string) {
-    return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "";
+interface TableLugarProps {
+    lugares: Lugar[];
 }
 
-export const columns = [
-    { name: "ID", uid: "id" },
-    { name: "NOMBRE DEL LUGAR", uid: "nombre" },
-    { name: "ESTADO", uid: "activo", sortable: true },
-    { name: "ACCIONES", uid: "actions" },
-];
+type StatusFilter = 'all' | 'active' | 'inactive';
+type SortOption = 'nombre-asc' | 'nombre-desc' | 'productos-desc' | 'productos-asc' | 'estado-asc';
 
-export const statusOptions = [
-    { name: "Todos", uid: "all" },
-    { name: "Activos", uid: "active" },
-    { name: "Inactivos", uid: "inactive" },
-];
-
-const INITIAL_VISIBLE_COLUMNS = ["id", "nombre", "activo", "actions"];
-
-const TableLugar = ({ lugares }: { lugares: Lugar[] }) => {
-    const containerRef = useRef<HTMLDivElement>(null);
+export default function TableLugar({ lugares = [] }: TableLugarProps) {
+    const router = useRouter();
     const { handleLugarId, handleOpen } = lugarStore();
     const { isOpen, onOpen, onOpenChange, onClose } = useDisclosure();
-    const router = useRouter();
 
-    const [filterValue, setFilterValue] = useState("");
-    const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
-    const [visibleColumns, setVisibleColumns] = useState<Selection>(
-        new Set(INITIAL_VISIBLE_COLUMNS),
-    );
-    const [statusFilter, setStatusFilter] = useState<string>("all");
-    const [rowsPerPage, setRowsPerPage] = useState(6);
-    const [viewMode, setViewMode] = useState<"table" | "grid">("table");
-    const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-        column: "nombre",
-        direction: "ascending",
-    });
+    // Filtering, sorting and pagination state
+    const [searchQuery, setSearchQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+    const [sortOption, setSortOption] = useState<SortOption>('nombre-asc');
+    const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
+    const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [copiedId, setCopiedId] = useState<string | null>(null);
 
-    // GSAP Entrance Animations
-    // useGSAP(() => {
-    //     if (!containerRef.current) return;
-    //     const ctx = gsap.context(() => {
-    //         gsap.fromTo(
-    //             ".gsap-hero",
-    //             { opacity: 0, y: -20 },
-    //             { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }
-    //         );
-    //         gsap.fromTo(
-    //             ".gsap-bento-card",
-    //             { opacity: 0, y: 25, scale: 0.96 },
-    //             {
-    //                 opacity: 1,
-    //                 y: 0,
-    //                 scale: 1,
-    //                 duration: 0.5,
-    //                 stagger: 0.1,
-    //                 ease: "back.out(1.2)",
-    //                 delay: 0.15,
-    //             }
-    //         );
-    //         gsap.fromTo(
-    //             ".gsap-toolbar",
-    //             { opacity: 0, y: 15 },
-    //             { opacity: 1, y: 0, duration: 0.5, ease: "power2.out", delay: 0.35 }
-    //         );
-    //         gsap.fromTo(
-    //             ".gsap-data-content",
-    //             { opacity: 0, y: 20 },
-    //             { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", delay: 0.45 }
-    //         );
-    //     }, containerRef);
+    // Operational Metrics calculation
+    const stats = useMemo(() => {
+        const totalLugares = lugares.length;
+        const activosCount = lugares.filter((l) => Boolean(l.activo)).length;
+        const inactivosCount = totalLugares - activosCount;
+        const porcentajeActivos = totalLugares > 0 ? Math.round((activosCount / totalLugares) * 100) : 0;
+        const totalProductos = lugares.reduce((acc, l) => acc + (l.productos?.length || 0), 0);
 
-    //     return () => ctx.revert();
-    // }, [viewMode]);
+        return {
+            totalLugares,
+            activosCount,
+            inactivosCount,
+            porcentajeActivos,
+            totalProductos,
+        };
+    }, [lugares]);
 
-    // Live Metrics Calculations
-    const totalLugares = lugares.length;
-    const activosCount = useMemo(
-        () => lugares.filter((l) => Boolean(l.activo)).length,
-        [lugares]
-    );
-    const inactivosCount = totalLugares - activosCount;
-    const porcentajeActivos = totalLugares > 0 ? Math.round((activosCount / totalLugares) * 100) : 0;
+    // Filtering and sorting logic
+    const filteredAndSortedItems = useMemo(() => {
+        let result = [...lugares];
 
-    const hasSearchFilter = Boolean(filterValue);
-
-    const headerColumns = useMemo(() => {
-        if (visibleColumns === "all") return columns;
-        return columns.filter((column) => Array.from(visibleColumns).includes(column.uid));
-    }, [visibleColumns]);
-
-    const filteredItems = useMemo(() => {
-        let items = [...lugares];
-
-        if (hasSearchFilter) {
-            items = items.filter((lugar) =>
-                lugar.nombre.toLowerCase().includes(filterValue.toLowerCase()) ||
-                lugar.id.toLowerCase().includes(filterValue.toLowerCase())
-            );
+        // Search query filter
+        if (searchQuery.trim()) {
+            const q = searchQuery.toLowerCase().trim();
+            result = result.filter((lugar) => {
+                const nombre = (lugar.nombre || '').toLowerCase();
+                const id = (lugar.id || '').toLowerCase();
+                return nombre.includes(q) || id.includes(q);
+            });
         }
 
-        if (statusFilter === "active") {
-            items = items.filter((lugar) => Boolean(lugar.activo));
-        } else if (statusFilter === "inactive") {
-            items = items.filter((lugar) => !Boolean(lugar.activo));
+        // Status filter
+        if (statusFilter === 'active') {
+            result = result.filter((lugar) => Boolean(lugar.activo));
+        } else if (statusFilter === 'inactive') {
+            result = result.filter((lugar) => !Boolean(lugar.activo));
         }
 
-        return items;
-    }, [lugares, filterValue, statusFilter, hasSearchFilter]);
-
-    const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
-
-    const items = useMemo(() => {
-        const start = (page - 1) * rowsPerPage;
-        const end = start + rowsPerPage;
-        return filteredItems.slice(start, end);
-    }, [page, filteredItems, rowsPerPage]);
-
-    const sortedItems = useMemo(() => {
-        return [...items].sort((a: Lugar, b: Lugar) => {
-            const first = (a[sortDescriptor.column as keyof Lugar] ?? "") as string;
-            const second = (b[sortDescriptor.column as keyof Lugar] ?? "") as string;
-            const cmp = first < second ? -1 : first > second ? 1 : 0;
-            return sortDescriptor.direction === "descending" ? -cmp : cmp;
+        // Sorting
+        result.sort((a, b) => {
+            if (sortOption === 'nombre-asc') {
+                return a.nombre.localeCompare(b.nombre);
+            }
+            if (sortOption === 'nombre-desc') {
+                return b.nombre.localeCompare(a.nombre);
+            }
+            if (sortOption === 'productos-desc') {
+                return (b.productos?.length || 0) - (a.productos?.length || 0);
+            }
+            if (sortOption === 'productos-asc') {
+                return (a.productos?.length || 0) - (b.productos?.length || 0);
+            }
+            if (sortOption === 'estado-asc') {
+                return (b.activo ? 1 : 0) - (a.activo ? 1 : 0);
+            }
+            return 0;
         });
-    }, [sortDescriptor, items]);
 
-    const handleEditLugar = (id: string) => {
+        return result;
+    }, [lugares, searchQuery, statusFilter, sortOption]);
+
+    // Pagination calculations
+    const totalPages = Math.ceil(filteredAndSortedItems.length / rowsPerPage) || 1;
+
+    useEffect(() => {
+        if (page > totalPages) {
+            setPage(1);
+        }
+    }, [page, totalPages]);
+
+    const paginatedItems = useMemo(() => {
+        const start = (page - 1) * rowsPerPage;
+        return filteredAndSortedItems.slice(start, start + rowsPerPage);
+    }, [filteredAndSortedItems, page, rowsPerPage]);
+
+    // Handlers
+    const handleEditLugar = useCallback((id: string) => {
         router.push(`/dashboard/market/lugar?id=${id}`);
         onOpen();
-    };
+    }, [router, onOpen]);
 
-    const handleDeleteLugar = (id: string) => {
+    const handleDeleteLugar = useCallback((id: string) => {
         handleLugarId(id);
         handleOpen(true);
-    };
+    }, [handleLugarId, handleOpen]);
 
-    const handleCreateNew = () => {
-        router.push("/dashboard/market/lugar");
+    const handleCreateNew = useCallback(() => {
+        router.push('/dashboard/market/lugar');
         onOpen();
-    };
+    }, [router, onOpen]);
 
-    const renderCell = useCallback((lugar: Lugar, columnKey: React.Key) => {
-        switch (columnKey) {
-            case "id":
-                return (
-                    <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs text-zinc-400 bg-zinc-800/80 px-2.5 py-1 rounded-md border border-zinc-700/50">
-                            #{lugar.id}
-                        </span>
-                    </div>
-                );
-
-            case "nombre":
-                return (
-                    <div className="flex items-center gap-3 py-1">
-                        {lugar.imagen ? (
-                            <img
-                                src={lugar.imagen}
-                                alt={lugar.nombre}
-                                className="h-9 w-9 rounded-xl object-cover border border-zinc-700/60 bg-zinc-800 shrink-0"
-                            />
-                        ) : (
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-lime-500/20 to-teal-600/10 border border-lime-500/30 text-lime-400 font-bold">
-                                {lugar.nombre.charAt(0).toUpperCase()}
-                            </div>
-                        )}
-                        <div className="flex flex-col">
-                            <span className="font-semibold text-white text-sm tracking-wide">
-                                {lugar.nombre}
-                            </span>
-                            <span className="text-xs text-zinc-400">Punto de venta</span>
-                        </div>
-                    </div>
-                );
-
-            case "activo":
-                return (
-                    <div className="flex items-center gap-2">
-                        {lugar.activo ? (
-                            <Chip
-                                classNames={{
-                                    base: "bg-lime-500/15 border border-lime-500/30 py-1 px-2.5",
-                                    content: "text-lime-300 font-medium text-xs flex items-center gap-1.5",
-                                }}
-                                variant="flat"
-                            >
-                                <span className="relative flex h-2 w-2">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-lime-400 opacity-75"></span>
-                                    <span className="relative inline-flex rounded-full h-2 w-2 bg-lime-500"></span>
-                                </span>
-                                Activo
-                            </Chip>
-                        ) : (
-                            <Chip
-                                classNames={{
-                                    base: "bg-rose-500/15 border border-rose-500/30 py-1 px-2.5",
-                                    content: "text-rose-300 font-medium text-xs flex items-center gap-1.5",
-                                }}
-                                variant="flat"
-                            >
-                                <span className="inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-                                Inactivo
-                            </Chip>
-                        )}
-                    </div>
-                );
-
-            case "actions":
-                return (
-                    <div className="flex items-center justify-end gap-1">
-                        <Tooltip content="Editar lugar" placement="top" classNames={{ content: "bg-zinc-800 text-white text-xs" }}>
-                            <Button
-                                isIconOnly
-                                size="sm"
-                                variant="light"
-                                className="text-zinc-400 hover:text-white hover:bg-zinc-800/80 rounded-lg transition-colors"
-                                onPress={() => handleEditLugar(lugar.id)}
-                            >
-                                <Icon icon="solar:pen-bold-duotone" width={18} />
-                            </Button>
-                        </Tooltip>
-                        <Tooltip content="Eliminar lugar" placement="top" color="danger" classNames={{ content: "bg-rose-900 text-white text-xs" }}>
-                            <Button
-                                isIconOnly
-                                size="sm"
-                                variant="light"
-                                className="text-rose-400 hover:text-rose-200 hover:bg-rose-950/60 rounded-lg transition-colors"
-                                onPress={() => handleDeleteLugar(lugar.id)}
-                            >
-                                <Icon icon="solar:trash-bin-trash-bold-duotone" width={18} />
-                            </Button>
-                        </Tooltip>
-                    </div>
-                );
-            default:
-                return String(lugar[columnKey as keyof Lugar] ?? "");
-        }
+    const handleCopyId = useCallback((id: string) => {
+        navigator.clipboard.writeText(id);
+        setCopiedId(id);
+        setTimeout(() => setCopiedId(null), 2000);
     }, []);
 
-    const onNextPage = useCallback(() => {
-        if (page < pages) setPage(page + 1);
-    }, [page, pages]);
-
-    const onPreviousPage = useCallback(() => {
-        if (page > 1) setPage(page - 1);
-    }, [page]);
-
-    const onRowsPerPageChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
-        setRowsPerPage(Number(e.target.value));
-        setPage(1);
-    }, []);
-
-    const onSearchChange = useCallback((value?: string) => {
-        setFilterValue(value || "");
-        setPage(1);
-    }, []);
-
-    const onClearSearch = useCallback(() => {
-        setFilterValue("");
-        setPage(1);
-    }, []);
+    const hasActiveFilters = searchQuery !== '' || statusFilter !== 'all' || sortOption !== 'nombre-asc';
 
     return (
-        <div ref={containerRef} className="space-y-8 w-full">
+        <div className="w-full space-y-6 pb-12 font-sans">
+            {/* Modal Dialogs */}
             <ModalDeleteLugar />
             <ModalNewLugarForm isOpen={isOpen} onOpenChange={onOpenChange} onClose={onClose} />
 
-            {/* HERO HEADER SECTION - Compact Header with Right-Aligned CTA */}
-            <header className="gsap-hero relative overflow-hidden rounded-2xl bg-linear-to-b from-zinc-900 via-zinc-900/90 to-zinc-950 p-5 sm:px-6 sm:py-5 border border-zinc-800/80 shadow-xl">
-                {/* Ambient Radial Glow */}
-                <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-lime-500/10 blur-2xl"></div>
-                <div className="pointer-events-none absolute -left-16 -bottom-16 h-48 w-48 rounded-full bg-teal-500/10 blur-2xl"></div>
-
-                <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 w-full">
-                    <div className="space-y-1.5 max-w-2xl">
-                        <div className="inline-flex items-center gap-1.5 rounded-full bg-lime-500/10 px-2.5 py-0.5 border border-lime-500/20 text-[11px] font-semibold text-lime-400">
-                            <Icon icon="solar:shop-2-bold-duotone" width={14} />
-                            Gestión de Red Comercial
-                        </div>
-
-                        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-                            Lugares de Venta <span className="bg-linear-to-r from-lime-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">&amp; Puntos Operativos</span>
-                        </h1>
-
-                        <p className="text-zinc-400 text-xs sm:text-sm font-normal leading-relaxed">
-                            Administra y supervisa tus espacios de venta y ubicaciones comerciales activas.
-                        </p>
-                    </div>
-
-                    <div className="shrink-0 self-start sm:self-center">
-                        <Button
-                            size="md"
-                            className="bg-linear-to-r from-lime-500 to-teal-600 text-zinc-950 font-bold shadow-md shadow-lime-950/40 hover:brightness-110 transition-all rounded-xl text-xs sm:text-sm px-4 py-2"
-                            startContent={<Icon icon="solar:add-circle-bold-duotone" width={18} className="text-zinc-950" />}
-                            onPress={handleCreateNew}
-                        >
-                            Crear Lugar de Venta
-                        </Button>
-                    </div>
-                </div>
-            </header>
-
-            {/* GAPLESS BENTO METRICS GRID (grid-flow-dense) */}
-            <section className="gsap-bento-grid grid grid-cols-12 grid-flow-dense gap-4 sm:gap-6">
-                {/* Bento Card 1: Total Lugares */}
-                <div className="gsap-bento-card col-span-12 md:col-span-4 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-lime-500/30 transition-all duration-300 group">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Total Registrados</span>
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime-500/10 text-lime-400 border border-lime-500/20 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:buildings-bold-duotone" width={22} />
-                        </div>
-                    </div>
-                    <div className="mt-4 space-y-1">
-                        <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">{totalLugares}</div>
-                        <p className="text-xs text-zinc-400 flex items-center gap-1">
-                            <Icon icon="solar:check-read-bold-duotone" className="text-lime-400" width={16} />
-                            <span>Infraestructura comercial total</span>
-                        </p>
-                    </div>
+            {/* 1. Header: Page Title and Scope */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-stone-800/80 pb-5">
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-100">
+                        Puntos de Venta
+                    </h1>
+                    <p className="mt-1.5 text-xs sm:text-sm text-stone-400 max-w-2xl leading-relaxed">
+                        Control y administración de los puntos de venta, almacenes y áreas operativas asignadas para facturación y consumo del hotel.
+                    </p>
                 </div>
 
-                {/* Bento Card 2: Lugares Activos */}
-                <div className="gsap-bento-card col-span-12 md:col-span-4 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-lime-500/30 transition-all duration-300 group">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-lime-400">Puntos Activos</span>
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime-500/20 text-lime-300 border border-lime-500/30 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:verified-check-bold-duotone" width={22} />
-                        </div>
-                    </div>
-                    <div className="mt-4 space-y-1">
-                        <div className="flex items-baseline gap-3">
-                            <span className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">{activosCount}</span>
-                            <span className="text-xs font-bold text-lime-400 bg-lime-500/15 px-2 py-0.5 rounded-full border border-lime-500/20">
-                                {porcentajeActivos}% Operativo
-                            </span>
-                        </div>
-                        <p className="text-xs text-zinc-400 flex items-center gap-1">
-                            <span className="relative flex h-2 w-2">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-lime-400 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-2 w-2 bg-lime-500"></span>
-                            </span>
-                            <span>Habilitados para ventas y recepción</span>
-                        </p>
-                    </div>
-                </div>
-
-                {/* Bento Card 3: Lugares Inactivos */}
-                <div className="gsap-bento-card col-span-12 md:col-span-4 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-rose-500/30 transition-all duration-300 group">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-rose-400">Puntos Inactivos</span>
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:pause-circle-bold-duotone" width={22} />
-                        </div>
-                    </div>
-                    <div className="mt-4 space-y-1">
-                        <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">{inactivosCount}</div>
-                        <p className="text-xs text-zinc-400 flex items-center gap-1">
-                            <Icon icon="solar:info-square-bold-duotone" className="text-rose-400" width={16} />
-                            <span>Deshabilitados o en mantenimiento</span>
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            {/* INTERACTIVE CONTROL TOOLBAR */}
-            <section className="gsap-toolbar bg-zinc-900/90 border border-zinc-800/90 backdrop-blur-xl p-4 sm:p-5 rounded-2xl shadow-xl space-y-4">
-                <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-                    {/* Search & Filter Inputs */}
-                    <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                        <Input
-                            isClearable
-                            className="w-full sm:max-w-xs"
-                            classNames={{
-                                inputWrapper: "bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/60 focus-within:border-lime-500 text-white rounded-xl",
-                                input: "text-white text-sm placeholder:text-zinc-500",
-                                clearButton: "text-zinc-400 hover:text-rose-400",
+                <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                    {hasActiveFilters && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setStatusFilter('all');
+                                setSortOption('nombre-asc');
+                                setPage(1);
                             }}
-                            placeholder="Buscar por nombre o ID..."
-                            startContent={<Icon icon="solar:magnifer-linear" className="text-zinc-400" width={18} />}
-                            value={filterValue}
-                            onClear={onClearSearch}
-                            onValueChange={onSearchChange}
-                        />
-
-                        {/* Status Filter Tabs */}
-                        <div className="flex items-center gap-1 bg-zinc-800/60 border border-zinc-700/50 p-1 rounded-xl">
-                            {statusOptions.map((opt) => (
-                                <button
-                                    key={opt.uid}
-                                    onClick={() => {
-                                        setStatusFilter(opt.uid);
-                                        setPage(1);
-                                    }}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${statusFilter === opt.uid
-                                        ? "bg-lime-500 text-zinc-950 shadow-md shadow-lime-950/30"
-                                        : "text-zinc-400 hover:text-white"
-                                        }`}
-                                >
-                                    {opt.name}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    {/* View Switcher & Column Options */}
-                    <div className="flex items-center justify-end gap-3">
-                        {/* View Switcher */}
-                        <div className="flex items-center gap-1 bg-zinc-800/60 border border-zinc-700/50 p-1 rounded-xl">
-                            <Tooltip content="Vista en Tabla" placement="top" classNames={{ content: "bg-zinc-800 text-white text-xs" }}>
-                                <button
-                                    onClick={() => setViewMode("table")}
-                                    className={`p-2 rounded-lg transition-all ${viewMode === "table"
-                                        ? "bg-zinc-700 text-lime-400 shadow-inner"
-                                        : "text-zinc-400 hover:text-white"
-                                        }`}
-                                >
-                                    <Icon icon="solar:list-bold-duotone" width={18} />
-                                </button>
-                            </Tooltip>
-                            <Tooltip content="Vista en Tarjetas" placement="top" classNames={{ content: "bg-zinc-800 text-white text-xs" }}>
-                                <button
-                                    onClick={() => setViewMode("grid")}
-                                    className={`p-2 rounded-lg transition-all ${viewMode === "grid"
-                                        ? "bg-zinc-700 text-lime-400 shadow-inner"
-                                        : "text-zinc-400 hover:text-white"
-                                        }`}
-                                >
-                                    <Icon icon="solar:widget-5-bold-duotone" width={18} />
-                                </button>
-                            </Tooltip>
-                        </div>
-
-                        {/* Columns Dropdown */}
-                        {/* <Dropdown>
-                            <DropdownTrigger>
-                                <Button
-                                    variant="flat"
-                                    className="bg-zinc-800/80 hover:bg-zinc-800 text-zinc-300 font-medium text-xs border border-zinc-700/60 rounded-xl"
-                                    startContent={<Icon icon="solar:settings-minimalistic-bold-duotone" width={16} />}
-                                    endContent={<Icon icon="solar:alt-arrow-down-bold" width={14} />}
-                                >
-                                    Columnas
-                                </Button>
-                            </DropdownTrigger>
-                            <DropdownMenu
-                                disallowEmptySelection
-                                aria-label="Column Visibility Options"
-                                closeOnSelect={false}
-                                selectedKeys={visibleColumns}
-                                selectionMode="multiple"
-                                onSelectionChange={setVisibleColumns}
-                                classNames={{
-                                    base: "bg-zinc-900 border border-zinc-800 text-white rounded-xl shadow-xl",
-                                }}
-                            >
-                                {columns.map((column) => (
-                                    <DropdownItem key={column.uid} className="capitalize text-zinc-300 focus:bg-zinc-800">
-                                        {capitalize(column.name)}
-                                    </DropdownItem>
-                                ))}
-                            </DropdownMenu>
-                        </Dropdown> */}
-
-                        <Button
-                            color="success"
-                            className="bg-lime-500 hover:bg-lime-400 text-zinc-950 font-bold text-xs shadow-md shadow-lime-950/40 rounded-xl"
-                            startContent={<Icon icon="solar:add-circle-bold" width={18} />}
-                            onPress={handleCreateNew}
+                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
                         >
-                            Nuevo Lugar
-                        </Button>
+                            <ArrowPathIcon className="w-3.5 h-3.5 text-stone-400" />
+                            <span>Restablecer</span>
+                        </button>
+                    )}
+
+                    <button
+                        type="button"
+                        onClick={handleCreateNew}
+                        className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-stone-100 hover:bg-white text-stone-900 text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+                    >
+                        <PlusIcon className="w-4 h-4 stroke-[2.5]" />
+                        <span>Nuevo punto de venta</span>
+                    </button>
+                </div>
+            </div>
+
+            {/* 2. Key Operational Metrics Strip (Divided Hairlines - Lead Figure First) */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/10 rounded-xl overflow-hidden border border-white/10">
+                {/* Metric 1: Total Registrados */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Total registrados
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight tabular-nums font-mono">
+                            {stats.totalLugares}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400 tabular-nums">
+                            {stats.totalLugares === 1 ? 'ubicación configurada' : 'ubicaciones configuradas'} en el sistema
+                        </p>
                     </div>
                 </div>
-            </section>
 
-            {/* DUAL PRESENTATION VIEW LAYER (TABLE / GRID) */}
-            <section className="gsap-data-content w-full">
-                {viewMode === "table" ? (
-                    <div className="rounded-2xl border border-zinc-800/80 bg-zinc-900/70 backdrop-blur-xl overflow-hidden shadow-2xl">
-                        <Table
-                            isHeaderSticky
-                            aria-label="Tabla de lugares de venta"
-                            classNames={{
-                                base: "max-h-[500px]",
-                                table: "min-w-full",
-                                wrapper: "bg-transparent shadow-none p-0",
-                                th: "bg-zinc-900/90 text-zinc-400 font-semibold text-xs tracking-wider border-b border-zinc-800/80 py-3.5 px-4",
-                                td: "py-3 px-4 border-b border-zinc-800/40 text-white",
-                                tr: "hover:bg-zinc-800/40 transition-colors",
+                {/* Metric 2: Puntos Activos */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Puntos operativos
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-emerald-400 tracking-tight tabular-nums font-mono">
+                            {stats.activosCount}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400 tabular-nums">
+                            <span className="font-semibold text-stone-200">{stats.porcentajeActivos}%</span> habilitados para registrar órdenes
+                        </p>
+                    </div>
+                </div>
+
+                {/* Metric 3: Puntos Inactivos */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Fuera de servicio
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className={cn(
+                            'text-2xl sm:text-3xl font-bold tracking-tight tabular-nums font-mono',
+                            stats.inactivosCount > 0 ? 'text-amber-400' : 'text-stone-300'
+                        )}>
+                            {stats.inactivosCount}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400">
+                            pausados temporalmente o en ajuste
+                        </p>
+                    </div>
+                </div>
+
+                {/* Metric 4: Catálogo Vinculado */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Catálogo vinculado
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-stone-100 tracking-tight tabular-nums font-mono">
+                            {stats.totalProductos}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400">
+                            artículos distribuidos entre los puntos
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            {/* 3. Search & Compound Filters Toolbar */}
+            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                {/* Search Bar */}
+                <div className="relative flex-1 min-w-60 max-w-md">
+                    <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-500" />
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => {
+                            setSearchQuery(e.target.value);
+                            setPage(1);
+                        }}
+                        placeholder="Buscar por nombre o ID de punto de venta..."
+                        className="w-full h-9 pl-9 pr-8 bg-stone-900 border border-stone-800 hover:border-stone-700 focus:border-stone-600 rounded-lg text-xs text-stone-100 placeholder:text-stone-500 focus:outline-hidden transition-colors"
+                    />
+                    {searchQuery && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setPage(1);
                             }}
-                            selectedKeys={selectedKeys}
-                            selectionMode="multiple"
-                            sortDescriptor={sortDescriptor}
-                            onSelectionChange={setSelectedKeys}
-                            onSortChange={setSortDescriptor}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
+                            aria-label="Limpiar búsqueda"
                         >
-                            <TableHeader columns={headerColumns}>
-                                {(column) => (
-                                    <TableColumn
-                                        key={column.uid}
-                                        align={column.uid === "actions" ? "end" : "start"}
-                                        allowsSorting={column.sortable}
+                            <XMarkIcon className="w-3.5 h-3.5" />
+                        </button>
+                    )}
+                </div>
+
+                {/* Filter Controls */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                    {/* Status Filter Menu */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton
+                            className="h-9 border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer"
+                            aria-label="Filtrar por estado"
+                        >
+                            <FunnelIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                            <span>
+                                {statusFilter === 'all'
+                                    ? 'Todos los estados'
+                                    : statusFilter === 'active'
+                                        ? 'Solo activos'
+                                        : 'Solo inactivos'}
+                            </span>
+                            <ChevronDownIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                        </MenuButton>
+
+                        <MenuItems className="absolute right-0 z-30 mt-1 w-44 origin-top-right rounded-xl border border-stone-800 bg-stone-900 py-1.5 shadow-2xl focus:outline-hidden text-xs">
+                            <MenuItem>
+                                {({ focus }) => (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setStatusFilter('all');
+                                            setPage(1);
+                                        }}
+                                        className={cn(
+                                            'w-full text-left px-3.5 py-2 transition-colors cursor-pointer flex items-center justify-between',
+                                            focus ? 'bg-stone-800 text-stone-100' : 'text-stone-300',
+                                            statusFilter === 'all' && 'font-semibold text-emerald-400'
+                                        )}
                                     >
-                                        {column.name}
-                                    </TableColumn>
+                                        <span>Todos los estados</span>
+                                        {statusFilter === 'all' && <CheckCircleIcon className="w-4 h-4" />}
+                                    </button>
                                 )}
-                            </TableHeader>
-                            <TableBody
-                                items={sortedItems}
-                                emptyContent={
-                                    <div className="py-12 flex flex-col items-center justify-center text-center space-y-3">
-                                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-800/80 text-zinc-500">
-                                            <Icon icon="solar:shop-2-linear" width={28} />
-                                        </div>
-                                        <p className="text-zinc-400 font-medium text-sm">No se encontraron lugares de venta</p>
-                                        <p className="text-zinc-500 text-xs max-w-sm">Prueba ajustando el filtro de búsqueda o crea una nueva ubicación comercial.</p>
-                                    </div>
-                                }
-                            >
-                                {(item) => (
-                                    <TableRow key={item.id}>
-                                        {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
-                                    </TableRow>
+                            </MenuItem>
+                            <MenuItem>
+                                {({ focus }) => (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setStatusFilter('active');
+                                            setPage(1);
+                                        }}
+                                        className={cn(
+                                            'w-full text-left px-3.5 py-2 transition-colors cursor-pointer flex items-center justify-between',
+                                            focus ? 'bg-stone-800 text-stone-100' : 'text-stone-300',
+                                            statusFilter === 'active' && 'font-semibold text-emerald-400'
+                                        )}
+                                    >
+                                        <span>Solo activos</span>
+                                        {statusFilter === 'active' && <CheckCircleIcon className="w-4 h-4" />}
+                                    </button>
                                 )}
-                            </TableBody>
-                        </Table>
+                            </MenuItem>
+                            <MenuItem>
+                                {({ focus }) => (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setStatusFilter('inactive');
+                                            setPage(1);
+                                        }}
+                                        className={cn(
+                                            'w-full text-left px-3.5 py-2 transition-colors cursor-pointer flex items-center justify-between',
+                                            focus ? 'bg-stone-800 text-stone-100' : 'text-stone-300',
+                                            statusFilter === 'inactive' && 'font-semibold text-emerald-400'
+                                        )}
+                                    >
+                                        <span>Solo inactivos</span>
+                                        {statusFilter === 'inactive' && <CheckCircleIcon className="w-4 h-4" />}
+                                    </button>
+                                )}
+                            </MenuItem>
+                        </MenuItems>
+                    </Menu>
+
+                    {/* Sort Order Menu */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton
+                            className="h-9 border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer"
+                            aria-label="Ordenar lugares"
+                        >
+                            <span>
+                                {sortOption === 'nombre-asc'
+                                    ? 'Nombre (A - Z)'
+                                    : sortOption === 'nombre-desc'
+                                        ? 'Nombre (Z - A)'
+                                        : sortOption === 'productos-desc'
+                                            ? 'Más productos'
+                                            : sortOption === 'productos-asc'
+                                                ? 'Menos productos'
+                                                : 'Activos primero'}
+                            </span>
+                            <ChevronDownIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                        </MenuButton>
+
+                        <MenuItems className="absolute right-0 z-30 mt-1 w-48 origin-top-right rounded-xl border border-stone-800 bg-stone-900 py-1.5 shadow-2xl focus:outline-hidden text-xs">
+                            {[
+                                { key: 'nombre-asc', label: 'Nombre (A - Z)' },
+                                { key: 'nombre-desc', label: 'Nombre (Z - A)' },
+                                { key: 'productos-desc', label: 'Más productos' },
+                                { key: 'productos-asc', label: 'Menos productos' },
+                                { key: 'estado-asc', label: 'Activos primero' },
+                            ].map((opt) => (
+                                <MenuItem key={opt.key}>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => setSortOption(opt.key as SortOption)}
+                                            className={cn(
+                                                'w-full text-left px-3.5 py-2 transition-colors cursor-pointer flex items-center justify-between',
+                                                focus ? 'bg-stone-800 text-stone-100' : 'text-stone-300',
+                                                sortOption === opt.key && 'font-semibold text-emerald-400'
+                                            )}
+                                        >
+                                            <span>{opt.label}</span>
+                                            {sortOption === opt.key && <CheckCircleIcon className="w-4 h-4" />}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                            ))}
+                        </MenuItems>
+                    </Menu>
+
+                    {/* View Switcher (Table vs Grid) */}
+                    <div className="flex items-center border border-stone-800 bg-stone-900 rounded-lg p-0.5">
+                        <button
+                            type="button"
+                            onClick={() => setViewMode('table')}
+                            title="Vista en tabla"
+                            className={cn(
+                                'p-1.5 rounded-md transition-colors cursor-pointer',
+                                viewMode === 'table'
+                                    ? 'bg-stone-800 text-stone-100'
+                                    : 'text-stone-400 hover:text-stone-200'
+                            )}
+                        >
+                            <ListBulletIcon className="w-4 h-4" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setViewMode('grid')}
+                            title="Vista en cuadrícula"
+                            className={cn(
+                                'p-1.5 rounded-md transition-colors cursor-pointer',
+                                viewMode === 'grid'
+                                    ? 'bg-stone-800 text-stone-100'
+                                    : 'text-stone-400 hover:text-stone-200'
+                            )}
+                        >
+                            <Squares2X2Icon className="w-4 h-4" />
+                        </button>
                     </div>
-                ) : (
-                    /* CARD GRID VIEW MODE */
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {sortedItems.length === 0 ? (
-                            <div className="col-span-full py-12 flex flex-col items-center justify-center bg-zinc-900/60 border border-zinc-800/80 rounded-2xl text-center space-y-3">
-                                <Icon icon="solar:shop-2-linear" className="text-zinc-500" width={32} />
-                                <p className="text-zinc-400 font-medium">No hay lugares para mostrar</p>
-                            </div>
-                        ) : (
-                            sortedItems.map((lugar) => (
+
+                    {/* Count tag */}
+                    <div className="h-9 px-3 rounded-lg border border-stone-800 bg-stone-900/60 text-stone-400 text-xs font-medium inline-flex items-center tabular-nums">
+                        {filteredAndSortedItems.length} {filteredAndSortedItems.length === 1 ? 'punto' : 'puntos'}
+                    </div>
+                </div>
+            </div>
+
+            {/* 4. Main Operational Data View (Table vs Cards) */}
+            {viewMode === 'table' ? (
+                <div className="rounded-xl border border-stone-800 bg-stone-900/60 overflow-hidden shadow-xs">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr className="border-b border-stone-800 bg-stone-950/90 text-stone-400 text-[11px] font-semibold uppercase tracking-wider">
+                                    <th className="py-3 px-4">Punto de venta</th>
+                                    <th className="py-3 px-4">Identificador</th>
+                                    <th className="py-3 px-4">Estado</th>
+                                    <th className="py-3 px-4">Catálogo vinculado</th>
+                                    <th className="py-3 px-4 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+
+                            <tbody className="divide-y divide-stone-800/60">
+                                {paginatedItems.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={5} className="py-16 text-center text-stone-400 space-y-2">
+                                            <BuildingStorefrontIcon className="w-9 h-9 mx-auto text-stone-600 stroke-1" />
+                                            <p className="text-sm font-semibold text-stone-200">
+                                                No se encontraron puntos de venta
+                                            </p>
+                                            <p className="text-xs text-stone-500 max-w-sm mx-auto">
+                                                {searchQuery
+                                                    ? 'No hay resultados que coincidan con tu búsqueda. Prueba con otros términos.'
+                                                    : 'No hay puntos registrados aún. Puedes registrar el primero haciendo clic en "Nuevo punto de venta".'}
+                                            </p>
+                                            {searchQuery && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setSearchQuery('');
+                                                        setStatusFilter('all');
+                                                    }}
+                                                    className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs text-stone-300 hover:text-white border border-stone-800 bg-stone-900 rounded-lg transition-colors cursor-pointer"
+                                                >
+                                                    <ArrowPathIcon className="w-3.5 h-3.5 text-stone-400" />
+                                                    <span>Limpiar filtros</span>
+                                                </button>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    paginatedItems.map((lugar) => {
+                                        const prodCount = lugar.productos?.length || 0;
+                                        const shortId = lugar.id.length > 12 ? lugar.id.slice(0, 8) + '...' : lugar.id;
+
+                                        return (
+                                            <tr key={lugar.id} className="hover:bg-stone-800/30 transition-colors">
+                                                {/* 1. Punto de Venta */}
+                                                <td className="py-3.5 px-4 align-middle">
+                                                    <div className="flex items-center gap-3">
+                                                        {lugar.imagen ? (
+                                                            <img
+                                                                src={lugar.imagen}
+                                                                alt={lugar.nombre}
+                                                                className="h-10 w-10 rounded-lg object-cover border border-stone-800 bg-stone-950 shrink-0"
+                                                            />
+                                                        ) : (
+                                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-stone-800 border border-stone-700/60 text-stone-200 font-semibold text-sm">
+                                                                {lugar.nombre.charAt(0).toUpperCase()}
+                                                            </div>
+                                                        )}
+                                                        <div className="min-w-0">
+                                                            <span className="block font-semibold text-stone-100 text-sm truncate">
+                                                                {lugar.nombre}
+                                                            </span>
+                                                            <span className="text-[11px] text-stone-500">
+                                                                Ubicación comercial
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                {/* 2. Identificador */}
+                                                <td className="py-3.5 px-4 align-middle">
+                                                    <div className="inline-flex items-center gap-1.5 font-mono text-xs text-stone-400 bg-stone-950 px-2 py-1 rounded border border-stone-800">
+                                                        <span>#{shortId}</span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleCopyId(lugar.id)}
+                                                            title="Copiar ID completo"
+                                                            className="text-stone-500 hover:text-stone-300 transition-colors cursor-pointer"
+                                                        >
+                                                            {copiedId === lugar.id ? (
+                                                                <ClipboardDocumentCheckIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                                            ) : (
+                                                                <DocumentDuplicateIcon className="w-3.5 h-3.5" />
+                                                            )}
+                                                        </button>
+                                                    </div>
+                                                </td>
+
+                                                {/* 3. Estado */}
+                                                <td className="py-3.5 px-4 align-middle">
+                                                    {lugar.activo ? (
+                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-950/40 border border-emerald-800/50 text-emerald-300">
+                                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                            Activo
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-900 border border-stone-800 text-stone-400">
+                                                            <span className="w-1.5 h-1.5 rounded-full bg-stone-500"></span>
+                                                            Inactivo
+                                                        </span>
+                                                    )}
+                                                </td>
+
+                                                {/* 4. Catálogo vinculado */}
+                                                <td className="py-3.5 px-4 align-middle">
+                                                    <div className="flex items-center gap-2 text-stone-300">
+                                                        <ShoppingBagIcon className="w-4 h-4 text-stone-500 shrink-0" />
+                                                        <span className="tabular-nums font-mono font-medium text-stone-200">
+                                                            {prodCount}
+                                                        </span>
+                                                        <span className="text-stone-500 text-xs">
+                                                            {prodCount === 1 ? 'producto' : 'productos'}
+                                                        </span>
+                                                    </div>
+                                                </td>
+
+                                                {/* 5. Acciones */}
+                                                <td className="py-3.5 px-4 align-middle text-right">
+                                                    <div className="flex items-center justify-end gap-1.5">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleEditLugar(lugar.id)}
+                                                            title="Editar punto de venta"
+                                                            className="px-2.5 py-1.5 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                                                        >
+                                                            <PencilSquareIcon className="w-3.5 h-3.5 text-stone-400" />
+                                                            <span>Editar</span>
+                                                        </button>
+
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDeleteLugar(lugar.id)}
+                                                            title="Eliminar punto de venta"
+                                                            className="p-1.5 rounded-lg border border-stone-800 hover:border-rose-900/50 bg-stone-900 hover:bg-rose-950/40 text-stone-400 hover:text-rose-300 transition-colors cursor-pointer"
+                                                        >
+                                                            <TrashIcon className="w-3.5 h-3.5" />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            ) : (
+                /* Grid View Mode */
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {paginatedItems.length === 0 ? (
+                        <div className="col-span-full py-16 text-center text-stone-400 bg-stone-900/40 border border-stone-800 rounded-xl space-y-2">
+                            <BuildingStorefrontIcon className="w-9 h-9 mx-auto text-stone-600 stroke-1" />
+                            <p className="text-sm font-semibold text-stone-200">
+                                No se encontraron puntos de venta
+                            </p>
+                            <p className="text-xs text-stone-500 max-w-sm mx-auto">
+                                Prueba ajustando los términos de búsqueda o filtros.
+                            </p>
+                        </div>
+                    ) : (
+                        paginatedItems.map((lugar) => {
+                            const prodCount = lugar.productos?.length || 0;
+                            const shortId = lugar.id.length > 12 ? lugar.id.slice(0, 8) + '...' : lugar.id;
+
+                            return (
                                 <div
                                     key={lugar.id}
-                                    className="bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-5 rounded-2xl shadow-xl flex flex-col justify-between hover:border-lime-500/40 hover:scale-[1.01] transition-all duration-300 group"
+                                    className="bg-stone-900/80 border border-stone-800 hover:border-stone-700 rounded-xl p-5 transition-colors flex flex-col justify-between space-y-4"
                                 >
                                     <div className="flex items-start justify-between gap-3">
-                                        <div className="flex items-center gap-3">
+                                        <div className="flex items-center gap-3 min-w-0">
                                             {lugar.imagen ? (
                                                 <img
                                                     src={lugar.imagen}
                                                     alt={lugar.nombre}
-                                                    className="h-11 w-11 shrink-0 rounded-xl object-cover border border-zinc-700/60 bg-zinc-800"
+                                                    className="h-11 w-11 rounded-lg object-cover border border-stone-800 bg-stone-950 shrink-0"
                                                 />
                                             ) : (
-                                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-lime-500/20 to-teal-600/10 border border-lime-500/30 text-lime-400 font-bold text-lg">
+                                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-stone-800 border border-stone-700/60 text-stone-200 font-semibold text-base">
                                                     {lugar.nombre.charAt(0).toUpperCase()}
                                                 </div>
                                             )}
-                                            <div className="flex flex-col">
-                                                <h3 className="font-bold text-white text-base group-hover:text-lime-300 transition-colors">
+                                            <div className="min-w-0">
+                                                <h3 className="font-semibold text-stone-100 text-sm truncate">
                                                     {lugar.nombre}
                                                 </h3>
-                                                <span className="font-mono text-xs text-zinc-400">ID: #{lugar.id}</span>
+                                                <span className="font-mono text-[11px] text-stone-500">
+                                                    #{shortId}
+                                                </span>
                                             </div>
                                         </div>
 
                                         {lugar.activo ? (
-                                            <span className="flex items-center gap-1.5 bg-lime-500/15 border border-lime-500/30 px-2.5 py-1 rounded-full text-lime-300 font-medium text-xs">
-                                                <span className="relative flex h-2 w-2">
-                                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-lime-400 opacity-75"></span>
-                                                    <span className="relative inline-flex rounded-full h-2 w-2 bg-lime-500"></span>
-                                                </span>
+                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-950/40 border border-emerald-800/50 text-emerald-300 shrink-0">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                                 Activo
                                             </span>
                                         ) : (
-                                            <span className="flex items-center gap-1.5 bg-rose-500/15 border border-rose-500/30 px-2.5 py-1 rounded-full text-rose-300 font-medium text-xs">
-                                                <span className="inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-stone-900 border border-stone-800 text-stone-400 shrink-0">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-stone-500"></span>
                                                 Inactivo
                                             </span>
                                         )}
                                     </div>
 
-                                    <div className="mt-6 pt-4 border-t border-zinc-800/60 flex items-center justify-between">
-                                        <span className="text-xs text-zinc-400">Ubicación comercial</span>
-                                        <div className="flex items-center gap-2">
-                                            <Button
-                                                size="sm"
-                                                variant="flat"
-                                                className="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold rounded-lg"
-                                                startContent={<Icon icon="solar:pen-bold" width={14} />}
-                                                onPress={() => handleEditLugar(lugar.id)}
+                                    {/* Sub-strip with Catalog info */}
+                                    <div className="rounded-lg border border-stone-800/80 bg-stone-950/50 px-3.5 py-2.5 flex items-center justify-between text-xs">
+                                        <span className="text-stone-400">Catálogo asignado:</span>
+                                        <div className="flex items-center gap-1.5">
+                                            <ShoppingBagIcon className="w-3.5 h-3.5 text-stone-500" />
+                                            <span className="font-mono font-semibold text-stone-200 tabular-nums">
+                                                {prodCount}
+                                            </span>
+                                            <span className="text-stone-500 text-[11px]">
+                                                {prodCount === 1 ? 'ítem' : 'ítems'}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {/* Action Buttons */}
+                                    <div className="pt-2 border-t border-stone-800/60 flex items-center justify-between">
+                                        <button
+                                            type="button"
+                                            onClick={() => handleCopyId(lugar.id)}
+                                            className="text-[11px] font-mono text-stone-500 hover:text-stone-300 transition-colors inline-flex items-center gap-1 cursor-pointer"
+                                        >
+                                            {copiedId === lugar.id ? (
+                                                <>
+                                                    <ClipboardDocumentCheckIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                                    <span className="text-emerald-400">ID copiado</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <DocumentDuplicateIcon className="w-3.5 h-3.5" />
+                                                    <span>Copiar ID</span>
+                                                </>
+                                            )}
+                                        </button>
+
+                                        <div className="flex items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleEditLugar(lugar.id)}
+                                                className="px-2.5 py-1.5 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs transition-colors inline-flex items-center gap-1 cursor-pointer"
                                             >
-                                                Editar
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="flat"
-                                                className="bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 text-xs font-semibold rounded-lg"
-                                                startContent={<Icon icon="solar:trash-bin-trash-bold" width={14} />}
-                                                onPress={() => handleDeleteLugar(lugar.id)}
+                                                <PencilSquareIcon className="w-3.5 h-3.5 text-stone-400" />
+                                                <span>Editar</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleDeleteLugar(lugar.id)}
+                                                className="p-1.5 rounded-lg border border-stone-800 hover:border-rose-900/50 bg-stone-900 hover:bg-rose-950/40 text-stone-400 hover:text-rose-300 transition-colors cursor-pointer"
+                                                title="Eliminar punto de venta"
                                             >
-                                                Eliminar
-                                            </Button>
+                                                <TrashIcon className="w-3.5 h-3.5" />
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
-                            ))
-                        )}
+                            );
+                        })
+                    )}
+                </div>
+            )}
+
+            {/* 5. Pagination & Footer Controls */}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-400 pt-2 border-t border-stone-800/60">
+                <div className="flex items-center gap-2">
+                    <span>Filas por página:</span>
+                    <select
+                        value={rowsPerPage}
+                        onChange={(e) => {
+                            setRowsPerPage(Number(e.target.value));
+                            setPage(1);
+                        }}
+                        className="h-8 bg-stone-900 border border-stone-800 rounded-md px-2 text-stone-200 text-xs focus:outline-hidden cursor-pointer"
+                    >
+                        <option value={6}>6</option>
+                        <option value={10}>10</option>
+                        <option value={20}>20</option>
+                        <option value={50}>50</option>
+                    </select>
+                    <span className="tabular-nums ml-2">
+                        {filteredAndSortedItems.length > 0
+                            ? `${(page - 1) * rowsPerPage + 1} - ${Math.min(page * rowsPerPage, filteredAndSortedItems.length)} de ${filteredAndSortedItems.length}`
+                            : '0 de 0'}
+                    </span>
+                </div>
+
+                {totalPages > 1 && (
+                    <div className="flex items-center gap-1.5">
+                        <button
+                            type="button"
+                            disabled={page === 1}
+                            onClick={() => setPage((p) => Math.max(1, p - 1))}
+                            className="p-1.5 rounded-md border border-stone-800 bg-stone-900 text-stone-400 hover:text-stone-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            aria-label="Página anterior"
+                        >
+                            <ChevronLeftIcon className="w-4 h-4" />
+                        </button>
+
+                        <div className="flex items-center gap-1 px-1 text-xs tabular-nums font-mono text-stone-300">
+                            <span>{page}</span>
+                            <span className="text-stone-600">/</span>
+                            <span>{totalPages}</span>
+                        </div>
+
+                        <button
+                            type="button"
+                            disabled={page === totalPages}
+                            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                            className="p-1.5 rounded-md border border-stone-800 bg-stone-900 text-stone-400 hover:text-stone-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            aria-label="Página siguiente"
+                        >
+                            <ChevronRightIcon className="w-4 h-4" />
+                        </button>
                     </div>
                 )}
-            </section>
-
-            {/* PAGINATION & FOOTER CONTROLS */}
-            <footer className="bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl px-5 py-4 rounded-2xl shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-400">
-                <div className="flex items-center gap-3">
-                    <span>
-                        Mostrando <strong className="text-white">{items.length}</strong> de{" "}
-                        <strong className="text-white">{filteredItems.length}</strong> lugares
-                    </span>
-
-                    <label className="hidden sm:flex items-center gap-1 text-zinc-400">
-                        Filas:
-                        <select
-                            className="bg-zinc-800 border border-zinc-700 text-white rounded-lg px-2 py-1 text-xs outline-none focus:border-lime-500"
-                            value={rowsPerPage}
-                            onChange={onRowsPerPageChange}
-                        >
-                            <option value="6">6</option>
-                            <option value="12">12</option>
-                            <option value="24">24</option>
-                        </select>
-                    </label>
-                </div>
-
-                <Pagination
-                    isCompact
-                    showControls
-                    showShadow
-                    color="success"
-                    page={page}
-                    total={pages}
-                    onChange={setPage}
-                    classNames={{
-                        wrapper: "gap-1",
-                        item: "bg-zinc-800/80 text-zinc-300 hover:bg-zinc-700 rounded-lg text-xs font-semibold",
-                        cursor: "bg-lime-500 text-zinc-950 font-bold rounded-lg shadow-md shadow-lime-950/40",
-                    }}
-                />
-
-                <div className="flex items-center gap-2">
-                    <Button
-                        isDisabled={page === 1}
-                        size="sm"
-                        variant="flat"
-                        className="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-lg"
-                        onPress={onPreviousPage}
-                    >
-                        Anterior
-                    </Button>
-                    <Button
-                        isDisabled={page === pages}
-                        size="sm"
-                        variant="flat"
-                        className="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-lg"
-                        onPress={onNextPage}
-                    >
-                        Siguiente
-                    </Button>
-                </div>
-            </footer>
+            </div>
         </div>
     );
-};
-
-export default TableLugar;
+}

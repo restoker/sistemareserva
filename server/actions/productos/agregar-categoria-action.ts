@@ -20,7 +20,7 @@ export const agregarCategoriaProductAction = actionClient
 
                 await db.update(categoriaProducto).set({
                     ...(nombre && { nombre: nombre.toLowerCase() }),
-                    ...(activo && { activo }),
+                    ...(typeof activo === 'boolean' && { activo }),
                 }).where(eq(categoriaProducto.id, id));
 
                 revalidatePath('/dashboard/market/categorias');

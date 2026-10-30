@@ -1,729 +1,981 @@
 'use client';
 
-import React, { useRef, useState, useMemo, useCallback } from "react";
-import type { SVGProps } from "react";
-import type { Selection, SortDescriptor } from "@heroui/react";
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { cn, useDisclosure } from '@heroui/react';
 import {
-    Table,
-    TableHeader,
-    TableColumn,
-    TableBody,
-    TableRow,
-    TableCell,
-    Button,
-    DropdownTrigger,
-    Dropdown,
-    DropdownMenu,
-    DropdownItem,
-    Pagination,
-    Input,
-    Chip,
-    Tooltip,
-    useDisclosure,
-} from "@heroui/react";
-import { useGSAP } from "@gsap/react";
-import gsap from "gsap";
-import { Icon } from "@iconify/react";
-import { useRouter } from "next/navigation";
-import { CategoriaProducto } from "@/interfaces";
-import ModalNewCategoryForm from "./ModalNewCategoryForm";
-import ModalDeleteCategoria from "./ModalDeleteCategoria";
-import { categoryStore } from "@/store/categoryStore";
+    Menu,
+    MenuButton,
+    MenuItem,
+    MenuItems,
+} from '@headlessui/react';
+import {
+    TagIcon,
+    PlusIcon,
+    MagnifyingGlassIcon,
+    XMarkIcon,
+    FunnelIcon,
+    ChevronDownIcon,
+    ChevronLeftIcon,
+    ChevronRightIcon,
+    ArrowPathIcon,
+    ListBulletIcon,
+    Squares2X2Icon,
+    PencilSquareIcon,
+    TrashIcon,
+    ShoppingBagIcon,
+    CheckCircleIcon,
+    ClipboardDocumentCheckIcon,
+    DocumentDuplicateIcon,
+    ArrowTopRightOnSquareIcon,
+    ArchiveBoxXMarkIcon,
+} from '@heroicons/react/24/outline';
+import { useRouter } from 'next/navigation';
+import { categoryStore } from '@/store/categoryStore';
+import { CategoriaProducto } from '@/interfaces';
+import ModalNewCategoryForm from './ModalNewCategoryForm';
+import ModalDeleteCategoria from './ModalDeleteCategoria';
 
-gsap.registerPlugin(useGSAP);
-
-export type IconSvgProps = SVGProps<SVGSVGElement> & {
-    size?: number;
-};
-
-export const columns = [
-    { name: "CATEGORÍA", uid: "nombre", sortable: true },
-    { name: "CÓDIGO", uid: "id" },
-    { name: "ESTADO", uid: "estado", sortable: true },
-    { name: "ACCIONES", uid: "actions" },
-];
-
-export function capitalize(s: string) {
-    return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "";
+interface TableCategoriesProps {
+    categorias?: CategoriaProducto[];
 }
 
-const INITIAL_VISIBLE_COLUMNS = ["nombre", "id", "estado", "actions"];
+type StatusFilter = 'all' | 'active' | 'inactive';
+type ContentFilter = 'all' | 'with-products' | 'empty';
+type SortOption =
+    | 'nombre-asc'
+    | 'nombre-desc'
+    | 'productos-desc'
+    | 'productos-asc'
+    | 'estado-asc';
 
-export const statusFilterOptions = [
-    { name: "Todos", uid: "all" },
-    { name: "Activos", uid: "active" },
-    { name: "Inactivos", uid: "inactive" },
-];
-
-const TableCategories = ({ categorias }: { categorias: CategoriaProducto[] }) => {
-    const containerRef = useRef<HTMLDivElement>(null);
-    const hasAnimatedRef = useRef(false);
+export default function TableCategories({ categorias = [] }: TableCategoriesProps) {
     const router = useRouter();
     const { handleCategoryId, handleOpen } = categoryStore();
     const { isOpen, onOpen, onOpenChange, onClose } = useDisclosure();
 
-    const [filterValue, setFilterValue] = useState("");
-    const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
-    const [visibleColumns] = useState<Selection>(new Set(INITIAL_VISIBLE_COLUMNS));
-    const [statusFilter, setStatusFilter] = useState<string>("all");
-    const [rowsPerPage, setRowsPerPage] = useState(8);
-    const [viewMode, setViewMode] = useState<"table" | "grid">("table");
-    const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-        column: "nombre",
-        direction: "ascending",
-    });
-
+    // Filters, search & view state
+    const [searchQuery, setSearchQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+    const [contentFilter, setContentFilter] = useState<ContentFilter>('all');
+    const [sortOption, setSortOption] = useState<SortOption>('nombre-asc');
+    const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
+    const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [copiedId, setCopiedId] = useState<string | null>(null);
 
-    // Single-Execution Guarded GSAP Entrance Timeline
-    useGSAP(
-        () => {
-            if (hasAnimatedRef.current) return;
-            hasAnimatedRef.current = true;
+    // Operational Metrics calculation
+    const stats = useMemo(() => {
+        const totalCategorias = categorias.length;
+        const activosCount = categorias.filter((c) => Boolean(c.activo)).length;
+        const inactivosCount = totalCategorias - activosCount;
+        const porcentajeActivos = totalCategorias > 0 ? Math.round((activosCount / totalCategorias) * 100) : 0;
+        const totalProductos = categorias.reduce((acc, c) => acc + (c.productos?.length || 0), 0);
+        const sinProductosCount = categorias.filter((c) => (c.productos?.length || 0) === 0).length;
+        const promedioPorCategoria = totalCategorias > 0 ? (totalProductos / totalCategorias).toFixed(1) : '0';
 
-            const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-
-            tl.fromTo(
-                ".gsap-hero",
-                { opacity: 0, y: -15 },
-                { opacity: 1, y: 0, duration: 0.5 }
-            )
-                .fromTo(
-                    ".gsap-bento-card",
-                    { opacity: 0, y: 20, scale: 0.97 },
-                    {
-                        opacity: 1,
-                        y: 0,
-                        scale: 1,
-                        duration: 0.45,
-                        stagger: 0.08,
-                        ease: "back.out(1.2)",
-                    },
-                    "-=0.3"
-                )
-                .fromTo(
-                    ".gsap-toolbar",
-                    { opacity: 0, y: 15 },
-                    { opacity: 1, y: 0, duration: 0.4 },
-                    "-=0.25"
-                )
-                .fromTo(
-                    ".gsap-content",
-                    { opacity: 0, y: 15 },
-                    { opacity: 1, y: 0, duration: 0.4 },
-                    "-=0.2"
-                );
-        },
-        { scope: containerRef }
-    );
-
-
-    const hasSearchFilter = Boolean(filterValue);
-
-    const headerColumns = useMemo(() => {
-        if (visibleColumns === "all") return columns;
-        return columns.filter((column) => Array.from(visibleColumns).includes(column.uid));
-    }, [visibleColumns]);
-
-    const activeCount = useMemo(() => {
-        return categorias.filter((c) => c.activo).length;
+        return {
+            totalCategorias,
+            activosCount,
+            inactivosCount,
+            porcentajeActivos,
+            totalProductos,
+            sinProductosCount,
+            promedioPorCategoria,
+        };
     }, [categorias]);
 
-    const inactiveCount = useMemo(() => {
-        return categorias.filter((c) => !c.activo).length;
-    }, [categorias]);
+    // Filtering and sorting logic
+    const filteredAndSortedItems = useMemo(() => {
+        let result = [...categorias];
 
-    const filteredItems = useMemo(() => {
-        let filtered = [...categorias];
-
-        if (hasSearchFilter) {
-            const query = filterValue.toLowerCase();
-            filtered = filtered.filter(
-                (c) =>
-                    c.nombre.toLowerCase().includes(query) ||
-                    c.id.toLowerCase().includes(query)
-            );
-        }
-
-        if (statusFilter !== "all") {
-            filtered = filtered.filter((c) => {
-                if (statusFilter === "active") return c.activo;
-                if (statusFilter === "inactive") return !c.activo;
-                return true;
+        // Search query filter
+        if (searchQuery.trim()) {
+            const q = searchQuery.toLowerCase().trim();
+            result = result.filter((cat) => {
+                const nombre = (cat.nombre || '').toLowerCase();
+                const id = (cat.id || '').toLowerCase();
+                return nombre.includes(q) || id.includes(q);
             });
         }
 
-        return filtered;
-    }, [categorias, filterValue, statusFilter, hasSearchFilter]);
+        // Status filter
+        if (statusFilter === 'active') {
+            result = result.filter((cat) => Boolean(cat.activo));
+        } else if (statusFilter === 'inactive') {
+            result = result.filter((cat) => !Boolean(cat.activo));
+        }
 
-    const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
+        // Content filter (with or without products)
+        if (contentFilter === 'with-products') {
+            result = result.filter((cat) => (cat.productos?.length || 0) > 0);
+        } else if (contentFilter === 'empty') {
+            result = result.filter((cat) => (cat.productos?.length || 0) === 0);
+        }
 
-    const items = useMemo(() => {
-        const start = (page - 1) * rowsPerPage;
-        const end = start + rowsPerPage;
-        return filteredItems.slice(start, end);
-    }, [page, filteredItems, rowsPerPage]);
-
-    const sortedItems = useMemo(() => {
-        return [...items].sort((a: CategoriaProducto, b: CategoriaProducto) => {
-            const first = a[sortDescriptor.column as keyof CategoriaProducto] as string;
-            const second = b[sortDescriptor.column as keyof CategoriaProducto] as string;
-            const cmp = (first || "").localeCompare(second || "");
-
-            return sortDescriptor.direction === "descending" ? -cmp : cmp;
-        });
-    }, [sortDescriptor, items]);
-
-    const renderCell = useCallback(
-        (categoria: CategoriaProducto, columnKey: React.Key) => {
-            switch (columnKey) {
-                case "nombre":
-                    return (
-                        <div className="flex items-center gap-3 py-1">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-lime-500/20 to-teal-600/10 border border-lime-500/30 text-lime-400 font-bold">
-                                {categoria.nombre.charAt(0).toUpperCase()}
-                            </div>
-                            <div className="flex flex-col">
-                                <span className="font-medium text-white text-sm leading-tight capitalize">
-                                    {categoria.nombre}
-                                </span>
-                                <span className="font-mono text-xs text-zinc-500">
-                                    Catálogo de productos
-                                </span>
-                            </div>
-                        </div>
-                    );
-                case "id":
-                    return (
-                        <span className="font-mono text-xs text-zinc-400">
-                            #{String(categoria.id).slice(-8)}
-                        </span>
-                    );
-                case "estado":
-                    return (
-                        <Chip
-                            variant="flat"
-                            color={categoria.activo ? "success" : "danger"}
-                            size="sm"
-                            startContent={
-                                <Icon
-                                    icon={categoria.activo ? "solar:check-circle-bold-duotone" : "solar:close-circle-bold-duotone"}
-                                    width={14}
-                                    className="ml-1"
-                                />
-                            }
-                            classNames={{
-                                base: "h-7 px-2.5 bg-zinc-800/80 border border-zinc-700/60",
-                                content: "text-xs font-semibold tracking-wide",
-                            }}
-                        >
-                            {categoria.activo ? "Activo" : "Inactivo"}
-                        </Chip>
-                    );
-                case "actions":
-                    return (
-                        <div className="flex items-center justify-end gap-1">
-                            <Dropdown
-                                classNames={{
-                                    content: "bg-zinc-900/95 backdrop-blur-xl border border-zinc-800 shadow-2xl min-w-[170px] rounded-xl",
-                                }}
-                            >
-                                <DropdownTrigger>
-                                    <Button
-                                        isIconOnly
-                                        size="sm"
-                                        variant="flat"
-                                        className="bg-zinc-800/80 hover:bg-zinc-800 text-zinc-300 rounded-lg border border-zinc-700/60"
-                                    >
-                                        <Icon icon="solar:menu-dots-bold" width={18} />
-                                    </Button>
-                                </DropdownTrigger>
-                                <DropdownMenu
-                                    aria-label="Acciones de categoría"
-                                    classNames={{ base: "p-1.5" }}
-                                    itemClasses={{
-                                        base: "text-zinc-300 data-[hover=true]:text-white data-[hover=true]:bg-zinc-800 rounded-lg gap-2 px-3 py-2 text-xs font-medium",
-                                    }}
-                                >
-                                    <DropdownItem
-                                        key="edit"
-                                        startContent={<Icon icon="solar:pen-bold-duotone" width={18} className="text-lime-400" />}
-                                        onPress={() => {
-                                            router.push(`/dashboard/market/categorias/?id=${categoria.id}`);
-                                            onOpen();
-                                        }}
-                                    >
-                                        Editar categoría
-                                    </DropdownItem>
-                                    <DropdownItem
-                                        key="delete"
-                                        className="text-red-400 hover:text-red-300"
-                                        startContent={<Icon icon="solar:trash-bin-trash-bold-duotone" width={18} className="text-red-400" />}
-                                        onPress={() => {
-                                            handleCategoryId(categoria.id);
-                                            handleOpen(true);
-                                        }}
-                                    >
-                                        Eliminar categoría
-                                    </DropdownItem>
-                                </DropdownMenu>
-                            </Dropdown>
-                        </div>
-                    );
-                default:
-                    return null;
+        // Sorting
+        result.sort((a, b) => {
+            if (sortOption === 'nombre-asc') {
+                return a.nombre.localeCompare(b.nombre);
             }
-        },
-        [router, onOpen, handleCategoryId, handleOpen]
-    );
+            if (sortOption === 'nombre-desc') {
+                return b.nombre.localeCompare(a.nombre);
+            }
+            if (sortOption === 'productos-desc') {
+                return (b.productos?.length || 0) - (a.productos?.length || 0);
+            }
+            if (sortOption === 'productos-asc') {
+                return (a.productos?.length || 0) - (b.productos?.length || 0);
+            }
+            if (sortOption === 'estado-asc') {
+                return (b.activo ? 1 : 0) - (a.activo ? 1 : 0);
+            }
+            return 0;
+        });
 
-    const onNextPage = useCallback(() => {
-        if (page < pages) {
-            setPage(page + 1);
-        }
-    }, [page, pages]);
+        return result;
+    }, [categorias, searchQuery, statusFilter, contentFilter, sortOption]);
 
-    const onPreviousPage = useCallback(() => {
-        if (page > 1) {
-            setPage(page - 1);
-        }
-    }, [page]);
+    // Pagination calculations
+    const totalPages = Math.ceil(filteredAndSortedItems.length / rowsPerPage) || 1;
 
-    const onRowsPerPageChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
-        setRowsPerPage(Number(e.target.value));
-        setPage(1);
-    }, []);
-
-    const onSearchChange = useCallback((value?: string) => {
-        if (value) {
-            setFilterValue(value);
+    useEffect(() => {
+        if (page > totalPages) {
             setPage(1);
-        } else {
-            setFilterValue("");
         }
+    }, [page, totalPages]);
+
+    const paginatedItems = useMemo(() => {
+        const start = (page - 1) * rowsPerPage;
+        return filteredAndSortedItems.slice(start, start + rowsPerPage);
+    }, [filteredAndSortedItems, page, rowsPerPage]);
+
+    // Handlers
+    const handleEditCategory = useCallback((id: string) => {
+        router.push(`/dashboard/market/categorias/?id=${id}`);
+        onOpen();
+    }, [router, onOpen]);
+
+    const handleDeleteCategory = useCallback((id: string) => {
+        handleCategoryId(id);
+        handleOpen(true);
+    }, [handleCategoryId, handleOpen]);
+
+    const handleCopyId = useCallback((id: string) => {
+        navigator.clipboard.writeText(id);
+        setCopiedId(id);
+        setTimeout(() => setCopiedId(null), 2000);
     }, []);
 
-    const onClear = useCallback(() => {
-        setFilterValue("");
-        setPage(1);
-    }, []);
+    const handleViewProductsOfCategory = useCallback((categoriaNombre: string) => {
+        router.push(`/dashboard/market/products?search=${encodeURIComponent(categoriaNombre)}`);
+    }, [router]);
+
+    const hasActiveFilters =
+        searchQuery !== '' ||
+        statusFilter !== 'all' ||
+        contentFilter !== 'all' ||
+        sortOption !== 'nombre-asc';
 
     return (
-        <div ref={containerRef} className="w-full space-y-6">
+        <div className="w-full space-y-6 pb-12 font-sans">
+            {/* Modals */}
             <ModalDeleteCategoria />
             <ModalNewCategoryForm isOpen={isOpen} onOpenChange={onOpenChange} onClose={onClose} />
 
-            {/* HERO HEADER SECTION - Compact & Refined Header matching TablaListaDeVentas.tsx */}
-            <header className="gsap-hero relative overflow-hidden rounded-2xl bg-linear-to-b from-zinc-900 via-zinc-900/90 to-zinc-950 p-5 sm:p-6 border border-zinc-800/80 shadow-xl">
-                {/* Ambient Radial Glow */}
-                <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-lime-500/10 blur-3xl"></div>
-                <div className="pointer-events-none absolute -left-20 -bottom-20 h-56 w-56 rounded-full bg-teal-500/10 blur-3xl"></div>
-
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div className="max-w-3xl space-y-2.5">
-                        <div className="inline-flex items-center gap-2 rounded-full bg-lime-500/10 px-2.5 py-0.5 border border-lime-500/20 text-xs font-semibold text-lime-400">
-                            <Icon icon="solar:folder-with-files-bold-duotone" width={15} />
-                            Registro &amp; Catálogo de Productos
-                        </div>
-
-                        <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-white leading-tight">
-                            Categorías &amp; Clasificación de <span className="bg-linear-to-r from-lime-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">Productos</span>
-                        </h1>
-
-                        <p className="text-zinc-400 text-xs sm:text-sm max-w-xl font-normal leading-relaxed">
-                            Organización estratégica del inventario. Clasifica, gestiona y visualiza la estructura de productos de tu negocio.
-                        </p>
-                    </div>
-
-                    <div className="shrink-0 pt-1 md:pt-0">
-                        <Button
-                            size="md"
-                            className="bg-linear-to-r from-lime-500 to-teal-600 text-zinc-950 font-bold shadow-md shadow-lime-950/40 hover:brightness-110 transition-all rounded-xl text-xs"
-                            startContent={<Icon icon="solar:add-circle-bold-duotone" width={18} className="text-zinc-950" />}
-                            onPress={onOpen}
-                        >
-                            Crear Categoría
-                        </Button>
-                    </div>
-                </div>
-            </header>
-
-            {/* GAPLESS BENTO METRICS GRID (grid-flow-dense) */}
-            <section className="gsap-bento-grid grid grid-cols-12 grid-flow-dense gap-4 sm:gap-6">
-                {/* Bento Card 1: Total Categorías */}
-                <div className="gsap-bento-card col-span-12 sm:col-span-6 md:col-span-3 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-lime-500/30 transition-all duration-300 group">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Total Categorías</span>
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime-500/10 text-lime-400 border border-lime-500/20 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:folder-with-files-bold-duotone" width={22} />
-                        </div>
-                    </div>
-                    <div className="mt-4 space-y-1">
-                        <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">{categorias.length}</div>
-                        <p className="text-xs text-zinc-400 flex items-center gap-1">
-                            <Icon icon="solar:check-read-bold-duotone" className="text-lime-400" width={16} />
-                            <span>Categorías registradas en sistema</span>
-                        </p>
-                    </div>
+            {/* 1. Header: Page Title and Scope */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-stone-800/80 pb-5">
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-100">
+                        Categorías de Productos
+                    </h1>
+                    <p className="mt-1.5 text-xs sm:text-sm text-stone-400 max-w-2xl leading-relaxed">
+                        Estructura de catálogo, agrupación comercial y distribución de productos para puntos de venta.
+                    </p>
                 </div>
 
-                {/* Bento Card 2: Categorías Activas */}
-                <div className="gsap-bento-card col-span-12 sm:col-span-6 md:col-span-3 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-teal-500/30 transition-all duration-300 group">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-teal-400">Estado Activo</span>
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/20 text-teal-300 border border-teal-500/30 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:check-circle-bold-duotone" width={22} />
-                        </div>
-                    </div>
-                    <div className="mt-4 space-y-1">
-                        <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">{activeCount}</div>
-                        <p className="text-xs text-zinc-400 flex items-center gap-1">
-                            <Icon icon="solar:chart-2-bold-duotone" className="text-teal-400" width={16} />
-                            <span>{categorias.length ? Math.round((activeCount / categorias.length) * 100) : 0}% Cobertura activa</span>
-                        </p>
-                    </div>
-                </div>
-
-                {/* Bento Card 3: Categorías Inactivas */}
-                <div className="gsap-bento-card col-span-12 sm:col-span-6 md:col-span-3 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-cyan-500/30 transition-all duration-300 group">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-cyan-400">En Pausa</span>
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:archive-bold-duotone" width={22} />
-                        </div>
-                    </div>
-                    <div className="mt-4 space-y-1">
-                        <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">{inactiveCount}</div>
-                        <p className="text-xs text-zinc-400 flex items-center gap-1">
-                            <Icon icon="solar:info-circle-bold-duotone" className="text-cyan-400" width={16} />
-                            <span>Categorías no visibles</span>
-                        </p>
-                    </div>
-                </div>
-
-                {/* Bento Card 4: Organización */}
-                <div className="gsap-bento-card col-span-12 sm:col-span-6 md:col-span-3 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-emerald-500/30 transition-all duration-300 group">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">Organización</span>
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:box-minimalistic-bold-duotone" width={22} />
-                        </div>
-                    </div>
-                    <div className="mt-4 space-y-1">
-                        <div className="text-sm font-bold text-white tracking-tight">Catálogo Optimizado</div>
-                        <p className="text-xs text-zinc-400 flex items-center gap-1">
-                            <Icon icon="solar:shield-check-bold-duotone" className="text-emerald-400" width={16} />
-                            <span>Listas para punto de venta</span>
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            {/* FILTER TOOLBAR & VIEW CONTROLS SECTION */}
-            <div className="gsap-toolbar bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-4 sm:p-5 rounded-2xl shadow-xl space-y-4">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    {/* Search Input */}
-                    <div className="flex-1 w-full lg:max-w-md">
-                        <Input
-                            isClearable
-                            className="w-full"
-                            classNames={{
-                                inputWrapper: "bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/60 focus-within:border-lime-500 text-white rounded-xl h-11",
-                                input: "text-white text-sm placeholder:text-zinc-500",
-                                clearButton: "text-zinc-400 hover:text-rose-400",
+                <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                    {hasActiveFilters && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setStatusFilter('all');
+                                setContentFilter('all');
+                                setSortOption('nombre-asc');
+                                setPage(1);
                             }}
-                            placeholder="Buscar categoría por nombre o código..."
-                            startContent={
-                                <Icon icon="solar:magnifer-linear" className="text-zinc-400 text-lg" />
-                            }
-                            value={filterValue}
-                            onClear={() => onClear()}
-                            onValueChange={onSearchChange}
-                        />
-                    </div>
+                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+                        >
+                            <ArrowPathIcon className="w-3.5 h-3.5 text-stone-400" />
+                            <span>Restablecer</span>
+                        </button>
+                    )}
 
-                    {/* Status Filter Pills */}
-                    <div className="flex flex-wrap items-center gap-1.5 bg-zinc-950/60 p-1.5 rounded-xl border border-zinc-800">
-                        {statusFilterOptions.map((opt) => (
+                    <button
+                        type="button"
+                        onClick={onOpen}
+                        className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-stone-100 hover:bg-white text-stone-900 text-xs font-semibold transition-colors cursor-pointer shadow-xs"
+                    >
+                        <PlusIcon className="w-4 h-4 stroke-[2.5]" />
+                        <span>Nueva categoría</span>
+                    </button>
+                </div>
+            </div>
+
+            {/* 2. Key Operational Metrics Strip (Divided Hairlines - Lead Figure First) */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/10 rounded-xl overflow-hidden border border-white/10">
+                {/* Metric 1: Total Categorías */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Total categorías
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight tabular-nums font-mono">
+                            {stats.totalCategorias}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400 tabular-nums">
+                            <span className="font-semibold text-stone-200">{stats.activosCount}</span> activas en catálogo
+                        </p>
+                    </div>
+                </div>
+
+                {/* Metric 2: Productos Clasificados */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Productos asociados
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-stone-100 tracking-tight tabular-nums font-mono">
+                            {stats.totalProductos}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400">
+                            {stats.promedioPorCategoria} productos promedio por categoría
+                        </p>
+                    </div>
+                </div>
+
+                {/* Metric 3: Cobertura Operativa */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Cobertura activa
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-stone-100 tracking-tight tabular-nums font-mono">
+                            {stats.porcentajeActivos}%
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400">
+                            {stats.inactivosCount} {stats.inactivosCount === 1 ? 'categoría pausada' : 'categorías pausadas'}
+                        </p>
+                    </div>
+                </div>
+
+                {/* Metric 4: Categorías sin productos */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Categorías sin productos
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className={cn(
+                            'text-2xl sm:text-3xl font-bold tracking-tight tabular-nums font-mono',
+                            stats.sinProductosCount > 0 ? 'text-amber-400' : 'text-stone-300'
+                        )}>
+                            {stats.sinProductosCount}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400">
+                            {stats.sinProductosCount > 0 ? 'requieren asignar inventario' : 'todas tienen productos'}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            {/* 3. Search & Compound Filters Toolbar */}
+            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                {/* Search Bar */}
+                <div className="relative flex-1 min-w-60 max-w-md">
+                    <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-500" />
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => {
+                            setSearchQuery(e.target.value);
+                            setPage(1);
+                        }}
+                        placeholder="Buscar categoría por nombre o código..."
+                        className="w-full h-9 pl-9 pr-8 bg-stone-900 border border-stone-800 hover:border-stone-700 focus:border-stone-600 rounded-lg text-xs text-stone-100 placeholder:text-stone-500 focus:outline-hidden transition-colors"
+                    />
+                    {searchQuery && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setPage(1);
+                            }}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
+                            aria-label="Limpiar búsqueda"
+                        >
+                            <XMarkIcon className="w-3.5 h-3.5" />
+                        </button>
+                    )}
+                </div>
+
+                {/* Filter Controls */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                    {/* Status Filter Menu */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton
+                            className="h-9 border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer"
+                            aria-label="Filtrar por estado"
+                        >
+                            <FunnelIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                            <span>
+                                {statusFilter === 'all'
+                                    ? 'Todos los estados'
+                                    : statusFilter === 'active'
+                                    ? 'Solo activas'
+                                    : 'Solo inactivas'}
+                            </span>
+                            <ChevronDownIcon className="w-3 h-3 text-stone-500" />
+                        </MenuButton>
+                        <MenuItems
+                            transition
+                            className="absolute right-0 z-30 mt-1 w-44 origin-top-right rounded-lg bg-stone-900 border border-stone-800 p-1 shadow-xl focus:outline-hidden text-xs transition data-closed:scale-95 data-closed:opacity-0"
+                        >
+                            <MenuItem>
+                                {({ focus }) => (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setStatusFilter('all');
+                                            setPage(1);
+                                        }}
+                                        className={cn(
+                                            'w-full text-left px-2.5 py-1.5 rounded-md flex items-center justify-between cursor-pointer',
+                                            focus ? 'bg-stone-800 text-white' : 'text-stone-300',
+                                            statusFilter === 'all' && 'font-semibold text-white'
+                                        )}
+                                    >
+                                        <span>Todos los estados</span>
+                                        {statusFilter === 'all' && <CheckCircleIcon className="w-4 h-4 text-emerald-400" />}
+                                    </button>
+                                )}
+                            </MenuItem>
+                            <MenuItem>
+                                {({ focus }) => (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setStatusFilter('active');
+                                            setPage(1);
+                                        }}
+                                        className={cn(
+                                            'w-full text-left px-2.5 py-1.5 rounded-md flex items-center justify-between cursor-pointer',
+                                            focus ? 'bg-stone-800 text-white' : 'text-stone-300',
+                                            statusFilter === 'active' && 'font-semibold text-white'
+                                        )}
+                                    >
+                                        <span>Solo activas</span>
+                                        {statusFilter === 'active' && <CheckCircleIcon className="w-4 h-4 text-emerald-400" />}
+                                    </button>
+                                )}
+                            </MenuItem>
+                            <MenuItem>
+                                {({ focus }) => (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setStatusFilter('inactive');
+                                            setPage(1);
+                                        }}
+                                        className={cn(
+                                            'w-full text-left px-2.5 py-1.5 rounded-md flex items-center justify-between cursor-pointer',
+                                            focus ? 'bg-stone-800 text-white' : 'text-stone-300',
+                                            statusFilter === 'inactive' && 'font-semibold text-white'
+                                        )}
+                                    >
+                                        <span>Solo inactivas</span>
+                                        {statusFilter === 'inactive' && <CheckCircleIcon className="w-4 h-4 text-emerald-400" />}
+                                    </button>
+                                )}
+                            </MenuItem>
+                        </MenuItems>
+                    </Menu>
+
+                    {/* Content Filter Menu */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton
+                            className="h-9 border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer"
+                            aria-label="Filtrar por contenido"
+                        >
+                            <ShoppingBagIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                            <span>
+                                {contentFilter === 'all'
+                                    ? 'Todo contenido'
+                                    : contentFilter === 'with-products'
+                                    ? 'Con productos'
+                                    : 'Sin productos'}
+                            </span>
+                            <ChevronDownIcon className="w-3 h-3 text-stone-500" />
+                        </MenuButton>
+                        <MenuItems
+                            transition
+                            className="absolute right-0 z-30 mt-1 w-44 origin-top-right rounded-lg bg-stone-900 border border-stone-800 p-1 shadow-xl focus:outline-hidden text-xs transition data-closed:scale-95 data-closed:opacity-0"
+                        >
+                            <MenuItem>
+                                {({ focus }) => (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setContentFilter('all');
+                                            setPage(1);
+                                        }}
+                                        className={cn(
+                                            'w-full text-left px-2.5 py-1.5 rounded-md flex items-center justify-between cursor-pointer',
+                                            focus ? 'bg-stone-800 text-white' : 'text-stone-300',
+                                            contentFilter === 'all' && 'font-semibold text-white'
+                                        )}
+                                    >
+                                        <span>Todo contenido</span>
+                                        {contentFilter === 'all' && <CheckCircleIcon className="w-4 h-4 text-emerald-400" />}
+                                    </button>
+                                )}
+                            </MenuItem>
+                            <MenuItem>
+                                {({ focus }) => (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setContentFilter('with-products');
+                                            setPage(1);
+                                        }}
+                                        className={cn(
+                                            'w-full text-left px-2.5 py-1.5 rounded-md flex items-center justify-between cursor-pointer',
+                                            focus ? 'bg-stone-800 text-white' : 'text-stone-300',
+                                            contentFilter === 'with-products' && 'font-semibold text-white'
+                                        )}
+                                    >
+                                        <span>Con productos</span>
+                                        {contentFilter === 'with-products' && <CheckCircleIcon className="w-4 h-4 text-emerald-400" />}
+                                    </button>
+                                )}
+                            </MenuItem>
+                            <MenuItem>
+                                {({ focus }) => (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setContentFilter('empty');
+                                            setPage(1);
+                                        }}
+                                        className={cn(
+                                            'w-full text-left px-2.5 py-1.5 rounded-md flex items-center justify-between cursor-pointer',
+                                            focus ? 'bg-stone-800 text-white' : 'text-stone-300',
+                                            contentFilter === 'empty' && 'font-semibold text-white'
+                                        )}
+                                    >
+                                        <span>Sin productos (vacías)</span>
+                                        {contentFilter === 'empty' && <CheckCircleIcon className="w-4 h-4 text-emerald-400" />}
+                                    </button>
+                                )}
+                            </MenuItem>
+                        </MenuItems>
+                    </Menu>
+
+                    {/* Sort Menu */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton
+                            className="h-9 border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer"
+                            aria-label="Ordenar categorías"
+                        >
+                            <span>
+                                {sortOption === 'nombre-asc' && 'Nombre (A - Z)'}
+                                {sortOption === 'nombre-desc' && 'Nombre (Z - A)'}
+                                {sortOption === 'productos-desc' && 'Más productos'}
+                                {sortOption === 'productos-asc' && 'Menos productos'}
+                                {sortOption === 'estado-asc' && 'Activas primero'}
+                            </span>
+                            <ChevronDownIcon className="w-3 h-3 text-stone-500" />
+                        </MenuButton>
+                        <MenuItems
+                            transition
+                            className="absolute right-0 z-30 mt-1 w-48 origin-top-right rounded-lg bg-stone-900 border border-stone-800 p-1 shadow-xl focus:outline-hidden text-xs transition data-closed:scale-95 data-closed:opacity-0"
+                        >
+                            {[
+                                { key: 'nombre-asc', label: 'Nombre (A - Z)' },
+                                { key: 'nombre-desc', label: 'Nombre (Z - A)' },
+                                { key: 'productos-desc', label: 'Más productos' },
+                                { key: 'productos-asc', label: 'Menos productos' },
+                                { key: 'estado-asc', label: 'Activas primero' },
+                            ].map((opt) => (
+                                <MenuItem key={opt.key}>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => setSortOption(opt.key as SortOption)}
+                                            className={cn(
+                                                'w-full text-left px-2.5 py-1.5 rounded-md flex items-center justify-between cursor-pointer',
+                                                focus ? 'bg-stone-800 text-white' : 'text-stone-300',
+                                                sortOption === opt.key && 'font-semibold text-white'
+                                            )}
+                                        >
+                                            <span>{opt.label}</span>
+                                            {sortOption === opt.key && <CheckCircleIcon className="w-4 h-4 text-emerald-400" />}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                            ))}
+                        </MenuItems>
+                    </Menu>
+
+                    {/* View Switcher: Table vs Grid */}
+                    <div className="flex items-center rounded-lg border border-stone-800 bg-stone-900 p-0.5">
+                        <button
+                            type="button"
+                            onClick={() => setViewMode('table')}
+                            className={cn(
+                                'p-1.5 rounded-md transition-colors cursor-pointer',
+                                viewMode === 'table'
+                                    ? 'bg-stone-800 text-stone-100 shadow-xs'
+                                    : 'text-stone-400 hover:text-stone-200'
+                            )}
+                            title="Vista en tabla"
+                            aria-label="Vista en tabla"
+                        >
+                            <ListBulletIcon className="w-4 h-4" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setViewMode('grid')}
+                            className={cn(
+                                'p-1.5 rounded-md transition-colors cursor-pointer',
+                                viewMode === 'grid'
+                                    ? 'bg-stone-800 text-stone-100 shadow-xs'
+                                    : 'text-stone-400 hover:text-stone-200'
+                            )}
+                            title="Vista en cuadrícula"
+                            aria-label="Vista en cuadrícula"
+                        >
+                            <Squares2X2Icon className="w-4 h-4" />
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            {/* 4. Main Content Area */}
+            {filteredAndSortedItems.length === 0 ? (
+                /* Empty State */
+                <div className="rounded-xl border border-stone-800 bg-stone-900/50 p-12 text-center">
+                    <div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-stone-800/80 border border-stone-700/60 text-stone-400">
+                        <ArchiveBoxXMarkIcon className="w-6 h-6" />
+                    </div>
+                    <h3 className="mt-4 text-sm font-semibold text-stone-200">
+                        No se encontraron categorías
+                    </h3>
+                    <p className="mt-1 text-xs text-stone-400 max-w-sm mx-auto leading-relaxed">
+                        No hay registros que coincidan con los criterios de búsqueda o filtros aplicados.
+                    </p>
+                    {hasActiveFilters && (
+                        <div className="mt-4">
                             <button
-                                key={opt.uid}
+                                type="button"
                                 onClick={() => {
-                                    setStatusFilter(opt.uid);
+                                    setSearchQuery('');
+                                    setStatusFilter('all');
+                                    setContentFilter('all');
+                                    setSortOption('nombre-asc');
                                     setPage(1);
                                 }}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${statusFilter === opt.uid
-                                    ? "bg-lime-500 text-zinc-950 shadow-md shadow-lime-950/30"
-                                    : "text-zinc-400 hover:text-white"
-                                    }`}
+                                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-stone-700 bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-medium transition-colors cursor-pointer"
                             >
-                                {opt.name}
+                                <ArrowPathIcon className="w-3.5 h-3.5" />
+                                <span>Limpiar filtros</span>
                             </button>
-                        ))}
-                    </div>
+                        </div>
+                    )}
+                </div>
+            ) : viewMode === 'table' ? (
+                /* Table View */
+                <div className="border border-stone-800 rounded-xl overflow-hidden bg-stone-900/60 shadow-xs">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse">
+                            <thead>
+                                <tr className="border-b border-stone-800 bg-stone-900/90 text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                                    <th className="py-3 px-4">Categoría</th>
+                                    <th className="py-3 px-4">Identificador</th>
+                                    <th className="py-3 px-4 text-center">Productos Asociados</th>
+                                    <th className="py-3 px-4 text-center">Estado</th>
+                                    <th className="py-3 px-4 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-stone-800/70 text-xs">
+                                {paginatedItems.map((categoria) => {
+                                    const prodCount = categoria.productos?.length || 0;
+                                    const initial = categoria.nombre ? categoria.nombre.charAt(0).toUpperCase() : '?';
 
-                    {/* View Mode Toggle Switcher */}
-                    <div className="flex items-center gap-3 self-end lg:self-auto">
-                        <div className="flex items-center bg-zinc-950/60 p-1 rounded-xl border border-zinc-800">
-                            <Tooltip content="Vista de Tabla">
-                                <button
-                                    onClick={() => setViewMode("table")}
-                                    className={`p-2 rounded-lg transition-all ${viewMode === "table"
-                                        ? "bg-zinc-800 text-lime-400 shadow-inner"
-                                        : "text-zinc-400 hover:text-white"
-                                        }`}
-                                >
-                                    <Icon icon="solar:list-bold-duotone" width={18} />
-                                </button>
-                            </Tooltip>
-                            <Tooltip content="Vista de Tarjetas">
-                                <button
-                                    onClick={() => setViewMode("grid")}
-                                    className={`p-2 rounded-lg transition-all ${viewMode === "grid"
-                                        ? "bg-zinc-800 text-lime-400 shadow-inner"
-                                        : "text-zinc-400 hover:text-white"
-                                        }`}
-                                >
-                                    <Icon icon="solar:widget-5-bold-duotone" width={18} />
-                                </button>
-                            </Tooltip>
+                                    return (
+                                        <tr
+                                            key={categoria.id}
+                                            className="hover:bg-stone-800/40 transition-colors duration-150"
+                                        >
+                                            {/* Column: Categoría */}
+                                            <td className="py-3.5 px-4">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-stone-800 border border-stone-700/60 text-stone-200 font-bold text-sm select-none">
+                                                        {initial}
+                                                    </div>
+                                                    <div className="flex flex-col min-w-0">
+                                                        <span className="font-semibold text-stone-100 text-sm capitalize truncate">
+                                                            {categoria.nombre}
+                                                        </span>
+                                                        <span className="text-[11px] text-stone-500 font-normal truncate">
+                                                            {prodCount > 0
+                                                                ? `${prodCount} ${prodCount === 1 ? 'producto activo' : 'productos en catálogo'}`
+                                                                : 'Sin productos vinculados'}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </td>
+
+                                            {/* Column: Identificador */}
+                                            <td className="py-3.5 px-4">
+                                                <div className="inline-flex items-center gap-1.5 font-mono text-xs text-stone-400 bg-stone-950/60 px-2 py-1 rounded-md border border-stone-800">
+                                                    <span>#{categoria.id.slice(0, 8)}</span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleCopyId(categoria.id)}
+                                                        className="text-stone-500 hover:text-stone-300 transition-colors p-0.5 rounded cursor-pointer"
+                                                        title="Copiar ID completo"
+                                                        aria-label="Copiar ID completo"
+                                                    >
+                                                        {copiedId === categoria.id ? (
+                                                            <ClipboardDocumentCheckIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                                        ) : (
+                                                            <DocumentDuplicateIcon className="w-3.5 h-3.5" />
+                                                        )}
+                                                    </button>
+                                                </div>
+                                            </td>
+
+                                            {/* Column: Productos Asociados */}
+                                            <td className="py-3.5 px-4 text-center">
+                                                {prodCount > 0 ? (
+                                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium font-mono tabular-nums bg-stone-800/80 text-stone-200 border border-stone-700/60">
+                                                        <ShoppingBagIcon className="w-3.5 h-3.5 text-stone-400" />
+                                                        <span>{prodCount}</span>
+                                                    </span>
+                                                ) : (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-amber-400/90 bg-amber-950/30 border border-amber-900/40">
+                                                        <span>0 ítems</span>
+                                                    </span>
+                                                )}
+                                            </td>
+
+                                            {/* Column: Estado */}
+                                            <td className="py-3.5 px-4 text-center">
+                                                <span
+                                                    className={cn(
+                                                        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border',
+                                                        categoria.activo
+                                                            ? 'bg-emerald-950/40 text-emerald-300 border-emerald-800/60'
+                                                            : 'bg-stone-800/60 text-stone-400 border-stone-700/60'
+                                                    )}
+                                                >
+                                                    <span
+                                                        className={cn(
+                                                            'size-1.5 rounded-full',
+                                                            categoria.activo ? 'bg-emerald-400' : 'bg-stone-500'
+                                                        )}
+                                                    />
+                                                    <span>{categoria.activo ? 'Activo' : 'Inactivo'}</span>
+                                                </span>
+                                            </td>
+
+                                            {/* Column: Acciones */}
+                                            <td className="py-3.5 px-4 text-right">
+                                                <Menu as="div" className="relative inline-block text-left">
+                                                    <MenuButton
+                                                        className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-400 hover:text-stone-100 transition-colors focus:outline-hidden cursor-pointer"
+                                                        aria-label="Acciones de categoría"
+                                                    >
+                                                        <span className="sr-only">Acciones</span>
+                                                        <span className="text-base font-bold leading-none select-none">···</span>
+                                                    </MenuButton>
+                                                    <MenuItems
+                                                        transition
+                                                        className="absolute right-0 z-30 mt-1 w-48 origin-top-right rounded-xl bg-stone-900 border border-stone-800 p-1.5 shadow-2xl focus:outline-hidden text-xs transition data-closed:scale-95 data-closed:opacity-0"
+                                                    >
+                                                        <MenuItem>
+                                                            {({ focus }) => (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleEditCategory(categoria.id)}
+                                                                    className={cn(
+                                                                        'w-full text-left px-2.5 py-2 rounded-lg flex items-center gap-2 cursor-pointer transition-colors',
+                                                                        focus ? 'bg-stone-800 text-stone-100' : 'text-stone-300'
+                                                                    )}
+                                                                >
+                                                                    <PencilSquareIcon className="w-4 h-4 text-stone-400" />
+                                                                    <span>Editar categoría</span>
+                                                                </button>
+                                                            )}
+                                                        </MenuItem>
+                                                        <MenuItem>
+                                                            {({ focus }) => (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleViewProductsOfCategory(categoria.nombre)}
+                                                                    className={cn(
+                                                                        'w-full text-left px-2.5 py-2 rounded-lg flex items-center gap-2 cursor-pointer transition-colors',
+                                                                        focus ? 'bg-stone-800 text-stone-100' : 'text-stone-300'
+                                                                    )}
+                                                                >
+                                                                    <ArrowTopRightOnSquareIcon className="w-4 h-4 text-stone-400" />
+                                                                    <span>Ver productos ({prodCount})</span>
+                                                                </button>
+                                                            )}
+                                                        </MenuItem>
+                                                        <div className="my-1 border-t border-stone-800" />
+                                                        <MenuItem>
+                                                            {({ focus }) => (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleDeleteCategory(categoria.id)}
+                                                                    className={cn(
+                                                                        'w-full text-left px-2.5 py-2 rounded-lg flex items-center gap-2 cursor-pointer transition-colors text-rose-400',
+                                                                        focus ? 'bg-rose-950/40 text-rose-300' : ''
+                                                                    )}
+                                                                >
+                                                                    <TrashIcon className="w-4 h-4 text-rose-400" />
+                                                                    <span>Eliminar categoría</span>
+                                                                </button>
+                                                            )}
+                                                        </MenuItem>
+                                                    </MenuItems>
+                                                </Menu>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            ) : (
+                /* Grid Cards View */
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    {paginatedItems.map((categoria) => {
+                        const prodCount = categoria.productos?.length || 0;
+                        const initial = categoria.nombre ? categoria.nombre.charAt(0).toUpperCase() : '?';
+
+                        return (
+                            <div
+                                key={categoria.id}
+                                className="rounded-xl border border-stone-800 bg-stone-900/90 hover:border-stone-700/90 p-5 flex flex-col justify-between transition-all duration-150 shadow-xs group"
+                            >
+                                {/* Card Header */}
+                                <div>
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-stone-800 border border-stone-700/60 text-stone-200 font-bold text-base select-none">
+                                                {initial}
+                                            </div>
+                                            <div className="flex flex-col min-w-0">
+                                                <h3 className="font-semibold text-stone-100 text-sm capitalize truncate group-hover:text-white transition-colors">
+                                                    {categoria.nombre}
+                                                </h3>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleCopyId(categoria.id)}
+                                                    className="inline-flex items-center gap-1 font-mono text-[11px] text-stone-500 hover:text-stone-300 transition-colors text-left cursor-pointer"
+                                                    title="Copiar ID"
+                                                >
+                                                    <span>#{categoria.id.slice(0, 8)}</span>
+                                                    {copiedId === categoria.id ? (
+                                                        <ClipboardDocumentCheckIcon className="w-3 h-3 text-emerald-400" />
+                                                    ) : (
+                                                        <DocumentDuplicateIcon className="w-3 h-3" />
+                                                    )}
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <Menu as="div" className="relative inline-block text-left shrink-0">
+                                            <MenuButton
+                                                className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-400 hover:text-stone-100 transition-colors focus:outline-hidden cursor-pointer"
+                                                aria-label="Acciones"
+                                            >
+                                                <span className="text-base font-bold leading-none select-none">···</span>
+                                            </MenuButton>
+                                            <MenuItems
+                                                transition
+                                                className="absolute right-0 z-30 mt-1 w-44 origin-top-right rounded-xl bg-stone-900 border border-stone-800 p-1.5 shadow-2xl focus:outline-hidden text-xs transition data-closed:scale-95 data-closed:opacity-0"
+                                            >
+                                                <MenuItem>
+                                                    {({ focus }) => (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleEditCategory(categoria.id)}
+                                                            className={cn(
+                                                                'w-full text-left px-2.5 py-1.5 rounded-lg flex items-center gap-2 cursor-pointer transition-colors',
+                                                                focus ? 'bg-stone-800 text-stone-100' : 'text-stone-300'
+                                                            )}
+                                                        >
+                                                            <PencilSquareIcon className="w-3.5 h-3.5 text-stone-400" />
+                                                            <span>Editar</span>
+                                                        </button>
+                                                    )}
+                                                </MenuItem>
+                                                <MenuItem>
+                                                    {({ focus }) => (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleViewProductsOfCategory(categoria.nombre)}
+                                                            className={cn(
+                                                                'w-full text-left px-2.5 py-1.5 rounded-lg flex items-center gap-2 cursor-pointer transition-colors',
+                                                                focus ? 'bg-stone-800 text-stone-100' : 'text-stone-300'
+                                                            )}
+                                                        >
+                                                            <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5 text-stone-400" />
+                                                            <span>Ver productos</span>
+                                                        </button>
+                                                    )}
+                                                </MenuItem>
+                                                <div className="my-1 border-t border-stone-800" />
+                                                <MenuItem>
+                                                    {({ focus }) => (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDeleteCategory(categoria.id)}
+                                                            className={cn(
+                                                                'w-full text-left px-2.5 py-1.5 rounded-lg flex items-center gap-2 cursor-pointer transition-colors text-rose-400',
+                                                                focus ? 'bg-rose-950/40 text-rose-300' : ''
+                                                            )}
+                                                        >
+                                                            <TrashIcon className="w-3.5 h-3.5 text-rose-400" />
+                                                            <span>Eliminar</span>
+                                                        </button>
+                                                    )}
+                                                </MenuItem>
+                                            </MenuItems>
+                                        </Menu>
+                                    </div>
+
+                                    {/* Card Info Details */}
+                                    <div className="mt-4 pt-3 border-t border-stone-800/80 flex items-center justify-between text-xs">
+                                        <div className="flex items-center gap-1.5 text-stone-400">
+                                            <ShoppingBagIcon className="w-4 h-4 text-stone-500" />
+                                            <span>
+                                                <strong className="text-stone-200 font-mono">{prodCount}</strong>{' '}
+                                                {prodCount === 1 ? 'producto' : 'productos'}
+                                            </span>
+                                        </div>
+
+                                        <span
+                                            className={cn(
+                                                'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border',
+                                                categoria.activo
+                                                    ? 'bg-emerald-950/40 text-emerald-300 border-emerald-800/60'
+                                                    : 'bg-stone-800/60 text-stone-400 border-stone-700/60'
+                                            )}
+                                        >
+                                            <span
+                                                className={cn(
+                                                    'size-1.5 rounded-full',
+                                                    categoria.activo ? 'bg-emerald-400' : 'bg-stone-500'
+                                                )}
+                                            />
+                                            <span>{categoria.activo ? 'Activa' : 'Pausada'}</span>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Card Footer CTA */}
+                                <div className="mt-4 pt-3 border-t border-stone-800/80 flex items-center justify-between gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleEditCategory(categoria.id)}
+                                        className="inline-flex items-center gap-1.5 text-xs text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
+                                    >
+                                        <PencilSquareIcon className="w-3.5 h-3.5" />
+                                        <span>Editar</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => handleViewProductsOfCategory(categoria.nombre)}
+                                        className="inline-flex items-center gap-1 text-xs font-medium text-stone-300 hover:text-white transition-colors cursor-pointer"
+                                    >
+                                        <span>Catálogo</span>
+                                        <ChevronRightIcon className="w-3 h-3 text-stone-500" />
+                                    </button>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+
+            {/* 5. Pagination Bar */}
+            {filteredAndSortedItems.length > 0 && (
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-stone-800/80 pt-4 text-xs text-stone-400">
+                    <div className="flex items-center gap-3">
+                        <span>
+                            Mostrando <span className="font-semibold text-stone-200">{paginatedItems.length}</span> de{' '}
+                            <span className="font-semibold text-stone-200">{filteredAndSortedItems.length}</span> categorías
+                        </span>
+
+                        <div className="flex items-center gap-1.5 border-l border-stone-800 pl-3">
+                            <span>Filas:</span>
+                            <select
+                                value={rowsPerPage}
+                                onChange={(e) => {
+                                    setRowsPerPage(Number(e.target.value));
+                                    setPage(1);
+                                }}
+                                className="h-7 rounded border border-stone-800 bg-stone-900 px-2 text-xs text-stone-200 focus:border-stone-600 focus:outline-hidden cursor-pointer"
+                            >
+                                <option value={6}>6</option>
+                                <option value={8}>8</option>
+                                <option value={10}>10</option>
+                                <option value={20}>20</option>
+                            </select>
                         </div>
                     </div>
-                </div>
-            </div>
 
-            {/* DYNAMIC CONTENT AREA: TABLE OR GRID CARDS */}
-            <div className="gsap-content space-y-4">
-                {viewMode === "table" ? (
-                    <div className="bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-4 sm:p-6 rounded-2xl shadow-xl overflow-hidden">
-                        <Table
-                            aria-label="Tabla de categorías registradas"
-                            classNames={{
-                                wrapper: "bg-transparent shadow-none p-0 overflow-x-auto",
-                                table: "min-w-full",
-                                th: "bg-zinc-800/60 text-zinc-400 font-bold text-xs uppercase tracking-wider py-3.5 px-4 border-b border-zinc-700/50",
-                                td: "py-3.5 px-4 border-b border-zinc-800/60",
-                                tr: "hover:bg-zinc-800/30 transition-colors duration-150",
-                            }}
-                            selectedKeys={selectedKeys}
-                            selectionMode="multiple"
-                            sortDescriptor={sortDescriptor}
-                            onSelectionChange={setSelectedKeys}
-                            onSortChange={setSortDescriptor}
+                    <div className="flex items-center gap-1">
+                        <button
+                            type="button"
+                            onClick={() => setPage((p) => Math.max(1, p - 1))}
+                            disabled={page === 1}
+                            className="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-stone-800 bg-stone-900 text-stone-300 hover:bg-stone-800 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            aria-label="Página anterior"
                         >
-                            <TableHeader columns={headerColumns}>
-                                {(column) => (
-                                    <TableColumn
-                                        key={column.uid}
-                                        align={column.uid === "actions" ? "end" : "start"}
-                                        allowsSorting={column.sortable}
-                                    >
-                                        {column.name}
-                                    </TableColumn>
-                                )}
-                            </TableHeader>
-                            <TableBody
-                                emptyContent={
-                                    <div className="flex flex-col items-center justify-center py-16 gap-3">
-                                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-800 text-zinc-500 border border-zinc-700">
-                                            <Icon icon="solar:folder-error-bold-duotone" width={28} />
-                                        </div>
-                                        <div className="text-center">
-                                            <p className="text-sm font-semibold text-zinc-300">No se encontraron categorías</p>
-                                            <p className="text-xs text-zinc-500 mt-1">Intenta modificar los términos de búsqueda o filtros</p>
-                                        </div>
-                                    </div>
-                                }
-                                items={sortedItems}
-                            >
-                                {(item) => (
-                                    <TableRow key={item.id}>
-                                        {(columnKey) => (
-                                            <TableCell>{renderCell(item, columnKey) as React.ReactNode}</TableCell>
-                                        )}
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
-                    </div>
-                ) : (
-                    /* GRID CARDS VIEW */
-                    <div>
-                        {sortedItems.length === 0 ? (
-                            <div className="bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-12 rounded-2xl text-center space-y-3">
-                                <div className="flex h-14 w-14 mx-auto items-center justify-center rounded-2xl bg-zinc-800 text-zinc-500 border border-zinc-700">
-                                    <Icon icon="solar:folder-error-bold-duotone" width={28} />
-                                </div>
-                                <h3 className="text-base font-bold text-white">Sin categorías que mostrar</h3>
-                                <p className="text-xs text-zinc-400 max-w-sm mx-auto">
-                                    No hay categorías en el catálogo que coincidan con los filtros seleccionados.
-                                </p>
-                            </div>
-                        ) : (
-                            <div className="grid grid-cols-12 gap-4 sm:gap-6">
-                                {sortedItems.map((categoria) => (
-                                    <div
-                                        key={categoria.id}
-                                        className="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-5 rounded-2xl shadow-xl flex flex-col justify-between hover:border-lime-500/40 hover:scale-[1.01] transition-all duration-300 group"
-                                    >
-                                        {/* Card Top Header */}
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="flex items-center gap-3">
-                                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-lime-500/20 to-teal-600/10 border border-lime-500/30 text-lime-400 font-bold text-lg">
-                                                    {categoria.nombre.charAt(0).toUpperCase()}
-                                                </div>
-                                                <div className="flex flex-col min-w-0">
-                                                    <h3 className="font-bold text-white text-base group-hover:text-lime-300 transition-colors truncate capitalize">
-                                                        {categoria.nombre}
-                                                    </h3>
-                                                    <span className="font-mono text-xs text-zinc-400 truncate">
-                                                        #{String(categoria.id).slice(-8)}
-                                                    </span>
-                                                </div>
-                                            </div>
+                            <ChevronLeftIcon className="w-4 h-4" />
+                        </button>
 
-                                            <Dropdown
-                                                classNames={{
-                                                    content: "bg-zinc-900/95 backdrop-blur-xl border border-zinc-800 shadow-2xl min-w-[160px] rounded-xl",
-                                                }}
-                                            >
-                                                <DropdownTrigger>
-                                                    <Button
-                                                        isIconOnly
-                                                        size="sm"
-                                                        variant="flat"
-                                                        className="bg-zinc-800/80 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-lg border border-zinc-700/60"
-                                                    >
-                                                        <Icon icon="solar:menu-dots-bold" width={18} />
-                                                    </Button>
-                                                </DropdownTrigger>
-                                                <DropdownMenu
-                                                    aria-label="Acciones de tarjeta"
-                                                    classNames={{ base: "p-1.5" }}
-                                                    itemClasses={{
-                                                        base: "text-zinc-300 data-[hover=true]:text-white data-[hover=true]:bg-zinc-800 rounded-lg gap-2 px-3 py-2 text-xs font-medium",
-                                                    }}
-                                                >
-                                                    <DropdownItem
-                                                        key="edit"
-                                                        startContent={<Icon icon="solar:pen-bold-duotone" width={18} className="text-lime-400" />}
-                                                        onPress={() => {
-                                                            router.push(`/dashboard/market/categorias/?id=${categoria.id}`);
-                                                            onOpen();
-                                                        }}
-                                                    >
-                                                        Editar categoría
-                                                    </DropdownItem>
-                                                    <DropdownItem
-                                                        key="delete"
-                                                        className="text-red-400 hover:text-red-300"
-                                                        startContent={<Icon icon="solar:trash-bin-trash-bold-duotone" width={18} className="text-red-400" />}
-                                                        onPress={() => {
-                                                            handleCategoryId(categoria.id);
-                                                            handleOpen(true);
-                                                        }}
-                                                    >
-                                                        Eliminar categoría
-                                                    </DropdownItem>
-                                                </DropdownMenu>
-                                            </Dropdown>
-                                        </div>
-
-                                        {/* Card Middle: Status Indicator */}
-                                        <div className="my-5 p-3 rounded-xl bg-zinc-950/60 border border-zinc-800/80 flex items-center justify-between">
-                                            <span className="text-xs text-zinc-400 font-medium">Estado del Registro</span>
-                                            <Chip
-                                                variant="flat"
-                                                color={categoria.activo ? "success" : "danger"}
-                                                size="sm"
-                                                startContent={
-                                                    <Icon
-                                                        icon={categoria.activo ? "solar:check-circle-bold-duotone" : "solar:close-circle-bold-duotone"}
-                                                        width={12}
-                                                        className="ml-1"
-                                                    />
-                                                }
-                                                classNames={{
-                                                    base: "h-6 px-2 bg-zinc-900 border border-zinc-700/60",
-                                                    content: "text-[11px] font-semibold",
-                                                }}
-                                            >
-                                                {categoria.activo ? "Activo" : "Inactivo"}
-                                            </Chip>
-                                        </div>
-
-                                        {/* Card Footer */}
-                                        <div className="flex items-center justify-between text-xs text-zinc-400 pt-2 border-t border-zinc-800/60">
-                                            <div className="flex items-center gap-1.5">
-                                                <Icon icon="solar:tag-bold-duotone" width={14} className="text-zinc-500" />
-                                                <span>Catálogo</span>
-                                            </div>
-                                            <span className="font-mono text-zinc-500">ID: #{categoria.id.slice(-6)}</span>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                )}
-
-                {/* PAGINATION FOOTER */}
-                <div className="bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl px-5 py-4 rounded-2xl shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div className="flex items-center gap-3 text-xs text-zinc-400">
-                        <span>
-                            Mostrando <strong className="text-white">{items.length}</strong> de <strong className="text-white">{filteredItems.length}</strong> categorías
+                        <span className="px-3 py-1 text-xs text-stone-300 font-mono">
+                            {page} / {totalPages}
                         </span>
-                        <label className="hidden sm:flex items-center gap-1 text-zinc-400">
-                            Filas:
-                            <select
-                                className="bg-zinc-800 border border-zinc-700 text-white rounded-lg px-2 py-1 text-xs outline-none focus:border-lime-500 cursor-pointer"
-                                value={rowsPerPage}
-                                onChange={onRowsPerPageChange}
-                            >
-                                <option value="6">6</option>
-                                <option value="8">8</option>
-                                <option value="12">12</option>
-                                <option value="24">24</option>
-                            </select>
-                        </label>
-                    </div>
 
-                    <div className="flex items-center gap-3">
-                        <Button
-                            isDisabled={pages === 1 || page === 1}
-                            size="sm"
-                            variant="flat"
-                            className="bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-white rounded-xl text-xs font-semibold disabled:opacity-30"
-                            onPress={onPreviousPage}
+                        <button
+                            type="button"
+                            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                            disabled={page === totalPages}
+                            className="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-stone-800 bg-stone-900 text-stone-300 hover:bg-stone-800 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            aria-label="Página siguiente"
                         >
-                            Anterior
-                        </Button>
-                        <Pagination
-                            isCompact
-                            showControls
-                            color="success"
-                            page={page}
-                            total={pages}
-                            onChange={setPage}
-                            classNames={{
-                                wrapper: "bg-zinc-950/80 border border-zinc-800 rounded-xl p-1",
-                                item: "text-zinc-400 hover:text-white bg-transparent rounded-lg text-xs font-mono",
-                                cursor: "bg-lime-500 text-zinc-950 font-bold rounded-lg",
-                            }}
-                        />
-                        <Button
-                            isDisabled={pages === 1 || page === pages}
-                            size="sm"
-                            variant="flat"
-                            className="bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-white rounded-xl text-xs font-semibold disabled:opacity-30"
-                            onPress={onNextPage}
-                        >
-                            Siguiente
-                        </Button>
+                            <ChevronRightIcon className="w-4 h-4" />
+                        </button>
                     </div>
                 </div>
-            </div>
+            )}
         </div>
     );
-};
-
-export default TableCategories;
+}

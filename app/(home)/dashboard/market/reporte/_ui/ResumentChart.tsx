@@ -414,7 +414,7 @@ export default function ResumentChart({
             const isMonetary = metricType === "monto";
 
             return (
-                <div className="bg-stone-900/95 border border-stone-700/90 p-3.5 rounded-xl shadow-2xl min-w-[210px] space-y-2 text-xs backdrop-blur-md pointer-events-none select-none transition-transform duration-75 ease-out animate-in fade-in-0 duration-100">
+                <div className="bg-stone-900/95 border border-stone-700/90 p-3.5 rounded-xl shadow-2xl min-w-[210px] space-y-2 text-xs backdrop-blur-md pointer-events-none select-none transition-transform ease-out animate-in fade-in-0 duration-75">
                     <div className="flex items-center justify-between gap-2 border-b border-stone-800 pb-1.5">
                         <span className="font-semibold text-stone-100 truncate max-w-[150px]">
                             {data.nombre || data.mesCompleto || data.nombreProducto || "Detalle"}

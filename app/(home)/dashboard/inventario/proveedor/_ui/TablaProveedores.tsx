@@ -1,345 +1,222 @@
 'use client';
 
-import React, { useRef, useState, useMemo, useCallback } from "react";
-import type { SVGProps } from "react";
-import type { Selection, SortDescriptor } from "@heroui/react";
+import React, { useState, useMemo, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import { cn, useDisclosure } from '@heroui/react';
 import {
-    Input,
-    Button,
-    DropdownTrigger,
-    Dropdown,
-    DropdownMenu,
-    DropdownItem,
-    Chip,
-    Pagination,
-    Table,
-    TableHeader,
-    TableColumn,
-    TableBody,
-    TableRow,
-    TableCell,
-    useDisclosure,
-    Tooltip,
-} from "@heroui/react";
-// import { useGSAP } from "@gsap/react";
-// import gsap from "gsap";
-import { Icon } from "@iconify/react";
-import { Proveedores, TipoDocumento } from "@/interfaces";
-import ModalNewProveedorForm from "./ModalNewProveedorForm";
-import ModalDeleteProveedor from "./ModalDeleteProveedor";
-import { proveedorStore } from "@/store/proveedorStore";
-import { useRouter } from "next/navigation";
+    Dialog,
+    DialogPanel,
+    DialogTitle,
+    Menu,
+    MenuButton,
+    MenuItem,
+    MenuItems,
+} from '@headlessui/react';
+import {
+    BuildingStorefrontIcon,
+    IdentificationIcon,
+    PhoneIcon,
+    EnvelopeIcon,
+    MapPinIcon,
+    EyeIcon,
+    PencilSquareIcon,
+    TrashIcon,
+    MagnifyingGlassIcon,
+    XMarkIcon,
+    ChevronDownIcon,
+    ChevronLeftIcon,
+    ChevronRightIcon,
+    PlusIcon,
+    FunnelIcon,
+    CheckCircleIcon,
+    CheckIcon,
+    ArrowPathIcon,
+    DocumentDuplicateIcon,
+    ListBulletIcon,
+    Squares2X2Icon,
+    ChatBubbleLeftRightIcon,
+} from '@heroicons/react/24/outline';
+import { Proveedores, TipoDocumento } from '@/interfaces';
+import ModalNewProveedorForm from './ModalNewProveedorForm';
+import ModalDeleteProveedor from './ModalDeleteProveedor';
+import { proveedorStore } from '@/store/proveedorStore';
 
-export type IconSvgProps = SVGProps<SVGSVGElement> & {
-    size?: number;
-};
-
-export function capitalize(s: string) {
-    return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "";
-}
-
-export const columns = [
-    { name: "PROVEEDOR", uid: "nombre", sortable: true },
-    { name: "ESTADO", uid: "estado", sortable: true },
-    { name: "DOCUMENTO", uid: "numeroDocumento" },
-    { name: "TELÉFONO", uid: "telefono" },
-    { name: "DIRECCIÓN", uid: "direccion" },
-    { name: "ACCIONES", uid: "acciones" },
-];
-
-export const statusOptions = [
-    { name: "Todos", uid: "all" },
-    { name: "Activos", uid: "active" },
-    { name: "Inactivos", uid: "inactive" },
-];
-
-const INITIAL_VISIBLE_COLUMNS = [
-    "nombre",
-    "estado",
-    "numeroDocumento",
-    "telefono",
-    "direccion",
-    "acciones",
-];
-
-const TableProveedores = ({
-    proveedores,
-    tipoDocumentos,
-}: {
+interface TableProveedoresProps {
     proveedores: Proveedores[];
     tipoDocumentos: TipoDocumento[];
-}) => {
-    const containerRef = useRef<HTMLDivElement>(null);
+}
+
+type StatusFilter = 'all' | 'active' | 'inactive';
+type SortKey = 'nombre-asc' | 'nombre-desc' | 'documento-asc' | 'estado-active';
+type ViewMode = 'table' | 'grid';
+
+export default function TableProveedores({
+    proveedores,
+    tipoDocumentos,
+}: TableProveedoresProps) {
     const router = useRouter();
     const { handleProveedorId, handleOpen } = proveedorStore();
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
 
-    const [filterValue, setFilterValue] = useState("");
-    const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
-    const [visibleColumns] = useState<Selection>(new Set(INITIAL_VISIBLE_COLUMNS));
-    const [statusFilter, setStatusFilter] = useState<string>("all");
-    const [rowsPerPage, setRowsPerPage] = useState(6);
-    const [viewMode, setViewMode] = useState<"table" | "grid">("table");
-    const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-        column: "nombre",
-        direction: "ascending",
-    });
-
+    // Search and filter state
+    const [searchQuery, setSearchQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+    const [sortKey, setSortKey] = useState<SortKey>('nombre-asc');
+    const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
+    const [viewMode, setViewMode] = useState<ViewMode>('table');
 
-    // GSAP Entrance Animations
-    // useGSAP(() => {
-    //     if (!containerRef.current) return;
-    //     const ctx = gsap.context(() => {
-    //         gsap.fromTo(
-    //             ".gsap-hero",
-    //             { opacity: 0, y: -20 },
-    //             { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }
-    //         );
-    //         gsap.fromTo(
-    //             ".gsap-bento-card",
-    //             { opacity: 0, y: 25, scale: 0.96 },
-    //             {
-    //                 opacity: 1,
-    //                 y: 0,
-    //                 scale: 1,
-    //                 duration: 0.5,
-    //                 stagger: 0.1,
-    //                 ease: "back.out(1.2)",
-    //                 delay: 0.15,
-    //             }
-    //         );
-    //         gsap.fromTo(
-    //             ".gsap-toolbar",
-    //             { opacity: 0, y: 15 },
-    //             { opacity: 1, y: 0, duration: 0.5, ease: "power2.out", delay: 0.3 }
-    //         );
-    //         gsap.fromTo(
-    //             ".gsap-content",
-    //             { opacity: 0, y: 20 },
-    //             { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", delay: 0.4 }
-    //         );
-    //     }, containerRef);
-    //     return () => ctx.revert();
-    // }, []);
+    // Details inspection modal state
+    const [isInspectionOpen, setIsInspectionOpen] = useState(false);
+    const [inspectedProveedor, setInspectedProveedor] = useState<Proveedores | null>(null);
 
-    const hasSearchFilter = Boolean(filterValue);
+    // Copy to clipboard state
+    const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-    const headerColumns = useMemo(() => {
-        if (visibleColumns === "all") return columns;
-        return columns.filter((column) => Array.from(visibleColumns).includes(column.uid));
-    }, [visibleColumns]);
-
-    const filteredItems = useMemo(() => {
-        let filtered = [...proveedores];
-
-        if (hasSearchFilter) {
-            const query = filterValue.toLowerCase();
-            filtered = filtered.filter(
-                (p) =>
-                    p.nombre.toLowerCase().includes(query) ||
-                    (p.numeroDocumento && p.numeroDocumento.toLowerCase().includes(query)) ||
-                    (p.telefono && p.telefono.toLowerCase().includes(query)) ||
-                    (p.direccion && p.direccion.toLowerCase().includes(query))
-            );
-        }
-
-        if (statusFilter === "active") {
-            filtered = filtered.filter((p) => p.activo);
-        } else if (statusFilter === "inactive") {
-            filtered = filtered.filter((p) => !p.activo);
-        }
-
-        return filtered;
-    }, [proveedores, filterValue, statusFilter, hasSearchFilter]);
-
-    const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
-
-    const items = useMemo(() => {
-        const start = (page - 1) * rowsPerPage;
-        const end = start + rowsPerPage;
-        return filteredItems.slice(start, end);
-    }, [page, filteredItems, rowsPerPage]);
-
-    const sortedItems = useMemo(() => {
-        return [...items].sort((a: Proveedores, b: Proveedores) => {
-            const first = (a[sortDescriptor.column as keyof Proveedores] as string) || "";
-            const second = (b[sortDescriptor.column as keyof Proveedores] as string) || "";
-            const cmp = first < second ? -1 : first > second ? 1 : 0;
-            return sortDescriptor.direction === "descending" ? -cmp : cmp;
+    // Map tipoDocumentos for fast ID lookup
+    const tipoDocsMap = useMemo(() => {
+        const map = new Map<string, string>();
+        tipoDocumentos.forEach((td) => {
+            map.set(td.id, td.nombre);
         });
-    }, [sortDescriptor, items]);
+        return map;
+    }, [tipoDocumentos]);
 
-    // Metrics calculations
-    const totalProveedores = proveedores.length;
-    const activosCount = useMemo(() => proveedores.filter((p) => p.activo).length, [proveedores]);
-    const inactivosCount = totalProveedores - activosCount;
-    const conTelefonoCount = useMemo(() => proveedores.filter((p) => p.telefono).length, [proveedores]);
-    const porcentajeActivos = totalProveedores > 0 ? Math.round((activosCount / totalProveedores) * 100) : 0;
+    const getDocTypeName = useCallback(
+        (tipoId: string | null | undefined) => {
+            if (!tipoId) return 'DOC';
+            return tipoDocsMap.get(tipoId) || 'DOC';
+        },
+        [tipoDocsMap]
+    );
+
+    // Operational metrics calculations
+    const stats = useMemo(() => {
+        const total = proveedores.length;
+        const activos = proveedores.filter((p) => p.activo).length;
+        const inactivos = total - activos;
+        const conTelefono = proveedores.filter((p) => p.telefono && p.telefono.trim()).length;
+        const conEmail = proveedores.filter((p) => p.email && p.email.trim()).length;
+        const conContacto = proveedores.filter(
+            (p) => (p.telefono && p.telefono.trim()) || (p.email && p.email.trim())
+        ).length;
+        const porcentajeActivos = total > 0 ? Math.round((activos / total) * 100) : 0;
+
+        return {
+            total,
+            activos,
+            inactivos,
+            conTelefono,
+            conEmail,
+            conContacto,
+            porcentajeActivos,
+        };
+    }, [proveedores]);
+
+    // Filtering and sorting
+    const filteredAndSortedItems = useMemo(() => {
+        let result = [...proveedores];
+
+        // Search query filter
+        if (searchQuery.trim()) {
+            const q = searchQuery.toLowerCase().trim();
+            result = result.filter((p) => {
+                const nombre = (p.nombre || '').toLowerCase();
+                const razon = (p.razonSocial || '').toLowerCase();
+                const doc = (p.numeroDocumento || '').toLowerCase();
+                const tel = (p.telefono || '').toLowerCase();
+                const email = (p.email || '').toLowerCase();
+                const dir = (p.direccion || '').toLowerCase();
+
+                return (
+                    nombre.includes(q) ||
+                    razon.includes(q) ||
+                    doc.includes(q) ||
+                    tel.includes(q) ||
+                    email.includes(q) ||
+                    dir.includes(q)
+                );
+            });
+        }
+
+        // Status filter
+        if (statusFilter === 'active') {
+            result = result.filter((p) => p.activo);
+        } else if (statusFilter === 'inactive') {
+            result = result.filter((p) => !p.activo);
+        }
+
+        // Sorting
+        result.sort((a, b) => {
+            if (sortKey === 'nombre-asc') {
+                return (a.nombre || '').localeCompare(b.nombre || '');
+            }
+            if (sortKey === 'nombre-desc') {
+                return (b.nombre || '').localeCompare(a.nombre || '');
+            }
+            if (sortKey === 'documento-asc') {
+                return (a.numeroDocumento || '').localeCompare(b.numeroDocumento || '');
+            }
+            if (sortKey === 'estado-active') {
+                const aVal = a.activo ? 1 : 0;
+                const bVal = b.activo ? 1 : 0;
+                return bVal - aVal;
+            }
+            return 0;
+        });
+
+        return result;
+    }, [proveedores, searchQuery, statusFilter, sortKey]);
+
+    // Pagination calculations (clamped dynamically without effect setState)
+    const totalPages = Math.ceil(filteredAndSortedItems.length / rowsPerPage) || 1;
+    const safePage = Math.max(1, Math.min(page, totalPages));
+
+    const paginatedItems = useMemo(() => {
+        const start = (safePage - 1) * rowsPerPage;
+        return filteredAndSortedItems.slice(start, start + rowsPerPage);
+    }, [filteredAndSortedItems, safePage, rowsPerPage]);
+
+    // Actions
+    const handleCopy = useCallback((text: string, key: string) => {
+        navigator.clipboard.writeText(text);
+        setCopiedKey(key);
+        setTimeout(() => setCopiedKey(null), 2000);
+    }, []);
 
     const handleCreateNew = () => {
+        router.replace('/dashboard/inventario/proveedor');
         onOpen();
     };
 
-    const renderCell = useCallback(
-        (prov: Proveedores, columnKey: React.Key) => {
-            switch (columnKey) {
-                case "nombre":
-                    return (
-                        <div className="flex items-center gap-3 py-1">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-lime-500/20 to-teal-600/10 border border-lime-500/30 text-lime-400 font-bold">
-                                {prov.nombre.charAt(0).toUpperCase()}
-                            </div>
-                            <div className="flex flex-col">
-                                <span className="font-bold text-white text-sm leading-tight">
-                                    {prov.nombre}
-                                </span>
-                                <span className="font-mono text-xs text-zinc-400">ID: #{prov.id}</span>
-                            </div>
-                        </div>
-                    );
-                case "estado":
-                    return prov.activo ? (
-                        <Chip
-                            classNames={{
-                                base: "bg-lime-500/15 border border-lime-500/30 py-1 px-2.5",
-                                content: "text-lime-300 font-medium text-xs flex items-center gap-1.5",
-                            }}
-                            variant="flat"
-                        >
-                            <span className="relative flex h-2 w-2">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-lime-400 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-2 w-2 bg-lime-500"></span>
-                            </span>
-                            Activo
-                        </Chip>
-                    ) : (
-                        <Chip
-                            classNames={{
-                                base: "bg-rose-500/15 border border-rose-500/30 py-1 px-2.5",
-                                content: "text-rose-300 font-medium text-xs flex items-center gap-1.5",
-                            }}
-                            variant="flat"
-                        >
-                            <span className="h-2 w-2 rounded-full bg-rose-500 inline-block"></span>
-                            Inactivo
-                        </Chip>
-                    );
-                case "numeroDocumento":
-                    return (
-                        <div className="flex items-center gap-1.5 font-mono text-xs text-zinc-300">
-                            <Icon icon="solar:document-text-bold-duotone" className="text-zinc-500" width={16} />
-                            <span>{prov.numeroDocumento || "Sin registrar"}</span>
-                        </div>
-                    );
-                case "telefono":
-                    return prov.telefono ? (
-                        <a
-                            href={`tel:${prov.telefono}`}
-                            className="flex items-center gap-1.5 text-xs text-teal-400 hover:underline font-mono"
-                        >
-                            <Icon icon="solar:phone-calling-bold-duotone" width={15} />
-                            <span>{prov.telefono}</span>
-                        </a>
-                    ) : (
-                        <span className="text-xs text-zinc-500 font-mono">Sin teléfono</span>
-                    );
-                case "direccion":
-                    return (
-                        <div className="flex items-center gap-1.5 text-xs text-zinc-300 max-w-xs truncate">
-                            <Icon icon="solar:map-point-bold-duotone" className="text-zinc-500 shrink-0" width={15} />
-                            <span className="truncate">{prov.direccion || "Sin dirección registrada"}</span>
-                        </div>
-                    );
-                case "acciones":
-                    return (
-                        <div className="flex items-center justify-end gap-1">
-                            <Dropdown
-                                classNames={{
-                                    content: "bg-zinc-900/95 backdrop-blur-xl border border-zinc-800 shadow-2xl min-w-[150px] rounded-xl",
-                                }}
-                            >
-                                <DropdownTrigger>
-                                    <Button
-                                        isIconOnly
-                                        size="sm"
-                                        variant="flat"
-                                        className="bg-zinc-800/80 hover:bg-zinc-800 text-zinc-300 rounded-lg border border-zinc-700/60"
-                                    >
-                                        <Icon icon="solar:menu-dots-bold" width={18} />
-                                    </Button>
-                                </DropdownTrigger>
-                                <DropdownMenu
-                                    aria-label="Acciones de proveedor"
-                                    classNames={{ base: "p-1.5" }}
-                                    itemClasses={{
-                                        base: "text-zinc-300 data-[hover=true]:text-white data-[hover=true]:bg-zinc-800 rounded-lg gap-2 px-3 py-2 text-xs font-medium",
-                                    }}
-                                >
-                                    <DropdownItem
-                                        key="edit"
-                                        startContent={<Icon icon="solar:pen-bold-duotone" width={18} className="text-lime-400" />}
-                                        onPress={() => {
-                                            router.push(`/dashboard/inventario/proveedor?id=${prov.id}`);
-                                            onOpenChange();
-                                        }}
-                                    >
-                                        Editar
-                                    </DropdownItem>
-                                    <DropdownItem
-                                        key="delete"
-                                        startContent={<Icon icon="solar:trash-bin-trash-bold-duotone" width={18} className="text-rose-400" />}
-                                        onPress={() => {
-                                            handleProveedorId(prov.id);
-                                            handleOpen(true);
-                                        }}
-                                    >
-                                        Eliminar
-                                    </DropdownItem>
-                                </DropdownMenu>
-                            </Dropdown>
-                        </div>
-                    );
-                default:
-                    return null;
-            }
-        },
-        [router, handleProveedorId, handleOpen, onOpenChange]
-    );
+    const handleEdit = (prov: Proveedores) => {
+        router.push(`/dashboard/inventario/proveedor?id=${prov.id}`);
+        onOpen();
+    };
 
-    const onNextPage = useCallback(() => {
-        if (page < pages) {
-            setPage(page + 1);
-        }
-    }, [page, pages]);
+    const handleDelete = (prov: Proveedores) => {
+        handleProveedorId(prov.id);
+        handleOpen(true);
+    };
 
-    const onPreviousPage = useCallback(() => {
-        if (page > 1) {
-            setPage(page - 1);
-        }
-    }, [page]);
+    const handleInspect = (prov: Proveedores) => {
+        setInspectedProveedor(prov);
+        setIsInspectionOpen(true);
+    };
 
-    const onRowsPerPageChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
-        setRowsPerPage(Number(e.target.value));
+    const handleResetFilters = () => {
+        setSearchQuery('');
+        setStatusFilter('all');
+        setSortKey('nombre-asc');
         setPage(1);
-    }, []);
+    };
 
-    const onSearchChange = useCallback((value?: string) => {
-        if (value) {
-            setFilterValue(value);
-            setPage(1);
-        } else {
-            setFilterValue("");
-        }
-    }, []);
-
-    const onClear = useCallback(() => {
-        setFilterValue("");
-        setPage(1);
-    }, []);
+    const hasActiveFilters =
+        searchQuery.trim() !== '' || statusFilter !== 'all' || sortKey !== 'nombre-asc';
 
     return (
-        <div ref={containerRef} className="w-full space-y-6">
+        <div className="w-full space-y-6 pb-12 font-sans">
+            {/* Form Modals */}
             <ModalDeleteProveedor />
             <ModalNewProveedorForm
                 isOpen={isOpen}
@@ -347,437 +224,1054 @@ const TableProveedores = ({
                 tipoDocumentos={tipoDocumentos}
             />
 
-            {/* HERO HEADER SECTION - Compact & Refined Header */}
-            <header className="gsap-hero relative overflow-hidden rounded-2xl bg-linear-to-b from-zinc-900 via-zinc-900/90 to-zinc-950 p-5 sm:p-6 border border-zinc-800/80 shadow-xl">
-                {/* Ambient Radial Glow */}
-                <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-lime-500/10 blur-3xl"></div>
-                <div className="pointer-events-none absolute -left-20 -bottom-20 h-56 w-56 rounded-full bg-teal-500/10 blur-3xl"></div>
+            {/* 1. Page Header: Clear Title, Scope & Primary Actions */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-stone-800/80 pb-5">
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-100">
+                        Proveedores y Catálogo de Abastecimiento
+                    </h1>
+                    <p className="mt-1.5 text-xs sm:text-sm text-stone-400 max-w-2xl leading-relaxed">
+                        Directorio de aliados comerciales, documentación fiscal, canales de contacto y abastecimiento de insumos.
+                    </p>
+                </div>
 
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div className="max-w-3xl space-y-2.5">
-                        <div className="inline-flex items-center gap-2 rounded-full bg-lime-500/10 px-2.5 py-0.5 border border-lime-500/20 text-xs font-semibold text-lime-400">
-                            <Icon icon="solar:users-group-two-rounded-bold-duotone" width={15} />
-                            Gestión de Proveedores &amp; Abastecimiento
-                        </div>
-
-                        <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-white leading-tight">
-                            Red de Proveedores <span className="bg-linear-to-r from-lime-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">&amp; Gestión de Insumos</span>
-                        </h1>
-
-                        <p className="text-zinc-400 text-xs sm:text-sm max-w-xl font-normal leading-relaxed">
-                            Administración centralizada de aliados comerciales, documentación fiscal, contactos y canales de compra.
-                        </p>
-                    </div>
-
-                    <div className="shrink-0 pt-1 md:pt-0">
-                        <Button
-                            size="md"
-                            className="bg-linear-to-r from-lime-500 to-teal-600 text-zinc-950 font-bold shadow-md shadow-lime-950/40 hover:brightness-110 transition-all rounded-xl text-xs"
-                            startContent={<Icon icon="solar:add-circle-bold-duotone" width={18} className="text-zinc-950" />}
-                            onPress={handleCreateNew}
+                <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-auto">
+                    {hasActiveFilters && (
+                        <button
+                            type="button"
+                            onClick={handleResetFilters}
+                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
                         >
-                            Agregar Proveedor
-                        </Button>
-                    </div>
-                </div>
-            </header>
+                            <ArrowPathIcon className="w-3.5 h-3.5 text-stone-400" />
+                            <span>Restablecer filtros</span>
+                        </button>
+                    )}
 
-            {/* GAPLESS BENTO METRICS GRID (grid-flow-dense) */}
-            <section className="gsap-bento-grid grid grid-cols-12 grid-flow-dense gap-4 sm:gap-6">
-                {/* Bento Card 1: Total Registrados */}
-                <div className="gsap-bento-card col-span-12 sm:col-span-6 md:col-span-3 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-lime-500/30 transition-all duration-300 group">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Total Registrados</span>
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime-500/10 text-lime-400 border border-lime-500/20 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:users-group-two-rounded-bold-duotone" width={22} />
-                        </div>
+                    <button
+                        type="button"
+                        onClick={handleCreateNew}
+                        className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-stone-100 hover:bg-white text-stone-950 text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                    >
+                        <PlusIcon className="w-4 h-4 stroke-2" />
+                        <span>Nuevo proveedor</span>
+                    </button>
+                </div>
+            </div>
+
+            {/* 2. Key Operational Metrics Strip (Divided Hairlines - Lead Answer Figure First) */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/10 rounded-xl overflow-hidden border border-white/10">
+                {/* Metric 1: Total Proveedores */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Total en catálogo
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight tabular-nums font-mono">
+                            {stats.total}
+                        </span>
+                        <span className="text-xs text-stone-400">
+                            {stats.total === 1 ? 'empresa' : 'empresas'}
+                        </span>
                     </div>
-                    <div className="mt-4 space-y-1">
-                        <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">{totalProveedores}</div>
-                        <p className="text-xs text-zinc-400 flex items-center gap-1">
-                            <Icon icon="solar:check-read-bold-duotone" className="text-lime-400" width={16} />
-                            <span>Empresas en catálogo</span>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400 tabular-nums">
+                            <span className="font-semibold text-stone-200">{stats.activos}</span> habilitados para compras
                         </p>
                     </div>
                 </div>
 
-                {/* Bento Card 2: Proveedores Activos */}
-                <div className="gsap-bento-card col-span-12 sm:col-span-6 md:col-span-3 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-lime-500/30 transition-all duration-300 group">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-lime-400">Proveedores Activos</span>
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime-500/20 text-lime-300 border border-lime-500/30 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:verified-check-bold-duotone" width={22} />
-                        </div>
+                {/* Metric 2: Proveedores Activos */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Proveedores activos
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-xl sm:text-2xl font-semibold text-emerald-400 tracking-tight tabular-nums font-mono">
+                            {stats.activos}
+                        </span>
+                        <span className="text-[11px] font-mono text-emerald-500/90 bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-800/60 font-medium">
+                            {stats.porcentajeActivos}% operativo
+                        </span>
                     </div>
-                    <div className="mt-4 space-y-1">
-                        <div className="flex items-baseline gap-3">
-                            <span className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">{activosCount}</span>
-                            <span className="text-xs font-bold text-lime-400 bg-lime-500/15 px-2 py-0.5 rounded-full border border-lime-500/20">
-                                {porcentajeActivos}% Operativo
-                            </span>
-                        </div>
-                        <p className="text-xs text-zinc-400 flex items-center gap-1.5">
-                            <span className="relative flex h-2 w-2">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-lime-400 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-2 w-2 bg-lime-500"></span>
-                            </span>
-                            <span>Habilitados para pedidos</span>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400">
+                            disponibles para órdenes de compra
                         </p>
                     </div>
                 </div>
 
-                {/* Bento Card 3: Proveedores Inactivos */}
-                <div className="gsap-bento-card col-span-12 sm:col-span-6 md:col-span-3 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-rose-500/30 transition-all duration-300 group">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-rose-400">Inactivos</span>
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:user-block-bold-duotone" width={22} />
-                        </div>
+                {/* Metric 3: Inactivos / Pausados */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Inactivos o en pausa
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className={cn(
+                            'text-xl sm:text-2xl font-semibold tracking-tight tabular-nums font-mono',
+                            stats.inactivos > 0 ? 'text-stone-300' : 'text-stone-500'
+                        )}>
+                            {stats.inactivos}
+                        </span>
+                        <span className="text-xs text-stone-400">
+                            {stats.inactivos === 1 ? 'proveedor' : 'proveedores'}
+                        </span>
                     </div>
-                    <div className="mt-4 space-y-1">
-                        <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">{inactivosCount}</div>
-                        <p className="text-xs text-zinc-400 flex items-center gap-1">
-                            <span>Pausados temporalmente</span>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400">
+                            sin transacciones vigentes
                         </p>
                     </div>
                 </div>
 
-                {/* Bento Card 4: Contactos Verificados */}
-                <div className="gsap-bento-card col-span-12 sm:col-span-6 md:col-span-3 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-6 rounded-2xl shadow-xl flex flex-col justify-between hover:border-teal-500/30 transition-all duration-300 group">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-teal-400">Contactos Directos</span>
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/20 text-teal-300 border border-teal-500/30 group-hover:scale-110 transition-transform">
-                            <Icon icon="solar:phone-calling-bold-duotone" width={22} />
-                        </div>
+                {/* Metric 4: Contacto Directo */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">
+                        Contacto directo
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-xl sm:text-2xl font-semibold text-stone-100 tracking-tight tabular-nums font-mono">
+                            {stats.conTelefono}
+                        </span>
+                        <span className="text-xs text-stone-400">con teléfono</span>
                     </div>
-                    <div className="mt-4 space-y-1">
-                        <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">{conTelefonoCount}</div>
-                        <p className="text-xs text-zinc-400 flex items-center gap-1">
-                            <Icon icon="solar:check-circle-bold-duotone" className="text-teal-400" width={16} />
-                            <span>Con teléfono registrado</span>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400 tabular-nums">
+                            <span className="font-semibold text-stone-200">{stats.conEmail}</span> con correo corporativo
                         </p>
-                    </div>
-                </div>
-            </section>
-
-            {/* FILTER TOOLBAR & VIEW CONTROLS */}
-            <div className="gsap-toolbar bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-4 sm:p-5 rounded-2xl shadow-xl space-y-4">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    {/* Search Input */}
-                    <div className="flex-1 w-full lg:max-w-md">
-                        <Input
-                            isClearable
-                            className="w-full"
-                            classNames={{
-                                inputWrapper: "bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/60 focus-within:border-lime-500 text-white rounded-xl h-11",
-                                input: "text-white text-sm placeholder:text-zinc-500",
-                                clearButton: "text-zinc-400 hover:text-rose-400",
-                            }}
-                            placeholder="Buscar por nombre, RUC/Documento, teléfono..."
-                            startContent={
-                                <Icon icon="solar:magnifer-linear" className="text-zinc-400 text-lg" />
-                            }
-                            value={filterValue}
-                            onClear={() => onClear()}
-                            onValueChange={onSearchChange}
-                        />
-                    </div>
-
-                    {/* Status Filter Pills */}
-                    <div className="flex flex-wrap items-center gap-1.5 bg-zinc-950/60 p-1.5 rounded-xl border border-zinc-800">
-                        {statusOptions.map((opt) => (
-                            <button
-                                key={opt.uid}
-                                onClick={() => {
-                                    setStatusFilter(opt.uid);
-                                    setPage(1);
-                                }}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${statusFilter === opt.uid
-                                    ? "bg-lime-500 text-zinc-950 shadow-md shadow-lime-950/30"
-                                    : "text-zinc-400 hover:text-white"
-                                    }`}
-                            >
-                                {opt.name}
-                            </button>
-                        ))}
-                    </div>
-
-                    {/* View Mode Toggle & Rows Per Page */}
-                    <div className="flex items-center gap-3 self-end lg:self-auto">
-                        <div className="flex items-center bg-zinc-950/60 p-1 rounded-xl border border-zinc-800">
-                            <Tooltip content="Vista de Tabla">
-                                <button
-                                    onClick={() => setViewMode("table")}
-                                    className={`p-2 rounded-lg transition-all ${viewMode === "table"
-                                        ? "bg-zinc-800 text-lime-400 shadow-inner"
-                                        : "text-zinc-400 hover:text-white"
-                                        }`}
-                                >
-                                    <Icon icon="solar:list-bold-duotone" width={18} />
-                                </button>
-                            </Tooltip>
-                            <Tooltip content="Vista de Tarjetas">
-                                <button
-                                    onClick={() => setViewMode("grid")}
-                                    className={`p-2 rounded-lg transition-all ${viewMode === "grid"
-                                        ? "bg-zinc-800 text-lime-400 shadow-inner"
-                                        : "text-zinc-400 hover:text-white"
-                                        }`}
-                                >
-                                    <Icon icon="solar:widget-5-bold-duotone" width={18} />
-                                </button>
-                            </Tooltip>
-                        </div>
                     </div>
                 </div>
             </div>
 
-            {/* DYNAMIC CONTENT AREA: TABLE OR GRID CARDS */}
-            <div className="gsap-content space-y-4">
-                {viewMode === "table" ? (
-                    <div className="bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-4 sm:p-6 rounded-2xl shadow-xl overflow-hidden">
-                        <Table
-                            aria-label="Tabla de proveedores"
-                            classNames={{
-                                wrapper: "bg-transparent shadow-none p-0 overflow-x-auto",
-                                table: "min-w-full",
-                                th: "bg-zinc-800/60 text-zinc-400 font-bold text-xs uppercase tracking-wider py-3.5 px-4 border-b border-zinc-700/50",
-                                td: "py-3.5 px-4 border-b border-zinc-800/60",
-                                tr: "hover:bg-zinc-800/30 transition-colors duration-150",
+            {/* 3. Search & Compound Filters Toolbar */}
+            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                {/* Search Bar */}
+                <div className="relative flex-1 min-w-60 max-w-md">
+                    <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-500" />
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => {
+                            setSearchQuery(e.target.value);
+                            setPage(1);
+                        }}
+                        placeholder="Buscar por proveedor, RUC, teléfono o contacto..."
+                        className="w-full h-9 pl-9 pr-8 bg-stone-900 border border-stone-800 hover:border-stone-700 focus:border-stone-600 rounded-lg text-xs text-stone-100 placeholder:text-stone-500 focus:outline-hidden transition-colors"
+                    />
+                    {searchQuery && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setPage(1);
                             }}
-                            selectedKeys={selectedKeys}
-                            selectionMode="multiple"
-                            sortDescriptor={sortDescriptor}
-                            onSelectionChange={setSelectedKeys}
-                            onSortChange={setSortDescriptor}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
+                            aria-label="Limpiar búsqueda"
                         >
-                            <TableHeader columns={headerColumns}>
-                                {(column) => (
-                                    <TableColumn
-                                        key={column.uid}
-                                        align={column.uid === "acciones" ? "end" : "start"}
-                                        allowsSorting={column.sortable}
-                                    >
-                                        {column.name}
-                                    </TableColumn>
-                                )}
-                            </TableHeader>
-                            <TableBody
-                                emptyContent={
-                                    <div className="flex flex-col items-center justify-center py-16 gap-3">
-                                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-800 text-zinc-500 border border-zinc-700">
-                                            <Icon icon="solar:user-block-bold-duotone" width={28} />
-                                        </div>
-                                        <div className="text-center">
-                                            <p className="text-sm font-semibold text-zinc-300">No se encontraron proveedores</p>
-                                            <p className="text-xs text-zinc-500 mt-1">Agrega un nuevo proveedor o ajusta el término de búsqueda</p>
-                                        </div>
-                                    </div>
-                                }
-                                items={sortedItems}
-                            >
-                                {(item) => (
-                                    <TableRow key={item.id}>
-                                        {(columnKey) => (
-                                            <TableCell>{renderCell(item, columnKey) as React.ReactNode}</TableCell>
-                                        )}
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
+                            <XMarkIcon className="w-3.5 h-3.5" />
+                        </button>
+                    )}
+                </div>
+
+                {/* Filter & View Controls */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                    {/* Status Filter Menu */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton
+                            className="h-9 border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer"
+                            aria-label="Filtrar por estado"
+                        >
+                            <FunnelIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                            <span>
+                                {statusFilter === 'all'
+                                    ? 'Todos los estados'
+                                    : statusFilter === 'active'
+                                        ? 'Solo activos'
+                                        : 'Solo inactivos'}
+                            </span>
+                            <ChevronDownIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                        </MenuButton>
+
+                        <MenuItems
+                            transition
+                            anchor={{ to: 'bottom start', gap: 4 }}
+                            className="z-50 min-w-[190px] rounded-lg bg-stone-950 border border-stone-800 p-1 shadow-2xl transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 focus:outline-hidden"
+                        >
+                            {[
+                                { id: 'all', label: `Todos los estados (${stats.total})` },
+                                { id: 'active', label: `Solo activos (${stats.activos})` },
+                                { id: 'inactive', label: `Solo inactivos (${stats.inactivos})` },
+                            ].map((opt) => (
+                                <MenuItem key={opt.id}>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setStatusFilter(opt.id as StatusFilter);
+                                                setPage(1);
+                                            }}
+                                            className={cn(
+                                                'w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer',
+                                                focus ? 'bg-stone-900 text-stone-100' : 'text-stone-300',
+                                                statusFilter === opt.id && 'font-semibold text-white'
+                                            )}
+                                        >
+                                            <span>{opt.label}</span>
+                                            {statusFilter === opt.id && (
+                                                <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                            )}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                            ))}
+                        </MenuItems>
+                    </Menu>
+
+                    {/* Sorting Menu */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton
+                            className="h-9 border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer"
+                            aria-label="Criterio de ordenación"
+                        >
+                            <span>
+                                {sortKey === 'nombre-asc'
+                                    ? 'Nombre (A - Z)'
+                                    : sortKey === 'nombre-desc'
+                                        ? 'Nombre (Z - A)'
+                                        : sortKey === 'documento-asc'
+                                            ? 'Por N° Documento'
+                                            : 'Activos primero'}
+                            </span>
+                            <ChevronDownIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                        </MenuButton>
+
+                        <MenuItems
+                            transition
+                            anchor={{ to: 'bottom start', gap: 4 }}
+                            className="z-50 min-w-[190px] rounded-lg bg-stone-950 border border-stone-800 p-1 shadow-2xl transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 focus:outline-hidden"
+                        >
+                            {[
+                                { id: 'nombre-asc', label: 'Nombre (A - Z)' },
+                                { id: 'nombre-desc', label: 'Nombre (Z - A)' },
+                                { id: 'documento-asc', label: 'Por N° Documento' },
+                                { id: 'estado-active', label: 'Activos primero' },
+                            ].map((opt) => (
+                                <MenuItem key={opt.id}>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSortKey(opt.id as SortKey);
+                                                setPage(1);
+                                            }}
+                                            className={cn(
+                                                'w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer',
+                                                focus ? 'bg-stone-900 text-stone-100' : 'text-stone-300',
+                                                sortKey === opt.id && 'font-semibold text-white'
+                                            )}
+                                        >
+                                            <span>{opt.label}</span>
+                                            {sortKey === opt.id && (
+                                                <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                            )}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                            ))}
+                        </MenuItems>
+                    </Menu>
+
+                    {/* View Mode Toggle */}
+                    <div className="flex items-center bg-stone-900 p-0.5 rounded-lg border border-stone-800">
+                        <button
+                            type="button"
+                            onClick={() => setViewMode('table')}
+                            className={cn(
+                                'p-1.5 rounded-md transition-colors cursor-pointer',
+                                viewMode === 'table'
+                                    ? 'bg-stone-800 text-stone-100'
+                                    : 'text-stone-400 hover:text-stone-200'
+                            )}
+                            title="Vista de tabla"
+                            aria-label="Vista de tabla"
+                        >
+                            <ListBulletIcon className="w-4 h-4" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setViewMode('grid')}
+                            className={cn(
+                                'p-1.5 rounded-md transition-colors cursor-pointer',
+                                viewMode === 'grid'
+                                    ? 'bg-stone-800 text-stone-100'
+                                    : 'text-stone-400 hover:text-stone-200'
+                            )}
+                            title="Vista de cuadrícula"
+                            aria-label="Vista de cuadrícula"
+                        >
+                            <Squares2X2Icon className="w-4 h-4" />
+                        </button>
                     </div>
-                ) : (
-                    /* GRID CARDS VIEW */
-                    <div>
-                        {sortedItems.length === 0 ? (
-                            <div className="bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-12 rounded-2xl text-center space-y-3">
-                                <div className="flex h-14 w-14 mx-auto items-center justify-center rounded-2xl bg-zinc-800 text-zinc-500 border border-zinc-700">
-                                    <Icon icon="solar:user-block-bold-duotone" width={28} />
+
+                    {/* Results Count Tag */}
+                    <div className="h-9 px-3 rounded-lg border border-stone-800 bg-stone-900/60 text-stone-400 text-xs font-medium inline-flex items-center tabular-nums">
+                        {filteredAndSortedItems.length} {filteredAndSortedItems.length === 1 ? 'proveedor' : 'proveedores'}
+                    </div>
+                </div>
+            </div>
+
+            {/* 4. Main Operational Data Display: Table or Grid */}
+            {viewMode === 'table' ? (
+                <div className="rounded-xl border border-stone-800 bg-stone-900/60 overflow-hidden shadow-xs">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr className="border-b border-stone-800 bg-stone-950/90 text-stone-400 text-[11px] font-semibold uppercase tracking-wider">
+                                    <th className="py-3 px-4">Proveedor / Razón Social</th>
+                                    <th className="py-3 px-4">Documento Fiscal</th>
+                                    <th className="py-3 px-4">Contacto Directo</th>
+                                    <th className="py-3 px-4">Dirección Fiscal / Almacén</th>
+                                    <th className="py-3 px-4">Estado</th>
+                                    <th className="py-3 px-4 text-right">Acciones</th>
+                                </tr>
+                            </thead>
+
+                            <tbody className="divide-y divide-stone-800/60">
+                                {paginatedItems.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={6} className="py-16 text-center text-stone-400 space-y-2">
+                                            <BuildingStorefrontIcon className="w-9 h-9 mx-auto text-stone-600 stroke-1" />
+                                            <p className="text-sm font-semibold text-stone-200">
+                                                No se encontraron proveedores
+                                            </p>
+                                            <p className="text-xs text-stone-500 max-w-sm mx-auto">
+                                                {hasActiveFilters
+                                                    ? 'No hay registros que coincidan con los filtros aplicados. Intente restablecer la búsqueda.'
+                                                    : 'No hay proveedores registrados aún en el catálogo. Agregue el primer proveedor comercial.'}
+                                            </p>
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    paginatedItems.map((prov) => {
+                                        const docType = getDocTypeName(prov.tipoDocumentoId);
+                                        const isCopiedDoc = copiedKey === `doc-${prov.id}`;
+                                        const isCopiedTel = copiedKey === `tel-${prov.id}`;
+                                        const isCopiedMail = copiedKey === `mail-${prov.id}`;
+
+                                        return (
+                                            <tr key={prov.id} className="hover:bg-stone-800/30 transition-colors">
+                                                {/* 1. Proveedor */}
+                                                <td className="py-3 px-4 align-top">
+                                                    <div className="flex items-start gap-2.5">
+                                                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-stone-800 border border-stone-700/80 text-stone-200 font-mono text-xs font-semibold">
+                                                            {(prov.nombre || 'P').charAt(0).toUpperCase()}
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <span className="block font-semibold text-stone-100 truncate text-xs sm:text-sm">
+                                                                {prov.nombre}
+                                                            </span>
+                                                            {prov.razonSocial && prov.razonSocial !== prov.nombre ? (
+                                                                <span className="block text-[11px] text-stone-400 truncate max-w-xs">
+                                                                    {prov.razonSocial}
+                                                                </span>
+                                                            ) : null}
+                                                            <span className="text-[10px] text-stone-500 font-mono">
+                                                                ID: #{prov.id.slice(0, 8)}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                {/* 2. Documento */}
+                                                <td className="py-3 px-4 align-top">
+                                                    {prov.numeroDocumento ? (
+                                                        <div className="space-y-1">
+                                                            <div className="flex items-center gap-1.5">
+                                                                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-stone-950 border border-stone-800 text-stone-400 uppercase">
+                                                                    {docType}
+                                                                </span>
+                                                                <span className="font-mono text-xs text-stone-200 tabular-nums">
+                                                                    {prov.numeroDocumento}
+                                                                </span>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleCopy(prov.numeroDocumento!, `doc-${prov.id}`)}
+                                                                    className="p-1 rounded text-stone-400 hover:text-stone-200 hover:bg-stone-800 transition-colors cursor-pointer"
+                                                                    title="Copiar documento"
+                                                                    aria-label="Copiar documento"
+                                                                >
+                                                                    {isCopiedDoc ? (
+                                                                        <CheckIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                                                    ) : (
+                                                                        <DocumentDuplicateIcon className="w-3.5 h-3.5" />
+                                                                    )}
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    ) : (
+                                                        <span className="text-stone-500 text-xs italic">
+                                                            Sin documento
+                                                        </span>
+                                                    )}
+                                                </td>
+
+                                                {/* 3. Contacto Directo */}
+                                                <td className="py-3 px-4 align-top">
+                                                    <div className="space-y-1 min-w-[170px]">
+                                                        {prov.telefono ? (
+                                                            <div className="flex items-center gap-1.5 text-xs text-stone-300">
+                                                                <PhoneIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                                                                <a
+                                                                    href={`tel:${prov.telefono}`}
+                                                                    className="font-mono hover:text-white transition-colors"
+                                                                >
+                                                                    {prov.telefono}
+                                                                </a>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleCopy(prov.telefono!, `tel-${prov.id}`)}
+                                                                    className="p-0.5 rounded text-stone-500 hover:text-stone-300 transition-colors cursor-pointer"
+                                                                    title="Copiar teléfono"
+                                                                    aria-label="Copiar teléfono"
+                                                                >
+                                                                    {isCopiedTel ? (
+                                                                        <CheckIcon className="w-3 h-3 text-emerald-400" />
+                                                                    ) : (
+                                                                        <DocumentDuplicateIcon className="w-3 h-3" />
+                                                                    )}
+                                                                </button>
+                                                            </div>
+                                                        ) : null}
+
+                                                        {prov.email ? (
+                                                            <div className="flex items-center gap-1.5 text-xs text-stone-400">
+                                                                <EnvelopeIcon className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+                                                                <a
+                                                                    href={`mailto:${prov.email}`}
+                                                                    className="hover:text-stone-200 transition-colors truncate max-w-[180px]"
+                                                                >
+                                                                    {prov.email}
+                                                                </a>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleCopy(prov.email!, `mail-${prov.id}`)}
+                                                                    className="p-0.5 rounded text-stone-500 hover:text-stone-300 transition-colors cursor-pointer shrink-0"
+                                                                    title="Copiar correo"
+                                                                    aria-label="Copiar correo"
+                                                                >
+                                                                    {isCopiedMail ? (
+                                                                        <CheckIcon className="w-3 h-3 text-emerald-400" />
+                                                                    ) : (
+                                                                        <DocumentDuplicateIcon className="w-3 h-3" />
+                                                                    )}
+                                                                </button>
+                                                            </div>
+                                                        ) : null}
+
+                                                        {!prov.telefono && !prov.email && (
+                                                            <span className="text-stone-500 text-xs italic">
+                                                                Sin contacto
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </td>
+
+                                                {/* 4. Dirección */}
+                                                <td className="py-3 px-4 align-top">
+                                                    {prov.direccion ? (
+                                                        <div className="flex items-start gap-1.5 text-stone-300 max-w-xs">
+                                                            <MapPinIcon className="w-3.5 h-3.5 text-stone-500 shrink-0 mt-0.5" />
+                                                            <span className="text-xs truncate" title={prov.direccion}>
+                                                                {prov.direccion}
+                                                            </span>
+                                                        </div>
+                                                    ) : (
+                                                        <span className="text-stone-500 text-xs italic">
+                                                            Sin dirección
+                                                        </span>
+                                                    )}
+                                                </td>
+
+                                                {/* 5. Estado */}
+                                                <td className="py-3 px-4 align-top">
+                                                    {prov.activo ? (
+                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">
+                                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                                            Activo
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-stone-900 text-stone-400 border border-stone-800">
+                                                            <span className="w-1.5 h-1.5 rounded-full bg-stone-500"></span>
+                                                            Inactivo
+                                                        </span>
+                                                    )}
+                                                </td>
+
+                                                {/* 6. Acciones */}
+                                                <td className="py-3 px-4 align-top text-right">
+                                                    <div className="inline-flex items-center gap-1 justify-end">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleInspect(prov)}
+                                                            className="p-1.5 rounded-md border border-stone-800 bg-stone-900 text-stone-300 hover:text-white hover:bg-stone-800 transition-colors cursor-pointer"
+                                                            title="Ver expediente"
+                                                            aria-label="Ver expediente"
+                                                        >
+                                                            <EyeIcon className="w-4 h-4" />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleEdit(prov)}
+                                                            className="p-1.5 rounded-md border border-stone-800 bg-stone-900 text-stone-300 hover:text-white hover:bg-stone-800 transition-colors cursor-pointer"
+                                                            title="Editar proveedor"
+                                                            aria-label="Editar proveedor"
+                                                        >
+                                                            <PencilSquareIcon className="w-4 h-4" />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDelete(prov)}
+                                                            className="p-1.5 rounded-md border border-stone-800 bg-stone-900 text-stone-400 hover:text-rose-400 hover:bg-stone-800 transition-colors cursor-pointer"
+                                                            title="Eliminar proveedor"
+                                                            aria-label="Eliminar proveedor"
+                                                        >
+                                                            <TrashIcon className="w-4 h-4" />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {/* Pagination Bar */}
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-stone-800 bg-stone-950/70 text-xs text-stone-400">
+                        <div className="flex items-center gap-2">
+                            <span>Filas por página:</span>
+                            <select
+                                value={rowsPerPage}
+                                onChange={(e) => {
+                                    setRowsPerPage(Number(e.target.value));
+                                    setPage(1);
+                                }}
+                                className="bg-stone-900 border border-stone-800 rounded px-2 py-1 text-stone-200 text-xs focus:outline-hidden cursor-pointer"
+                            >
+                                <option value={6}>6</option>
+                                <option value={10}>10</option>
+                                <option value={20}>20</option>
+                                <option value={50}>50</option>
+                            </select>
+                            <span className="tabular-nums ml-2">
+                                {filteredAndSortedItems.length > 0
+                                    ? `${(safePage - 1) * rowsPerPage + 1} - ${Math.min(
+                                          safePage * rowsPerPage,
+                                          filteredAndSortedItems.length
+                                      )} de ${filteredAndSortedItems.length}`
+                                    : '0 de 0'}
+                            </span>
+                        </div>
+
+                        {totalPages > 1 && (
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    disabled={safePage === 1}
+                                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                    className="p-1 rounded-md border border-stone-800 bg-stone-900 text-stone-400 hover:text-stone-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                    aria-label="Página anterior"
+                                >
+                                    <ChevronLeftIcon className="w-4 h-4" />
+                                </button>
+
+                                <div className="flex items-center gap-1 px-1 text-xs tabular-nums font-mono text-stone-300">
+                                    <span>{safePage}</span>
+                                    <span className="text-stone-600">/</span>
+                                    <span>{totalPages}</span>
                                 </div>
-                                <h3 className="text-base font-bold text-white">Sin proveedores que mostrar</h3>
-                                <p className="text-xs text-zinc-400 max-w-sm mx-auto">
-                                    No hay empresas proveedoras registradas que coincidan con la búsqueda.
-                                </p>
+
+                                <button
+                                    type="button"
+                                    disabled={safePage === totalPages}
+                                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                    className="p-1 rounded-md border border-stone-800 bg-stone-900 text-stone-400 hover:text-stone-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                    aria-label="Página siguiente"
+                                >
+                                    <ChevronRightIcon className="w-4 h-4" />
+                                </button>
                             </div>
-                        ) : (
-                            <div className="grid grid-cols-12 gap-4 sm:gap-6">
-                                {sortedItems.map((prov) => (
+                        )}
+                    </div>
+                </div>
+            ) : (
+                /* Grid / Cards Alternative View */
+                <div className="space-y-4">
+                    {paginatedItems.length === 0 ? (
+                        <div className="rounded-xl border border-stone-800 bg-stone-900/60 p-12 text-center text-stone-400 space-y-2">
+                            <BuildingStorefrontIcon className="w-9 h-9 mx-auto text-stone-600 stroke-1" />
+                            <p className="text-sm font-semibold text-stone-200">
+                                No se encontraron proveedores
+                            </p>
+                            <p className="text-xs text-stone-500 max-w-sm mx-auto">
+                                No hay empresas proveedoras registradas que coincidan con la búsqueda.
+                            </p>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                            {paginatedItems.map((prov) => {
+                                const docType = getDocTypeName(prov.tipoDocumentoId);
+                                return (
                                     <div
                                         key={prov.id}
-                                        className="col-span-12 sm:col-span-6 md:col-span-4 lg:col-span-3 bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl p-5 rounded-2xl shadow-xl flex flex-col justify-between hover:border-lime-500/40 hover:scale-[1.01] transition-all duration-300 group"
+                                        className="bg-stone-900/80 border border-stone-800 p-4 rounded-xl flex flex-col justify-between hover:border-stone-700 transition-colors space-y-3"
                                     >
-                                        {/* Top Card Header */}
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="flex items-center gap-3 min-w-0">
-                                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-lime-500/20 to-teal-600/10 border border-lime-500/30 text-lime-400 font-bold text-lg">
-                                                    {prov.nombre.charAt(0).toUpperCase()}
+                                        <div className="space-y-3">
+                                            {/* Card Top */}
+                                            <div className="flex items-start justify-between gap-2.5">
+                                                <div className="flex items-center gap-2.5 min-w-0">
+                                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-stone-800 border border-stone-700 text-stone-200 font-mono text-sm font-semibold">
+                                                        {(prov.nombre || 'P').charAt(0).toUpperCase()}
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <h3 className="font-semibold text-stone-100 text-sm truncate">
+                                                            {prov.nombre}
+                                                        </h3>
+                                                        <span className="font-mono text-[10px] text-stone-500">
+                                                            ID: #{prov.id.slice(0, 8)}
+                                                        </span>
+                                                    </div>
                                                 </div>
-                                                <div className="flex flex-col min-w-0">
-                                                    <h3 className="font-bold text-white text-base group-hover:text-lime-300 transition-colors truncate">
-                                                        {prov.nombre}
-                                                    </h3>
-                                                    <span className="font-mono text-xs text-zinc-400 truncate">
-                                                        ID: #{prov.id}
+
+                                                {prov.activo ? (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-950/60 text-emerald-400 border border-emerald-800/60 shrink-0">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                                        Activo
                                                     </span>
-                                                </div>
-                                            </div>
-
-                                            <Dropdown
-                                                classNames={{
-                                                    content: "bg-zinc-900/95 backdrop-blur-xl border border-zinc-800 shadow-2xl min-w-[150px] rounded-xl",
-                                                }}
-                                            >
-                                                <DropdownTrigger>
-                                                    <Button
-                                                        isIconOnly
-                                                        size="sm"
-                                                        variant="flat"
-                                                        className="bg-zinc-800/80 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-lg border border-zinc-700/60"
-                                                    >
-                                                        <Icon icon="solar:menu-dots-bold" width={18} />
-                                                    </Button>
-                                                </DropdownTrigger>
-                                                <DropdownMenu
-                                                    aria-label="Acciones de tarjeta"
-                                                    classNames={{ base: "p-1.5" }}
-                                                    itemClasses={{
-                                                        base: "text-zinc-300 data-[hover=true]:text-white data-[hover=true]:bg-zinc-800 rounded-lg gap-2 px-3 py-2 text-xs font-medium",
-                                                    }}
-                                                >
-                                                    <DropdownItem
-                                                        key="edit"
-                                                        startContent={<Icon icon="solar:pen-bold-duotone" width={18} className="text-lime-400" />}
-                                                        onPress={() => {
-                                                            router.push(`/dashboard/inventario/proveedor?id=${prov.id}`);
-                                                            onOpenChange();
-                                                        }}
-                                                    >
-                                                        Editar
-                                                    </DropdownItem>
-                                                    <DropdownItem
-                                                        key="delete"
-                                                        startContent={<Icon icon="solar:trash-bin-trash-bold-duotone" width={18} className="text-rose-400" />}
-                                                        onPress={() => {
-                                                            handleProveedorId(prov.id);
-                                                            handleOpen(true);
-                                                        }}
-                                                    >
-                                                        Eliminar
-                                                    </DropdownItem>
-                                                </DropdownMenu>
-                                            </Dropdown>
-                                        </div>
-
-                                        {/* Status Badge */}
-                                        <div className="my-4">
-                                            {prov.activo ? (
-                                                <span className="inline-flex items-center gap-1.5 bg-lime-500/15 border border-lime-500/30 px-2.5 py-1 rounded-full text-lime-300 font-medium text-xs">
-                                                    <span className="relative flex h-2 w-2">
-                                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-lime-400 opacity-75"></span>
-                                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-lime-500"></span>
-                                                    </span>
-                                                    Proveedor Activo
-                                                </span>
-                                            ) : (
-                                                <span className="inline-flex items-center gap-1.5 bg-rose-500/15 border border-rose-500/30 px-2.5 py-1 rounded-full text-rose-300 font-medium text-xs">
-                                                    <span className="h-2 w-2 rounded-full bg-rose-500 inline-block"></span>
-                                                    Inactivo
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        {/* Card Middle: Contact & Document Info */}
-                                        <div className="p-3 rounded-xl bg-zinc-950/60 border border-zinc-800/80 space-y-2 text-xs">
-                                            <div className="flex items-center justify-between">
-                                                <span className="text-zinc-400">Documento:</span>
-                                                <span className="font-mono text-zinc-200">{prov.numeroDocumento || "N/A"}</span>
-                                            </div>
-                                            <div className="flex items-center justify-between border-t border-zinc-800/60 pt-1">
-                                                <span className="text-zinc-400">Teléfono:</span>
-                                                {prov.telefono ? (
-                                                    <a href={`tel:${prov.telefono}`} className="text-teal-400 hover:underline font-mono">
-                                                        {prov.telefono}
-                                                    </a>
                                                 ) : (
-                                                    <span className="text-zinc-500 font-mono">N/A</span>
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-stone-950 text-stone-400 border border-stone-800 shrink-0">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-stone-500"></span>
+                                                        Inactivo
+                                                    </span>
+                                                )}
+                                            </div>
+
+                                            {/* Card Details Box */}
+                                            <div className="p-2.5 rounded-lg bg-stone-950/70 border border-stone-800/80 space-y-2 text-xs">
+                                                {prov.numeroDocumento ? (
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-[11px] text-stone-400 font-mono uppercase">
+                                                            {docType}:
+                                                        </span>
+                                                        <span className="font-mono text-stone-200 tabular-nums">
+                                                            {prov.numeroDocumento}
+                                                        </span>
+                                                    </div>
+                                                ) : null}
+
+                                                {prov.telefono ? (
+                                                    <div className="flex items-center justify-between border-t border-stone-800/50 pt-1.5">
+                                                        <span className="text-[11px] text-stone-400">Teléfono:</span>
+                                                        <a
+                                                            href={`tel:${prov.telefono}`}
+                                                            className="text-stone-300 hover:text-white font-mono"
+                                                        >
+                                                            {prov.telefono}
+                                                        </a>
+                                                    </div>
+                                                ) : null}
+
+                                                {prov.email ? (
+                                                    <div className="flex items-center justify-between border-t border-stone-800/50 pt-1.5">
+                                                        <span className="text-[11px] text-stone-400">Correo:</span>
+                                                        <a
+                                                            href={`mailto:${prov.email}`}
+                                                            className="text-stone-300 hover:text-white truncate max-w-[150px]"
+                                                        >
+                                                            {prov.email}
+                                                        </a>
+                                                    </div>
+                                                ) : null}
+
+                                                {prov.direccion ? (
+                                                    <div className="border-t border-stone-800/50 pt-1.5 text-stone-400 flex items-start gap-1 text-[11px] truncate">
+                                                        <MapPinIcon className="w-3 h-3 text-stone-500 shrink-0 mt-0.5" />
+                                                        <span className="truncate">{prov.direccion}</span>
+                                                    </div>
+                                                ) : null}
+                                            </div>
+                                        </div>
+
+                                        {/* Card Actions Bottom */}
+                                        <div className="pt-2 border-t border-stone-800/80 flex items-center justify-between gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleInspect(prov)}
+                                                className="inline-flex items-center gap-1.5 text-xs text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
+                                            >
+                                                <EyeIcon className="w-3.5 h-3.5" />
+                                                <span>Expediente</span>
+                                            </button>
+
+                                            <div className="flex items-center gap-1.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleEdit(prov)}
+                                                    className="p-1 rounded border border-stone-800 bg-stone-900 text-stone-300 hover:text-white transition-colors cursor-pointer"
+                                                    title="Editar"
+                                                    aria-label="Editar proveedor"
+                                                >
+                                                    <PencilSquareIcon className="w-3.5 h-3.5" />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDelete(prov)}
+                                                    className="p-1 rounded border border-stone-800 bg-stone-900 text-stone-400 hover:text-rose-400 transition-colors cursor-pointer"
+                                                    title="Eliminar"
+                                                    aria-label="Eliminar proveedor"
+                                                >
+                                                    <TrashIcon className="w-3.5 h-3.5" />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    {/* Pagination Bar for Grid */}
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 rounded-xl border border-stone-800 bg-stone-900/60 text-xs text-stone-400">
+                        <div className="flex items-center gap-2">
+                            <span>Filas por página:</span>
+                            <select
+                                value={rowsPerPage}
+                                onChange={(e) => {
+                                    setRowsPerPage(Number(e.target.value));
+                                    setPage(1);
+                                }}
+                                className="bg-stone-900 border border-stone-800 rounded px-2 py-1 text-stone-200 text-xs focus:outline-hidden cursor-pointer"
+                            >
+                                <option value={6}>6</option>
+                                <option value={10}>10</option>
+                                <option value={20}>20</option>
+                                <option value={50}>50</option>
+                            </select>
+                            <span className="tabular-nums ml-2">
+                                {filteredAndSortedItems.length > 0
+                                    ? `${(safePage - 1) * rowsPerPage + 1} - ${Math.min(
+                                          safePage * rowsPerPage,
+                                          filteredAndSortedItems.length
+                                      )} de ${filteredAndSortedItems.length}`
+                                    : '0 de 0'}
+                            </span>
+                        </div>
+
+                        {totalPages > 1 && (
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    disabled={safePage === 1}
+                                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                    className="p-1 rounded-md border border-stone-800 bg-stone-900 text-stone-400 hover:text-stone-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                    aria-label="Página anterior"
+                                >
+                                    <ChevronLeftIcon className="w-4 h-4" />
+                                </button>
+
+                                <div className="flex items-center gap-1 px-1 text-xs tabular-nums font-mono text-stone-300">
+                                    <span>{safePage}</span>
+                                    <span className="text-stone-600">/</span>
+                                    <span>{totalPages}</span>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    disabled={safePage === totalPages}
+                                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                    className="p-1 rounded-md border border-stone-800 bg-stone-900 text-stone-400 hover:text-stone-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                    aria-label="Página siguiente"
+                                >
+                                    <ChevronRightIcon className="w-4 h-4" />
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* 5. Detailed Supplier Dossier Modal (Expediente del Proveedor) */}
+            <Dialog
+                open={isInspectionOpen}
+                onClose={() => setIsInspectionOpen(false)}
+                className="relative z-50"
+            >
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-xs transition-opacity" />
+
+                <div className="fixed inset-0 z-10 w-screen overflow-y-auto p-4 sm:p-6 flex items-center justify-center">
+                    <DialogPanel className="w-full max-w-xl transform overflow-hidden rounded-xl bg-stone-950 border border-stone-800 p-5 sm:p-6 text-left align-middle shadow-2xl transition-all">
+                        {inspectedProveedor && (() => {
+                            const p = inspectedProveedor;
+                            const docType = getDocTypeName(p.tipoDocumentoId);
+                            const cleanPhone = (p.telefono || '').replace(/\D/g, '');
+
+                            return (
+                                <div className="space-y-5">
+                                    {/* Dialog Header */}
+                                    <div className="flex items-start justify-between pb-4 border-b border-stone-800">
+                                        <div className="min-w-0 pr-4">
+                                            <div className="flex items-center gap-2 text-xs mb-1.5">
+                                                <span
+                                                    className={cn(
+                                                        'px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border',
+                                                        p.activo
+                                                            ? 'bg-emerald-950/70 text-emerald-300 border-emerald-800/80'
+                                                            : 'bg-stone-900 text-stone-400 border-stone-800'
+                                                    )}
+                                                >
+                                                    {p.activo ? 'Proveedor Activo' : 'Inactivo en Catálogo'}
+                                                </span>
+                                                <span className="font-mono text-stone-500 text-[11px]">
+                                                    ID: #{p.id.slice(0, 8)}
+                                                </span>
+                                            </div>
+
+                                            <DialogTitle as="h2" className="text-xl font-bold text-stone-100 tracking-tight truncate">
+                                                {p.nombre}
+                                            </DialogTitle>
+                                            {p.razonSocial && p.razonSocial !== p.nombre ? (
+                                                <p className="text-xs text-stone-400 mt-0.5 truncate">
+                                                    {p.razonSocial}
+                                                </p>
+                                            ) : null}
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsInspectionOpen(false)}
+                                            className="p-1 rounded-md text-stone-400 hover:text-stone-200 hover:bg-stone-800 transition-colors cursor-pointer"
+                                            aria-label="Cerrar modal"
+                                        >
+                                            <XMarkIcon className="w-5 h-5" />
+                                        </button>
+                                    </div>
+
+                                    {/* 3 Hairline Columns Summary */}
+                                    <div className="grid grid-cols-3 gap-px bg-white/10 rounded-lg overflow-hidden border border-white/10 text-xs">
+                                        <div className="bg-stone-900 p-3 sm:p-4 flex flex-col justify-between">
+                                            <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+                                                Operatividad
+                                            </span>
+                                            <span className={cn(
+                                                'text-sm sm:text-base font-bold mt-1',
+                                                p.activo ? 'text-emerald-400' : 'text-stone-400'
+                                            )}>
+                                                {p.activo ? 'Habilitado' : 'En pausa'}
+                                            </span>
+                                            <span className="text-[10px] text-stone-500 mt-1">
+                                                Órdenes de compra
+                                            </span>
+                                        </div>
+
+                                        <div className="bg-stone-900 p-3 sm:p-4 flex flex-col justify-between">
+                                            <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+                                                Identificación
+                                            </span>
+                                            <span className="text-sm sm:text-base font-bold text-white mt-1 font-mono">
+                                                {docType}
+                                            </span>
+                                            <span className="text-[10px] text-stone-500 mt-1">
+                                                Documento fiscal
+                                            </span>
+                                        </div>
+
+                                        <div className="bg-stone-900 p-3 sm:p-4 flex flex-col justify-between">
+                                            <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+                                                Canales
+                                            </span>
+                                            <span className="text-sm sm:text-base font-bold text-stone-100 mt-1">
+                                                {p.telefono && p.email
+                                                    ? 'Tel. y Correo'
+                                                    : p.telefono
+                                                        ? 'Solo Teléfono'
+                                                        : p.email
+                                                            ? 'Solo Correo'
+                                                            : 'Sin registrar'}
+                                            </span>
+                                            <span className="text-[10px] text-stone-500 mt-1">
+                                                Contacto directo
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {/* Detailed Contact Breakdown */}
+                                    <div className="rounded-lg border border-stone-800 bg-stone-900/60 p-4 space-y-3.5 text-xs">
+                                        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-stone-400">
+                                            Ficha de información comercial
+                                        </h3>
+
+                                        {/* Fiscal Document */}
+                                        <div className="flex items-center justify-between pb-2.5 border-b border-stone-800/60">
+                                            <div className="flex items-center gap-2 text-stone-400">
+                                                <IdentificationIcon className="w-4 h-4 text-stone-500 shrink-0" />
+                                                <span>Número de {docType}:</span>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <span className="font-mono text-stone-100 font-semibold tabular-nums">
+                                                    {p.numeroDocumento || 'No especificado'}
+                                                </span>
+                                                {p.numeroDocumento && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleCopy(p.numeroDocumento!, 'dossier-doc')}
+                                                        className="p-1 rounded text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
+                                                        title="Copiar documento"
+                                                    >
+                                                        {copiedKey === 'dossier-doc' ? (
+                                                            <CheckIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                                        ) : (
+                                                            <DocumentDuplicateIcon className="w-3.5 h-3.5" />
+                                                        )}
+                                                    </button>
                                                 )}
                                             </div>
                                         </div>
 
-                                        {/* Card Footer: Address */}
-                                        <div className="pt-3 mt-3 border-t border-zinc-800/60 text-xs text-zinc-400 flex items-center gap-1.5 truncate">
-                                            <Icon icon="solar:map-point-bold-duotone" className="text-zinc-500 shrink-0" width={15} />
-                                            <span className="truncate">{prov.direccion || "Sin dirección registrada"}</span>
+                                        {/* Phone & WhatsApp */}
+                                        <div className="flex items-center justify-between pb-2.5 border-b border-stone-800/60">
+                                            <div className="flex items-center gap-2 text-stone-400">
+                                                <PhoneIcon className="w-4 h-4 text-stone-500 shrink-0" />
+                                                <span>Teléfono / WhatsApp:</span>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                {p.telefono ? (
+                                                    <>
+                                                        <a
+                                                            href={`tel:${p.telefono}`}
+                                                            className="font-mono text-stone-100 font-semibold hover:underline"
+                                                        >
+                                                            {p.telefono}
+                                                        </a>
+                                                        {cleanPhone.length >= 7 && (
+                                                            <a
+                                                                href={`https://wa.me/${cleanPhone.startsWith('51') ? cleanPhone : '51' + cleanPhone}`}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-950/70 border border-emerald-800/60 text-emerald-400 hover:text-emerald-300 text-[10px] font-semibold transition-colors"
+                                                            >
+                                                                <ChatBubbleLeftRightIcon className="w-3 h-3" />
+                                                                <span>WhatsApp</span>
+                                                            </a>
+                                                        )}
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleCopy(p.telefono!, 'dossier-tel')}
+                                                            className="p-1 rounded text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
+                                                            title="Copiar teléfono"
+                                                        >
+                                                            {copiedKey === 'dossier-tel' ? (
+                                                                <CheckIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                                            ) : (
+                                                                <DocumentDuplicateIcon className="w-3.5 h-3.5" />
+                                                            )}
+                                                        </button>
+                                                    </>
+                                                ) : (
+                                                    <span className="text-stone-500 italic">No registrado</span>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {/* Email */}
+                                        <div className="flex items-center justify-between pb-2.5 border-b border-stone-800/60">
+                                            <div className="flex items-center gap-2 text-stone-400">
+                                                <EnvelopeIcon className="w-4 h-4 text-stone-500 shrink-0" />
+                                                <span>Correo de compras:</span>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                {p.email ? (
+                                                    <>
+                                                        <a
+                                                            href={`mailto:${p.email}`}
+                                                            className="text-stone-100 font-medium hover:underline truncate max-w-[220px]"
+                                                        >
+                                                            {p.email}
+                                                        </a>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleCopy(p.email!, 'dossier-email')}
+                                                            className="p-1 rounded text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
+                                                            title="Copiar correo"
+                                                        >
+                                                            {copiedKey === 'dossier-email' ? (
+                                                                <CheckIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                                            ) : (
+                                                                <DocumentDuplicateIcon className="w-3.5 h-3.5" />
+                                                            )}
+                                                        </button>
+                                                    </>
+                                                ) : (
+                                                    <span className="text-stone-500 italic">No registrado</span>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {/* Address */}
+                                        <div className="space-y-1">
+                                            <div className="flex items-center gap-2 text-stone-400">
+                                                <MapPinIcon className="w-4 h-4 text-stone-500 shrink-0" />
+                                                <span>Dirección fiscal / Almacén:</span>
+                                            </div>
+                                            <div className="p-2 rounded bg-stone-950 border border-stone-800/80 text-stone-200 flex items-start justify-between gap-2">
+                                                <span className="leading-relaxed">
+                                                    {p.direccion || 'Sin dirección física registrada en la ficha del proveedor.'}
+                                                </span>
+                                                {p.direccion && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleCopy(p.direccion!, 'dossier-dir')}
+                                                        className="p-1 rounded text-stone-400 hover:text-stone-200 transition-colors cursor-pointer shrink-0"
+                                                        title="Copiar dirección"
+                                                    >
+                                                        {copiedKey === 'dossier-dir' ? (
+                                                            <CheckIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                                        ) : (
+                                                            <DocumentDuplicateIcon className="w-3.5 h-3.5" />
+                                                        )}
+                                                    </button>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                )}
 
-                {/* PAGINATION FOOTER */}
-                <div className="bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl px-5 py-4 rounded-2xl shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div className="flex items-center gap-3 text-xs text-zinc-400">
-                        <span>
-                            Mostrando <strong className="text-white">{items.length}</strong> de <strong className="text-white">{filteredItems.length}</strong> proveedores
-                        </span>
-                        <label className="hidden sm:flex items-center gap-1 text-zinc-400">
-                            Filas:
-                            <select
-                                className="bg-zinc-800 border border-zinc-700 text-white rounded-lg px-2 py-1 text-xs outline-none focus:border-lime-500 cursor-pointer"
-                                value={rowsPerPage}
-                                onChange={onRowsPerPageChange}
-                            >
-                                <option value="6">6</option>
-                                <option value="8">8</option>
-                                <option value="12">12</option>
-                                <option value="24">24</option>
-                            </select>
-                        </label>
-                    </div>
+                                    {/* Modal Footer Actions */}
+                                    <div className="pt-2 flex items-center justify-between gap-3">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setIsInspectionOpen(false);
+                                                handleEdit(p);
+                                            }}
+                                            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-200 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+                                        >
+                                            <PencilSquareIcon className="w-3.5 h-3.5" />
+                                            <span>Editar este proveedor</span>
+                                        </button>
 
-                    <div className="flex items-center gap-3">
-                        <Button
-                            isDisabled={pages === 1 || page === 1}
-                            size="sm"
-                            variant="flat"
-                            className="bg-zinc-800 text-zinc-300 hover:bg-zinc-700 rounded-lg text-xs font-semibold"
-                            onPress={onPreviousPage}
-                            startContent={<Icon icon="solar:alt-arrow-left-bold" width={14} />}
-                        >
-                            Anterior
-                        </Button>
-
-                        <Pagination
-                            isCompact
-                            showControls={false}
-                            color="success"
-                            page={page}
-                            total={pages}
-                            onChange={setPage}
-                            classNames={{
-                                wrapper: "gap-1",
-                                item: "bg-zinc-800/80 text-zinc-300 hover:bg-zinc-700 rounded-lg text-xs font-semibold",
-                                cursor: "bg-lime-500 text-zinc-950 font-bold rounded-lg shadow-md shadow-lime-950/40",
-                            }}
-                        />
-
-                        <Button
-                            isDisabled={pages === 1 || page === pages}
-                            size="sm"
-                            variant="flat"
-                            className="bg-zinc-800 text-zinc-300 hover:bg-zinc-700 rounded-lg text-xs font-semibold"
-                            onPress={onNextPage}
-                            endContent={<Icon icon="solar:alt-arrow-right-bold" width={14} />}
-                        >
-                            Siguiente
-                        </Button>
-                    </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsInspectionOpen(false)}
+                                            className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-stone-100 hover:bg-white text-stone-950 text-xs font-semibold transition-colors cursor-pointer"
+                                        >
+                                            Cerrar
+                                        </button>
+                                    </div>
+                                </div>
+                            );
+                        })()}
+                    </DialogPanel>
                 </div>
-            </div>
+            </Dialog>
         </div>
     );
-};
-
-export default TableProveedores;
+}

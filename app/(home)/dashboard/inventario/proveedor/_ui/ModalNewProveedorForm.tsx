@@ -9,9 +9,8 @@ import {
     MapPinIcon,
     BriefcaseIcon,
     EnvelopeIcon,
-    SparklesIcon,
     UserPlusIcon,
-    PencilSquareIcon
+    PencilSquareIcon,
 } from "@heroicons/react/24/outline";
 import {
     Modal,
@@ -19,7 +18,6 @@ import {
     ModalHeader,
     ModalBody,
     ModalFooter,
-    Button,
     Input,
     addToast,
     Select,
@@ -67,55 +65,78 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: IProps)
     const { execute, status } = useAction(agregarProveedorAction, {
         onSuccess: () => {
             addToast({
-                title: editMode ? "Proveedor actualizado" : "Proveedor agregado",
-                description: editMode ? "Proveedor modificado correctamente" : "Nuevo proveedor registrado exitosamente",
+                title: editMode ? "Proveedor actualizado" : "Proveedor registrado",
+                description: editMode ? "Los datos del proveedor fueron modificados con éxito" : "Nuevo proveedor registrado en el catálogo exitosamente",
                 color: "success",
             });
             form.reset();
             onOpenChange(false);
+            if (editMode) {
+                router.replace('/dashboard/inventario/proveedor');
+            }
         },
         onError: () => {
             addToast({
                 title: "Error de registro",
-                description: "Error al procesar el proveedor, revise los datos o su conexión",
+                description: "No se pudo procesar el proveedor. Revise los datos ingresados.",
                 color: "danger",
             });
         }
     });
 
-    const checkProduct = async () => {
+    useEffect(() => {
+        let isCancelled = false;
+        if (editMode && isOpen) {
+            getProveedorAction(editMode).then(({ ok, data: proveedor, msg }) => {
+                if (isCancelled) return;
+                setChargetProduct(false);
+                if (!ok) {
+                    addToast({
+                        title: "Error",
+                        description: msg,
+                        color: "danger",
+                    });
+                    router.push('/dashboard/inventario/proveedor');
+                    return;
+                }
+                if (proveedor) {
+                    form.reset({
+                        nombre: proveedor.nombre,
+                        direccion: proveedor.direccion ?? '',
+                        numeroDocumento: proveedor.numeroDocumento ?? '',
+                        tipoDocumentoId: proveedor.tipoDocumentoId ?? '',
+                        telefono: proveedor.telefono ?? '',
+                        email: proveedor.email ?? '',
+                        razonSocial: proveedor.razonSocial ?? '',
+                        id: editMode,
+                    });
+                }
+            });
+        } else if (!editMode && isOpen) {
+            form.reset({
+                id: "",
+                nombre: "",
+                direccion: "",
+                numeroDocumento: "",
+                telefono: "",
+                email: "",
+                tipoDocumentoId: "",
+                razonSocial: "",
+            });
+        }
+
+        return () => {
+            isCancelled = true;
+        };
+    }, [editMode, isOpen, form, router]);
+
+    const handleClose = () => {
+        form.reset();
+        onOpenChange(false);
         if (editMode) {
-            setChargetProduct(true);
-            const { ok, data: proveedor, msg } = await getProveedorAction(editMode);
-            setChargetProduct(false);
-            if (!ok) {
-                addToast({
-                    title: "Error",
-                    description: msg,
-                    color: "danger",
-                });
-                router.push('/dashboard/products');
-                return;
-            }
-            if (proveedor) {
-                form.setValue('nombre', proveedor.nombre);
-                form.setValue('direccion', proveedor.direccion ?? '');
-                form.setValue('numeroDocumento', proveedor.numeroDocumento ?? '');
-                form.setValue('tipoDocumentoId', proveedor.tipoDocumentoId ?? '');
-                form.setValue('telefono', proveedor.telefono ?? '');
-                form.setValue('email', proveedor.email ?? '');
-                form.setValue('razonSocial', proveedor.razonSocial ?? '');
-                form.setValue('id', editMode);
-            }
+            router.replace('/dashboard/inventario/proveedor');
         }
     };
-
-    useEffect(() => {
-        if (!editMode) return;
-        if (editMode) {
-            checkProduct();
-        }
-    }, [editMode]);
 
     const onSubmit = (data: z.infer<typeof nuevoProveedorSchema>) => {
         execute(data);
@@ -131,15 +152,14 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: IProps)
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-zinc-950/80 backdrop-blur-xl h-dvh w-dvw"
+                        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/80 backdrop-blur-xs h-dvh w-dvw"
                     >
-                        <div className="relative flex items-center justify-center">
-                            <div className="animate-spin rounded-full h-24 w-24 border-4 border-lime-500/20 border-t-lime-400" />
-                            <SparklesIcon className="w-8 h-8 text-lime-400 absolute animate-pulse" />
+                        <div className="flex flex-col items-center gap-3">
+                            <div className="h-10 w-10 animate-spin rounded-full border-2 border-stone-700 border-t-stone-200" />
+                            <p className="text-xs font-medium tracking-wide text-stone-300">
+                                {editMode ? "Actualizando proveedor..." : "Registrando proveedor..."}
+                            </p>
                         </div>
-                        <p className="mt-6 text-sm font-semibold tracking-widest text-lime-400 uppercase">
-                            Guardando proveedor...
-                        </p>
                     </motion.div>
                 )}
             </AnimatePresence>
@@ -149,33 +169,36 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: IProps)
                 backdrop="blur"
                 isOpen={isOpen}
                 placement="center"
-                onOpenChange={onOpenChange}
+                onOpenChange={(open) => {
+                    if (!open) handleClose();
+                    else onOpenChange(open);
+                }}
                 classNames={{
-                    backdrop: "bg-zinc-950/80 backdrop-blur-xl",
-                    base: "bg-zinc-900 border border-zinc-800 text-zinc-100 shadow-2xl rounded-3xl max-w-2xl mx-4 my-auto overflow-hidden",
-                    header: "border-b border-zinc-800/80 p-6 flex items-center gap-3 bg-zinc-900/90",
-                    body: "p-6 bg-zinc-900/60",
-                    footer: "border-t border-zinc-800/80 p-6 flex items-center justify-end gap-3 bg-zinc-900/90",
-                    closeButton: "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 rounded-xl p-2 transition-colors cursor-pointer"
+                    backdrop: "bg-black/80 backdrop-blur-xs",
+                    base: "bg-stone-950 border border-stone-800 text-stone-100 shadow-2xl rounded-2xl max-w-2xl mx-4 my-auto overflow-hidden",
+                    header: "border-b border-stone-800/80 p-5 sm:p-6 flex items-center gap-3.5 bg-stone-950",
+                    body: "p-5 sm:p-6 bg-stone-950",
+                    footer: "border-t border-stone-800/80 p-4 sm:p-5 flex items-center justify-end gap-3 bg-stone-950",
+                    closeButton: "text-stone-400 hover:text-stone-100 hover:bg-stone-800 rounded-lg p-1.5 transition-colors cursor-pointer"
                 }}
             >
                 <ModalContent>
-                    {(onClose) => (
+                    {() => (
                         <>
                             <ModalHeader>
-                                <div className="p-2.5 rounded-2xl bg-lime-500/10 border border-lime-500/20 text-lime-400">
+                                <div className="p-2 rounded-lg bg-stone-900 border border-stone-800 text-stone-200 shrink-0">
                                     {editMode ? (
-                                        <PencilSquareIcon className="w-6 h-6" />
+                                        <PencilSquareIcon className="w-5 h-5" />
                                     ) : (
-                                        <UserPlusIcon className="w-6 h-6" />
+                                        <UserPlusIcon className="w-5 h-5" />
                                     )}
                                 </div>
-                                <div>
-                                    <h2 className="text-lg font-bold text-zinc-100">
-                                        {editMode ? "Editar Proveedor" : "Registrar Nuevo Proveedor"}
+                                <div className="min-w-0">
+                                    <h2 className="text-base sm:text-lg font-bold text-stone-100 tracking-tight">
+                                        {editMode ? "Editar proveedor" : "Registrar nuevo proveedor"}
                                     </h2>
-                                    <p className="text-xs text-zinc-400 font-normal">
-                                        Complete la información comercial y de contacto del proveedor.
+                                    <p className="text-xs text-stone-400 font-normal mt-0.5">
+                                        Complete la información comercial y tributaria para el catálogo de compras.
                                     </p>
                                 </div>
                             </ModalHeader>
@@ -183,7 +206,7 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: IProps)
                             <form onSubmit={form.handleSubmit(onSubmit)}>
                                 <ModalBody className="space-y-4">
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                        {/* Nombre Commercial */}
+                                        {/* Nombre Comercial */}
                                         <div className="sm:col-span-2 space-y-1">
                                             <Controller
                                                 control={form.control}
@@ -195,15 +218,15 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: IProps)
                                                         name="nombre"
                                                         value={value}
                                                         onChange={onChange}
-                                                        label="Nombre Comercial / Proveedor"
+                                                        label="Nombre comercial / Proveedor"
                                                         placeholder="Ej: Distribuidora Central S.A.C."
                                                         variant="bordered"
                                                         labelPlacement="outside"
-                                                        startContent={<BuildingStorefrontIcon className="w-4 h-4 text-zinc-500 shrink-0" />}
+                                                        startContent={<BuildingStorefrontIcon className="w-4 h-4 text-stone-500 shrink-0" />}
                                                         classNames={{
-                                                            label: "text-xs font-semibold uppercase tracking-wider text-zinc-300",
-                                                            inputWrapper: "bg-zinc-950/80 border-zinc-800 group-data-[focus=true]:border-lime-500 rounded-xl h-11",
-                                                            input: "text-zinc-100 placeholder:text-zinc-400 text-sm",
+                                                            label: "text-xs font-semibold text-stone-300",
+                                                            inputWrapper: "bg-stone-900 border-stone-800 hover:border-stone-700 group-data-[focus=true]:border-stone-500 rounded-lg h-10",
+                                                            input: "text-stone-100 placeholder:text-stone-500 text-xs",
                                                         }}
                                                     />
                                                 )}
@@ -222,26 +245,43 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: IProps)
                                                 name="tipoDocumentoId"
                                                 render={({ field: { onChange, value } }) => (
                                                     <Select
+                                                        disableAnimation
+                                                        items={tipoDocumentos || []}
                                                         variant="bordered"
                                                         className="w-full"
-                                                        label="Tipo de Documento"
+                                                        label="Tipo de documento"
                                                         placeholder="Seleccione tipo"
                                                         labelPlacement="outside"
-                                                        startContent={<DocumentTextIcon className="w-4 h-4 text-zinc-500 shrink-0" />}
+                                                        startContent={<DocumentTextIcon className="w-4 h-4 text-stone-500 shrink-0" />}
                                                         selectedKeys={value ? [value] : []}
-                                                        onChange={(e) => onChange(e.target.value)}
+                                                        onSelectionChange={(keys) => {
+                                                            const selected = Array.from(keys)[0];
+                                                            onChange(selected ? String(selected) : "");
+                                                        }}
+                                                        popoverProps={{
+                                                            disableAnimation: true,
+                                                            shouldBlockScroll: false,
+                                                        }}
+                                                        renderValue={(items) => {
+                                                            return items.map((item) => (
+                                                                <span key={item.key} className="text-stone-100 text-xs font-medium">
+                                                                    {item.textValue}
+                                                                </span>
+                                                            ));
+                                                        }}
                                                         classNames={{
-                                                            label: "text-xs font-semibold uppercase tracking-wider text-zinc-300",
-                                                            trigger: "bg-zinc-950/80 border-zinc-800 group-data-[focus=true]:border-lime-500 rounded-xl h-11 text-zinc-100",
-                                                            popoverContent: "bg-zinc-900 border border-zinc-800 text-zinc-100",
-                                                            value: "text-zinc-100 text-sm",
+                                                            label: "text-xs font-semibold text-stone-300",
+                                                            trigger: "bg-stone-900 border-stone-800 hover:border-stone-700 group-data-[focus=true]:border-stone-500 rounded-lg h-10 text-stone-100 text-xs",
+                                                            popoverContent: "bg-stone-950 border border-stone-800 text-stone-100",
+                                                            value: "text-xs font-medium text-stone-400 group-data-[has-value=true]:!text-stone-100",
+                                                            selectorIcon: "text-stone-400",
                                                         }}
                                                     >
-                                                        {tipoDocumentos.map((doc) => (
-                                                            <SelectItem key={doc.id} textValue={doc.nombre} className="text-zinc-100 data-[hover=true]:bg-zinc-800">
+                                                        {(doc) => (
+                                                            <SelectItem key={doc.id} textValue={doc.nombre} className="text-stone-200 data-[hover=true]:bg-stone-900 text-xs">
                                                                 {doc.nombre}
                                                             </SelectItem>
-                                                        ))}
+                                                        )}
                                                     </Select>
                                                 )}
                                             />
@@ -263,16 +303,16 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: IProps)
                                                         onChange={onChange}
                                                         name="numeroDocumento"
                                                         className="w-full"
-                                                        label="Número de Documento"
+                                                        label="Número de documento / RUC"
                                                         placeholder="Ej: 20601234567"
                                                         type="text"
                                                         variant="bordered"
                                                         labelPlacement="outside"
-                                                        startContent={<IdentificationIcon className="w-4 h-4 text-zinc-500 shrink-0" />}
+                                                        startContent={<IdentificationIcon className="w-4 h-4 text-stone-500 shrink-0" />}
                                                         classNames={{
-                                                            label: "text-xs font-semibold uppercase tracking-wider text-zinc-300",
-                                                            inputWrapper: "bg-zinc-950/80 border-zinc-800 group-data-[focus=true]:border-lime-500 rounded-xl h-11",
-                                                            input: "text-zinc-100 placeholder:text-zinc-400 text-sm",
+                                                            label: "text-xs font-semibold text-stone-300",
+                                                            inputWrapper: "bg-stone-900 border-stone-800 hover:border-stone-700 group-data-[focus=true]:border-stone-500 rounded-lg h-10",
+                                                            input: "text-stone-100 placeholder:text-stone-500 text-xs font-mono",
                                                         }}
                                                     />
                                                 )}
@@ -295,16 +335,16 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: IProps)
                                                         onChange={onChange}
                                                         name="razonSocial"
                                                         className="w-full"
-                                                        label="Razón Social (Opcional)"
+                                                        label="Razón social (opcional)"
                                                         placeholder="Ej: Distribuidora Central de Alimentos y Bebidas S.A.C."
                                                         type="text"
                                                         variant="bordered"
                                                         labelPlacement="outside"
-                                                        startContent={<BriefcaseIcon className="w-4 h-4 text-zinc-500 shrink-0" />}
+                                                        startContent={<BriefcaseIcon className="w-4 h-4 text-stone-500 shrink-0" />}
                                                         classNames={{
-                                                            label: "text-xs font-semibold uppercase tracking-wider text-zinc-300",
-                                                            inputWrapper: "bg-zinc-950/80 border-zinc-800 group-data-[focus=true]:border-lime-500 rounded-xl h-11",
-                                                            input: "text-zinc-100 placeholder:text-zinc-400 text-sm",
+                                                            label: "text-xs font-semibold text-stone-300",
+                                                            inputWrapper: "bg-stone-900 border-stone-800 hover:border-stone-700 group-data-[focus=true]:border-stone-500 rounded-lg h-10",
+                                                            input: "text-stone-100 placeholder:text-stone-500 text-xs",
                                                         }}
                                                     />
                                                 )}
@@ -322,16 +362,16 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: IProps)
                                                         onChange={onChange}
                                                         name="telefono"
                                                         className="w-full"
-                                                        label="Teléfono de Contacto"
+                                                        label="Teléfono de contacto"
                                                         placeholder="Ej: +51 987654321"
                                                         type="text"
                                                         variant="bordered"
                                                         labelPlacement="outside"
-                                                        startContent={<PhoneIcon className="w-4 h-4 text-zinc-500 shrink-0" />}
+                                                        startContent={<PhoneIcon className="w-4 h-4 text-stone-500 shrink-0" />}
                                                         classNames={{
-                                                            label: "text-xs font-semibold uppercase tracking-wider text-zinc-300",
-                                                            inputWrapper: "bg-zinc-950/80 border-zinc-800 group-data-[focus=true]:border-lime-500 rounded-xl h-11",
-                                                            input: "text-zinc-100 placeholder:text-zinc-400 text-sm",
+                                                            label: "text-xs font-semibold text-stone-300",
+                                                            inputWrapper: "bg-stone-900 border-stone-800 hover:border-stone-700 group-data-[focus=true]:border-stone-500 rounded-lg h-10",
+                                                            input: "text-stone-100 placeholder:text-stone-500 text-xs font-mono",
                                                         }}
                                                     />
                                                 )}
@@ -349,16 +389,16 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: IProps)
                                                         onChange={onChange}
                                                         name="email"
                                                         className="w-full"
-                                                        label="Correo Electrónico"
+                                                        label="Correo electrónico"
                                                         placeholder="ventas@proveedor.com"
                                                         type="email"
                                                         variant="bordered"
                                                         labelPlacement="outside"
-                                                        startContent={<EnvelopeIcon className="w-4 h-4 text-zinc-500 shrink-0" />}
+                                                        startContent={<EnvelopeIcon className="w-4 h-4 text-stone-500 shrink-0" />}
                                                         classNames={{
-                                                            label: "text-xs font-semibold uppercase tracking-wider text-zinc-300",
-                                                            inputWrapper: "bg-zinc-950/80 border-zinc-800 group-data-[focus=true]:border-lime-500 rounded-xl h-11",
-                                                            input: "text-zinc-100 placeholder:text-zinc-400 text-sm",
+                                                            label: "text-xs font-semibold text-stone-300",
+                                                            inputWrapper: "bg-stone-900 border-stone-800 hover:border-stone-700 group-data-[focus=true]:border-stone-500 rounded-lg h-10",
+                                                            input: "text-stone-100 placeholder:text-stone-500 text-xs",
                                                         }}
                                                     />
                                                 )}
@@ -376,16 +416,16 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: IProps)
                                                         onChange={onChange}
                                                         name="direccion"
                                                         className="w-full"
-                                                        label="Dirección Fiscal / Almacén"
+                                                        label="Dirección fiscal / Almacén"
                                                         placeholder="Ej: Av. Industrial 450, Lima"
                                                         type="text"
                                                         variant="bordered"
                                                         labelPlacement="outside"
-                                                        startContent={<MapPinIcon className="w-4 h-4 text-zinc-500 shrink-0" />}
+                                                        startContent={<MapPinIcon className="w-4 h-4 text-stone-500 shrink-0" />}
                                                         classNames={{
-                                                            label: "text-xs font-semibold uppercase tracking-wider text-zinc-300",
-                                                            inputWrapper: "bg-zinc-950/80 border-zinc-800 group-data-[focus=true]:border-lime-500 rounded-xl h-11",
-                                                            input: "text-zinc-100 placeholder:text-zinc-400 text-sm",
+                                                            label: "text-xs font-semibold text-stone-300",
+                                                            inputWrapper: "bg-stone-900 border-stone-800 hover:border-stone-700 group-data-[focus=true]:border-stone-500 rounded-lg h-10",
+                                                            input: "text-stone-100 placeholder:text-stone-500 text-xs",
                                                         }}
                                                     />
                                                 )}
@@ -395,20 +435,19 @@ const ModalNewProveedorForm = ({ isOpen, onOpenChange, tipoDocumentos }: IProps)
                                 </ModalBody>
 
                                 <ModalFooter>
-                                    <Button
-                                        className="bg-zinc-800 text-zinc-300 hover:bg-zinc-700 rounded-xl text-xs font-semibold px-4 cursor-pointer"
-                                        variant="flat"
-                                        onPress={onClose}
+                                    <button
+                                        type="button"
+                                        onClick={handleClose}
+                                        className="inline-flex justify-center items-center h-9 px-4 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
                                     >
                                         Cancelar
-                                    </Button>
+                                    </button>
                                     <button
                                         type="submit"
                                         disabled={isLoading}
-                                        className="bg-linear-to-r from-lime-500 to-lime-400 text-zinc-950 text-xs font-bold px-5 py-2.5 rounded-xl hover:from-lime-400 hover:to-lime-300 transition-all shadow-lg shadow-lime-500/20 cursor-pointer disabled:opacity-50 flex items-center gap-2"
+                                        className="inline-flex justify-center items-center h-9 px-4 rounded-lg bg-stone-100 hover:bg-white text-stone-950 text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50"
                                     >
-                                        <SparklesIcon className="w-4 h-4 text-zinc-950" />
-                                        <span>{editMode ? "Actualizar Proveedor" : "Guardar Proveedor"}</span>
+                                        <span>{editMode ? "Actualizar proveedor" : "Guardar proveedor"}</span>
                                     </button>
                                 </ModalFooter>
                             </form>

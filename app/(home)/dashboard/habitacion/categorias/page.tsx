@@ -1,21 +1,33 @@
 import db from "@/server";
 import Dashboard from "../../_ui/Dashboard";
 import TablaListTipoHabitacion from "./_ui/TablaListTipoHabitacion";
-import FormNewCategoria from "./_ui/FormNewCategoria";
+
+export const dynamic = 'force-dynamic';
 
 export default async function HabitacionCategoriasPage() {
-    const categorias = await db.query.tipoHabitacion.findMany();
+    const categorias = await db.query.tipoHabitacion.findMany({
+        with: {
+            habitaciones: {
+                columns: {
+                    id: true,
+                    numero: true,
+                    nombre: true,
+                    precio: true,
+                    capacidad: true,
+                    estado: true,
+                    is_active: true,
+                },
+                orderBy: (hab, { asc }) => [asc(hab.numero)],
+            },
+        },
+        orderBy: (tipo, { asc }) => [asc(tipo.nombre)],
+    });
+
     return (
         <Dashboard>
-            <main className="overflow-x-hidden w-full max-w-full min-h-screen p-4 sm:p-6 lg:p-8 space-y-6">
-                {categorias.length === 0 ? (
-                    <div className="w-full max-w-4xl mx-auto py-6">
-                        <FormNewCategoria />
-                    </div>
-                ) : (
-                    <TablaListTipoHabitacion tipoHabitacion={categorias} />
-                )}
-            </main>
+            <div className="w-full min-w-0 max-w-full space-y-6 px-3 py-4 sm:px-6 sm:py-6 overflow-x-hidden">
+                <TablaListTipoHabitacion tipoHabitacion={categorias} />
+            </div>
         </Dashboard>
     );
 }

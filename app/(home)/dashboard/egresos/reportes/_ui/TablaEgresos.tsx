@@ -1,459 +1,730 @@
-import type { ChangeEvent, ReactNode, SVGProps } from "react";
-import type { Selection, SortDescriptor } from "@heroui/react";
+'use client';
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useMemo, useState, useCallback } from 'react';
 import {
-    Table,
-    TableHeader,
-    TableColumn,
-    TableBody,
-    TableRow,
-    TableCell,
-    Button,
-    DropdownTrigger,
-    Dropdown,
-    DropdownMenu,
-    DropdownItem,
-    Chip,
-    Pagination,
-} from "@heroui/react";
-// import { Ingresos } from "@/interfaces";
-// import { IngresosResponse } from "./FilterForDate";
-import { useRouter } from "next/navigation";
-import formatPrice from "@/lib/format-price";
-import { EgresosResponse } from "./FilterForDate";
+    Dialog,
+    DialogPanel,
+    DialogTitle,
+    Menu,
+    MenuButton,
+    MenuItem,
+    MenuItems,
+} from '@headlessui/react';
+import {
+    MagnifyingGlassIcon,
+    FunnelIcon,
+    ChevronDownIcon,
+    XMarkIcon,
+    EyeIcon,
+    ArrowDownTrayIcon,
+    DocumentDuplicateIcon,
+    CheckCircleIcon,
+    ChevronLeftIcon,
+    ChevronRightIcon,
+    ReceiptRefundIcon,
+    ArrowPathIcon,
+} from '@heroicons/react/24/outline';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
-export type IconSvgProps = SVGProps<SVGSVGElement> & {
-    size?: number;
-};
+import formatPrice from '@/lib/format-price';
+import { EgresosResponse } from './FilterForDate';
+
+interface TablaEgresosProps {
+    egresosData: EgresosResponse[];
+}
 
 export function capitalize(s: string) {
-    return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "";
+    return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
 }
 
-export const PlusIcon = ({ size = 24, width, height, ...props }: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height={size || height}
-            role="presentation"
-            viewBox="0 0 24 24"
-            width={size || width}
-            {...props}
-        >
-            <g
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-            >
-                <path d="M6 12h12" />
-                <path d="M12 18V6" />
-            </g>
-        </svg>
-    );
+const motivoLabels: Record<string, string> = {
+    compras: 'Compras e Insumos',
+    servicios: 'Servicios Básicos',
+    remuneracion: 'Remuneraciones',
+    administrativo: 'Administrativo',
+    'caja-fuerte': 'Caja Fuerte',
 };
 
-export const VerticalDotsIcon = ({ size = 24, width, height, ...props }: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height={size || height}
-            role="presentation"
-            viewBox="0 0 24 24"
-            width={size || width}
-            {...props}
-        >
-            <path
-                d="M12 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 12c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"
-                fill="currentColor"
-            />
-        </svg>
-    );
-};
+type SortKey = 'fecha-desc' | 'fecha-asc' | 'monto-desc' | 'monto-asc';
 
-export const SearchIcon = (props: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height="1em"
-            role="presentation"
-            viewBox="0 0 24 24"
-            width="1em"
-            {...props}
-        >
-            <path
-                d="M11.5 21C16.7467 21 21 16.7467 21 11.5C21 6.25329 16.7467 2 11.5 2C6.25329 2 2 6.25329 2 11.5C2 16.7467 6.25329 21 11.5 21Z"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-            />
-            <path
-                d="M22 22L20 20"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-            />
-        </svg>
-    );
-};
-
-export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height="1em"
-            role="presentation"
-            viewBox="0 0 24 24"
-            width="1em"
-            {...otherProps}
-        >
-            <path
-                d="m19.92 8.95-6.52 6.52c-.77.77-2.03.77-2.8 0L4.08 8.95"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeMiterlimit={10}
-                strokeWidth={strokeWidth}
-            />
-        </svg>
-    );
-};
-
-export const columns = [
-    // { name: "ID", uid: "id" },
-    { name: "DESCRIPCION", uid: "descripcion" },
-    { name: "MONTO", uid: "monto", sortable: true },
-    { name: "ESTADO", uid: "estado", sortable: true },
-    { name: "FECHA", uid: "fecha", sortable: true },
-    { name: "RESPONSABLE", uid: "responsable" },
-    { name: "ACCIONES", uid: "actions" },
-];
-
-export const statusOptions = [
-    { name: "Activo", uid: "activo" },
-    { name: "Anulado", uid: "anulado" },
-];
-
-// export const users = [
-//     {
-//         id: 1,
-//         name: "Tony Reichert",
-//         role: "CEO",
-//         team: "Management",
-//         status: "active",
-//         age: "29",
-//         avatar: "https://i.pravatar.cc/150?u=a042581f4e29026024d",
-//         email: "tony.reichert@example.com",
-//     },
-// ];
-
-// const statusColorMap: Record<string, ChipProps["color"]> = {
-//     activo: "success",
-//     anulado: "danger",
-// };
-
-const INITIAL_VISIBLE_COLUMNS = ["descripcion", "monto", "estado", "fecha", "responsable", "actions"];
-
-// type User = (typeof users)[0];
-
-const TablaEgresos = ({ egresosData }: { egresosData: EgresosResponse[] }) => {
-    const [filterValue, setFilterValue] = useState("");
-    const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
-    const [visibleColumns, setVisibleColumns] = useState<Selection>(
-        new Set(INITIAL_VISIBLE_COLUMNS),
-    );
-    const [statusFilter, setStatusFilter] = useState<Selection>("all");
-    const [rowsPerPage, setRowsPerPage] = useState(5);
-    const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-        column: "age",
-        direction: "ascending",
-    });
-
-    const router = useRouter();
-
+export default function TablaEgresos({ egresosData }: TablaEgresosProps) {
+    const [searchQuery, setSearchQuery] = useState('');
+    const [selectedMotivo, setSelectedMotivo] = useState<string>('all');
+    const [selectedEstado, setSelectedEstado] = useState<string>('all');
+    const [selectedSort, setSelectedSort] = useState<SortKey>('fecha-desc');
+    const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
-    const hasSearchFilter = Boolean(filterValue);
-    const headerColumns = useMemo(() => {
-        if (visibleColumns === "all") return columns;
-        return columns.filter((column) => Array.from(visibleColumns).includes(column.uid));
-    }, [visibleColumns]);
 
-    const filteredItems = useMemo(() => {
-        let filteredUsers = [...egresosData];
+    // Modal inspection state
+    const [isDetailOpen, setIsDetailOpen] = useState(false);
+    const [selectedEgreso, setSelectedEgreso] = useState<EgresosResponse | null>(null);
+    const [copiedField, setCopiedField] = useState<string | null>(null);
 
-        if (hasSearchFilter) {
-            filteredUsers = filteredUsers.filter((user) =>
-                user.descripcion.toLowerCase().includes(filterValue.toLowerCase()),
-            );
+    const handleCopy = useCallback((text: string, key: string) => {
+        navigator.clipboard.writeText(text);
+        setCopiedField(key);
+        setTimeout(() => setCopiedField(null), 2000);
+    }, []);
+
+    // Filter and Sort Logic
+    const filteredAndSortedItems = useMemo(() => {
+        let result = [...egresosData];
+
+        // Search query
+        if (searchQuery.trim()) {
+            const q = searchQuery.toLowerCase().trim();
+            result = result.filter((item) => {
+                const desc = (item.descripcion || '').toLowerCase();
+                const motivo = (item.motivo || '').toLowerCase();
+                const user = (item.createdByUser?.name || '').toLowerCase();
+                const serie = (item.serie || '').toLowerCase();
+                const num = (item.numero || '').toLowerCase();
+                const doc = (item.tipoDocumento || '').toLowerCase();
+                return (
+                    desc.includes(q) ||
+                    motivo.includes(q) ||
+                    user.includes(q) ||
+                    serie.includes(q) ||
+                    num.includes(q) ||
+                    doc.includes(q)
+                );
+            });
         }
-        if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
-            filteredUsers = filteredUsers.filter((user) =>
-                Array.from(statusFilter).includes(user.estado!),
-            );
+
+        // Filter by Motivo
+        if (selectedMotivo !== 'all') {
+            result = result.filter((item) => item.motivo === selectedMotivo);
         }
-        return filteredUsers;
-    }, [filterValue, statusFilter]);
 
-    const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
+        // Filter by Estado
+        if (selectedEstado !== 'all') {
+            result = result.filter((item) => item.estado === selectedEstado);
+        }
 
-    const items = useMemo(() => {
-        const start = (page - 1) * rowsPerPage;
-        const end = start + rowsPerPage;
+        // Sorting
+        result.sort((a, b) => {
+            const timeA = new Date(a.createdAt || 0).getTime();
+            const timeB = new Date(b.createdAt || 0).getTime();
+            const montoA = Number(a.monto || 0);
+            const montoB = Number(b.monto || 0);
 
-        return filteredItems.slice(start, end);
-    }, [page, filteredItems, rowsPerPage]);
-
-    const sortedItems = useMemo(() => {
-        return [...items].sort((a: EgresosResponse, b: EgresosResponse) => {
-            const first = a[sortDescriptor.column as keyof EgresosResponse] as number;
-            const second = b[sortDescriptor.column as keyof EgresosResponse] as number;
-            const cmp = first < second ? -1 : first > second ? 1 : 0;
-
-            return sortDescriptor.direction === "descending" ? -cmp : cmp;
+            if (selectedSort === 'fecha-desc') return timeB - timeA;
+            if (selectedSort === 'fecha-asc') return timeA - timeB;
+            if (selectedSort === 'monto-desc') return montoB - montoA;
+            if (selectedSort === 'monto-asc') return montoA - montoB;
+            return 0;
         });
-    }, [sortDescriptor, items]);
 
-    const renderCell = useCallback((ingreso: EgresosResponse, columnKey: React.Key) => {
-        const cellValue = ingreso[columnKey as keyof EgresosResponse];
+        return result;
+    }, [egresosData, searchQuery, selectedMotivo, selectedEstado, selectedSort]);
 
-        switch (columnKey) {
-            case "descripcion":
-                return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-white">{ingreso.descripcion}</p>
-                    </div>
-                );
-            case "monto":
-                return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-white">{formatPrice(ingreso.monto)}</p>
-                    </div>
-                );
+    // Pagination
+    const totalPages = Math.ceil(filteredAndSortedItems.length / rowsPerPage) || 1;
+    const paginatedItems = useMemo(() => {
+        const start = (page - 1) * rowsPerPage;
+        return filteredAndSortedItems.slice(start, start + rowsPerPage);
+    }, [filteredAndSortedItems, page, rowsPerPage]);
 
-            case "estado":
-                return (
-                    <Chip className="capitalize" color={ingreso.estado === "activo" ? "success" : "danger"} size="sm" variant="flat">
-                        {ingreso.estado}
-                    </Chip>
-                );
-            case "fecha":
-                return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-white">{new Date(ingreso.createdAt!).toLocaleDateString()}</p>
-                    </div>
-                );
-            case "responsable":
-                return (
-                    <div className="flex flex-col">
-                        {/* <p className="text-bold text-small capitalize">{cellValue}</p> */}
-                        <p className="text-bold text-tiny capitalize text-white">{ingreso.createdByUser?.name ?? '-'}</p>
-                    </div>
-                );
-            case "actions":
-                return (
-                    <Dropdown>
-                        <DropdownTrigger>
-                            <Button isIconOnly size="sm" variant="light">
-                                <VerticalDotsIcon className="text-default-900" />
-                            </Button>
-                        </DropdownTrigger>
-                        <DropdownMenu>
-                            <DropdownItem key="view">View</DropdownItem>
-                            <DropdownItem key="edit">Edit</DropdownItem>
-                            <DropdownItem key="delete">Delete</DropdownItem>
-                        </DropdownMenu>
-                    </Dropdown>
-                );
-            default:
-                return cellValue;
-        }
-    }, []);
+    const hasActiveFilters =
+        searchQuery !== '' || selectedMotivo !== 'all' || selectedEstado !== 'all' || selectedSort !== 'fecha-desc';
 
-    const onNextPage = useCallback(() => {
-        if (page < pages) {
-            setPage(page + 1);
-        }
-    }, [page, pages]);
-
-    const onPreviousPage = useCallback(() => {
-        if (page > 1) {
-            setPage(page - 1);
-        }
-    }, [page]);
-
-    const onRowsPerPageChange = useCallback((e: ChangeEvent<HTMLSelectElement>) => {
-        setRowsPerPage(Number(e.target.value));
+    const resetFilters = () => {
+        setSearchQuery('');
+        setSelectedMotivo('all');
+        setSelectedEstado('all');
+        setSelectedSort('fecha-desc');
         setPage(1);
-    }, []);
+    };
 
-    const onSearchChange = useCallback((value?: string) => {
-        if (value) {
-            setFilterValue(value);
-            setPage(1);
-        } else {
-            setFilterValue("");
-        }
-    }, []);
+    // CSV Export Handler
+    const exportToCSV = () => {
+        if (filteredAndSortedItems.length === 0) return;
 
-    // const onClear = useCallback(() => {
-    //     setFilterValue("");
-    //     setPage(1);
-    // }, []);
+        const headers = ['ID', 'Fecha', 'Hora', 'Motivo', 'Descripcion', 'Comprobante', 'Serie', 'Numero', 'Estado', 'Monto', 'Responsable'];
+        const rows = filteredAndSortedItems.map((item) => {
+            const d = item.createdAt ? new Date(item.createdAt) : new Date();
+            const fechaStr = format(d, 'yyyy-MM-dd');
+            const horaStr = format(d, 'HH:mm:ss');
+            return [
+                `"${item.id}"`,
+                `"${fechaStr}"`,
+                `"${horaStr}"`,
+                `"${item.motivo || ''}"`,
+                `"${(item.descripcion || '').replace(/"/g, '""')}"`,
+                `"${item.tipoDocumento || 'Sin comprobante'}"`,
+                `"${item.serie || ''}"`,
+                `"${item.numero || ''}"`,
+                `"${item.estado || 'activo'}"`,
+                Number(item.monto || 0).toFixed(2),
+                `"${item.createdByUser?.name || ''}"`,
+            ].join(',');
+        });
 
-    const topContent = useMemo(() => {
-        return (
-            <div className="flex flex-col gap-4">
-                <div className="flex justify-between gap-3 items-end">
-                    {/* <Input
-                        isClearable
-                        disabled
-                        className="w-full sm:max-w-[44%] opacity-0"
-                        placeholder="Search by description..."
-                        startContent={<SearchIcon />}
-                        value={filterValue}
-                        onClear={() => onClear()}
-                        onValueChange={onSearchChange}
-                    /> */}
-                    <div className="w-full" />
-                    <div className="flex gap-3">
-                        <Dropdown>
-                            <DropdownTrigger className="hidden sm:flex">
-                                <Button endContent={<ChevronDownIcon className="text-small" />} variant="flat">
-                                    Status
-                                </Button>
-                            </DropdownTrigger>
-                            <DropdownMenu
-                                disallowEmptySelection
-                                aria-label="Table Columns"
-                                closeOnSelect={false}
-                                selectedKeys={statusFilter}
-                                selectionMode="multiple"
-                                onSelectionChange={setStatusFilter}
-                            >
-                                {statusOptions.map((status) => (
-                                    <DropdownItem key={status.uid} className="capitalize">
-                                        {capitalize(status.name)}
-                                    </DropdownItem>
-                                ))}
-                            </DropdownMenu>
-                        </Dropdown>
-
-                        <Button
-                            color="warning"
-                            endContent={<PlusIcon />}
-                            onPress={() => router.push('/dashboard/egresos/new')}
-                        >
-                            Agregar Egreso
-                        </Button>
-                    </div>
-                </div>
-                <div className="flex justify-between items-center">
-                    <span className="text-default-400 text-small">Total {egresosData.length} egresos</span>
-                    <label className="flex items-center text-default-400 text-small">
-                        Filas por pagina:
-                        <select
-                            className="bg-zinc-800 text-white rounded-lg px-2 py-1 ml-1 border border-zinc-700 outline-none text-small cursor-pointer"
-                            onChange={onRowsPerPageChange}
-                        >
-                            <option value="5" className="bg-zinc-800 text-white">5</option>
-                            <option value="10" className="bg-zinc-800 text-white">10</option>
-                            <option value="15" className="bg-zinc-800 text-white">15</option>
-                        </select>
-                    </label>
-                </div>
-            </div>
-        );
-    }, [
-        filterValue,
-        statusFilter,
-        visibleColumns,
-        onSearchChange,
-        onRowsPerPageChange,
-        // users.length,
-        hasSearchFilter,
-    ]);
-
-    const bottomContent = useMemo(() => {
-        return (
-            <div className="py-2 px-2 flex justify-between items-center">
-                <span className="w-[30%] text-small text-default-400">
-                    {selectedKeys === "all"
-                        ? "Todos los items seleccionados"
-                        : `${selectedKeys.size} de ${filteredItems.length} seleccionados`}
-                </span>
-                <Pagination
-                    isCompact
-                    showControls
-                    showShadow
-                    color="success"
-                    page={page}
-                    total={pages}
-                    onChange={setPage}
-                />
-                <div className="hidden sm:flex w-[30%] justify-end gap-2">
-                    <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onPreviousPage}>
-                        Previous
-                    </Button>
-                    <Button isDisabled={pages === 1} size="sm" variant="flat" onPress={onNextPage}>
-                        Next
-                    </Button>
-                </div>
-            </div>
-        );
-    }, [selectedKeys, items.length, page, pages, hasSearchFilter]);
+        const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', `reporte_egresos_${format(new Date(), 'yyyyMMdd_HHmm')}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
 
     return (
-        <Table
-            isHeaderSticky
-            aria-label="Example table with custom cells, pagination and sorting"
-            bottomContent={bottomContent}
-            bottomContentPlacement="outside"
-            classNames={{
-                wrapper: "max-h-[382px]",
-            }}
-            selectedKeys={selectedKeys}
-            selectionMode="multiple"
-            sortDescriptor={sortDescriptor}
-            topContent={topContent}
-            topContentPlacement="outside"
-            onSelectionChange={setSelectedKeys}
-            onSortChange={setSortDescriptor}
-        >
-            <TableHeader columns={headerColumns}>
-                {(column) => (
-                    <TableColumn
-                        key={column.uid}
-                        align={column.uid === "actions" ? "center" : "start"}
-                        allowsSorting={column.sortable}
+        <div className="space-y-4">
+            {/* Toolbar: Search, Filters, Sorters & Export */}
+            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                {/* Search Bar */}
+                <div className="relative flex-1 min-w-[240px] max-w-md">
+                    <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => {
+                            setSearchQuery(e.target.value);
+                            setPage(1);
+                        }}
+                        placeholder="Buscar por concepto, serie, número o responsable..."
+                        className="w-full h-9 pl-9 pr-8 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 focus:border-zinc-600 rounded-lg text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-hidden transition-colors"
+                    />
+                    {searchQuery && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setPage(1);
+                            }}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+                            aria-label="Limpiar búsqueda"
+                        >
+                            <XMarkIcon className="w-3.5 h-3.5" />
+                        </button>
+                    )}
+                </div>
+
+                {/* Filters Row */}
+                <div className="flex flex-wrap items-center gap-2">
+                    {/* Motivo Filter Menu */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton className="h-9 border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer">
+                            <FunnelIcon className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                            <span>
+                                {selectedMotivo === 'all'
+                                    ? 'Todos los motivos'
+                                    : motivoLabels[selectedMotivo] || capitalize(selectedMotivo)}
+                            </span>
+                            <ChevronDownIcon className="w-3 h-3 text-zinc-500" />
+                        </MenuButton>
+                        <MenuItems className="z-50 min-w-[200px] rounded-lg bg-zinc-950 border border-zinc-800 p-1 shadow-2xl transition duration-100 ease-out focus:outline-hidden absolute right-0 mt-1">
+                            {[
+                                { id: 'all', label: 'Todos los motivos' },
+                                { id: 'compras', label: 'Compras e Insumos' },
+                                { id: 'servicios', label: 'Servicios Básicos' },
+                                { id: 'remuneracion', label: 'Remuneraciones' },
+                                { id: 'administrativo', label: 'Administrativo' },
+                                { id: 'caja-fuerte', label: 'Caja Fuerte' },
+                            ].map((opt) => (
+                                <MenuItem key={opt.id}>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedMotivo(opt.id);
+                                                setPage(1);
+                                            }}
+                                            className={`w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
+                                                focus ? 'bg-zinc-900 text-zinc-100' : 'text-zinc-300'
+                                            } ${selectedMotivo === opt.id ? 'font-semibold text-white' : ''}`}
+                                        >
+                                            <span>{opt.label}</span>
+                                            {selectedMotivo === opt.id && (
+                                                <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                            )}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                            ))}
+                        </MenuItems>
+                    </Menu>
+
+                    {/* Estado Filter Menu */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton className="h-9 border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer">
+                            <span>
+                                {selectedEstado === 'all'
+                                    ? 'Todos los estados'
+                                    : capitalize(selectedEstado)}
+                            </span>
+                            <ChevronDownIcon className="w-3 h-3 text-zinc-500" />
+                        </MenuButton>
+                        <MenuItems className="z-50 min-w-[160px] rounded-lg bg-zinc-950 border border-zinc-800 p-1 shadow-2xl transition duration-100 ease-out focus:outline-hidden absolute right-0 mt-1">
+                            {[
+                                { id: 'all', label: 'Todos los estados' },
+                                { id: 'activo', label: 'Activo' },
+                                { id: 'anulado', label: 'Anulado' },
+                            ].map((opt) => (
+                                <MenuItem key={opt.id}>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedEstado(opt.id);
+                                                setPage(1);
+                                            }}
+                                            className={`w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
+                                                focus ? 'bg-zinc-900 text-zinc-100' : 'text-zinc-300'
+                                            } ${selectedEstado === opt.id ? 'font-semibold text-white' : ''}`}
+                                        >
+                                            <span>{opt.label}</span>
+                                            {selectedEstado === opt.id && (
+                                                <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                            )}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                            ))}
+                        </MenuItems>
+                    </Menu>
+
+                    {/* Sort Order Menu */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton className="h-9 border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer">
+                            <span>
+                                {selectedSort === 'fecha-desc'
+                                    ? 'Más recientes'
+                                    : selectedSort === 'fecha-asc'
+                                    ? 'Más antiguos'
+                                    : selectedSort === 'monto-desc'
+                                    ? 'Mayor monto'
+                                    : 'Menor monto'}
+                            </span>
+                            <ChevronDownIcon className="w-3 h-3 text-zinc-500" />
+                        </MenuButton>
+                        <MenuItems className="z-50 min-w-[160px] rounded-lg bg-zinc-950 border border-zinc-800 p-1 shadow-2xl transition duration-100 ease-out focus:outline-hidden absolute right-0 mt-1">
+                            {[
+                                { id: 'fecha-desc', label: 'Más recientes' },
+                                { id: 'fecha-asc', label: 'Más antiguos' },
+                                { id: 'monto-desc', label: 'Mayor monto' },
+                                { id: 'monto-asc', label: 'Menor monto' },
+                            ].map((opt) => (
+                                <MenuItem key={opt.id}>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedSort(opt.id as SortKey);
+                                                setPage(1);
+                                            }}
+                                            className={`w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
+                                                focus ? 'bg-zinc-900 text-zinc-100' : 'text-zinc-300'
+                                            } ${selectedSort === opt.id ? 'font-semibold text-white' : ''}`}
+                                        >
+                                            <span>{opt.label}</span>
+                                            {selectedSort === opt.id && (
+                                                <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                            )}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                            ))}
+                        </MenuItems>
+                    </Menu>
+
+                    {/* Reset Button */}
+                    {hasActiveFilters && (
+                        <button
+                            type="button"
+                            onClick={resetFilters}
+                            className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 text-xs transition-colors cursor-pointer"
+                            title="Restablecer filtros"
+                        >
+                            <ArrowPathIcon className="w-3.5 h-3.5" />
+                        </button>
+                    )}
+
+                    {/* Export to CSV Button */}
+                    <button
+                        type="button"
+                        onClick={exportToCSV}
+                        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-medium transition-colors shrink-0 cursor-pointer"
+                        title="Exportar a archivo CSV para contabilidad"
                     >
-                        {column.name}
-                    </TableColumn>
-                )}
-            </TableHeader>
-            <TableBody emptyContent={"No users found"} items={sortedItems}>
-                {(item) => (
-                    <TableRow key={item.id}>
-                        {(columnKey) => <TableCell>{renderCell(item, columnKey) as ReactNode}</TableCell>}
-                    </TableRow>
-                )}
-            </TableBody>
-        </Table>
+                        <ArrowDownTrayIcon className="w-3.5 h-3.5 text-zinc-400" />
+                        <span className="hidden sm:inline">Exportar CSV</span>
+                    </button>
+                </div>
+            </div>
+
+            {/* Main Table Panel */}
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 overflow-hidden shadow-xs">
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr className="border-b border-zinc-800 bg-zinc-950/90 text-zinc-400 text-[11px] font-semibold uppercase tracking-wider">
+                                <th className="py-3 px-4">Fecha / Hora</th>
+                                <th className="py-3 px-4">Motivo</th>
+                                <th className="py-3 px-4">Concepto / Glosa</th>
+                                <th className="py-3 px-4">Sustento Fiscal</th>
+                                <th className="py-3 px-4">Responsable</th>
+                                <th className="py-3 px-4 text-center">Estado</th>
+                                <th className="py-3 px-4 text-right">Monto</th>
+                                <th className="py-3 px-4 text-center">Detalle</th>
+                            </tr>
+                        </thead>
+
+                        <tbody className="divide-y divide-zinc-800/60">
+                            {paginatedItems.length === 0 ? (
+                                <tr>
+                                    <td colSpan={8} className="py-12 text-center text-zinc-400 space-y-2">
+                                        <ReceiptRefundIcon className="w-8 h-8 mx-auto text-zinc-600 stroke-1" />
+                                        <p className="text-sm font-semibold text-zinc-200">
+                                            No se encontraron movimientos
+                                        </p>
+                                        <p className="text-xs text-zinc-500 max-w-sm mx-auto">
+                                            No hay registros que coincidan con los criterios de búsqueda o filtros seleccionados.
+                                        </p>
+                                    </td>
+                                </tr>
+                            ) : (
+                                paginatedItems.map((item) => {
+                                    const fechaDate = item.createdAt ? new Date(item.createdAt) : null;
+                                    const isAnulado = item.estado === 'anulado';
+                                    const hasComprobante = Boolean(item.tipoDocumento && item.tipoDocumento !== '');
+
+                                    return (
+                                        <tr
+                                            key={item.id}
+                                            onClick={() => {
+                                                setSelectedEgreso(item);
+                                                setIsDetailOpen(true);
+                                            }}
+                                            className="hover:bg-zinc-800/40 transition-colors group cursor-pointer"
+                                        >
+                                            {/* Fecha / Hora */}
+                                            <td className="py-3 px-4 whitespace-nowrap">
+                                                <div className="flex flex-col">
+                                                    <span className="text-zinc-200 font-medium">
+                                                        {fechaDate ? format(fechaDate, 'dd MMM yyyy', { locale: es }) : '-'}
+                                                    </span>
+                                                    <span className="text-[11px] text-zinc-500 font-mono">
+                                                        {fechaDate ? format(fechaDate, 'HH:mm') : ''} hrs
+                                                    </span>
+                                                </div>
+                                            </td>
+
+                                            {/* Motivo */}
+                                            <td className="py-3 px-4 whitespace-nowrap">
+                                                <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-zinc-800 text-zinc-200 border border-zinc-700/60">
+                                                    {motivoLabels[item.motivo] || capitalize(item.motivo)}
+                                                </span>
+                                            </td>
+
+                                            {/* Descripción */}
+                                            <td className="py-3 px-4 max-w-xs">
+                                                <p
+                                                    className="text-zinc-300 line-clamp-2 leading-relaxed"
+                                                    title={item.descripcion}
+                                                >
+                                                    {item.descripcion || 'Sin justificación registrada'}
+                                                </p>
+                                            </td>
+
+                                            {/* Comprobante */}
+                                            <td className="py-3 px-4 whitespace-nowrap">
+                                                {hasComprobante ? (
+                                                    <div className="flex flex-col">
+                                                        <span className="font-semibold text-zinc-200 uppercase text-[11px]">
+                                                            {item.tipoDocumento}
+                                                        </span>
+                                                        <span className="text-[11px] text-zinc-500 font-mono">
+                                                            {item.serie && item.numero
+                                                                ? `${item.serie}-${item.numero}`
+                                                                : 'Sin correlativo'}
+                                                        </span>
+                                                    </div>
+                                                ) : (
+                                                    <span className="text-[11px] text-zinc-500 italic">
+                                                        Gasto interno
+                                                    </span>
+                                                )}
+                                            </td>
+
+                                            {/* Responsable */}
+                                            <td className="py-3 px-4 whitespace-nowrap">
+                                                <span className="text-zinc-300">
+                                                    {item.createdByUser?.name || 'Personal en turno'}
+                                                </span>
+                                            </td>
+
+                                            {/* Estado */}
+                                            <td className="py-3 px-4 text-center whitespace-nowrap">
+                                                <span
+                                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+                                                        isAnulado
+                                                            ? 'bg-rose-950/60 text-rose-400 border border-rose-800/60'
+                                                            : 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/60'
+                                                    }`}
+                                                >
+                                                    <span
+                                                        className={`size-1.5 rounded-full ${
+                                                            isAnulado ? 'bg-rose-400' : 'bg-emerald-400'
+                                                        }`}
+                                                    />
+                                                    <span>{item.estado || 'activo'}</span>
+                                                </span>
+                                            </td>
+
+                                            {/* Monto */}
+                                            <td className="py-3 px-4 text-right whitespace-nowrap">
+                                                <span
+                                                    className={`font-mono font-bold tabular-nums text-xs ${
+                                                        isAnulado
+                                                            ? 'text-zinc-500 line-through'
+                                                            : 'text-zinc-100'
+                                                    }`}
+                                                >
+                                                    {formatPrice(Number(item.monto || 0))}
+                                                </span>
+                                            </td>
+
+                                            {/* Acciones */}
+                                            <td className="py-3 px-4 text-center whitespace-nowrap">
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setSelectedEgreso(item);
+                                                        setIsDetailOpen(true);
+                                                    }}
+                                                    className="p-1 rounded text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+                                                    title="Ver detalle del egreso"
+                                                    aria-label="Ver detalle"
+                                                >
+                                                    <EyeIcon className="w-4 h-4" />
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    );
+                                })
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+
+                {/* Table Footer with Counts & Pagination */}
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 bg-zinc-950/90 border-t border-zinc-800 text-xs text-zinc-400">
+                    <div className="flex items-center gap-2">
+                        <span>Mostrar:</span>
+                        <select
+                            value={rowsPerPage}
+                            onChange={(e) => {
+                                setRowsPerPage(Number(e.target.value));
+                                setPage(1);
+                            }}
+                            className="bg-zinc-900 border border-zinc-800 rounded px-2 py-1 text-zinc-200 text-xs focus:outline-hidden cursor-pointer"
+                        >
+                            <option value={10}>10 filas</option>
+                            <option value={25}>25 filas</option>
+                            <option value={50}>50 filas</option>
+                        </select>
+                        <span className="tabular-nums ml-2">
+                            {filteredAndSortedItems.length > 0
+                                ? `${(page - 1) * rowsPerPage + 1} - ${Math.min(
+                                      page * rowsPerPage,
+                                      filteredAndSortedItems.length
+                                  )} de ${filteredAndSortedItems.length} operaciones`
+                                : '0 operaciones'}
+                        </span>
+                    </div>
+
+                    {totalPages > 1 && (
+                        <div className="flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                disabled={page === 1}
+                                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                className="p-1 rounded-md border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                aria-label="Página anterior"
+                            >
+                                <ChevronLeftIcon className="w-4 h-4" />
+                            </button>
+
+                            <div className="flex items-center gap-1 px-2 text-xs tabular-nums text-zinc-300">
+                                <span>{page}</span>
+                                <span className="text-zinc-600">/</span>
+                                <span>{totalPages}</span>
+                            </div>
+
+                            <button
+                                type="button"
+                                disabled={page === totalPages}
+                                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                className="p-1 rounded-md border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                aria-label="Página siguiente"
+                            >
+                                <ChevronRightIcon className="w-4 h-4" />
+                            </button>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* Inspection Statement Dialog */}
+            <Dialog
+                open={isDetailOpen}
+                onClose={() => setIsDetailOpen(false)}
+                className="relative z-50"
+            >
+                <div className="fixed inset-0 bg-black/80 transition-opacity" />
+
+                <div className="fixed inset-0 z-10 w-screen overflow-y-auto p-4 sm:p-6 flex items-center justify-center">
+                    <DialogPanel className="w-full max-w-xl transform overflow-hidden rounded-xl bg-zinc-950 border border-zinc-800 p-5 sm:p-6 text-left align-middle shadow-2xl transition-opacity">
+                        {selectedEgreso && (
+                            <div className="space-y-5">
+                                {/* Header */}
+                                <div className="flex items-start justify-between pb-4 border-b border-zinc-800">
+                                    <div>
+                                        <div className="flex items-center gap-2 text-xs mb-1.5">
+                                            <span
+                                                className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider border ${
+                                                    selectedEgreso.estado === 'activo'
+                                                        ? 'bg-emerald-950/70 text-emerald-300 border-emerald-800/80'
+                                                        : 'bg-rose-950/70 text-rose-300 border-rose-800/80'
+                                                }`}
+                                            >
+                                                {capitalize(selectedEgreso.estado || 'Activo')}
+                                            </span>
+                                            <span className="text-zinc-500 text-[11px] font-mono">
+                                                ID: {selectedEgreso.id.slice(0, 8)}
+                                            </span>
+                                        </div>
+                                        <DialogTitle as="h2" className="text-lg font-bold text-zinc-100 tracking-tight">
+                                            {motivoLabels[selectedEgreso.motivo] || capitalize(selectedEgreso.motivo)}
+                                        </DialogTitle>
+                                        <p className="text-xs text-zinc-400 mt-0.5">
+                                            Expediente de salida de caja chica registrada en el sistema
+                                        </p>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsDetailOpen(false)}
+                                        className="p-1 rounded-md text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors cursor-pointer"
+                                        aria-label="Cerrar modal"
+                                    >
+                                        <XMarkIcon className="w-5 h-5" />
+                                    </button>
+                                </div>
+
+                                {/* Financial Metrics Strip */}
+                                <div className="grid grid-cols-3 gap-px bg-zinc-800 rounded-lg overflow-hidden border border-zinc-800 text-xs">
+                                    <div className="bg-zinc-900 p-3 sm:p-4 flex flex-col justify-between">
+                                        <span className="text-xs font-medium text-zinc-400">
+                                            Monto Total
+                                        </span>
+                                        <span className="text-base sm:text-lg font-bold text-white mt-1 tabular-nums font-mono">
+                                            {formatPrice(Number(selectedEgreso.monto) || 0)}
+                                        </span>
+                                        <span className="text-[11px] text-zinc-500 mt-1">
+                                            Salida de efectivo
+                                        </span>
+                                    </div>
+
+                                    <div className="bg-zinc-900 p-3 sm:p-4 flex flex-col justify-between">
+                                        <span className="text-xs font-medium text-zinc-400">
+                                            Fecha Registro
+                                        </span>
+                                        <span className="text-xs font-semibold text-zinc-200 mt-1 tabular-nums">
+                                            {selectedEgreso.createdAt
+                                                ? format(new Date(selectedEgreso.createdAt), 'dd/MM/yyyy')
+                                                : '-'}
+                                        </span>
+                                        <span className="text-[11px] text-zinc-500 mt-1 font-mono">
+                                            {selectedEgreso.createdAt
+                                                ? format(new Date(selectedEgreso.createdAt), 'HH:mm')
+                                                : ''}{' '}
+                                            hrs
+                                        </span>
+                                    </div>
+
+                                    <div className="bg-zinc-900 p-3 sm:p-4 flex flex-col justify-between">
+                                        <span className="text-xs font-medium text-zinc-400">
+                                            Sustento
+                                        </span>
+                                        <span className="text-xs font-semibold text-zinc-200 mt-1 truncate">
+                                            {selectedEgreso.tipoDocumento || 'Gasto Interno'}
+                                        </span>
+                                        <span className="text-[11px] text-zinc-500 mt-1 font-mono tabular-nums">
+                                            {selectedEgreso.serie && selectedEgreso.numero
+                                                ? `${selectedEgreso.serie}-${selectedEgreso.numero}`
+                                                : 'Sin doc. fiscal'}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Detail Key-Values */}
+                                <div className="space-y-3 bg-zinc-900/50 rounded-lg p-4 border border-zinc-800/80 text-xs">
+                                    <div className="space-y-1">
+                                        <span className="text-[11px] text-zinc-500 uppercase tracking-wider block">
+                                            Concepto o Justificación
+                                        </span>
+                                        <p className="text-zinc-200 leading-relaxed break-words">
+                                            {selectedEgreso.descripcion || 'Sin justificación detallada'}
+                                        </p>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-4 pt-2 border-t border-zinc-800/60">
+                                        <div>
+                                            <span className="text-[11px] text-zinc-500 uppercase tracking-wider block">
+                                                Registrado por
+                                            </span>
+                                            <span className="text-zinc-200 font-medium">
+                                                {selectedEgreso.createdByUser?.name || 'Personal en turno'}
+                                            </span>
+                                        </div>
+
+                                        <div>
+                                            <span className="text-[11px] text-zinc-500 uppercase tracking-wider block">
+                                                ID Único de Operación
+                                            </span>
+                                            <div className="flex items-center gap-1.5 mt-0.5">
+                                                <span className="text-zinc-400 font-mono text-[11px] truncate max-w-[150px]">
+                                                    {selectedEgreso.id}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleCopy(selectedEgreso.id, 'id')}
+                                                    className="p-1 rounded text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                                                    title="Copiar ID"
+                                                >
+                                                    {copiedField === 'id' ? (
+                                                        <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                                    ) : (
+                                                        <DocumentDuplicateIcon className="w-3.5 h-3.5" />
+                                                    )}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Modal Actions */}
+                                <div className="pt-2 flex items-center justify-end">
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsDetailOpen(false)}
+                                        className="h-9 px-4 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+                                    >
+                                        Cerrar Expediente
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </DialogPanel>
+                </div>
+            </Dialog>
+        </div>
     );
 }
-
-export default TablaEgresos;

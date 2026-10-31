@@ -1,22 +1,19 @@
 'use client';
 
-import { addToast, Button, DatePicker, Spinner } from '@heroui/react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { now } from '@internationalized/date';
-import { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState, useEffect, useCallback } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { now, startOfMonth, endOfMonth } from '@internationalized/date';
 import z from 'zod';
-import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
+import { addToast, DatePicker } from '@heroui/react';
 import {
-    CalendarIcon,
+    CalendarDaysIcon,
     FunnelIcon,
     BanknotesIcon,
+    ArrowPathIcon,
     DocumentChartBarIcon,
     CalculatorIcon,
     ArrowTrendingUpIcon,
-    SparklesIcon,
-    MagnifyingGlassIcon,
     ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
 
@@ -42,64 +39,50 @@ export interface EgresosResponse {
     };
 }
 
-const FilterForDate = () => {
+function capitalize(s: string) {
+    return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
+}
+
+const motivoLabels: Record<string, string> = {
+    compras: 'Compras e Insumos',
+    servicios: 'Servicios Básicos',
+    remuneracion: 'Remuneraciones',
+    administrativo: 'Administrativo',
+    'caja-fuerte': 'Caja Fuerte',
+};
+
+type PresetKey = 'today' | 'yesterday' | 'week' | 'month30' | 'thisMonth' | 'prevMonth';
+
+export default function FilterForDate() {
     const [egresosbyDate, setEgresosbyDate] = useState<EgresosResponse[] | null>(null);
     const [isLoading, setIsLoading] = useState(false);
-
-    const containerRef = useRef<HTMLDivElement>(null);
-    const metricsRef = useRef<HTMLDivElement>(null);
-    const tableContainerRef = useRef<HTMLDivElement>(null);
+    const [activePreset, setActivePreset] = useState<PresetKey | null>('month30');
 
     const form = useForm<z.infer<typeof filterEgresosFechaSchema>>({
         resolver: zodResolver(filterEgresosFechaSchema),
         defaultValues: {
-            fechaInicial: now('America/Lima').add({ days: -1 }),
-            fechaFinal: now('America/Lima').add({ days: 1 }),
+            fechaInicial: now('America/Lima').add({ days: -30 }),
+            fechaFinal: now('America/Lima'),
         },
     });
 
-    // GSAP entrance animation for the control panel
-    useGSAP(() => {
-        if (containerRef.current) {
-            gsap.fromTo(
-                containerRef.current,
-                { opacity: 0, y: 20 },
-                { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }
-            );
-        }
-    }, []);
-
-    // GSAP animation on metrics and table when egresos change
-    useGSAP(() => {
-        if (egresosbyDate && egresosbyDate.length > 0) {
-            if (metricsRef.current) {
-                gsap.fromTo(
-                    metricsRef.current.children,
-                    { opacity: 0, y: 25, scale: 0.96 },
-                    { opacity: 1, y: 0, scale: 1, duration: 0.5, stagger: 0.08, ease: 'power2.out' }
-                );
-            }
-            if (tableContainerRef.current) {
-                gsap.fromTo(
-                    tableContainerRef.current,
-                    { opacity: 0, y: 30 },
-                    { opacity: 1, y: 0, duration: 0.6, delay: 0.2, ease: 'power3.out' }
-                );
-            }
-        }
-    }, [egresosbyDate]);
-
-    const onSubmit = async (data: z.infer<typeof filterEgresosFechaSchema>) => {
+    const onSubmit = useCallback(async (data: z.infer<typeof filterEgresosFechaSchema>) => {
         setIsLoading(true);
         try {
             const { fechaInicial, fechaFinal } = data;
-            const fechaInicialNormalized = fechaInicial.toDate();
-            const fechaFinalNormalized = fechaFinal.toDate();
+            const fechaInicialNormalized = (fechaInicial as any).toDate
+                ? (fechaInicial as any).toDate()
+                : new Date();
+            const fechaFinalNormalized = (fechaFinal as any).toDate
+                ? (fechaFinal as any).toDate()
+                : new Date();
+
             const response = await getEgresosByRangeDateAction({
                 fechaInicial: fechaInicialNormalized,
                 fechaFinal: fechaFinalNormalized,
             });
-            if (response.ok) {
+
+            if (response.ok && response.data) {
                 setEgresosbyDate(response.data as EgresosResponse[]);
             } else {
                 setEgresosbyDate([]);
@@ -107,36 +90,56 @@ const FilterForDate = () => {
         } catch {
             addToast({
                 title: 'Error al consultar',
-                description: 'Ocurrio un problema al obtener la lista de egresos',
+                description: 'Ocurrió un problema al obtener el reporte de egresos.',
                 color: 'danger',
             });
             setEgresosbyDate([]);
         } finally {
             setIsLoading(false);
         }
-    };
+    }, []);
 
-    const applyPreset = (presetKey: 'today' | 'yesterday' | 'week' | 'month30') => {
+    // Auto-fetch last 30 days on mount so the user never sees an empty void
+    useEffect(() => {
+        onSubmit(form.getValues());
+    }, [onSubmit]);
+
+    const applyPreset = (presetKey: PresetKey) => {
+        setActivePreset(presetKey);
         const currentNow = now('America/Lima');
+
+        let start = currentNow;
+        let end = currentNow;
+
         if (presetKey === 'today') {
-            form.setValue('fechaInicial', currentNow, { shouldValidate: true });
-            form.setValue('fechaFinal', currentNow, { shouldValidate: true });
+            start = currentNow;
+            end = currentNow;
         } else if (presetKey === 'yesterday') {
-            const yesterday = currentNow.add({ days: -1 });
-            form.setValue('fechaInicial', yesterday, { shouldValidate: true });
-            form.setValue('fechaFinal', yesterday, { shouldValidate: true });
+            start = currentNow.add({ days: -1 });
+            end = currentNow.add({ days: -1 });
         } else if (presetKey === 'week') {
-            const startOfWeek = currentNow.add({ days: -7 });
-            form.setValue('fechaInicial', startOfWeek, { shouldValidate: true });
-            form.setValue('fechaFinal', currentNow, { shouldValidate: true });
+            start = currentNow.add({ days: -7 });
+            end = currentNow;
         } else if (presetKey === 'month30') {
-            const startOf30Days = currentNow.add({ days: -30 });
-            form.setValue('fechaInicial', startOf30Days, { shouldValidate: true });
-            form.setValue('fechaFinal', currentNow, { shouldValidate: true });
+            start = currentNow.add({ days: -30 });
+            end = currentNow;
+        } else if (presetKey === 'thisMonth') {
+            start = startOfMonth(currentNow);
+            end = currentNow;
+        } else if (presetKey === 'prevMonth') {
+            const lastMonthDate = currentNow.add({ months: -1 });
+            start = startOfMonth(lastMonthDate);
+            end = endOfMonth(lastMonthDate);
         }
+
+        form.setValue('fechaInicial', start, { shouldValidate: true });
+        form.setValue('fechaFinal', end, { shouldValidate: true });
+
+        // Trigger immediate fetch
+        onSubmit({ fechaInicial: start, fechaFinal: end });
     };
 
-    // Calculate analytical metrics from returned egresos
+    // Calculate metrics
     const stats = useMemo(() => {
         if (!egresosbyDate || egresosbyDate.length === 0) {
             return {
@@ -147,6 +150,7 @@ const FilterForDate = () => {
                 promedioMonto: 0,
                 maxEgreso: 0,
                 maxEgresoDesc: '',
+                porMotivo: [] as { motivo: string; label: string; monto: number; porcentaje: number }[],
             };
         }
 
@@ -159,11 +163,29 @@ const FilterForDate = () => {
         let maxEgreso = 0;
         let maxEgresoDesc = '';
         activos.forEach((item) => {
-            if (Number(item.monto) > maxEgreso) {
-                maxEgreso = Number(item.monto);
-                maxEgresoDesc = item.descripcion;
+            const m = Number(item.monto || 0);
+            if (m > maxEgreso) {
+                maxEgreso = m;
+                maxEgresoDesc = item.descripcion || motivoLabels[item.motivo] || item.motivo;
             }
         });
+
+        // Distribution by Motivo
+        const motivoMap = new Map<string, number>();
+        activos.forEach((item) => {
+            const key = item.motivo || 'otros';
+            const curr = motivoMap.get(key) || 0;
+            motivoMap.set(key, curr + Number(item.monto || 0));
+        });
+
+        const porMotivo = Array.from(motivoMap.entries())
+            .map(([motivo, monto]) => ({
+                motivo,
+                label: motivoLabels[motivo] || capitalize(motivo),
+                monto,
+                porcentaje: totalMonto > 0 ? (monto / totalMonto) * 100 : 0,
+            }))
+            .sort((a, b) => b.monto - a.monto);
 
         return {
             totalMonto,
@@ -173,283 +195,359 @@ const FilterForDate = () => {
             promedioMonto,
             maxEgreso,
             maxEgresoDesc,
+            porMotivo,
         };
     }, [egresosbyDate]);
 
-    const presets = [
-        { label: 'Hoy', key: 'today' as const },
-        { label: 'Ayer', key: 'yesterday' as const },
-        { label: 'Últimos 7 días', key: 'week' as const },
-        { label: 'Últimos 30 días', key: 'month30' as const },
+    const presetsList: { label: string; key: PresetKey }[] = [
+        { label: 'Hoy', key: 'today' },
+        { label: 'Ayer', key: 'yesterday' },
+        { label: 'Últimos 7 días', key: 'week' },
+        { label: 'Últimos 30 días', key: 'month30' },
+        { label: 'Este mes', key: 'thisMonth' },
+        { label: 'Mes anterior', key: 'prevMonth' },
     ];
 
+    // Memoized popover, calendar and classnames to prevent re-instantiation and flickering
+    const datePickerPopoverProps = useMemo(
+        () => ({
+            disableAnimation: true,
+            placement: 'bottom-start' as const,
+            shouldFlip: false,
+            className: 'dark',
+            classNames: {
+                base: 'dark',
+                content:
+                    'dark bg-zinc-900 border border-zinc-800 text-zinc-100 shadow-xl p-0 [&_button]:!text-zinc-100 [&_[data-selected=true]]:!text-zinc-950 [&_[data-disabled=true]]:!text-zinc-600 [&_[data-unavailable=true]]:!text-zinc-600',
+            },
+        }),
+        []
+    );
+
+    const datePickerCalendarProps = useMemo(
+        () => ({
+            className: 'dark bg-zinc-900 text-zinc-100 border-none',
+            classNames: {
+                base: 'dark bg-zinc-900 text-zinc-100',
+                headerWrapper: 'dark bg-zinc-900 text-zinc-100',
+                header: 'text-zinc-100 font-semibold',
+                title: '!text-zinc-100 font-semibold text-xs',
+                prevButton: '!text-zinc-400 hover:!text-zinc-100 hover:bg-zinc-800',
+                nextButton: '!text-zinc-400 hover:!text-zinc-100 hover:bg-zinc-800',
+                gridHeader: 'dark bg-zinc-900 text-zinc-400 text-xs',
+                gridHeaderRow: 'text-zinc-400',
+                gridHeaderCell: '!text-zinc-400 text-[11px]',
+                gridBody: 'text-zinc-100',
+                cell: 'text-zinc-100',
+                cellButton:
+                    '!text-zinc-100 hover:!bg-zinc-800 data-[selected=true]:!bg-white data-[selected=true]:!text-zinc-950 data-[disabled=true]:!text-zinc-600 data-[unavailable=true]:!text-zinc-600',
+                pickerItem: '!text-zinc-100',
+            },
+        }),
+        []
+    );
+
+    const datePickerClassNames = useMemo(
+        () => ({
+            base: 'dark !text-zinc-100',
+            inputWrapper:
+                '!bg-zinc-900 !border !border-zinc-800 hover:!border-zinc-700 focus-within:!border-zinc-500 !text-zinc-100 !h-9 !rounded-lg shadow-none [&_*]:!text-zinc-100',
+            label: '!text-zinc-300 !font-medium text-xs',
+            input: '!text-zinc-100 text-xs font-mono [&_*]:!text-zinc-100',
+            segment: '!text-zinc-100 font-mono text-xs data-[placeholder=true]:!text-zinc-500',
+            selectorIcon: '!text-zinc-400 group-data-[hover=true]:!text-zinc-200',
+            selectorButton: '!text-zinc-400 hover:!text-zinc-200',
+            popoverContent: 'dark bg-zinc-900 border border-zinc-800 text-zinc-100 shadow-xl',
+            calendar: 'dark bg-zinc-900 text-zinc-100',
+        }),
+        []
+    );
+
     return (
-        <div ref={containerRef} className="w-full max-w-6xl mx-auto space-y-8 overflow-x-hidden">
-            {/* Filter Glass Header Panel */}
-            <div className="relative overflow-hidden rounded-3xl bg-zinc-900/90 border border-zinc-800/80 p-6 md:p-8 backdrop-blur-xl shadow-2xl">
-                <div className="absolute -top-24 -left-24 w-72 h-72 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-                <div className="absolute -bottom-24 -right-24 w-72 h-72 bg-amber-600/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="space-y-6">
+            {/* 1. Filter Control Panel */}
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 sm:p-5 space-y-4">
+                {/* Presets Row */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800/80 pb-3">
+                    <div className="flex items-center gap-2 text-xs font-medium text-zinc-400">
+                        <FunnelIcon className="w-3.5 h-3.5 text-zinc-400" />
+                        <span>Rangos predefinidos:</span>
+                    </div>
 
-                <div className="relative z-10 space-y-6">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800/60 pb-6">
-                        <div>
-                            <div className="flex items-center gap-2 text-amber-400 font-semibold text-xs tracking-wider uppercase mb-1">
-                                <SparklesIcon className="w-4 h-4" />
-                                <span>Módulo de Reportes</span>
-                            </div>
-                            <h2 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight">
-                                Consulta & Análisis de Egresos
-                            </h2>
-                            <p className="text-zinc-400 text-sm mt-1">
-                                Filtra por rango de fechas y analiza métricas operativas en tiempo real.
-                            </p>
-                        </div>
-
-                        {/* Quick Presets */}
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-semibold text-zinc-400 mr-1 flex items-center gap-1">
-                                <FunnelIcon className="w-3.5 h-3.5 text-amber-400" /> Accesos Rápidos:
-                            </span>
-                            {presets.map((preset) => (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        {presetsList.map((preset) => {
+                            const isSelected = activePreset === preset.key;
+                            return (
                                 <button
-                                    key={preset.label}
+                                    key={preset.key}
                                     type="button"
                                     onClick={() => applyPreset(preset.key)}
-                                    className="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-zinc-800/80 text-zinc-300 hover:text-white hover:bg-zinc-700/80 border border-zinc-700/50 hover:border-amber-500/40 transition-all duration-200 cursor-pointer active:scale-95"
+                                    className={`h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                                        isSelected
+                                            ? 'bg-zinc-800 border border-zinc-700 text-white shadow-xs'
+                                            : 'border border-zinc-800/80 bg-zinc-900/80 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60'
+                                    }`}
                                 >
                                     {preset.label}
                                 </button>
-                            ))}
-                        </div>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                {/* Datepickers & Submit Form */}
+                <form
+                    onSubmit={form.handleSubmit(onSubmit)}
+                    className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end"
+                >
+                    <div className="sm:col-span-5">
+                        <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                            Fecha inicial de consulta
+                        </label>
+                        <Controller
+                            control={form.control}
+                            name="fechaInicial"
+                            render={({ field: { value, onChange }, fieldState: { error } }) => (
+                                <DatePicker
+                                    value={value}
+                                    onChange={(date) => {
+                                        if (!date) return;
+                                        setActivePreset(null);
+                                        const finalVal = form.getValues('fechaFinal');
+                                        if (finalVal && date.compare(finalVal) > 0) {
+                                            addToast({
+                                                title: 'Fecha no válida',
+                                                description:
+                                                    'La fecha inicial no puede ser posterior a la fecha final',
+                                                color: 'danger',
+                                            });
+                                            return;
+                                        }
+                                        onChange(date);
+                                    }}
+                                    name="fechaInicial"
+                                    className="dark"
+                                    labelPlacement="outside"
+                                    aria-label="Fecha inicial de consulta"
+                                    visibleMonths={1}
+                                    granularity="day"
+                                    disableAnimation={true}
+                                    popoverProps={datePickerPopoverProps}
+                                    calendarProps={datePickerCalendarProps}
+                                    isInvalid={!!error}
+                                    errorMessage={error?.message}
+                                    classNames={datePickerClassNames}
+                                />
+                            )}
+                        />
                     </div>
 
-                    {/* Filter Form Controls */}
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
-                        <div className="sm:col-span-5">
-                            <Controller
-                                control={form.control}
-                                name="fechaInicial"
-                                render={({ field: { value, onChange }, fieldState: { error } }) => (
-                                    <DatePicker
-                                        value={value}
-                                        onChange={(date) => {
-                                            if (!date) return;
-                                            const fechaFinal = form.watch('fechaFinal');
-                                            if (fechaFinal && date.compare(fechaFinal) > 0) {
-                                                addToast({
-                                                    title: 'Fecha no válida',
-                                                    description: 'La fecha inicial no puede ser posterior a la fecha final',
-                                                    color: 'danger',
-                                                    shouldShowTimeoutProgress: true,
-                                                    classNames: {
-                                                        description: 'font-bold',
-                                                        title: 'font-bold uppercase',
-                                                    },
-                                                });
-                                                return;
-                                            }
-                                            onChange(date);
-                                        }}
-                                        name="fechaInicial"
-                                        className="dark"
-                                        labelPlacement="outside"
-                                        label="Fecha Inicial"
-                                        visibleMonths={1}
-                                        granularity="day"
-                                        isInvalid={!!error}
-                                        errorMessage={error?.message}
-                                        classNames={{
-                                            inputWrapper: '!bg-zinc-800/90 !border !border-zinc-700/80 hover:!border-amber-500/50 !text-white !h-14 !rounded-2xl shadow-inner [&_*]:!text-white',
-                                            label: '!text-zinc-300 !font-semibold text-xs uppercase tracking-wider',
-                                            input: '!text-white font-semibold [&_*]:!text-white',
-                                            selectorIcon: '!text-amber-400',
-                                            selectorButton: '!text-amber-400',
-                                        }}
-                                    />
-                                )}
-                            />
-                        </div>
+                    <div className="sm:col-span-5">
+                        <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                            Fecha final de consulta
+                        </label>
+                        <Controller
+                            control={form.control}
+                            name="fechaFinal"
+                            render={({ field: { value, onChange }, fieldState: { error } }) => (
+                                <DatePicker
+                                    value={value}
+                                    onChange={(date) => {
+                                        if (!date) return;
+                                        setActivePreset(null);
+                                        const initialVal = form.getValues('fechaInicial');
+                                        if (initialVal && date.compare(initialVal) < 0) {
+                                            addToast({
+                                                title: 'Fecha no válida',
+                                                description:
+                                                    'La fecha final no puede ser anterior a la fecha inicial',
+                                                color: 'danger',
+                                            });
+                                            return;
+                                        }
+                                        onChange(date);
+                                    }}
+                                    name="fechaFinal"
+                                    className="dark"
+                                    labelPlacement="outside"
+                                    aria-label="Fecha final de consulta"
+                                    visibleMonths={1}
+                                    granularity="day"
+                                    disableAnimation={true}
+                                    popoverProps={datePickerPopoverProps}
+                                    calendarProps={datePickerCalendarProps}
+                                    isInvalid={!!error}
+                                    errorMessage={error?.message}
+                                    classNames={datePickerClassNames}
+                                />
+                            )}
+                        />
+                    </div>
 
-                        <div className="sm:col-span-5">
-                            <Controller
-                                control={form.control}
-                                name="fechaFinal"
-                                render={({ field: { value, onChange }, fieldState: { error } }) => (
-                                    <DatePicker
-                                        value={value}
-                                        onChange={(date) => {
-                                            if (!date) return;
-                                            const fechaInicial = form.watch('fechaInicial');
-                                            if (fechaInicial && date.compare(fechaInicial) < 0) {
-                                                addToast({
-                                                    title: 'Fecha no válida',
-                                                    description: 'La fecha final no puede ser anterior a la fecha inicial',
-                                                    color: 'danger',
-                                                    shouldShowTimeoutProgress: true,
-                                                    classNames: {
-                                                        description: 'font-bold',
-                                                        title: 'font-bold uppercase',
-                                                    },
-                                                });
-                                                return;
-                                            }
-                                            onChange(date);
-                                        }}
-                                        name="fechaFinal"
-                                        className="dark"
-                                        labelPlacement="outside"
-                                        label="Fecha Final"
-                                        visibleMonths={1}
-                                        granularity="day"
-                                        isInvalid={!!error}
-                                        errorMessage={error?.message}
-                                        classNames={{
-                                            inputWrapper: '!bg-zinc-800/90 !border !border-zinc-700/80 hover:!border-amber-500/50 !text-white !h-14 !rounded-2xl shadow-inner [&_*]:!text-white',
-                                            label: '!text-zinc-300 !font-semibold text-xs uppercase tracking-wider',
-                                            input: '!text-white font-semibold [&_*]:!text-white',
-                                            selectorIcon: '!text-amber-400',
-                                            selectorButton: '!text-amber-400',
-                                        }}
-                                    />
-                                )}
-                            />
-                        </div>
+                    <div className="sm:col-span-2">
+                        <button
+                            type="submit"
+                            disabled={isLoading}
+                            className="w-full h-9 px-4 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shadow-xs"
+                        >
+                            {isLoading ? (
+                                <>
+                                    <ArrowPathIcon className="w-3.5 h-3.5 animate-spin text-zinc-950" />
+                                    <span>Consultando...</span>
+                                </>
+                            ) : (
+                                <span>Consultar</span>
+                            )}
+                        </button>
+                    </div>
+                </form>
+            </div>
 
-                        <div className="sm:col-span-2">
-                            <Button
-                                type="submit"
-                                isDisabled={isLoading}
-                                className="w-full h-14 rounded-2xl bg-linear-to-r from-amber-400 via-amber-500 to-amber-600 text-zinc-950 font-extrabold hover:brightness-110 shadow-lg shadow-amber-500/20 active:scale-95 transition-all duration-200 flex items-center justify-center gap-2"
-                            >
-                                {isLoading ? (
-                                    <Spinner size="sm" color="current" />
-                                ) : (
-                                    <>
-                                        <MagnifyingGlassIcon className="w-5 h-5 stroke-[2.5]" />
-                                        <span>Consultar</span>
-                                    </>
-                                )}
-                            </Button>
-                        </div>
-                    </form>
+            {/* 2. Key Operational Metrics Strip (Divided Hairlines - Lead Figure First) */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-zinc-800/80 rounded-xl overflow-hidden border border-zinc-800/80">
+                {/* Metric 1: Lead Answer Figure (Total Desembolsado) */}
+                <div className="bg-zinc-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
+                        Total egresos activos
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight tabular-nums font-mono">
+                            {formatPrice(stats.totalMonto)}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-zinc-400 tabular-nums">
+                            <span className="font-semibold text-zinc-200">{stats.activosCount}</span>{' '}
+                            {stats.activosCount === 1 ? 'salida activa' : 'salidas activas'}
+                            {stats.anuladosCount > 0 && (
+                                <span className="text-rose-400 ml-1">
+                                    ({stats.anuladosCount} anuladas)
+                                </span>
+                            )}
+                        </p>
+                    </div>
+                </div>
+
+                {/* Metric 2: Cantidad de Operaciones */}
+                <div className="bg-zinc-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
+                        Operaciones en período
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums font-mono">
+                            {stats.totalCount}
+                        </span>
+                        <span className="text-xs text-zinc-500 font-medium">registros</span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-zinc-400">
+                            total movimientos asentados
+                        </p>
+                    </div>
+                </div>
+
+                {/* Metric 3: Ticket Promedio */}
+                <div className="bg-zinc-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
+                        Desembolso promedio
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums font-mono">
+                            {formatPrice(stats.promedioMonto)}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-zinc-400">
+                            media por operación activa
+                        </p>
+                    </div>
+                </div>
+
+                {/* Metric 4: Egreso Máximo */}
+                <div className="bg-zinc-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
+                        Operación pico (máxima)
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums font-mono">
+                            {formatPrice(stats.maxEgreso)}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-zinc-400 truncate" title={stats.maxEgresoDesc}>
+                            {stats.maxEgresoDesc || 'Sin egresos en rango'}
+                        </p>
+                    </div>
                 </div>
             </div>
 
-            {/* Results Section */}
+            {/* 3. Breakdown by Category / Motivo */}
+            {stats.porMotivo.length > 0 && (
+                <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5 space-y-3">
+                    <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
+                        <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                            Distribución de Gastos por Clasificación
+                        </h2>
+                        <span className="text-[11px] text-zinc-500 font-mono">
+                            {stats.porMotivo.length} rubros con movimientos
+                        </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
+                        {stats.porMotivo.map((cat) => (
+                            <div
+                                key={cat.motivo}
+                                className="p-3 rounded-lg border border-zinc-800/80 bg-zinc-900/60 space-y-2"
+                            >
+                                <div className="flex items-center justify-between">
+                                    <span className="text-xs font-medium text-zinc-200">
+                                        {cat.label}
+                                    </span>
+                                    <span className="text-xs font-bold font-mono text-white tabular-nums">
+                                        {formatPrice(cat.monto)}
+                                    </span>
+                                </div>
+                                <div className="space-y-1">
+                                    <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                                        <div
+                                            className="h-full rounded-full bg-zinc-400 transition-all duration-300"
+                                            style={{ width: `${Math.min(100, Math.max(3, cat.porcentaje))}%` }}
+                                        />
+                                    </div>
+                                    <div className="flex justify-between text-[10px] text-zinc-500 font-mono">
+                                        <span>Participación</span>
+                                        <span>{cat.porcentaje.toFixed(1)}%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {/* 4. Detailed Data Table */}
             <div>
-                {egresosbyDate === null ? (
-                    <div className="relative overflow-hidden rounded-3xl bg-zinc-900/60 border border-zinc-800/80 p-12 text-center flex flex-col items-center justify-center space-y-4 backdrop-blur-sm">
-                        <div className="w-16 h-16 rounded-2xl bg-amber-500/10 text-amber-400 border border-amber-500/20 flex items-center justify-center shadow-lg shadow-amber-500/5">
-                            <CalendarIcon className="w-8 h-8" />
-                        </div>
-                        <div className="max-w-md space-y-1">
-                            <h3 className="text-lg font-bold text-white">Selecciona un rango de fechas</h3>
-                            <p className="text-sm text-zinc-400">
-                                Elige las fechas inicial y final o utiliza un acceso rápido arriba para generar el reporte detallado de egresos.
-                            </p>
-                        </div>
+                {isLoading ? (
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-12 text-center flex flex-col items-center justify-center space-y-3">
+                        <ArrowPathIcon className="w-6 h-6 animate-spin text-zinc-400" />
+                        <p className="text-xs text-zinc-400">
+                            Cargando reporte de egresos...
+                        </p>
                     </div>
-                ) : egresosbyDate.length > 0 ? (
-                    <div className="space-y-6">
-                        {/* Gapless Bento Grid Metrics */}
-                        <div ref={metricsRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 grid-flow-dense">
-                            {/* Metric 1 */}
-                            <div className="group relative overflow-hidden rounded-2xl bg-zinc-900/80 border border-zinc-800/80 p-5 hover:border-amber-500/50 transition-all duration-500 hover:shadow-xl hover:shadow-amber-500/5">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Total Egreso</span>
-                                    <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 group-hover:scale-110 transition-transform duration-300">
-                                        <BanknotesIcon className="w-5 h-5" />
-                                    </div>
-                                </div>
-                                <div className="mt-4">
-                                    <div className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
-                                        {formatPrice(stats.totalMonto)}
-                                    </div>
-                                    <div className="text-xs text-zinc-400 mt-1 flex items-center gap-1.5">
-                                        <span className="text-emerald-400 font-semibold">{stats.activosCount} activos</span>
-                                        {stats.anuladosCount > 0 && (
-                                            <span className="text-rose-400 font-semibold">({stats.anuladosCount} anulados)</span>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Metric 2 */}
-                            <div className="group relative overflow-hidden rounded-2xl bg-zinc-900/80 border border-zinc-800/80 p-5 hover:border-amber-500/50 transition-all duration-500 hover:shadow-xl hover:shadow-amber-500/5">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Transacciones</span>
-                                    <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 group-hover:scale-110 transition-transform duration-300">
-                                        <DocumentChartBarIcon className="w-5 h-5" />
-                                    </div>
-                                </div>
-                                <div className="mt-4">
-                                    <div className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
-                                        {stats.totalCount}{' '}
-                                        <span className="text-sm font-normal text-zinc-400">registros</span>
-                                    </div>
-                                    <p className="text-xs text-zinc-400 mt-1">Total de egresos registrados</p>
-                                </div>
-                            </div>
-
-                            {/* Metric 3 */}
-                            <div className="group relative overflow-hidden rounded-2xl bg-zinc-900/80 border border-zinc-800/80 p-5 hover:border-amber-500/50 transition-all duration-500 hover:shadow-xl hover:shadow-amber-500/5">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Monto Promedio</span>
-                                    <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 group-hover:scale-110 transition-transform duration-300">
-                                        <CalculatorIcon className="w-5 h-5" />
-                                    </div>
-                                </div>
-                                <div className="mt-4">
-                                    <div className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
-                                        {formatPrice(stats.promedioMonto)}
-                                    </div>
-                                    <p className="text-xs text-zinc-400 mt-1">Promedio por egreso activo</p>
-                                </div>
-                            </div>
-
-                            {/* Metric 4 */}
-                            <div className="group relative overflow-hidden rounded-2xl bg-zinc-900/80 border border-zinc-800/80 p-5 hover:border-amber-500/50 transition-all duration-500 hover:shadow-xl hover:shadow-amber-500/5">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Egreso Mayor</span>
-                                    <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 group-hover:scale-110 transition-transform duration-300">
-                                        <ArrowTrendingUpIcon className="w-5 h-5" />
-                                    </div>
-                                </div>
-                                <div className="mt-4">
-                                    <div className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
-                                        {formatPrice(stats.maxEgreso)}
-                                    </div>
-                                    <p className="text-xs text-zinc-400 mt-1 truncate" title={stats.maxEgresoDesc}>
-                                        {stats.maxEgresoDesc || 'Operación pico'}
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Table Glass Container */}
-                        <div
-                            ref={tableContainerRef}
-                            className="rounded-3xl bg-zinc-900/90 border border-zinc-800/80 p-4 md:p-6 backdrop-blur-xl shadow-2xl"
-                        >
-                            <TablaEgresos egresosData={egresosbyDate} />
-                        </div>
-                    </div>
+                ) : egresosbyDate && egresosbyDate.length > 0 ? (
+                    <TablaEgresos egresosData={egresosbyDate} />
                 ) : (
-                    <div className="relative overflow-hidden rounded-3xl bg-zinc-900/60 border border-zinc-800/80 p-12 text-center flex flex-col items-center justify-center space-y-4 backdrop-blur-sm">
-                        <div className="w-16 h-16 rounded-2xl bg-zinc-800 text-zinc-400 border border-zinc-700 flex items-center justify-center">
-                            <ExclamationTriangleIcon className="w-8 h-8" />
-                        </div>
-                        <div className="max-w-md space-y-1">
-                            <h3 className="text-lg font-bold text-white">No se encontraron egresos</h3>
-                            <p className="text-sm text-zinc-400">
-                                No existen movimientos de egreso registrados en el rango de fechas seleccionado.
-                            </p>
-                        </div>
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-12 text-center flex flex-col items-center justify-center space-y-2">
+                        <ExclamationTriangleIcon className="w-8 h-8 text-zinc-500 stroke-1" />
+                        <p className="text-sm font-semibold text-zinc-200">
+                            No se encontraron egresos en el período seleccionado
+                        </p>
+                        <p className="text-xs text-zinc-500 max-w-sm">
+                            Intenta ampliando el rango de fechas con los accesos rápidos o cambiando los criterios de búsqueda.
+                        </p>
                     </div>
                 )}
             </div>
         </div>
     );
-};
-
-export default FilterForDate;
+}

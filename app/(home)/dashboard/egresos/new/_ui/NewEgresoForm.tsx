@@ -238,8 +238,8 @@ export default function NewEgresoForm({ cajaAbierta }: NewEgresoFormProps) {
                                 Responsable: {cajaAbierta.usuarioNombre} • Apertura:{' '}
                                 {cajaAbierta.fechaApertura
                                     ? format(new Date(cajaAbierta.fechaApertura), "dd/MM/yyyy HH:mm", {
-                                          locale: es,
-                                      })
+                                        locale: es,
+                                    })
                                     : 'Hoy'}
                             </span>
                         </div>
@@ -382,19 +382,17 @@ export default function NewEgresoForm({ cajaAbierta }: NewEgresoFormProps) {
                                                         key={item.id}
                                                         type="button"
                                                         onClick={() => onChange(item.id)}
-                                                        className={`p-3 rounded-lg border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                                                            isSelected
+                                                        className={`p-3 rounded-lg border text-left transition-all cursor-pointer flex flex-col justify-between ${isSelected
                                                                 ? 'border-zinc-600 bg-zinc-800 text-white shadow-xs'
                                                                 : 'border-zinc-800 bg-zinc-900/70 text-zinc-300 hover:border-zinc-700 hover:bg-zinc-800/50'
-                                                        }`}
+                                                            }`}
                                                     >
                                                         <div className="flex items-center justify-between mb-1">
                                                             <IconComponent
-                                                                className={`w-4 h-4 ${
-                                                                    isSelected
+                                                                className={`w-4 h-4 ${isSelected
                                                                         ? 'text-zinc-100'
                                                                         : 'text-zinc-500'
-                                                                }`}
+                                                                    }`}
                                                             />
                                                             {isSelected && (
                                                                 <span className="size-1.5 rounded-full bg-emerald-400" />
@@ -497,11 +495,10 @@ export default function NewEgresoForm({ cajaAbierta }: NewEgresoFormProps) {
                                                                 form.setValue('fechaBoleta', undefined);
                                                             }
                                                         }}
-                                                        className={`h-9 px-2.5 rounded-lg border text-xs font-medium transition-all cursor-pointer flex items-center justify-center text-center truncate ${
-                                                            isSelected
+                                                        className={`h-9 px-2.5 rounded-lg border text-xs font-medium transition-all cursor-pointer flex items-center justify-center text-center truncate ${isSelected
                                                                 ? 'border-zinc-700 bg-zinc-800 text-white shadow-xs font-semibold'
                                                                 : 'border-zinc-800/80 bg-zinc-900/60 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
-                                                        }`}
+                                                            }`}
                                                         title={item.description}
                                                     >
                                                         <span className="truncate">{item.label}</span>
@@ -715,7 +712,7 @@ export default function NewEgresoForm({ cajaAbierta }: NewEgresoFormProps) {
                                 <span className="text-zinc-500 block text-[10px] uppercase">
                                     Concepto / Glosa:
                                 </span>
-                                <p className="text-zinc-300 font-sans text-xs mt-0.5 leading-relaxed break-words line-clamp-3">
+                                <p className="text-zinc-300 font-sans text-xs mt-0.5 leading-relaxed wrap-break-words line-clamp-3">
                                     {watchedDescripcion || (
                                         <span className="italic text-zinc-600">
                                             (Sin descripción ingresada aún)

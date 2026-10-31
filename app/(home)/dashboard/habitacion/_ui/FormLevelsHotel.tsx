@@ -9,35 +9,29 @@ import { useAction } from "next-safe-action/hooks";
 import { Controller, useForm } from "react-hook-form";
 import z from "zod";
 
-
 const FormLevelsHotel = () => {
-
-
     const { execute, status } = useAction(setNivelesHotelAction, {
         onSuccess: ({ data }) => {
-            if (data.ok) {
+            if (data?.ok) {
                 addToast({
-                    title: data.msg,
+                    title: 'Éxito',
                     description: data.msg,
                     timeout: 2000,
                     shouldShowTimeoutProgress: true,
-                    variant: 'bordered',
                     color: 'success',
-                })
-
-                window.location.href = '/dashboard/';
+                });
+                window.location.href = '/dashboard/habitacion';
             } else {
                 addToast({
-                    title: data.msg,
-                    description: data.msg,
+                    title: 'Error',
+                    description: data?.msg || 'Error al guardar los niveles',
                     timeout: 2000,
                     shouldShowTimeoutProgress: true,
-                    variant: 'bordered',
                     color: 'danger',
-                })
+                });
             }
         },
-    })
+    });
 
     const { handleSubmit, control, formState: { errors } } = useForm<z.infer<typeof setNivelHotelSchema>>({
         resolver: zodResolver(setNivelHotelSchema),
@@ -48,65 +42,55 @@ const FormLevelsHotel = () => {
     });
 
     const onSubmit = (data: z.infer<typeof setNivelHotelSchema>) => {
-        // console.log(data);
-        execute(data)
+        execute(data);
     };
 
     return (
-        <>
-            <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
-                <div>
-                    <div className="col-span-2">
-                        <Controller
-                            name="nivel"
-                            control={control}
-                            render={({ field: { onChange, onBlur, value, ...rest } }) => (
-                                <>
-                                    <NumberInput
-                                        {...rest}
-                                        disabled={status === 'executing'}
-                                        value={value}
-                                        onChange={(e: any) => onChange(Number(e)) ?? 0}
-                                        onBlur={onBlur}
-                                        errorMessage={errors.nivel?.message}
-                                        isRequired
-                                        className=""
-                                        label="Nivel"
-                                        placeholder="Ingrese el nivel"
-                                        isClearable
-                                        isWheelDisabled
-                                        minValue={1}
-                                        variant="bordered"
-                                        itemType="number"
-                                        classNames={{
-                                            input: "max-w-xs !text-white",
-                                            clearButton: "dark:text-red-400",
-                                            errorMessage: "dark:text-red-400",
-                                        }}
-                                    />
-                                    {/* <p className="text-red-500">{errors.nivel?.message}</p> */}
-                                </>
-                            )}
+        <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
+            <div>
+                <Controller
+                    name="nivel"
+                    control={control}
+                    render={({ field: { onChange, onBlur, value } }) => (
+                        <NumberInput
+                            disabled={status === 'executing'}
+                            value={value}
+                            onValueChange={(val) => onChange(isNaN(val) ? 0 : val)}
+                            onBlur={onBlur}
+                            isInvalid={!!errors.nivel}
+                            errorMessage={errors.nivel?.message}
+                            isRequired
+                            label="Total de Pisos / Niveles"
+                            placeholder="Ej. 3"
+                            isClearable
+                            isWheelDisabled
+                            minValue={1}
+                            maxValue={100}
+                            variant="bordered"
+                            classNames={{
+                                inputWrapper: "bg-stone-950 border border-stone-800 hover:border-stone-700 rounded-lg text-stone-100",
+                                input: "!text-white font-mono text-sm",
+                                label: "text-xs text-stone-400 font-medium",
+                                clearButton: "text-stone-400 hover:text-stone-200",
+                                errorMessage: "text-xs text-rose-400",
+                            }}
                         />
-                    </div>
-                </div>
+                    )}
+                />
+            </div>
 
+            <button
+                disabled={status === 'executing'}
+                type="submit"
+                className={clsx(
+                    "w-full h-10 rounded-lg bg-stone-100 hover:bg-white text-stone-900 text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center justify-center",
+                    status === 'executing' && 'opacity-50 cursor-not-allowed'
+                )}
+            >
+                {status === 'executing' ? 'Guardando...' : 'Guardar y Continuar'}
+            </button>
+        </form>
+    );
+};
 
-                <div>
-                    <button
-                        disabled={status === 'executing'}
-                        type="submit"
-                        className={clsx(
-                            "flex w-full justify-center rounded-md bg-lime-500 px-3 py-1.5 text-sm/6 font-semibold text-white hover:bg-lime-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-500",
-                            status === 'executing' && 'opacity-50 cursor-not-allowed'
-                        )}
-                    >
-                        Guardar
-                    </button>
-                </div>
-            </form>
-        </>
-    )
-}
-
-export default FormLevelsHotel
+export default FormLevelsHotel;

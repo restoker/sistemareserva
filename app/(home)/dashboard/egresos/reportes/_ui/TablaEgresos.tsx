@@ -177,7 +177,7 @@ export default function TablaEgresos({ egresosData }: TablaEgresosProps) {
             {/* Toolbar: Search, Filters, Sorters & Export */}
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
                 {/* Search Bar */}
-                <div className="relative flex-1 min-w-[240px] max-w-md">
+                <div className="relative flex-1 min-w-60 max-w-md">
                     <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                     <input
                         type="text"
@@ -234,9 +234,8 @@ export default function TablaEgresos({ egresosData }: TablaEgresosProps) {
                                                 setSelectedMotivo(opt.id);
                                                 setPage(1);
                                             }}
-                                            className={`w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
-                                                focus ? 'bg-zinc-900 text-zinc-100' : 'text-zinc-300'
-                                            } ${selectedMotivo === opt.id ? 'font-semibold text-white' : ''}`}
+                                            className={`w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${focus ? 'bg-zinc-900 text-zinc-100' : 'text-zinc-300'
+                                                } ${selectedMotivo === opt.id ? 'font-semibold text-white' : ''}`}
                                         >
                                             <span>{opt.label}</span>
                                             {selectedMotivo === opt.id && (
@@ -259,7 +258,7 @@ export default function TablaEgresos({ egresosData }: TablaEgresosProps) {
                             </span>
                             <ChevronDownIcon className="w-3 h-3 text-zinc-500" />
                         </MenuButton>
-                        <MenuItems className="z-50 min-w-[160px] rounded-lg bg-zinc-950 border border-zinc-800 p-1 shadow-2xl transition duration-100 ease-out focus:outline-hidden absolute right-0 mt-1">
+                        <MenuItems className="z-50 min-w-40 rounded-lg bg-zinc-950 border border-zinc-800 p-1 shadow-2xl transition duration-100 ease-out focus:outline-hidden absolute right-0 mt-1">
                             {[
                                 { id: 'all', label: 'Todos los estados' },
                                 { id: 'activo', label: 'Activo' },
@@ -273,9 +272,8 @@ export default function TablaEgresos({ egresosData }: TablaEgresosProps) {
                                                 setSelectedEstado(opt.id);
                                                 setPage(1);
                                             }}
-                                            className={`w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
-                                                focus ? 'bg-zinc-900 text-zinc-100' : 'text-zinc-300'
-                                            } ${selectedEstado === opt.id ? 'font-semibold text-white' : ''}`}
+                                            className={`w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${focus ? 'bg-zinc-900 text-zinc-100' : 'text-zinc-300'
+                                                } ${selectedEstado === opt.id ? 'font-semibold text-white' : ''}`}
                                         >
                                             <span>{opt.label}</span>
                                             {selectedEstado === opt.id && (
@@ -295,14 +293,14 @@ export default function TablaEgresos({ egresosData }: TablaEgresosProps) {
                                 {selectedSort === 'fecha-desc'
                                     ? 'Más recientes'
                                     : selectedSort === 'fecha-asc'
-                                    ? 'Más antiguos'
-                                    : selectedSort === 'monto-desc'
-                                    ? 'Mayor monto'
-                                    : 'Menor monto'}
+                                        ? 'Más antiguos'
+                                        : selectedSort === 'monto-desc'
+                                            ? 'Mayor monto'
+                                            : 'Menor monto'}
                             </span>
                             <ChevronDownIcon className="w-3 h-3 text-zinc-500" />
                         </MenuButton>
-                        <MenuItems className="z-50 min-w-[160px] rounded-lg bg-zinc-950 border border-zinc-800 p-1 shadow-2xl transition duration-100 ease-out focus:outline-hidden absolute right-0 mt-1">
+                        <MenuItems className="z-50 min-w-40 rounded-lg bg-zinc-950 border border-zinc-800 p-1 shadow-2xl transition duration-100 ease-out focus:outline-hidden absolute right-0 mt-1">
                             {[
                                 { id: 'fecha-desc', label: 'Más recientes' },
                                 { id: 'fecha-asc', label: 'Más antiguos' },
@@ -317,9 +315,8 @@ export default function TablaEgresos({ egresosData }: TablaEgresosProps) {
                                                 setSelectedSort(opt.id as SortKey);
                                                 setPage(1);
                                             }}
-                                            className={`w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
-                                                focus ? 'bg-zinc-900 text-zinc-100' : 'text-zinc-300'
-                                            } ${selectedSort === opt.id ? 'font-semibold text-white' : ''}`}
+                                            className={`w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${focus ? 'bg-zinc-900 text-zinc-100' : 'text-zinc-300'
+                                                } ${selectedSort === opt.id ? 'font-semibold text-white' : ''}`}
                                         >
                                             <span>{opt.label}</span>
                                             {selectedSort === opt.id && (
@@ -461,16 +458,14 @@ export default function TablaEgresos({ egresosData }: TablaEgresosProps) {
                                             {/* Estado */}
                                             <td className="py-3 px-4 text-center whitespace-nowrap">
                                                 <span
-                                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
-                                                        isAnulado
+                                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${isAnulado
                                                             ? 'bg-rose-950/60 text-rose-400 border border-rose-800/60'
                                                             : 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/60'
-                                                    }`}
+                                                        }`}
                                                 >
                                                     <span
-                                                        className={`size-1.5 rounded-full ${
-                                                            isAnulado ? 'bg-rose-400' : 'bg-emerald-400'
-                                                        }`}
+                                                        className={`size-1.5 rounded-full ${isAnulado ? 'bg-rose-400' : 'bg-emerald-400'
+                                                            }`}
                                                     />
                                                     <span>{item.estado || 'activo'}</span>
                                                 </span>
@@ -479,11 +474,10 @@ export default function TablaEgresos({ egresosData }: TablaEgresosProps) {
                                             {/* Monto */}
                                             <td className="py-3 px-4 text-right whitespace-nowrap">
                                                 <span
-                                                    className={`font-mono font-bold tabular-nums text-xs ${
-                                                        isAnulado
+                                                    className={`font-mono font-bold tabular-nums text-xs ${isAnulado
                                                             ? 'text-zinc-500 line-through'
                                                             : 'text-zinc-100'
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {formatPrice(Number(item.monto || 0))}
                                                 </span>
@@ -532,9 +526,9 @@ export default function TablaEgresos({ egresosData }: TablaEgresosProps) {
                         <span className="tabular-nums ml-2">
                             {filteredAndSortedItems.length > 0
                                 ? `${(page - 1) * rowsPerPage + 1} - ${Math.min(
-                                      page * rowsPerPage,
-                                      filteredAndSortedItems.length
-                                  )} de ${filteredAndSortedItems.length} operaciones`
+                                    page * rowsPerPage,
+                                    filteredAndSortedItems.length
+                                )} de ${filteredAndSortedItems.length} operaciones`
                                 : '0 operaciones'}
                         </span>
                     </div>
@@ -588,11 +582,10 @@ export default function TablaEgresos({ egresosData }: TablaEgresosProps) {
                                     <div>
                                         <div className="flex items-center gap-2 text-xs mb-1.5">
                                             <span
-                                                className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider border ${
-                                                    selectedEgreso.estado === 'activo'
+                                                className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider border ${selectedEgreso.estado === 'activo'
                                                         ? 'bg-emerald-950/70 text-emerald-300 border-emerald-800/80'
                                                         : 'bg-rose-950/70 text-rose-300 border-rose-800/80'
-                                                }`}
+                                                    }`}
                                             >
                                                 {capitalize(selectedEgreso.estado || 'Activo')}
                                             </span>
@@ -670,7 +663,7 @@ export default function TablaEgresos({ egresosData }: TablaEgresosProps) {
                                         <span className="text-[11px] text-zinc-500 uppercase tracking-wider block">
                                             Concepto o Justificación
                                         </span>
-                                        <p className="text-zinc-200 leading-relaxed break-words">
+                                        <p className="text-zinc-200 leading-relaxed wrap-break-words">
                                             {selectedEgreso.descripcion || 'Sin justificación detallada'}
                                         </p>
                                     </div>

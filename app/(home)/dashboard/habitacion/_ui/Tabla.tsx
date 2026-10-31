@@ -1,684 +1,1059 @@
 'use client';
 
-import type { ChangeEvent, Key, SVGProps } from "react";
-import type { Selection, ChipProps, SortDescriptor } from "@heroui/react";
-import { useCallback, useMemo, useState } from "react";
+import React, { useMemo, useState, useCallback, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import Image from 'next/image';
+import { cn, addToast } from '@heroui/react';
 import {
-    Table,
-    TableHeader,
-    TableColumn,
-    TableBody,
-    TableRow,
-    TableCell,
-    Input,
-    Button,
-    DropdownTrigger,
-    Dropdown,
-    DropdownMenu,
-    DropdownItem,
-    Chip,
-    Pagination,
-    useDisclosure,
-    Modal,
-    ModalContent,
-    ModalHeader,
-    ModalBody,
-    ModalFooter,
-    addToast,
-} from "@heroui/react";
-import { useRouter } from "next/navigation";
-import { Habitacion } from "@/interfaces";
-import Image from "next/image";
-import formatPrice from "@/lib/format-price";
+    Dialog,
+    DialogPanel,
+    DialogTitle,
+    Menu,
+    MenuButton,
+    MenuItem,
+    MenuItems,
+} from '@headlessui/react';
 import {
-    ExclamationTriangleIcon,
+    BuildingOfficeIcon,
+    MagnifyingGlassIcon,
+    XMarkIcon,
+    FunnelIcon,
+    ChevronDownIcon,
+    CheckCircleIcon,
+    ArrowPathIcon,
+    ChevronLeftIcon,
+    ChevronRightIcon,
     PencilSquareIcon,
     TrashIcon,
     UserGroupIcon,
-    BuildingOfficeIcon,
-    AdjustmentsHorizontalIcon,
-    MagnifyingGlassIcon,
-    EllipsisVerticalIcon,
-    PlusIcon as HeroPlusIcon,
-    ChevronDownIcon as HeroChevronDownIcon
-} from "@heroicons/react/24/outline";
-import { useAction } from "next-safe-action/hooks";
-import { deleteHabitacionAction } from "@/server/actions/delete-habitacion-action";
-import Loader from "./Loader";
+    PlusIcon,
+    TagIcon,
+    ExclamationTriangleIcon,
+} from '@heroicons/react/24/outline';
+import formatPrice from '@/lib/format-price';
+import { useAction } from 'next-safe-action/hooks';
+import { deleteHabitacionAction } from '@/server/actions/delete-habitacion-action';
+import Loader from './Loader';
 
-export type IconSvgProps = SVGProps<SVGSVGElement> & {
-    size?: number;
-};
-
-export function capitalize(s: string) {
-    return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "";
+export interface HabitacionItem {
+    id: string;
+    numero: number;
+    nivel: number;
+    nombre?: string | null;
+    descripcion?: string | null;
+    precio: number;
+    capacidad?: number | null;
+    estado?: string | null;
+    is_active?: boolean | null;
+    imagenes?: string[] | null;
+    idTipo?: string;
+    tipoHabitacion?: {
+        id?: string;
+        nombre: string;
+        imagen?: string | null;
+    } | null;
+    amenitiesHabitacion?: {
+        id?: string;
+        habitacionId?: string;
+        amenitiesId?: string;
+        amenities?: {
+            id?: string;
+            nombre: string;
+        } | null;
+    }[];
+    estadias?: {
+        id?: string;
+        fechaEntrada?: Date | string;
+        fechaSalida?: Date | string;
+        estadoPago?: string;
+    }[];
 }
 
-export const PlusIcon = ({ size = 24, width, height, ...props }: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height={size || height}
-            role="presentation"
-            viewBox="0 0 24 24"
-            width={size || width}
-            {...props}
-        >
-            <g
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={1.5}
-            >
-                <path d="M6 12h12" />
-                <path d="M12 18V6" />
-            </g>
-        </svg>
-    );
+interface NivelItem {
+    id?: string;
+    nivel: number;
+}
+
+interface CategoriaItem {
+    id: string;
+    nombre: string;
+    imagen?: string | null;
+}
+
+interface TablaProps {
+    habitaciones: HabitacionItem[];
+    nivelesHotel?: NivelItem[];
+    categorias?: CategoriaItem[];
+}
+
+type EstadoFilter = 'all' | 'libre' | 'ocupado' | 'reservado' | 'limpieza' | 'mantenimiento';
+type OrdenamientoKey = 'numero-asc' | 'numero-desc' | 'precio-desc' | 'precio-asc' | 'nivel-asc';
+
+const statusConfig: Record<string, { label: string; badgeClass: string; dotClass: string }> = {
+    libre: {
+        label: 'Libre',
+        badgeClass: 'bg-emerald-950/70 text-emerald-300 border-emerald-800/80',
+        dotClass: 'bg-emerald-400',
+    },
+    disponible: {
+        label: 'Disponible',
+        badgeClass: 'bg-emerald-950/70 text-emerald-300 border-emerald-800/80',
+        dotClass: 'bg-emerald-400',
+    },
+    ocupado: {
+        label: 'Ocupada',
+        badgeClass: 'bg-rose-950/70 text-rose-300 border-rose-800/80',
+        dotClass: 'bg-rose-400',
+    },
+    ocupada: {
+        label: 'Ocupada',
+        badgeClass: 'bg-rose-950/70 text-rose-300 border-rose-800/80',
+        dotClass: 'bg-rose-400',
+    },
+    reservado: {
+        label: 'Reservada',
+        badgeClass: 'bg-amber-950/70 text-amber-300 border-amber-800/80',
+        dotClass: 'bg-amber-400',
+    },
+    reservada: {
+        label: 'Reservada',
+        badgeClass: 'bg-amber-950/70 text-amber-300 border-amber-800/80',
+        dotClass: 'bg-amber-400',
+    },
+    limpieza: {
+        label: 'Limpieza',
+        badgeClass: 'bg-sky-950/70 text-sky-300 border-sky-800/80',
+        dotClass: 'bg-sky-400',
+    },
+    mantenimiento: {
+        label: 'Mantenimiento',
+        badgeClass: 'bg-stone-800/80 text-stone-300 border-stone-700/80',
+        dotClass: 'bg-stone-400',
+    },
 };
 
-export const VerticalDotsIcon = ({ size = 24, width, height, ...props }: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height={size || height}
-            role="presentation"
-            viewBox="0 0 24 24"
-            width={size || width}
-            {...props}
-        >
-            <path
-                d="M12 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 12c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"
-                fill="currentColor"
-            />
-        </svg>
-    );
-};
-
-export const SearchIcon = (props: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height="1em"
-            role="presentation"
-            viewBox="0 0 24 24"
-            width="1em"
-            {...props}
-        >
-            <path
-                d="M11.5 21C16.7467 21 21 16.7467 21 11.5C21 6.25329 16.7467 2 11.5 2C6.25329 2 2 6.25329 2 11.5C2 16.7467 6.25329 21 11.5 21Z"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-            />
-            <path
-                d="M22 22L20 20"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-            />
-        </svg>
-    );
-};
-
-export const ChevronDownIcon = ({ strokeWidth = 1.5, ...otherProps }: IconSvgProps) => {
-    return (
-        <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height="1em"
-            role="presentation"
-            viewBox="0 0 24 24"
-            width="1em"
-            {...otherProps}
-        >
-            <path
-                d="m19.92 8.95-6.52 6.52c-.77.77-2.03.77-2.8 0L4.08 8.95"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeMiterlimit={10}
-                strokeWidth={strokeWidth}
-            />
-        </svg>
-    );
-};
-
-export const columns = [
-    { name: "Nº", uid: "numero" },
-    { name: "Nivel", uid: "nivel" },
-    { name: "Categoría", uid: "tipoHabitacion" },
-    { name: "Precio", uid: "precio", sortable: true },
-    { name: "Capacidad", uid: "capacidad" },
-    { name: "Estado", uid: "estado", sortable: true },
-    { name: "Descripción", uid: "descripcion" },
-    { name: "Acciones", uid: "actions" },
-];
-
-const statusColorMap: Record<string, { color: ChipProps["color"]; label: string }> = {
-    libre: { color: "success", label: "Libre" },
-    disponible: { color: "success", label: "Disponible" },
-    ocupado: { color: "danger", label: "Ocupado" },
-    ocupada: { color: "danger", label: "Ocupada" },
-    reservado: { color: "warning", label: "Reservado" },
-    limpieza: { color: "warning", label: "Limpieza" },
-    mantenimiento: { color: "warning", label: "Mantenimiento" },
-};
-
-const INITIAL_VISIBLE_COLUMNS = ["numero", "nivel", "tipoHabitacion", "precio", "capacidad", "estado", "descripcion", "actions"];
-
-const Tabla = ({ habitaciones }: { habitaciones: Habitacion[] }) => {
+export default function Tabla({
+    habitaciones = [],
+    nivelesHotel = [],
+    categorias = [],
+}: TablaProps) {
     const router = useRouter();
-    const { isOpen, onOpen, onClose } = useDisclosure();
-    const [idToDelete, setIdToDelete] = useState<string | undefined>(undefined);
-    const [filterValue, setFilterValue] = useState("");
-    const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
-    const [visibleColumns, setVisibleColumns] = useState<Selection>(
-        new Set(INITIAL_VISIBLE_COLUMNS),
-    );
-    const [statusFilter, setStatusFilter] = useState<Selection>("all");
-    const [rowsPerPage, setRowsPerPage] = useState(10);
-    const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-        column: "numero",
-        direction: "ascending",
-    });
 
+    // Filters and search state
+    const [searchQuery, setSearchQuery] = useState('');
+    const [selectedEstado, setSelectedEstado] = useState<EstadoFilter>('all');
+    const [selectedNivel, setSelectedNivel] = useState<string>('all');
+    const [selectedCategoria, setSelectedCategoria] = useState<string>('all');
+    const [selectedOrden, setSelectedOrden] = useState<OrdenamientoKey>('numero-asc');
+    const [rowsPerPage, setRowsPerPage] = useState(10);
     const [page, setPage] = useState(1);
 
-    const hasSearchFilter = Boolean(filterValue);
+    // Modal state for delete confirmation
+    const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+    const [roomToDelete, setRoomToDelete] = useState<HabitacionItem | null>(null);
 
-    const headerColumns = useMemo(() => {
-        if (visibleColumns === "all") return columns;
-        return columns.filter((column) => Array.from(visibleColumns).includes(column.uid));
-    }, [visibleColumns]);
-
-    const filteredItems = useMemo(() => {
-        let filteredHabitaciones = [...habitaciones];
-
-        if (hasSearchFilter) {
-            filteredHabitaciones = habitaciones.filter((room) => {
-                const numero = String(room.numero || "");
-                const categoria = room.tipoHabitacion?.nombre || "";
-                const query = filterValue.toLowerCase();
-                return numero.includes(query) || categoria.toLowerCase().includes(query) || String(room.nivel).includes(query);
-            });
-        }
-        return filteredHabitaciones;
-    }, [habitaciones, filterValue]);
-
-    const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
-
-    const items = useMemo(() => {
-        const start = (page - 1) * rowsPerPage;
-        const end = start + rowsPerPage;
-
-        return filteredItems.slice(start, end);
-    }, [page, filteredItems, rowsPerPage]);
-
-    const sortedItems = useMemo(() => {
-        return [...items].sort((a: Habitacion, b: Habitacion) => {
-            const first = a[sortDescriptor.column as keyof Habitacion] as number;
-            const second = b[sortDescriptor.column as keyof Habitacion] as number;
-            const cmp = first < second ? -1 : first > second ? 1 : 0;
-
-            return sortDescriptor.direction === "descending" ? -cmp : cmp;
-        });
-    }, [sortDescriptor, items]);
-
-    const renderCell = useCallback((habitacion: Habitacion, columnKey: Key) => {
-        const cellValue = habitacion[columnKey as keyof Habitacion];
-        switch (columnKey) {
-            case "numero":
-                return (
-                    <div className="flex items-center gap-2">
-                        <span className="font-extrabold text-white text-sm bg-zinc-900 border border-zinc-800 px-3 py-1 rounded-xl shadow-sm tracking-wide">
-                            #{habitacion.numero}
-                        </span>
-                    </div>
-                );
-            case "nivel":
-                return (
-                    <span className="text-xs font-semibold text-zinc-300 bg-zinc-900/80 border border-zinc-800/80 px-2.5 py-1 rounded-xl">
-                        Nivel {habitacion.nivel}
-                    </span>
-                );
-            case "tipoHabitacion":
-                return (
-                    <div className="flex items-center gap-3 py-1">
-                        {habitacion.tipoHabitacion?.imagen ? (
-                            <div className="relative w-10 h-10 rounded-2xl overflow-hidden border border-zinc-800 shrink-0 shadow-sm bg-zinc-900">
-                                <Image
-                                    src={habitacion.tipoHabitacion.imagen}
-                                    alt={habitacion.tipoHabitacion?.nombre ?? "Habitación"}
-                                    fill
-                                    className="object-cover"
-                                />
-                            </div>
-                        ) : (
-                            <div className="w-10 h-10 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 text-lime-400">
-                                <BuildingOfficeIcon className="w-5 h-5" />
-                            </div>
-                        )}
-                        <div className="flex flex-col">
-                            <span className="text-xs font-bold text-white tracking-tight">
-                                {habitacion.tipoHabitacion?.nombre ?? "Sin Categoría"}
-                            </span>
-                        </div>
-                    </div>
-                );
-            case "precio":
-                return (
-                    <span className="text-xs font-extrabold text-lime-400 tracking-tight">
-                        {formatPrice(habitacion.precio)}
-                    </span>
-                );
-            case "capacidad":
-                return (
-                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-300 bg-zinc-900/60 border border-zinc-800/80 px-2.5 py-1 rounded-xl">
-                        <UserGroupIcon className="w-3.5 h-3.5 text-lime-400" />
-                        <span>{habitacion.capacidad ?? 1} pers.</span>
-                    </div>
-                );
-            case "estado":
-                const statusKey = (habitacion.estado || "libre").toLowerCase();
-                const statusInfo = statusColorMap[statusKey] || { color: "default", label: habitacion.estado || "N/A" };
-                return (
-                    <Chip
-                        className="capitalize font-semibold text-xs border border-zinc-800 px-1"
-                        color={statusInfo.color}
-                        variant="flat"
-                        size="sm"
-                    >
-                        {statusInfo.label}
-                    </Chip>
-                );
-            case "descripcion":
-                return (
-                    <span
-                        className="text-xs text-zinc-400 max-w-[200px] truncate block font-medium"
-                        title={habitacion.descripcion || undefined}
-                    >
-                        {habitacion.descripcion || "—"}
-                    </span>
-                );
-            case "actions":
-                return (
-                    <div className="relative flex justify-end items-center gap-2">
-                        <Dropdown
-                            classNames={{
-                                content: "bg-zinc-950 border border-zinc-800 text-white rounded-2xl shadow-2xl p-1.5",
-                            }}
-                        >
-                            <DropdownTrigger>
-                                <Button isIconOnly size="sm" variant="light" className="text-zinc-400 hover:text-white rounded-xl">
-                                    <EllipsisVerticalIcon className="w-5 h-5" />
-                                </Button>
-                            </DropdownTrigger>
-                            <DropdownMenu aria-label="Acciones de Habitación">
-                                <DropdownItem
-                                    key="edit"
-                                    startContent={<PencilSquareIcon className="w-4 h-4 text-lime-400" />}
-                                    className="rounded-xl text-zinc-200 hover:bg-zinc-900 hover:text-white text-xs font-medium"
-                                    onClick={() => {
-                                        router.push(`/dashboard/habitacion/new?id=${habitacion.id}`);
-                                    }}
-                                >
-                                    Editar
-                                </DropdownItem>
-                                <DropdownItem
-                                    key="delete"
-                                    startContent={<TrashIcon className="w-4 h-4 text-rose-400" />}
-                                    className="rounded-xl text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 text-xs font-medium"
-                                    onClick={() => {
-                                        setIdToDelete(habitacion.id);
-                                        onOpen();
-                                    }}
-                                >
-                                    Eliminar
-                                </DropdownItem>
-                            </DropdownMenu>
-                        </Dropdown>
-                    </div>
-                );
-            default:
-                return cellValue;
-        }
-    }, [router, onOpen]);
-
-    const onNextPage = useCallback(() => {
-        if (page < pages) {
-            setPage(page + 1);
-        }
-    }, [page, pages]);
-
-    const onPreviousPage = useCallback(() => {
-        if (page > 1) {
-            setPage(page - 1);
-        }
-    }, [page]);
-
-    const onRowsPerPageChange = useCallback((e: ChangeEvent<HTMLSelectElement>) => {
-        setRowsPerPage(Number(e.target.value));
-        setPage(1);
-    }, []);
-
-    const onSearchChange = useCallback((value?: string) => {
-        if (value) {
-            setFilterValue(value);
-            setPage(1);
-        } else {
-            setFilterValue("");
-        }
-    }, []);
-
-    const onClear = useCallback(() => {
-        setFilterValue("");
-        setPage(1);
-    }, []);
-
-    const topContent = useMemo(() => {
-        return (
-            <div className="flex flex-col gap-4 mb-2">
-                <div className="flex flex-col sm:flex-row justify-between gap-3 items-stretch sm:items-center">
-                    <Input
-                        variant="bordered"
-                        isClearable
-                        className="w-full sm:max-w-[40%]"
-                        placeholder="Buscar por número, categoría o nivel..."
-                        startContent={<MagnifyingGlassIcon className="w-4 h-4 text-zinc-400" />}
-                        value={filterValue}
-                        onClear={() => onClear()}
-                        onValueChange={onSearchChange}
-                        classNames={{
-                            inputWrapper: "bg-zinc-950/80 border border-zinc-800 hover:border-zinc-700 focus-within:!border-lime-500/80 rounded-2xl text-white transition-all shadow-inner",
-                            input: "text-white text-xs placeholder:text-zinc-500",
-                            clearButton: "text-red-400 hover:text-red-300",
-                        }}
-                    />
-                    <div className="flex items-center gap-3">
-                        <Dropdown
-                            classNames={{
-                                content: "bg-zinc-950 border border-zinc-800 text-white rounded-2xl shadow-2xl p-1.5",
-                            }}
-                        >
-                            <DropdownTrigger className="hidden sm:flex">
-                                <Button
-                                    endContent={<AdjustmentsHorizontalIcon className="w-4 h-4 text-zinc-400" />}
-                                    variant="flat"
-                                    className="bg-zinc-900/90 border border-zinc-800 hover:border-zinc-700 text-zinc-300 text-xs font-semibold rounded-2xl px-4 py-2"
-                                >
-                                    Columnas
-                                </Button>
-                            </DropdownTrigger>
-                            <DropdownMenu
-                                disallowEmptySelection
-                                aria-label="Columnas Visibles"
-                                closeOnSelect={false}
-                                selectedKeys={visibleColumns}
-                                selectionMode="multiple"
-                                onSelectionChange={setVisibleColumns}
-                            >
-                                {columns.map((column) => (
-                                    <DropdownItem key={column.uid} className="capitalize text-xs rounded-xl">
-                                        {capitalize(column.name)}
-                                    </DropdownItem>
-                                ))}
-                            </DropdownMenu>
-                        </Dropdown>
-
-                        <Button
-                            onPress={() => router.push("/dashboard/habitacion/new")}
-                            className="bg-linear-to-r from-lime-500 to-teal-400 hover:from-lime-400 hover:to-teal-300 active:scale-[0.99] text-zinc-950 font-bold text-xs sm:text-sm rounded-2xl px-5 py-2.5 shadow-lg shadow-lime-500/20 hover:shadow-lime-500/35 transition-all duration-200 cursor-pointer flex items-center gap-2"
-                        >
-                            <HeroPlusIcon className="w-4 h-4 stroke-3" />
-                            <span>Nueva Habitación</span>
-                        </Button>
-                    </div>
-                </div>
-
-                <div className="flex justify-between items-center px-1">
-                    <span className="text-zinc-400 text-xs font-medium">
-                        Total: <strong className="text-white font-bold">{habitaciones.length}</strong> habitaciones registradas
-                    </span>
-                    <label className="flex items-center gap-2 text-zinc-400 text-xs font-medium">
-                        Filas por página:
-                        <select
-                            className="bg-zinc-900 border border-zinc-800 rounded-xl px-2 py-1 text-white text-xs outline-none cursor-pointer focus:border-lime-500/80 transition-colors"
-                            value={rowsPerPage}
-                            onChange={onRowsPerPageChange}
-                        >
-                            <option value="5">5</option>
-                            <option value="10">10</option>
-                            <option value="15">15</option>
-                            <option value="25">25</option>
-                        </select>
-                    </label>
-                </div>
-            </div>
-        );
-    }, [
-        filterValue,
-        visibleColumns,
-        onSearchChange,
-        onRowsPerPageChange,
-        onClear,
-        habitaciones.length,
-        rowsPerPage,
-        router,
-    ]);
-
-    const bottomContent = useMemo(() => {
-        return (
-            <div className="py-3 px-2 flex justify-between items-center border-t border-zinc-800/60 mt-2">
-                <span className="w-[30%] text-xs text-zinc-400 font-medium">
-                    {selectedKeys === "all"
-                        ? "Todas seleccionadas"
-                        : `${selectedKeys.size} de ${filteredItems.length} seleccionadas`}
-                </span>
-                <Pagination
-                    isCompact
-                    showControls
-                    showShadow
-                    color="success"
-                    page={page}
-                    total={pages}
-                    onChange={setPage}
-                    classNames={{
-                        wrapper: "gap-1",
-                        item: "bg-zinc-900 border border-zinc-800 text-zinc-300 text-xs rounded-xl hover:bg-zinc-800",
-                        cursor: "bg-lime-500 text-zinc-950 font-bold rounded-xl",
-                    }}
-                />
-                <div className="hidden sm:flex w-[30%] justify-end gap-2">
-                    <Button
-                        isDisabled={page === 1}
-                        size="sm"
-                        variant="flat"
-                        onPress={onPreviousPage}
-                        className="bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white rounded-xl text-xs"
-                    >
-                        Anterior
-                    </Button>
-                    <Button
-                        isDisabled={page === pages}
-                        size="sm"
-                        variant="flat"
-                        onPress={onNextPage}
-                        className="bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white rounded-xl text-xs"
-                    >
-                        Siguiente
-                    </Button>
-                </div>
-            </div>
-        );
-    }, [selectedKeys, filteredItems.length, page, pages, onPreviousPage, onNextPage]);
-
-    const { execute, status } = useAction(deleteHabitacionAction, {
+    // Delete action
+    const { execute: executeDelete, status: deleteStatus } = useAction(deleteHabitacionAction, {
         onSuccess: ({ data }) => {
-            if (data) {
-                if (data.ok) {
-                    addToast({
-                        title: 'Éxito',
-                        description: data.msg,
-                        color: 'success',
-                    });
-                    onClose();
-                    setIdToDelete(undefined);
-                } else {
-                    addToast({
-                        title: 'Error',
-                        description: data.msg,
-                        color: 'danger',
-                    });
-                }
+            if (data?.ok) {
+                addToast({
+                    title: 'Éxito',
+                    description: data.msg,
+                    color: 'success',
+                });
+                setIsDeleteOpen(false);
+                setRoomToDelete(null);
+            } else {
+                addToast({
+                    title: 'Error',
+                    description: data?.msg || 'Error al eliminar la habitación',
+                    color: 'danger',
+                });
             }
         },
         onError: () => {
             addToast({
                 title: 'Error',
-                description: 'Error al eliminar la habitación',
+                description: 'Error al procesar la solicitud de eliminación',
                 color: 'danger',
             });
-        }
+        },
     });
 
-    const handleDelete = () => {
-        if (!idToDelete) return;
-        execute({ id: idToDelete });
-    };
+    const confirmDelete = useCallback(() => {
+        if (!roomToDelete?.id) return;
+        executeDelete({ id: roomToDelete.id });
+    }, [roomToDelete, executeDelete]);
+
+    // Available floors list for filtering
+    const availableNiveles = useMemo(() => {
+        if (nivelesHotel.length > 0) {
+            return nivelesHotel.map((n) => n.nivel).sort((a, b) => a - b);
+        }
+        const set = new Set<number>();
+        habitaciones.forEach((h) => {
+            if (h.nivel) set.add(Number(h.nivel));
+        });
+        return Array.from(set).sort((a, b) => a - b);
+    }, [nivelesHotel, habitaciones]);
+
+    // Available categories list for filtering
+    const availableCategorias = useMemo(() => {
+        if (categorias.length > 0) return categorias;
+        const map = new Map<string, { id: string; nombre: string }>();
+        habitaciones.forEach((h) => {
+            if (h.tipoHabitacion?.nombre) {
+                const id = h.idTipo || h.tipoHabitacion.id || h.tipoHabitacion.nombre;
+                map.set(id, { id, nombre: h.tipoHabitacion.nombre });
+            }
+        });
+        return Array.from(map.values());
+    }, [categorias, habitaciones]);
+
+    // Operational statistics calculation
+    const stats = useMemo(() => {
+        const total = habitaciones.length;
+        let libres = 0;
+        let ocupadas = 0;
+        let reservadas = 0;
+        let limpieza = 0;
+        let mantenimiento = 0;
+        let totalTarifas = 0;
+        const nivelesSet = new Set<number>();
+
+        habitaciones.forEach((item) => {
+            const st = (item.estado || 'libre').toLowerCase();
+            if (st === 'libre' || st === 'disponible') libres++;
+            else if (st === 'ocupado' || st === 'ocupada') ocupadas++;
+            else if (st === 'reservado' || st === 'reservada') reservadas++;
+            else if (st === 'limpieza') limpieza++;
+            else if (st === 'mantenimiento') mantenimiento++;
+            else libres++;
+
+            totalTarifas += Number(item.precio || 0);
+            if (item.nivel) nivelesSet.add(Number(item.nivel));
+        });
+
+        const totalNiveles = nivelesHotel.length || (nivelesSet.size > 0 ? nivelesSet.size : 1);
+        const porcentajeDisponibilidad = total > 0 ? Math.round((libres / total) * 100) : 0;
+        const noOperativas = limpieza + mantenimiento;
+        const tarifaPromedio = total > 0 ? totalTarifas / total : 0;
+
+        return {
+            total,
+            libres,
+            ocupadas,
+            reservadas,
+            limpieza,
+            mantenimiento,
+            noOperativas,
+            totalNiveles,
+            porcentajeDisponibilidad,
+            tarifaPromedio,
+        };
+    }, [habitaciones, nivelesHotel]);
+
+    // Filtering and sorting logic
+    const filteredAndSortedItems = useMemo(() => {
+        let result = [...habitaciones];
+
+        // Search query filter
+        if (searchQuery.trim()) {
+            const q = searchQuery.toLowerCase().trim();
+            result = result.filter((item) => {
+                const roomNum = String(item.numero || '');
+                const roomName = (item.nombre || '').toLowerCase();
+                const catName = (item.tipoHabitacion?.nombre || '').toLowerCase();
+                const desc = (item.descripcion || '').toLowerCase();
+                const floor = `nivel ${item.nivel} piso ${item.nivel}`;
+
+                return (
+                    roomNum.includes(q) ||
+                    roomName.includes(q) ||
+                    catName.includes(q) ||
+                    desc.includes(q) ||
+                    floor.includes(q)
+                );
+            });
+        }
+
+        // Estado filter
+        if (selectedEstado !== 'all') {
+            result = result.filter((item) => {
+                const st = (item.estado || 'libre').toLowerCase();
+                if (selectedEstado === 'libre') return st === 'libre' || st === 'disponible';
+                if (selectedEstado === 'ocupado') return st === 'ocupado' || st === 'ocupada';
+                if (selectedEstado === 'reservado') return st === 'reservado' || st === 'reservada';
+                if (selectedEstado === 'limpieza') return st === 'limpieza';
+                if (selectedEstado === 'mantenimiento') return st === 'mantenimiento';
+                return true;
+            });
+        }
+
+        // Nivel filter
+        if (selectedNivel !== 'all') {
+            const targetNivel = Number(selectedNivel);
+            result = result.filter((item) => Number(item.nivel) === targetNivel);
+        }
+
+        // Categoria filter
+        if (selectedCategoria !== 'all') {
+            result = result.filter((item) => {
+                const catId = item.idTipo || item.tipoHabitacion?.id;
+                return catId === selectedCategoria || item.tipoHabitacion?.nombre === selectedCategoria;
+            });
+        }
+
+        // Sorting
+        result.sort((a, b) => {
+            const numA = Number(a.numero || 0);
+            const numB = Number(b.numero || 0);
+            const priceA = Number(a.precio || 0);
+            const priceB = Number(b.precio || 0);
+            const nivelA = Number(a.nivel || 0);
+            const nivelB = Number(b.nivel || 0);
+
+            if (selectedOrden === 'numero-asc') return numA - numB;
+            if (selectedOrden === 'numero-desc') return numB - numA;
+            if (selectedOrden === 'precio-desc') return priceB - priceA;
+            if (selectedOrden === 'precio-asc') return priceA - priceB;
+            if (selectedOrden === 'nivel-asc') {
+                if (nivelA !== nivelB) return nivelA - nivelB;
+                return numA - numB;
+            }
+            return 0;
+        });
+
+        return result;
+    }, [habitaciones, searchQuery, selectedEstado, selectedNivel, selectedCategoria, selectedOrden]);
+
+    // Pagination calculations
+    const totalPages = Math.ceil(filteredAndSortedItems.length / rowsPerPage) || 1;
+
+    useEffect(() => {
+        if (page > totalPages) {
+            setPage(1);
+        }
+    }, [page, totalPages]);
+
+    const paginatedItems = useMemo(() => {
+        const start = (page - 1) * rowsPerPage;
+        return filteredAndSortedItems.slice(start, start + rowsPerPage);
+    }, [filteredAndSortedItems, page, rowsPerPage]);
+
+    const hasActiveFilters =
+        searchQuery !== '' ||
+        selectedEstado !== 'all' ||
+        selectedNivel !== 'all' ||
+        selectedCategoria !== 'all' ||
+        selectedOrden !== 'numero-asc';
 
     return (
-        <>
-            {status === "executing" ? <Loader /> : null}
+        <div className="w-full space-y-6 pb-12 font-sans">
+            {deleteStatus === 'executing' && <Loader />}
 
-            {/* Modal de Confirmación de Eliminación */}
-            <Modal
-                backdrop="blur"
-                isOpen={isOpen}
-                onClose={() => {
-                    onClose();
-                    setIdToDelete(undefined);
-                }}
-                classNames={{
-                    base: "bg-zinc-950/95 border border-zinc-800 text-white rounded-3xl shadow-2xl backdrop-blur-2xl max-w-md my-auto",
-                    header: "border-b border-zinc-800/80 pb-4 pt-6 px-6",
-                    body: "py-6 px-6 space-y-4",
-                    footer: "border-t border-zinc-800/80 py-4 px-6",
-                    closeButton: "hover:bg-zinc-800 text-zinc-400 hover:text-white transition-colors top-4 right-4",
-                }}
-            >
-                <ModalContent>
-                    {(onClose) => (
-                        <>
-                            <ModalHeader className="flex flex-col gap-1">
-                                <div className="flex items-center gap-3">
-                                    <div className="p-2.5 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400">
-                                        <ExclamationTriangleIcon className="w-6 h-6" />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-lg font-bold text-white tracking-tight">
-                                            Eliminar Habitación
-                                        </h3>
-                                        <p className="text-xs text-zinc-400 font-normal mt-0.5">
-                                            Esta acción es irreversible y removerá el registro.
-                                        </p>
-                                    </div>
-                                </div>
-                            </ModalHeader>
+            {/* 1. Header: Page Title and Scope (Refined Typography Hierarchy matching porcobrar) */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-stone-800/80 pb-5">
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-100">
+                        Inventario de Habitaciones
+                    </h1>
+                    <p className="mt-1.5 text-xs sm:text-sm text-stone-400 max-w-2xl leading-relaxed">
+                        Administración de habitaciones, asignación por pisos, tarifas por noche y control del estado operativo del hotel.
+                    </p>
+                </div>
 
-                            <ModalBody className="text-center space-y-2">
-                                <p className="text-sm text-zinc-300">
-                                    ¿Estás seguro de que deseas eliminar esta habitación? Los datos guardados y configuraciones asociadas no podrán ser recuperados.
-                                </p>
-                            </ModalBody>
-
-                            <ModalFooter className="flex items-center justify-end gap-3">
-                                <Button
-                                    onClick={() => {
-                                        onClose();
-                                        setIdToDelete(undefined);
-                                    }}
-                                    className="bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 text-xs font-semibold px-4 py-2 rounded-xl transition-all cursor-pointer"
-                                >
-                                    Cancelar
-                                </Button>
-                                <Button
-                                    onPress={handleDelete}
-                                    className="bg-linear-to-r from-rose-500 to-red-600 hover:from-rose-400 hover:to-red-500 text-white text-xs font-bold px-5 py-2 rounded-xl shadow-lg shadow-rose-500/20 transition-all cursor-pointer"
-                                >
-                                    Confirmar Eliminación
-                                </Button>
-                            </ModalFooter>
-                        </>
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start sm:self-auto">
+                    {hasActiveFilters && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setSelectedEstado('all');
+                                setSelectedNivel('all');
+                                setSelectedCategoria('all');
+                                setSelectedOrden('numero-asc');
+                                setPage(1);
+                            }}
+                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+                        >
+                            <ArrowPathIcon className="w-3.5 h-3.5 text-stone-400" />
+                            <span>Restablecer filtros</span>
+                        </button>
                     )}
-                </ModalContent>
-            </Modal>
 
-            {/* Tabla Principal */}
-            <div className="w-full bg-zinc-950/70 border border-zinc-800/80 rounded-3xl backdrop-blur-xl shadow-2xl p-4 sm:p-6 space-y-4">
-                <Table
-                    isHeaderSticky
-                    aria-label="Tabla de gestión de habitaciones"
-                    bottomContent={bottomContent}
-                    bottomContentPlacement="outside"
-                    classNames={{
-                        wrapper: "max-h-[650px] w-full overflow-x-auto bg-transparent shadow-none p-0",
-                        th: "bg-zinc-900/90 text-zinc-400 text-xs font-semibold uppercase tracking-wider py-3.5 border-b border-zinc-800",
-                        td: "py-3 border-b border-zinc-800/40 text-white text-xs",
-                        tr: "hover:bg-zinc-900/60 transition-colors duration-150 rounded-2xl",
-                    }}
-                    selectedKeys={selectedKeys}
-                    selectionMode="multiple"
-                    sortDescriptor={sortDescriptor}
-                    topContent={topContent}
-                    topContentPlacement="outside"
-                    onSelectionChange={setSelectedKeys}
-                    onSortChange={setSortDescriptor}
-                >
-                    <TableHeader columns={headerColumns}>
-                        {(column) => (
-                            <TableColumn
-                                key={column.uid}
-                                align={column.uid === "actions" ? "end" : "start"}
-                                allowsSorting={column.sortable}
+                    <button
+                        type="button"
+                        onClick={() => router.push('/dashboard/habitacion/categorias')}
+                        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+                    >
+                        <TagIcon className="w-3.5 h-3.5 text-stone-400" />
+                        <span>Categorías</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => router.push('/dashboard/habitacion/new')}
+                        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-stone-100 hover:bg-white text-stone-900 text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                    >
+                        <PlusIcon className="w-3.5 h-3.5 text-stone-900 stroke-2" />
+                        <span>Nueva Habitación</span>
+                    </button>
+                </div>
+            </div>
+
+            {/* 2. Key Operational Metrics Strip (Divided Hairlines - Lead Figure First) */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/10 rounded-xl overflow-hidden border border-white/10">
+                {/* Metric 1: Total Registradas */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">Total de habitaciones</span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight tabular-nums font-mono">
+                            {stats.total}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400 tabular-nums">
+                            en <span className="font-semibold text-stone-200">{stats.totalNiveles}</span> {stats.totalNiveles === 1 ? 'nivel' : 'niveles'} {stats.total > 0 ? `• Tarifa prom. ${formatPrice(stats.tarifaPromedio)}` : ''}
+                        </p>
+                    </div>
+                </div>
+
+                {/* Metric 2: Disponibles (Libres) */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">Disponibles (Libres)</span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-emerald-400 tracking-tight tabular-nums font-mono">
+                            {stats.libres}
+                        </span>
+                        <span className="text-xs text-stone-500 font-medium">hab.</span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400 tabular-nums">
+                            <span className="font-semibold text-stone-200">{stats.porcentajeDisponibilidad}%</span> de disponibilidad inmediata
+                        </p>
+                    </div>
+                </div>
+
+                {/* Metric 3: Ocupadas / Reservadas */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">Ocupadas / En Estadía</span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-stone-100 tracking-tight tabular-nums font-mono">
+                            {stats.ocupadas}
+                        </span>
+                        <span className="text-xs text-stone-500 font-medium">activas</span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400 tabular-nums">
+                            <span className="font-semibold text-stone-200">{stats.reservadas}</span> {stats.reservadas === 1 ? 'reserva confirmada' : 'reservas confirmadas'}
+                        </p>
+                    </div>
+                </div>
+
+                {/* Metric 4: Limpieza y Mantenimiento */}
+                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">Fuera de servicio</span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className={cn(
+                            'text-2xl sm:text-3xl font-bold tracking-tight tabular-nums font-mono',
+                            stats.noOperativas > 0 ? 'text-amber-400' : 'text-stone-300'
+                        )}>
+                            {stats.noOperativas}
+                        </span>
+                        <span className="text-xs text-stone-500 font-medium">hab.</span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-stone-400">
+                            {stats.limpieza} en limpieza • {stats.mantenimiento} en mant.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            {/* 3. Search & Compound Filters Toolbar */}
+            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                {/* Search Bar */}
+                <div className="relative flex-1 min-w-60 max-w-md">
+                    <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-500" />
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => {
+                            setSearchQuery(e.target.value);
+                            setPage(1);
+                        }}
+                        placeholder="Buscar por número, categoría o descripción..."
+                        className="w-full h-9 pl-9 pr-8 bg-stone-900 border border-stone-800 hover:border-stone-700 focus:border-stone-600 rounded-lg text-xs text-stone-100 placeholder:text-stone-500 focus:outline-hidden transition-colors"
+                    />
+                    {searchQuery && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setPage(1);
+                            }}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
+                            aria-label="Limpiar búsqueda"
+                        >
+                            <XMarkIcon className="w-3.5 h-3.5" />
+                        </button>
+                    )}
+                </div>
+
+                {/* Filter Controls */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                    {/* Estado Filter Menu */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton className="h-9 border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer">
+                            <FunnelIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                            <span>
+                                {selectedEstado === 'all'
+                                    ? 'Todos los estados'
+                                    : selectedEstado === 'libre'
+                                        ? 'Libres (Disponibles)'
+                                        : selectedEstado === 'ocupado'
+                                            ? 'Ocupadas'
+                                            : selectedEstado === 'reservado'
+                                                ? 'Reservadas'
+                                                : selectedEstado === 'limpieza'
+                                                    ? 'En Limpieza'
+                                                    : 'En Mantenimiento'}
+                            </span>
+                            <ChevronDownIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                        </MenuButton>
+                        <MenuItems
+                            transition
+                            anchor={{ to: 'bottom start', gap: 4 }}
+                            className="z-50 min-w-[200px] rounded-lg bg-stone-950 border border-stone-800 p-1 shadow-2xl transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 focus:outline-hidden"
+                        >
+                            {[
+                                { id: 'all', label: 'Todos los estados' },
+                                { id: 'libre', label: 'Libres (Disponibles)' },
+                                { id: 'ocupado', label: 'Ocupadas' },
+                                { id: 'reservado', label: 'Reservadas' },
+                                { id: 'limpieza', label: 'En Limpieza' },
+                                { id: 'mantenimiento', label: 'En Mantenimiento' },
+                            ].map((opt) => (
+                                <MenuItem key={opt.id}>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedEstado(opt.id as EstadoFilter);
+                                                setPage(1);
+                                            }}
+                                            className={cn(
+                                                'w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer',
+                                                focus ? 'bg-stone-900 text-stone-100' : 'text-stone-300',
+                                                selectedEstado === opt.id && 'font-semibold text-white'
+                                            )}
+                                        >
+                                            <span>{opt.label}</span>
+                                            {selectedEstado === opt.id && (
+                                                <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                            )}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                            ))}
+                        </MenuItems>
+                    </Menu>
+
+                    {/* Nivel / Piso Filter Menu */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton className="h-9 border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer">
+                            <span>
+                                {selectedNivel === 'all' ? 'Todos los pisos' : `Nivel ${selectedNivel}`}
+                            </span>
+                            <ChevronDownIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                        </MenuButton>
+                        <MenuItems
+                            transition
+                            anchor={{ to: 'bottom start', gap: 4 }}
+                            className="z-50 min-w-[170px] rounded-lg bg-stone-950 border border-stone-800 p-1 shadow-2xl transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 focus:outline-hidden"
+                        >
+                            <MenuItem>
+                                {({ focus }) => (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSelectedNivel('all');
+                                            setPage(1);
+                                        }}
+                                        className={cn(
+                                            'w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer',
+                                            focus ? 'bg-stone-900 text-stone-100' : 'text-stone-300',
+                                            selectedNivel === 'all' && 'font-semibold text-white'
+                                        )}
+                                    >
+                                        <span>Todos los pisos</span>
+                                        {selectedNivel === 'all' && (
+                                            <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                        )}
+                                    </button>
+                                )}
+                            </MenuItem>
+                            {availableNiveles.map((lvl) => (
+                                <MenuItem key={lvl}>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedNivel(String(lvl));
+                                                setPage(1);
+                                            }}
+                                            className={cn(
+                                                'w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer',
+                                                focus ? 'bg-stone-900 text-stone-100' : 'text-stone-300',
+                                                selectedNivel === String(lvl) && 'font-semibold text-white'
+                                            )}
+                                        >
+                                            <span>Nivel {lvl}</span>
+                                            {selectedNivel === String(lvl) && (
+                                                <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                            )}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                            ))}
+                        </MenuItems>
+                    </Menu>
+
+                    {/* Categoria Filter Menu */}
+                    {availableCategorias.length > 0 && (
+                        <Menu as="div" className="relative inline-block text-left">
+                            <MenuButton className="h-9 border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer">
+                                <span className="truncate max-w-[130px]">
+                                    {selectedCategoria === 'all'
+                                        ? 'Categorías'
+                                        : availableCategorias.find((c) => c.id === selectedCategoria)?.nombre || 'Categoría'}
+                                </span>
+                                <ChevronDownIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                            </MenuButton>
+                            <MenuItems
+                                transition
+                                anchor={{ to: 'bottom start', gap: 4 }}
+                                className="z-50 min-w-[200px] max-h-60 overflow-y-auto rounded-lg bg-stone-950 border border-stone-800 p-1 shadow-2xl transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 focus:outline-hidden"
                             >
-                                {column.name}
-                            </TableColumn>
-                        )}
-                    </TableHeader>
-                    <TableBody
-                        emptyContent={
-                            <div className="py-12 text-center space-y-3">
-                                <div className="w-12 h-12 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mx-auto text-zinc-500">
-                                    <BuildingOfficeIcon className="w-6 h-6 text-zinc-400" />
-                                </div>
-                                <p className="text-sm font-semibold text-zinc-300">
-                                    {filterValue ? 'No se encontraron habitaciones para tu búsqueda.' : 'No hay habitaciones registradas.'}
+                                <MenuItem>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedCategoria('all');
+                                                setPage(1);
+                                            }}
+                                            className={cn(
+                                                'w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer',
+                                                focus ? 'bg-stone-900 text-stone-100' : 'text-stone-300',
+                                                selectedCategoria === 'all' && 'font-semibold text-white'
+                                            )}
+                                        >
+                                            <span>Todas las categorías</span>
+                                            {selectedCategoria === 'all' && (
+                                                <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                            )}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                                {availableCategorias.map((cat) => (
+                                    <MenuItem key={cat.id}>
+                                        {({ focus }) => (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setSelectedCategoria(cat.id);
+                                                    setPage(1);
+                                                }}
+                                                className={cn(
+                                                    'w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer',
+                                                    focus ? 'bg-stone-900 text-stone-100' : 'text-stone-300',
+                                                    selectedCategoria === cat.id && 'font-semibold text-white'
+                                                )}
+                                            >
+                                                <span className="truncate">{cat.nombre}</span>
+                                                {selectedCategoria === cat.id && (
+                                                    <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                                )}
+                                            </button>
+                                        )}
+                                    </MenuItem>
+                                ))}
+                            </MenuItems>
+                        </Menu>
+                    )}
+
+                    {/* Sorting Menu */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton className="h-9 border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer">
+                            <span>
+                                {selectedOrden === 'numero-asc'
+                                    ? 'N° habitación: menor a mayor'
+                                    : selectedOrden === 'numero-desc'
+                                        ? 'N° habitación: mayor a menor'
+                                        : selectedOrden === 'precio-desc'
+                                            ? 'Precio: mayor primero'
+                                            : selectedOrden === 'precio-asc'
+                                                ? 'Precio: menor primero'
+                                                : 'Por piso / nivel'}
+                            </span>
+                            <ChevronDownIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                        </MenuButton>
+                        <MenuItems
+                            transition
+                            anchor={{ to: 'bottom start', gap: 4 }}
+                            className="z-50 min-w-[210px] rounded-lg bg-stone-950 border border-stone-800 p-1 shadow-2xl transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 focus:outline-hidden"
+                        >
+                            {[
+                                { id: 'numero-asc', label: 'N° habitación: menor a mayor' },
+                                { id: 'numero-desc', label: 'N° habitación: mayor a menor' },
+                                { id: 'precio-desc', label: 'Precio: mayor primero' },
+                                { id: 'precio-asc', label: 'Precio: menor primero' },
+                                { id: 'nivel-asc', label: 'Por nivel de piso' },
+                            ].map((opt) => (
+                                <MenuItem key={opt.id}>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedOrden(opt.id as OrdenamientoKey);
+                                                setPage(1);
+                                            }}
+                                            className={cn(
+                                                'w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer',
+                                                focus ? 'bg-stone-900 text-stone-100' : 'text-stone-300',
+                                                selectedOrden === opt.id && 'font-semibold text-white'
+                                            )}
+                                        >
+                                            <span>{opt.label}</span>
+                                            {selectedOrden === opt.id && (
+                                                <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                            )}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                            ))}
+                        </MenuItems>
+                    </Menu>
+
+                    {/* Counter Tag */}
+                    <div className="h-9 px-3 rounded-lg border border-stone-800 bg-stone-900/60 text-stone-400 text-xs font-medium inline-flex items-center tabular-nums">
+                        {filteredAndSortedItems.length} {filteredAndSortedItems.length === 1 ? 'habitación' : 'habitaciones'}
+                    </div>
+                </div>
+            </div>
+
+            {/* 4. Main Operational Data Table */}
+            <div className="rounded-xl border border-stone-800 bg-stone-900/60 overflow-hidden shadow-xs">
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr className="border-b border-stone-800 bg-stone-950/90 text-stone-400 text-[11px] font-semibold uppercase tracking-wider">
+                                <th className="py-3 px-4">Habitación</th>
+                                <th className="py-3 px-4">Nivel / Piso</th>
+                                <th className="py-3 px-4">Categoría & Detalles</th>
+                                <th className="py-3 px-4">Capacidad</th>
+                                <th className="py-3 px-4 text-right">Tarifa / Noche</th>
+                                <th className="py-3 px-4 text-center">Estado</th>
+                                <th className="py-3 px-4 text-right">Acciones</th>
+                            </tr>
+                        </thead>
+
+                        <tbody className="divide-y divide-stone-800/60">
+                            {paginatedItems.length === 0 ? (
+                                <tr>
+                                    <td colSpan={7} className="py-16 text-center text-stone-400 space-y-3">
+                                        <BuildingOfficeIcon className="w-10 h-10 mx-auto text-stone-600 stroke-1" />
+                                        <p className="text-sm font-semibold text-stone-200">
+                                            {habitaciones.length === 0
+                                                ? 'No hay habitaciones registradas en el hotel'
+                                                : 'No se encontraron habitaciones para los filtros aplicados'}
+                                        </p>
+                                        <p className="text-xs text-stone-500 max-w-sm mx-auto">
+                                            {habitaciones.length === 0
+                                                ? 'Empieza registrando la primera habitación para administrar tarifas, estados y reservas.'
+                                                : 'Prueba ajustando los términos de búsqueda o limpiando los filtros seleccionados.'}
+                                        </p>
+                                        {habitaciones.length === 0 ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => router.push('/dashboard/habitacion/new')}
+                                                className="mt-2 inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-stone-100 hover:bg-white text-stone-900 text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                                            >
+                                                <PlusIcon className="w-3.5 h-3.5 stroke-2" />
+                                                <span>Registrar primera habitación</span>
+                                            </button>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setSearchQuery('');
+                                                    setSelectedEstado('all');
+                                                    setSelectedNivel('all');
+                                                    setSelectedCategoria('all');
+                                                    setSelectedOrden('numero-asc');
+                                                    setPage(1);
+                                                }}
+                                                className="mt-2 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 text-xs font-medium transition-colors cursor-pointer"
+                                            >
+                                                <ArrowPathIcon className="w-3.5 h-3.5 text-stone-400" />
+                                                <span>Restablecer filtros</span>
+                                            </button>
+                                        )}
+                                    </td>
+                                </tr>
+                            ) : (
+                                paginatedItems.map((room) => {
+                                    const statusKey = (room.estado || 'libre').toLowerCase();
+                                    const status = statusConfig[statusKey] || {
+                                        label: room.estado || 'N/D',
+                                        badgeClass: 'bg-stone-800/80 text-stone-300 border-stone-700/80',
+                                        dotClass: 'bg-stone-400',
+                                    };
+
+                                    const amenitiesList = (room.amenitiesHabitacion || [])
+                                        .map((a) => a.amenities?.nombre)
+                                        .filter(Boolean) as string[];
+
+                                    return (
+                                        <tr
+                                            key={room.id}
+                                            className="hover:bg-stone-800/30 transition-colors"
+                                        >
+                                            {/* 1. Habitación (N°) */}
+                                            <td className="py-3.5 px-4 align-top">
+                                                <div className="flex items-center gap-2.5">
+                                                    <span className="font-mono text-sm font-bold text-stone-100 bg-stone-950 px-2.5 py-1 rounded border border-stone-800 shrink-0">
+                                                        N° {room.numero}
+                                                    </span>
+                                                    {room.nombre && (
+                                                        <span className="font-medium text-stone-300 text-xs truncate max-w-[120px]" title={room.nombre}>
+                                                            {room.nombre}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </td>
+
+                                            {/* 2. Nivel / Piso */}
+                                            <td className="py-3.5 px-4 align-top">
+                                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium text-stone-300 bg-stone-950/80 border border-stone-800 font-mono">
+                                                    Piso {room.nivel}
+                                                </span>
+                                            </td>
+
+                                            {/* 3. Categoría & Detalles */}
+                                            <td className="py-3.5 px-4 align-top">
+                                                <div className="flex items-start gap-3">
+                                                    {room.tipoHabitacion?.imagen ? (
+                                                        <div className="relative size-10 rounded-lg overflow-hidden border border-stone-800 bg-stone-950 shrink-0">
+                                                            <Image
+                                                                src={room.tipoHabitacion.imagen}
+                                                                alt={room.tipoHabitacion.nombre}
+                                                                fill
+                                                                className="object-cover"
+                                                            />
+                                                        </div>
+                                                    ) : (
+                                                        <div className="size-10 rounded-lg bg-stone-950 border border-stone-800 flex items-center justify-center shrink-0 text-stone-400">
+                                                            <BuildingOfficeIcon className="size-5 text-stone-400" />
+                                                        </div>
+                                                    )}
+                                                    <div className="min-w-0 space-y-1">
+                                                        <span className="block font-semibold text-stone-100 text-xs">
+                                                            {room.tipoHabitacion?.nombre || 'Sin categoría'}
+                                                        </span>
+                                                        {amenitiesList.length > 0 && (
+                                                            <div className="flex flex-wrap items-center gap-1">
+                                                                {amenitiesList.slice(0, 3).map((am, i) => (
+                                                                    <span
+                                                                        key={i}
+                                                                        className="text-[10px] text-stone-400 bg-stone-950 px-1.5 py-0.5 rounded border border-stone-800/80"
+                                                                    >
+                                                                        {am}
+                                                                    </span>
+                                                                ))}
+                                                                {amenitiesList.length > 3 && (
+                                                                    <span className="text-[10px] text-stone-500 font-mono">
+                                                                        +{amenitiesList.length - 3} más
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                        {room.descripcion && (
+                                                            <p className="text-[11px] text-stone-400 truncate max-w-xs" title={room.descripcion}>
+                                                                {room.descripcion}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </td>
+
+                                            {/* 4. Capacidad */}
+                                            <td className="py-3.5 px-4 align-top">
+                                                <div className="inline-flex items-center gap-1.5 text-xs text-stone-300 font-mono">
+                                                    <UserGroupIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                                                    <span>{room.capacidad ?? 1} {room.capacidad === 1 ? 'huésped' : 'huéspedes'}</span>
+                                                </div>
+                                            </td>
+
+                                            {/* 5. Tarifa / Noche */}
+                                            <td className="py-3.5 px-4 align-top text-right">
+                                                <span className="text-sm font-bold text-stone-100 font-mono tabular-nums tracking-tight">
+                                                    {formatPrice(room.precio)}
+                                                </span>
+                                                <span className="block text-[11px] text-stone-400 font-mono">por noche</span>
+                                            </td>
+
+                                            {/* 6. Estado */}
+                                            <td className="py-3.5 px-4 align-top text-center">
+                                                <span
+                                                    className={cn(
+                                                        'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium border',
+                                                        status.badgeClass
+                                                    )}
+                                                >
+                                                    <span className={cn('size-1.5 rounded-full shrink-0', status.dotClass)} />
+                                                    <span>{status.label}</span>
+                                                </span>
+                                            </td>
+
+                                            {/* 7. Acciones */}
+                                            <td className="py-3.5 px-4 align-top text-right">
+                                                <div className="flex items-center justify-end gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => router.push(`/dashboard/habitacion/new?id=${room.id}`)}
+                                                        title="Editar habitación"
+                                                        aria-label={`Editar habitación ${room.numero}`}
+                                                        className="p-1.5 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-400 hover:text-stone-100 hover:border-stone-700 transition-colors cursor-pointer"
+                                                    >
+                                                        <PencilSquareIcon className="size-4" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setRoomToDelete(room);
+                                                            setIsDeleteOpen(true);
+                                                        }}
+                                                        title="Eliminar habitación"
+                                                        aria-label={`Eliminar habitación ${room.numero}`}
+                                                        className="p-1.5 rounded-lg border border-stone-800 bg-stone-900 hover:bg-rose-950/40 hover:border-rose-800/60 text-stone-400 hover:text-rose-400 transition-colors cursor-pointer"
+                                                    >
+                                                        <TrashIcon className="size-4" />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    );
+                                })
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+
+                {/* Table Footer: Rows per page & Pagination */}
+                {filteredAndSortedItems.length > 0 && (
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 border-t border-stone-800/80 bg-stone-950/50 text-xs text-stone-400">
+                        <div className="flex items-center gap-2">
+                            <span>Filas por página:</span>
+                            <select
+                                value={rowsPerPage}
+                                onChange={(e) => {
+                                    setRowsPerPage(Number(e.target.value));
+                                    setPage(1);
+                                }}
+                                className="h-8 px-2 rounded-lg bg-stone-900 border border-stone-800 text-stone-200 text-xs focus:outline-hidden focus:border-stone-600 cursor-pointer"
+                            >
+                                <option value={10}>10</option>
+                                <option value={20}>20</option>
+                                <option value={50}>50</option>
+                            </select>
+                            <span className="hidden sm:inline text-stone-500">•</span>
+                            <span className="tabular-nums">
+                                Mostrando {Math.min((page - 1) * rowsPerPage + 1, filteredAndSortedItems.length)} - {Math.min(page * rowsPerPage, filteredAndSortedItems.length)} de {filteredAndSortedItems.length}
+                            </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                disabled={page <= 1}
+                                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                className="h-8 px-2.5 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 disabled:opacity-40 disabled:cursor-not-allowed text-xs transition-colors inline-flex items-center gap-1 cursor-pointer"
+                            >
+                                <ChevronLeftIcon className="size-3.5" />
+                                <span>Anterior</span>
+                            </button>
+                            <span className="px-2 font-mono text-stone-300 tabular-nums">
+                                {page} / {totalPages}
+                            </span>
+                            <button
+                                type="button"
+                                disabled={page >= totalPages}
+                                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                className="h-8 px-2.5 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 disabled:opacity-40 disabled:cursor-not-allowed text-xs transition-colors inline-flex items-center gap-1 cursor-pointer"
+                            >
+                                <span>Siguiente</span>
+                                <ChevronRightIcon className="size-3.5" />
+                            </button>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* 5. Confirmation Modal: Eliminar Habitación (matching porcobrar dialogs) */}
+            <Dialog
+                open={isDeleteOpen}
+                onClose={() => {
+                    setIsDeleteOpen(false);
+                    setRoomToDelete(null);
+                }}
+                className="relative z-50"
+            >
+                <div className="fixed inset-0 bg-black/80 backdrop-blur-xs transition-opacity" aria-hidden="true" />
+                <div className="fixed inset-0 flex items-center justify-center p-4">
+                    <DialogPanel className="w-full max-w-md rounded-2xl bg-stone-950 border border-stone-800 p-6 shadow-2xl text-left">
+                        <div className="flex items-start gap-4">
+                            <div className="size-10 rounded-xl bg-rose-950/70 border border-rose-800/80 flex items-center justify-center text-rose-400 shrink-0">
+                                <ExclamationTriangleIcon className="size-5" />
+                            </div>
+                            <div className="space-y-1">
+                                <DialogTitle className="text-base font-bold text-stone-100">
+                                    Eliminar Habitación N° {roomToDelete?.numero}
+                                </DialogTitle>
+                                <p className="text-xs text-stone-400 leading-relaxed">
+                                    ¿Estás seguro de que deseas eliminar la habitación{' '}
+                                    <span className="font-semibold text-stone-200">#{roomToDelete?.numero}</span>
+                                    {roomToDelete?.tipoHabitacion?.nombre ? ` (${roomToDelete.tipoHabitacion.nombre})` : ''}?
+                                    Esta acción es irreversible y removerá el registro de inventario.
                                 </p>
                             </div>
-                        }
-                        items={sortedItems}
-                    >
-                        {(item) => (
-                            <TableRow key={item.id}>
-                                {(columnKey) => <TableCell className="text-white">{renderCell(item, columnKey) as React.ReactNode}</TableCell>}
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
-        </>
-    );
-};
+                        </div>
 
-export default Tabla;
+                        <div className="mt-6 flex items-center justify-end gap-2.5">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setIsDeleteOpen(false);
+                                    setRoomToDelete(null);
+                                }}
+                                className="h-9 px-3.5 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                onClick={confirmDelete}
+                                className="h-9 px-4 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                            >
+                                <TrashIcon className="size-3.5" />
+                                <span>Confirmar Eliminación</span>
+                            </button>
+                        </div>
+                    </DialogPanel>
+                </div>
+            </Dialog>
+        </div>
+    );
+}

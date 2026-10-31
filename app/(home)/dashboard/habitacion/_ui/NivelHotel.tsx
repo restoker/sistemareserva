@@ -1,35 +1,33 @@
-
-import Image from "next/image";
-import FormLevelsHotel from "./FormLevelsHotel";
+import React from 'react';
+import FormLevelsHotel from './FormLevelsHotel';
+import { BuildingOfficeIcon } from '@heroicons/react/24/outline';
 
 const NivelHotel = () => {
     return (
-        <div className="h-full w-full">
-            <div className="flex min-h-full items-center justify-center px-4 py-12 sm:px-6 lg:px-8">
-                <div className="w-full max-w-sm space-y-10 flex flex-col items-center">
-                    <div>
-                        <Image
-                            width={0}
-                            height={0}
-                            sizes="100vw"
-                            alt="Your Company"
-                            src="/img/logo.svg"
-                            className="mx-auto h-10 w-auto self-center"
-                        />
-                        <h2 className="mt-10 text-center text-2xl/9 font-bold tracking-tight text-white">
-                            Ingrese los niveles de su hotel
-                        </h2>
-                    </div>
-
-                    <FormLevelsHotel />
-
-                    <p className="text-center text-sm/6 text-gray-400">
-                        Recuerda que el nivel de tu hotel debe ser al menos de 1 piso
+        <div className="w-full max-w-md mx-auto my-12 p-6 sm:p-8 rounded-xl border border-stone-800 bg-stone-900/70 shadow-xs text-center space-y-6">
+            <div className="space-y-3">
+                <div className="size-12 rounded-xl bg-stone-800 border border-stone-700/80 flex items-center justify-center mx-auto text-stone-200">
+                    <BuildingOfficeIcon className="size-6 text-stone-300" />
+                </div>
+                <div>
+                    <h2 className="text-xl font-bold tracking-tight text-stone-100">
+                        Configurar Niveles del Hotel
+                    </h2>
+                    <p className="mt-1 text-xs text-stone-400 max-w-xs mx-auto leading-relaxed">
+                        Indica la cantidad de pisos o niveles de las instalaciones antes de registrar habitaciones.
                     </p>
                 </div>
             </div>
-        </div>
-    )
-}
 
-export default NivelHotel
+            <div className="pt-2 text-left">
+                <FormLevelsHotel />
+            </div>
+
+            <p className="text-[11px] text-stone-500">
+                La estructura física del hotel debe contemplar al menos 1 nivel operativo.
+            </p>
+        </div>
+    );
+};
+
+export default NivelHotel;

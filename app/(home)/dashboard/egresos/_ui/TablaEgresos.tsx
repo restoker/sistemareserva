@@ -1,8 +1,6 @@
 'use client';
 
-import type { ChangeEvent, Key, SVGProps } from "react";
-import type { Selection, ChipProps, SortDescriptor } from "@heroui/react";
-import React, { useCallback, useMemo, useState, useRef } from "react";
+import React, { useMemo, useState, useCallback, ChangeEvent, Key } from 'react';
 import {
     Table,
     TableHeader,
@@ -10,27 +8,26 @@ import {
     TableBody,
     TableRow,
     TableCell,
-    Input,
-    Button,
-    DropdownTrigger,
-    Dropdown,
-    DropdownMenu,
-    DropdownItem,
-    DropdownSection,
-    Chip,
-    Pagination,
     Tooltip,
-} from "@heroui/react";
-import { useRouter } from "next/navigation";
-import { Egresos } from "@/interfaces";
-import ModalAnularEgreso from "./ModalAnularEgreso";
-import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
+    cn,
+} from '@heroui/react';
 import {
-    BanknotesIcon,
-    ArrowTrendingDownIcon,
-    ExclamationTriangleIcon,
-    ChartBarIcon,
+    Dialog,
+    DialogPanel,
+    DialogTitle,
+    Menu,
+    MenuButton,
+    MenuItem,
+    MenuItems,
+} from '@headlessui/react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
+import { Egresos } from '@/interfaces';
+import formatPrice from '@/lib/format-price';
+import ModalAnularEgreso from './ModalAnularEgreso';
+import {
     PlusIcon,
     FunnelIcon,
     Squares2X2Icon,
@@ -41,73 +38,82 @@ import {
     DocumentTextIcon,
     ArrowPathIcon,
     PencilSquareIcon,
-} from "@heroicons/react/24/outline";
-
-export type IconSvgProps = SVGProps<SVGSVGElement> & {
-    size?: number;
-};
+    ExclamationTriangleIcon,
+    XMarkIcon,
+    ChartBarIcon,
+    EyeIcon,
+    DocumentDuplicateIcon,
+    CheckCircleIcon,
+    ChevronLeftIcon,
+    ChevronRightIcon,
+    TagIcon,
+} from '@heroicons/react/24/outline';
 
 export function capitalize(s: string) {
-    return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "";
+    return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
 }
 
-const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('es-PE', {
-        style: 'currency',
-        currency: 'PEN',
-        minimumFractionDigits: 2,
-    }).format(amount);
-};
-
 export const columns = [
-    { name: "ID", uid: "id" },
-    { name: "MOTIVO", uid: "motivo", sortable: true },
-    { name: "DESCRIPCIÓN", uid: "descripcion" },
-    { name: "MONTO", uid: "monto", sortable: true },
-    { name: "ESTADO", uid: "estado", sortable: true },
-    { name: "FECHA REGISTRO", uid: "creado", sortable: true },
-    { name: "SERIE", uid: "serie" },
-    { name: "NÚMERO", uid: "numero" },
-    { name: "TIPO COMPROBANTE", uid: "tipo" },
-    { name: "FECHA COMPROBANTE", uid: "fecha" },
-    { name: "ACCIONES", uid: "actions" },
+    { name: 'ID', uid: 'id' },
+    { name: 'Motivo', uid: 'motivo', sortable: true },
+    { name: 'Descripción', uid: 'descripcion' },
+    { name: 'Monto', uid: 'monto', sortable: true },
+    { name: 'Estado', uid: 'estado', sortable: true },
+    { name: 'Fecha registro', uid: 'creado', sortable: true },
+    { name: 'Serie', uid: 'serie' },
+    { name: 'Número', uid: 'numero' },
+    { name: 'Comprobante', uid: 'tipo' },
+    { name: 'Fecha comprobante', uid: 'fecha' },
+    { name: 'Acciones', uid: 'actions' },
 ];
 
 export const statusOptions = [
-    { name: "Activo", uid: "activo" },
-    { name: "Anulado", uid: "anulado" },
+    { id: 'all', label: 'Todos los estados' },
+    { id: 'activo', label: 'Activo' },
+    { id: 'anulado', label: 'Anulado' },
 ];
 
-const statusColorMap: Record<string, ChipProps["color"]> = {
-    activo: "success",
-    anulado: "danger",
-};
+export const motivoOptions = [
+    { id: 'all', label: 'Todos los motivos' },
+    { id: 'compras', label: 'Compras' },
+    { id: 'servicios', label: 'Servicios' },
+    { id: 'remuneracion', label: 'Remuneración' },
+    { id: 'administrativo', label: 'Administrativo' },
+    { id: 'caja-fuerte', label: 'Caja Fuerte' },
+];
 
-const INITIAL_VISIBLE_COLUMNS = ["motivo", "descripcion", "monto", "estado", 'creado', "actions"];
+const INITIAL_VISIBLE_COLUMNS = ['motivo', 'descripcion', 'monto', 'estado', 'creado', 'actions'];
 
-const TablaEgresos = ({ egresos }: { egresos: Egresos[] }) => {
-    const containerRef = useRef<HTMLDivElement>(null);
-    const [open, setOpen] = useState(false);
-    const [idEgreso, setIdEgreso] = useState<string | null>(null);
-    const [filterValue, setFilterValue] = useState("");
-    const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
-    const [visibleColumns, setVisibleColumns] = useState<Selection>(
-        new Set(INITIAL_VISIBLE_COLUMNS),
-    );
-    const [statusFilter, setStatusFilter] = useState<Selection>("all");
-    const [rowsPerPage, setRowsPerPage] = useState(10);
-    const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-        column: "creado",
-        direction: "descending",
-    });
+export default function TablaEgresos({ egresos }: { egresos: Egresos[] }) {
     const router = useRouter();
-    const [page, setPage] = useState(1);
 
-    // Dynamic Financial Metrics for Bento Grid
+    // Modals state
+    const [openModalAnular, setOpenModalAnular] = useState(false);
+    const [idEgresoToAnular, setIdEgresoToAnular] = useState<string | null>(null);
+    const [isDetailOpen, setIsDetailOpen] = useState(false);
+    const [selectedEgreso, setSelectedEgreso] = useState<Egresos | null>(null);
+    const [copiedField, setCopiedField] = useState<string | null>(null);
+
+    // Filtering, sorting and pagination state
+    const [filterValue, setFilterValue] = useState('');
+    const [statusFilter, setStatusFilter] = useState<string>('all');
+    const [motivoFilter, setMotivoFilter] = useState<string>('all');
+    const [visibleColumns, setVisibleColumns] = useState<Set<string>>(new Set(INITIAL_VISIBLE_COLUMNS));
+    const [rowsPerPage, setRowsPerPage] = useState(10);
+    const [page, setPage] = useState(1);
+    const [sortDescriptor, setSortDescriptor] = useState<{
+        column: string;
+        direction: 'ascending' | 'descending';
+    }>({
+        column: 'creado',
+        direction: 'descending',
+    });
+
+    // Operational metrics
     const stats = useMemo(() => {
         const totalCount = egresos.length;
-        const activos = egresos.filter((e) => e.estado === "activo");
-        const anulados = egresos.filter((e) => e.estado === "anulado");
+        const activos = egresos.filter((e) => e.estado === 'activo');
+        const anulados = egresos.filter((e) => e.estado === 'anulado');
 
         const totalMontoActivo = activos.reduce((acc, curr) => acc + (Number(curr.monto) || 0), 0);
         const totalMontoAnulado = anulados.reduce((acc, curr) => acc + (Number(curr.monto) || 0), 0);
@@ -125,525 +131,675 @@ const TablaEgresos = ({ egresos }: { egresos: Egresos[] }) => {
         };
     }, [egresos]);
 
-    // GSAP Micro-animations for Bento cards entrance
-    useGSAP(
-        () => {
-            if (!containerRef.current) return;
+    // Format helpers
+    const formatDate = useCallback((date: Date | string | null | undefined, includeTime = true) => {
+        if (!date) return '-';
+        try {
+            const d = new Date(date);
+            return format(d, includeTime ? 'dd MMM yyyy, HH:mm' : 'dd MMM yyyy', { locale: es });
+        } catch {
+            return String(date);
+        }
+    }, []);
 
-            gsap.fromTo(
-                ".bento-card",
-                { opacity: 0, y: 24, scale: 0.97 },
-                {
-                    opacity: 1,
-                    y: 0,
-                    scale: 1,
-                    duration: 0.5,
-                    stagger: 0.08,
-                    ease: "power3.out",
-                }
-            );
+    const handleCopy = useCallback((text: string, fieldKey: string) => {
+        navigator.clipboard.writeText(text);
+        setCopiedField(fieldKey);
+        setTimeout(() => setCopiedField(null), 2000);
+    }, []);
 
-            gsap.fromTo(
-                ".filter-bar",
-                { opacity: 0, y: 15 },
-                { opacity: 1, y: 0, duration: 0.4, delay: 0.25, ease: "power2.out" }
-            );
+    const handleInspect = useCallback((item: Egresos) => {
+        setSelectedEgreso(item);
+        setIsDetailOpen(true);
+    }, []);
 
-            gsap.fromTo(
-                ".table-container",
-                { opacity: 0, y: 20 },
-                { opacity: 1, y: 0, duration: 0.5, delay: 0.35, ease: "power2.out" }
-            );
-        },
-        { scope: containerRef }
-    );
+    const hasSearchFilter = Boolean(filterValue.trim());
+    const hasActiveFilters =
+        hasSearchFilter || statusFilter !== 'all' || motivoFilter !== 'all';
 
-    const hasSearchFilter = Boolean(filterValue);
+    const onResetFilters = useCallback(() => {
+        setFilterValue('');
+        setStatusFilter('all');
+        setMotivoFilter('all');
+        setPage(1);
+    }, []);
 
     const headerColumns = useMemo(() => {
-        if (visibleColumns === "all") return columns;
-
-        return columns.filter((column) => Array.from(visibleColumns).includes(column.uid));
+        return columns.filter((col) => visibleColumns.has(col.uid));
     }, [visibleColumns]);
 
+    // Filtering logic
     const filteredItems = useMemo(() => {
-        let filtered = [...egresos];
+        let result = [...egresos];
 
         if (hasSearchFilter) {
             const query = filterValue.toLowerCase().trim();
-            filtered = filtered.filter(
+            result = result.filter(
                 (item) =>
                     (item.motivo && item.motivo.toLowerCase().includes(query)) ||
                     (item.descripcion && item.descripcion.toLowerCase().includes(query)) ||
                     (item.monto && item.monto.toString().includes(query)) ||
                     (item.serie && item.serie.toLowerCase().includes(query)) ||
-                    (item.numero && item.numero.toLowerCase().includes(query))
+                    (item.numero && item.numero.toLowerCase().includes(query)) ||
+                    (item.tipoDocumento && item.tipoDocumento.toLowerCase().includes(query))
             );
         }
 
-        if (statusFilter !== "all" && Array.from(statusFilter).length !== statusOptions.length) {
-            filtered = filtered.filter((item) =>
-                item.estado ? Array.from(statusFilter).includes(item.estado) : false
-            );
+        if (statusFilter !== 'all') {
+            result = result.filter((item) => item.estado === statusFilter);
         }
 
-        return filtered;
-    }, [egresos, filterValue, statusFilter]);
+        if (motivoFilter !== 'all') {
+            result = result.filter((item) => item.motivo === motivoFilter);
+        }
 
-    const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
+        return result;
+    }, [egresos, filterValue, statusFilter, motivoFilter, hasSearchFilter]);
 
-    const items = useMemo(() => {
-        const start = (page - 1) * rowsPerPage;
-        const end = start + rowsPerPage;
-
-        return filteredItems.slice(start, end);
-    }, [page, filteredItems, rowsPerPage]);
-
+    // Sorting logic
     const sortedItems = useMemo(() => {
-        return [...items].sort((a: Egresos, b: Egresos) => {
-            let first: string | number = (a[sortDescriptor.column as keyof Egresos] as string | number) ?? "";
-            let second: string | number = (b[sortDescriptor.column as keyof Egresos] as string | number) ?? "";
+        return [...filteredItems].sort((a: Egresos, b: Egresos) => {
+            let first: string | number = (a[sortDescriptor.column as keyof Egresos] as string | number) ?? '';
+            let second: string | number = (b[sortDescriptor.column as keyof Egresos] as string | number) ?? '';
 
-            if (sortDescriptor.column === "monto") {
+            if (sortDescriptor.column === 'monto') {
                 first = Number(a.monto) || 0;
                 second = Number(b.monto) || 0;
-            } else if (sortDescriptor.column === "creado" || sortDescriptor.column === "createdAt") {
+            } else if (sortDescriptor.column === 'creado' || sortDescriptor.column === 'createdAt') {
                 first = new Date(a.createdAt || 0).getTime();
                 second = new Date(b.createdAt || 0).getTime();
-            } else if (typeof first === "string" && typeof second === "string") {
+            } else if (sortDescriptor.column === 'fecha') {
+                first = new Date(a.fecha || 0).getTime();
+                second = new Date(b.fecha || 0).getTime();
+            } else if (typeof first === 'string' && typeof second === 'string') {
                 first = first.toLowerCase();
                 second = second.toLowerCase();
             }
 
             const cmp = first < second ? -1 : first > second ? 1 : 0;
-
-            return sortDescriptor.direction === "descending" ? -cmp : cmp;
+            return sortDescriptor.direction === 'descending' ? -cmp : cmp;
         });
-    }, [sortDescriptor, items]);
+    }, [filteredItems, sortDescriptor]);
 
-    const renderCell = useCallback((item: Egresos, columnKey: Key) => {
-        switch (columnKey) {
-            case "motivo":
-                return (
-                    <div className="flex flex-col py-1">
-                        <span className="font-semibold text-sm text-zinc-100 group-hover:text-emerald-400 transition-colors">
-                            {capitalize(item.motivo)}
-                        </span>
-                        {item.tipoDocumento && (
-                            <span className="text-[11px] text-zinc-400 font-mono tracking-tight">
-                                {item.tipoDocumento}
+    // Pagination
+    const totalPages = Math.ceil(sortedItems.length / rowsPerPage) || 1;
+
+    const paginatedItems = useMemo(() => {
+        const start = (page - 1) * rowsPerPage;
+        return sortedItems.slice(start, start + rowsPerPage);
+    }, [sortedItems, page, rowsPerPage]);
+
+    // Cell renderer
+    const renderCell = useCallback(
+        (item: Egresos, columnKey: Key) => {
+            switch (columnKey) {
+                case 'motivo':
+                    return (
+                        <div className="flex flex-col py-0.5">
+                            <span className="font-semibold text-xs text-zinc-100 group-hover:text-zinc-50 transition-colors">
+                                {capitalize(item.motivo)}
                             </span>
-                        )}
-                    </div>
-                );
-            case "descripcion":
-                return (
-                    <div className="max-w-[280px]">
-                        <p className="text-xs text-zinc-300 line-clamp-2 leading-relaxed" title={item.descripcion}>
-                            {item.descripcion || "Sin descripción"}
-                        </p>
-                    </div>
-                );
-            case "monto":
-                return (
-                    <div className="font-mono text-sm font-bold tracking-tight text-emerald-400">
-                        {formatCurrency(Number(item.monto) || 0)}
-                    </div>
-                );
-            case "creado":
-                return (
-                    <div className="flex items-center gap-1.5 text-xs text-zinc-300 font-mono">
-                        <CalendarIcon className="w-3.5 h-3.5 text-zinc-500" />
-                        <span>{item.createdAt ? new Date(item.createdAt).toLocaleDateString('es-PE') : 'N/A'}</span>
-                    </div>
-                );
-            case "serie":
-                return (
-                    <span className="font-mono text-xs text-zinc-400 bg-zinc-800/60 px-2 py-0.5 rounded border border-zinc-700/50">
-                        {item.serie || "-"}
-                    </span>
-                );
-            case "numero":
-                return (
-                    <span className="font-mono text-xs text-zinc-300 bg-zinc-800/60 px-2 py-0.5 rounded border border-zinc-700/50">
-                        {item.numero || "-"}
-                    </span>
-                );
-            case "fecha":
-                return (
-                    <span className="text-xs text-zinc-400">
-                        {item.fecha ? new Date(item.fecha).toLocaleDateString('es-PE') : 'Sin fecha'}
-                    </span>
-                );
-            case "estado":
-                const isActivo = item.estado === "activo";
-                const isAnulado = item.estado === "anulado";
+                            {item.tipoDocumento && (
+                                <span className="text-[11px] text-zinc-500 tracking-tight mt-0.5">
+                                    {item.tipoDocumento}
+                                    {item.serie && item.numero ? ` • ${item.serie}-${item.numero}` : ''}
+                                </span>
+                            )}
+                        </div>
+                    );
 
-                return (
-                    <div className="flex items-center">
+                case 'descripcion':
+                    return (
+                        <div className="max-w-[280px]">
+                            <p
+                                className="text-xs text-zinc-300 line-clamp-2 leading-relaxed"
+                                title={item.descripcion}
+                            >
+                                {item.descripcion || 'Sin descripción registrada'}
+                            </p>
+                        </div>
+                    );
+
+                case 'monto':
+                    return (
+                        <div className="text-sm font-semibold tracking-tight tabular-nums text-zinc-100 text-right">
+                            {formatPrice(Number(item.monto) || 0)}
+                        </div>
+                    );
+
+                case 'estado': {
+                    const isActivo = item.estado === 'activo';
+                    const isAnulado = item.estado === 'anulado';
+
+                    return (
                         <span
-                            className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold tracking-wide capitalize transition-all duration-300 border backdrop-blur-md ${isActivo
-                                ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30 shadow-[0_0_14px_rgba(16,185,129,0.2)] hover:border-emerald-500/50 hover:shadow-[0_0_18px_rgba(16,185,129,0.35)]"
-                                : isAnulado
-                                    ? "bg-rose-500/10 text-rose-300 border-rose-500/30 shadow-[0_0_14px_rgba(244,63,94,0.2)] hover:border-rose-500/50 hover:shadow-[0_0_18px_rgba(244,63,94,0.35)]"
-                                    : "bg-zinc-800/80 text-zinc-300 border-zinc-700"
-                                }`}
+                            className={cn(
+                                'inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border',
+                                isActivo
+                                    ? 'bg-emerald-950/60 text-emerald-400 border-emerald-800/60'
+                                    : isAnulado
+                                        ? 'bg-rose-950/60 text-rose-400 border-rose-800/60'
+                                        : 'bg-zinc-800 text-zinc-400 border-zinc-700'
+                            )}
                         >
-                            <span className="relative flex h-2 w-2">
-                                {isActivo && (
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                            <span
+                                className={cn(
+                                    'w-1.5 h-1.5 rounded-full mr-1.5 shrink-0',
+                                    isActivo ? 'bg-emerald-400' : isAnulado ? 'bg-rose-400' : 'bg-zinc-400'
                                 )}
-                                {isAnulado && (
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
-                                )}
-                                <span
-                                    className={`relative inline-flex rounded-full h-2 w-2 ${isActivo ? "bg-emerald-400" : isAnulado ? "bg-rose-400" : "bg-zinc-400"
-                                        }`}
-                                />
-                            </span>
-                            <span>{item.estado || "Desconocido"}</span>
+                            />
+                            {capitalize(item.estado || 'activo')}
                         </span>
-                    </div>
-                );
-            case "actions":
-                return (
-                    <div className="flex items-center justify-center gap-1">
-                        <Tooltip content="Editar egreso" className="bg-zinc-800 text-zinc-200 text-xs">
-                            <Button
-                                isIconOnly
-                                size="sm"
-                                variant="light"
-                                className="text-zinc-400 hover:text-emerald-400 hover:bg-emerald-500/10 transition-colors rounded-lg"
-                                onPress={() => router.push(`/dashboard/egresos/${item.id}`)}
-                            >
-                                <PencilSquareIcon className="w-4 h-4" />
-                            </Button>
-                        </Tooltip>
+                    );
+                }
 
-                        <Tooltip content="Anular egreso" className="bg-zinc-800 text-rose-300 text-xs">
-                            <Button
-                                isIconOnly
-                                size="sm"
-                                variant="light"
-                                className="text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors rounded-lg"
-                                onPress={() => {
-                                    setOpen(true);
-                                    setIdEgreso(item.id);
-                                }}
-                            >
-                                <ExclamationTriangleIcon className="w-4 h-4" />
-                            </Button>
-                        </Tooltip>
+                case 'creado':
+                    return (
+                        <div className="flex items-center gap-1.5 text-xs text-zinc-300 tabular-nums">
+                            <CalendarIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                            <span>{formatDate(item.createdAt)}</span>
+                        </div>
+                    );
 
-                        <Dropdown className="bg-transparent" backdrop="transparent" placement="bottom-end">
-                            <DropdownTrigger>
-                                <Button
-                                    isIconOnly
-                                    size="sm"
-                                    variant="light"
-                                    className="text-zinc-400 hover:text-white hover:bg-zinc-800/80 transition-colors rounded-xl h-8 w-8"
+                case 'serie':
+                    return item.serie ? (
+                        <span className="text-xs text-zinc-300 bg-zinc-950 px-2 py-0.5 rounded border border-zinc-800 tabular-nums">
+                            {item.serie}
+                        </span>
+                    ) : (
+                        <span className="text-zinc-600 text-xs">-</span>
+                    );
+
+                case 'numero':
+                    return item.numero ? (
+                        <span className="text-xs text-zinc-300 bg-zinc-950 px-2 py-0.5 rounded border border-zinc-800 tabular-nums">
+                            {item.numero}
+                        </span>
+                    ) : (
+                        <span className="text-zinc-600 text-xs">-</span>
+                    );
+
+                case 'tipo':
+                    return (
+                        <span className="text-xs text-zinc-300">
+                            {item.tipoDocumento || 'Sin comprobante'}
+                        </span>
+                    );
+
+                case 'fecha':
+                    return (
+                        <span className="text-xs text-zinc-400 tabular-nums">
+                            {formatDate(item.fecha, false)}
+                        </span>
+                    );
+
+                case 'actions':
+                    return (
+                        <div className="flex items-center justify-end gap-1">
+                            <Tooltip content="Ver detalle completo" className="bg-zinc-900 text-zinc-200 text-xs border border-zinc-800">
+                                <button
+                                    type="button"
+                                    onClick={() => handleInspect(item)}
+                                    className="p-1.5 rounded-lg border border-zinc-800 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer"
+                                    aria-label="Ver detalle del egreso"
                                 >
-                                    <EllipsisVerticalIcon className="w-4 h-4" />
-                                </Button>
-                            </DropdownTrigger>
-                            <DropdownMenu
-                                aria-label="Acciones del registro"
-                                variant="flat"
-                                className="p-1.5 bg-zinc-950/95 border border-zinc-800/90 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8),0_0_20px_rgba(16,185,129,0.08)] rounded-2xl min-w-[170px]"
-                                classNames={{
-                                    list: "gap-1",
-                                }}
-                            >
-                                <DropdownSection
-                                    title="GESTIÓN"
-                                    classNames={{
-                                        heading: "text-[10px] font-bold tracking-widest text-zinc-500 px-2.5 py-1 uppercase",
-                                    }}
+                                    <EyeIcon className="w-3.5 h-3.5" />
+                                </button>
+                            </Tooltip>
+
+                            <Tooltip content="Editar egreso" className="bg-zinc-900 text-zinc-200 text-xs border border-zinc-800">
+                                <button
+                                    type="button"
+                                    onClick={() => router.push(`/dashboard/egresos/${item.id}`)}
+                                    className="p-1.5 rounded-lg border border-zinc-800 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer"
+                                    aria-label="Editar egreso"
                                 >
-                                    <DropdownItem
-                                        key="edit"
-                                        className="text-zinc-200 hover:text-emerald-300 hover:bg-emerald-500/10 data-[hover=true]:bg-emerald-500/10 data-[hover=true]:text-emerald-300 rounded-xl px-3 py-2.5 transition-all duration-200 text-xs font-medium"
-                                        startContent={<PencilSquareIcon className="w-4 h-4 text-emerald-400" />}
-                                        onPress={() => router.push(`/dashboard/egresos/${item.id}`)}
-                                    >
-                                        Editar egreso
-                                    </DropdownItem>
-                                    <DropdownItem
-                                        key="delete"
-                                        className="text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 data-[hover=true]:bg-rose-500/10 data-[hover=true]:text-rose-300 rounded-xl px-3 py-2.5 transition-all duration-200 text-xs font-medium"
-                                        color="danger"
-                                        startContent={<ExclamationTriangleIcon className="w-4 h-4 text-rose-400" />}
-                                        onPress={() => {
-                                            setOpen(true);
-                                            setIdEgreso(item.id);
+                                    <PencilSquareIcon className="w-3.5 h-3.5" />
+                                </button>
+                            </Tooltip>
+
+                            {item.estado === 'activo' && (
+                                <Tooltip content="Anular egreso" className="bg-zinc-900 text-rose-300 text-xs border border-zinc-800">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setIdEgresoToAnular(item.id);
+                                            setOpenModalAnular(true);
                                         }}
+                                        className="p-1.5 rounded-lg border border-zinc-800 bg-zinc-900/80 hover:bg-rose-500/10 text-zinc-400 hover:text-rose-400 hover:border-rose-900/60 transition-colors cursor-pointer"
+                                        aria-label="Anular egreso"
                                     >
-                                        Anular egreso
-                                    </DropdownItem>
-                                </DropdownSection>
-                            </DropdownMenu>
-                        </Dropdown>
-                    </div>
-                );
-            default:
-                return (item[columnKey as keyof Egresos] as React.ReactNode) ?? "-";
-        }
-    }, [router]);
+                                        <ExclamationTriangleIcon className="w-3.5 h-3.5" />
+                                    </button>
+                                </Tooltip>
+                            )}
 
-    const onNextPage = useCallback(() => {
-        if (page < pages) {
-            setPage(page + 1);
-        }
-    }, [page, pages]);
+                            <Menu as="div" className="relative inline-block text-left">
+                                <MenuButton
+                                    className="p-1.5 rounded-lg border border-zinc-800 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer"
+                                    aria-label="Más opciones"
+                                >
+                                    <EllipsisVerticalIcon className="w-3.5 h-3.5" />
+                                </MenuButton>
 
-    const onPreviousPage = useCallback(() => {
-        if (page > 1) {
-            setPage(page - 1);
-        }
-    }, [page]);
+                                <MenuItems
+                                    transition
+                                    anchor={{ to: 'bottom end', gap: 4 }}
+                                    className="z-50 min-w-[170px] rounded-lg bg-zinc-950 border border-zinc-800 p-1 transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 focus:outline-hidden"
+                                >
+                                    <MenuItem>
+                                        {({ focus }) => (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleInspect(item)}
+                                                className={cn(
+                                                    'w-full text-left flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer',
+                                                    focus ? 'bg-zinc-900 text-zinc-100' : 'text-zinc-300'
+                                                )}
+                                            >
+                                                <EyeIcon className="w-3.5 h-3.5 text-zinc-400" />
+                                                <span>Ver expediente</span>
+                                            </button>
+                                        )}
+                                    </MenuItem>
+                                    <MenuItem>
+                                        {({ focus }) => (
+                                            <button
+                                                type="button"
+                                                onClick={() => router.push(`/dashboard/egresos/${item.id}`)}
+                                                className={cn(
+                                                    'w-full text-left flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer',
+                                                    focus ? 'bg-zinc-900 text-zinc-100' : 'text-zinc-300'
+                                                )}
+                                            >
+                                                <PencilSquareIcon className="w-3.5 h-3.5 text-zinc-400" />
+                                                <span>Editar registro</span>
+                                            </button>
+                                        )}
+                                    </MenuItem>
+                                    {item.estado === 'activo' && (
+                                        <MenuItem>
+                                            {({ focus }) => (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setIdEgresoToAnular(item.id);
+                                                        setOpenModalAnular(true);
+                                                    }}
+                                                    className={cn(
+                                                        'w-full text-left flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer text-rose-400',
+                                                        focus ? 'bg-rose-950/40 text-rose-300' : ''
+                                                    )}
+                                                >
+                                                    <ExclamationTriangleIcon className="w-3.5 h-3.5 text-rose-400" />
+                                                    <span>Anular egreso</span>
+                                                </button>
+                                            )}
+                                        </MenuItem>
+                                    )}
+                                </MenuItems>
+                            </Menu>
+                        </div>
+                    );
 
-    const onRowsPerPageChange = useCallback((e: ChangeEvent<HTMLSelectElement>) => {
-        setRowsPerPage(Number(e.target.value));
-        setPage(1);
-    }, []);
-
-    const onSearchChange = useCallback((value?: string) => {
-        if (value) {
-            setFilterValue(value);
-            setPage(1);
-        } else {
-            setFilterValue("");
-        }
-    }, []);
-
-    const onClear = useCallback(() => {
-        setFilterValue("");
-        setPage(1);
-    }, []);
+                default:
+                    return (item[columnKey as keyof Egresos] as React.ReactNode) ?? '-';
+            }
+        },
+        [formatDate, router, handleInspect]
+    );
 
     return (
-        <div ref={containerRef} className="w-full space-y-6 max-w-[1600px] mx-auto pb-12">
-            <ModalAnularEgreso open={open} setOpen={setOpen} id={idEgreso} />
+        <div className="w-full space-y-6 pb-12 font-sans">
+            <ModalAnularEgreso
+                open={openModalAnular}
+                setOpen={setOpenModalAnular}
+                id={idEgresoToAnular}
+            />
 
-            {/* Bento Grid Financial Metrics Header */}
-            <div className="grid grid-flow-dense grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* Bento Card 1: Total Salidas */}
-                <div className="bento-card group relative p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl shadow-xl hover:border-emerald-500/40 transition-all duration-500">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold tracking-wider uppercase text-zinc-400">Total Salidas Activas</span>
-                        <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 group-hover:scale-110 transition-transform duration-300">
-                            <BanknotesIcon className="w-5 h-5" />
-                        </div>
-                    </div>
-                    <div className="mt-4">
-                        <div className="text-2xl lg:text-3xl font-extrabold font-mono text-zinc-100 tracking-tight">
-                            {formatCurrency(stats.totalMontoActivo)}
-                        </div>
-                        <div className="mt-2 flex items-center gap-2 text-xs text-emerald-400">
-                            <ArrowTrendingDownIcon className="w-3.5 h-3.5" />
-                            <span>{stats.activosCount} registros contables activos</span>
-                        </div>
-                    </div>
-                    <div className="absolute inset-x-0 bottom-0 h-1 bg-linear-to-r from-emerald-500 to-teal-400 rounded-b-2xl opacity-60 group-hover:opacity-100 transition-opacity" />
+            {/* 1. Header: Page Title, Context & Strategic Actions */}
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-zinc-800/80 pb-5">
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
+                        Control de Egresos
+                    </h1>
+                    <p className="mt-1.5 text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
+                        Registro, categorización y trazabilidad contable de salidas de capital y gastos operativos del hotel.
+                    </p>
                 </div>
 
-                {/* Bento Card 2: Promedio Egreso */}
-                <div className="bento-card group relative p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl shadow-xl hover:border-indigo-500/40 transition-all duration-500">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold tracking-wider uppercase text-zinc-400">Promedio por Registro</span>
-                        <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400 group-hover:scale-110 transition-transform duration-300">
-                            <ChartBarIcon className="w-5 h-5" />
-                        </div>
-                    </div>
-                    <div className="mt-4">
-                        <div className="text-2xl lg:text-3xl font-extrabold font-mono text-zinc-100 tracking-tight">
-                            {formatCurrency(stats.promedio)}
-                        </div>
-                        <div className="mt-2 text-xs text-zinc-400">
-                            Basado en {stats.activosCount} transacciones vigentes
-                        </div>
-                    </div>
-                    <div className="absolute inset-x-0 bottom-0 h-1 bg-linear-to-r from-indigo-500 to-violet-500 rounded-b-2xl opacity-40 group-hover:opacity-100 transition-opacity" />
-                </div>
-
-                {/* Bento Card 3: Mayor Egreso */}
-                <div className="bento-card group relative p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl shadow-xl hover:border-amber-500/40 transition-all duration-500">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold tracking-wider uppercase text-zinc-400">Pico de Gasto Máximo</span>
-                        <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 group-hover:scale-110 transition-transform duration-300">
-                            <Squares2X2Icon className="w-5 h-5" />
-                        </div>
-                    </div>
-                    <div className="mt-4">
-                        <div className="text-2xl lg:text-3xl font-extrabold font-mono text-zinc-100 tracking-tight">
-                            {formatCurrency(stats.maxEgreso)}
-                        </div>
-                        <div className="mt-2 text-xs text-amber-400/90 font-medium">
-                            Máximo desembolso registrado
-                        </div>
-                    </div>
-                    <div className="absolute inset-x-0 bottom-0 h-1 bg-linear-to-r from-amber-500 to-orange-500 rounded-b-2xl opacity-40 group-hover:opacity-100 transition-opacity" />
-                </div>
-
-                {/* Bento Card 4: Egresos Anulados */}
-                <div className="bento-card group relative p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl shadow-xl hover:border-rose-500/40 transition-all duration-500">
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold tracking-wider uppercase text-zinc-400">Anulados</span>
-                        <div className="p-2 rounded-xl bg-rose-500/10 text-rose-400 group-hover:scale-110 transition-transform duration-300">
-                            <ExclamationTriangleIcon className="w-5 h-5" />
-                        </div>
-                    </div>
-                    <div className="mt-4 flex items-baseline justify-between">
-                        <div>
-                            <div className="text-2xl lg:text-3xl font-extrabold font-mono text-rose-400 tracking-tight">
-                                {stats.anuladosCount}
-                            </div>
-                            <div className="mt-1 text-xs text-zinc-400 font-mono">
-                                {formatCurrency(stats.totalMontoAnulado)} total
-                            </div>
-                        </div>
-                        <Chip size="sm" variant="flat" color="danger" className="text-[10px] font-bold">
-                            CANCELADOS
-                        </Chip>
-                    </div>
-                    <div className="absolute inset-x-0 bottom-0 h-1 bg-linear-to-r from-rose-500 to-red-600 rounded-b-2xl opacity-40 group-hover:opacity-100 transition-opacity" />
-                </div>
-            </div>
-
-            {/* Filter Glass Toolbar */}
-            <div className="filter-bar p-4 rounded-2xl bg-zinc-900/70 border border-zinc-800/80 backdrop-blur-2xl shadow-xl flex flex-col md:flex-row gap-4 items-center justify-between">
-                <div className="w-full md:w-96">
-                    <Input
-                        isClearable
-                        placeholder="Buscar por motivo, descripción, serie o número..."
-                        startContent={<MagnifyingGlassIcon className="w-4 h-4 text-zinc-400" />}
-                        value={filterValue}
-                        onClear={onClear}
-                        onValueChange={onSearchChange}
-                        variant="bordered"
-                        classNames={{
-                            inputWrapper: "bg-zinc-950/60 border-zinc-800 hover:border-emerald-500/50 focus-within:!border-emerald-500 transition-colors h-11 rounded-xl",
-                            input: "text-zinc-200 text-sm placeholder:text-zinc-500",
-                            clearButton: "text-zinc-400 hover:text-rose-400",
-                        }}
-                    />
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
-                    {/* Status Filter Dropdown */}
-                    <Dropdown backdrop="transparent">
-                        <DropdownTrigger>
-                            <Button
-                                variant="bordered"
-                                className="border-zinc-800 bg-zinc-950/40 text-zinc-300 hover:border-zinc-700 h-11 rounded-xl font-medium text-xs"
-                                startContent={<FunnelIcon className="w-4 h-4 text-emerald-400" />}
-                                endContent={<ChevronDownIcon className="w-3.5 h-3.5 text-zinc-500" />}
-                            >
-                                Estado
-                            </Button>
-                        </DropdownTrigger>
-                        <DropdownMenu
-                            disallowEmptySelection
-                            aria-label="Filtrar por estado"
-                            closeOnSelect={false}
-                            selectedKeys={statusFilter}
-                            selectionMode="multiple"
-                            onSelectionChange={setStatusFilter}
-                            className="p-1.5 bg-zinc-950/95 border border-zinc-800/90 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8),0_0_20px_rgba(16,185,129,0.08)] rounded-2xl text-zinc-200 min-w-40"
+                <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+                    {hasActiveFilters && (
+                        <button
+                            type="button"
+                            onClick={onResetFilters}
+                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-medium transition-colors shrink-0 cursor-pointer"
                         >
-                            {statusOptions.map((status) => (
-                                <DropdownItem
-                                    key={status.uid}
-                                    className="capitalize rounded-xl px-3 py-2 text-xs font-medium data-[hover=true]:bg-zinc-800/80 data-[hover=true]:text-emerald-300"
-                                >
-                                    {status.name}
-                                </DropdownItem>
-                            ))}
-                        </DropdownMenu>
-                    </Dropdown>
+                            <ArrowPathIcon className="w-3.5 h-3.5 text-zinc-400" />
+                            <span>Restablecer filtros</span>
+                        </button>
+                    )}
 
-                    {/* Columns Selector Dropdown */}
-                    <Dropdown backdrop="transparent">
-                        <DropdownTrigger>
-                            <Button
-                                variant="bordered"
-                                className="border-zinc-800 bg-zinc-950/40 text-zinc-300 hover:border-zinc-700 h-11 rounded-xl font-medium text-xs"
-                                startContent={<Squares2X2Icon className="w-4 h-4 text-indigo-400" />}
-                                endContent={<ChevronDownIcon className="w-3.5 h-3.5 text-zinc-500" />}
-                            >
-                                Columnas
-                            </Button>
-                        </DropdownTrigger>
-                        <DropdownMenu
-                            disallowEmptySelection
-                            aria-label="Columnas visibles"
-                            closeOnSelect={false}
-                            selectedKeys={visibleColumns}
-                            selectionMode="multiple"
-                            onSelectionChange={setVisibleColumns}
-                            className="p-1.5 bg-zinc-950/95 border border-zinc-800/90 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8),0_0_20px_rgba(99,102,241,0.08)] rounded-2xl text-zinc-200 min-w-[180px]"
-                        >
-                            {columns.map((column) => (
-                                <DropdownItem
-                                    key={column.uid}
-                                    className="capitalize rounded-xl px-3 py-2 text-xs font-medium data-[hover=true]:bg-zinc-800/80 data-[hover=true]:text-indigo-300"
-                                >
-                                    {capitalize(column.name)}
-                                </DropdownItem>
-                            ))}
-                        </DropdownMenu>
-                    </Dropdown>
-
-                    {/* New Expense Button */}
-                    <Button
-                        className="bg-linear-to-r from-emerald-500 to-teal-600 text-zinc-950 font-bold shadow-lg shadow-emerald-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all h-11 px-5 rounded-xl text-xs"
-                        endContent={<PlusIcon className="w-4 h-4 stroke-3" />}
-                        onPress={() => router.push("/dashboard/egresos/new")}
+                    <Link
+                        href="/dashboard/egresos/reportes"
+                        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-medium transition-colors shrink-0 cursor-pointer"
                     >
-                        Nuevo Egreso
-                    </Button>
+                        <ChartBarIcon className="w-3.5 h-3.5 text-zinc-400" />
+                        <span>Ver Reportes</span>
+                    </Link>
+
+                    <Link
+                        href="/dashboard/egresos/new"
+                        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold transition-colors shrink-0 cursor-pointer"
+                    >
+                        <PlusIcon className="w-3.5 h-3.5 stroke-2" />
+                        <span>Nuevo Egreso</span>
+                    </Link>
                 </div>
             </div>
 
-            {/* Table Container */}
-            <div className="table-container rounded-2xl bg-zinc-900/60 border border-zinc-800/80 backdrop-blur-xl shadow-2xl overflow-hidden">
+            {/* 2. Key Operational Metrics Strip (Divided Hairlines - Lead Figure First) */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-zinc-800/80 rounded-xl overflow-hidden border border-zinc-800/80">
+                {/* Metric 1: Lead Answer Figure (Total Salidas Activas) */}
+                <div className="bg-zinc-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-xs font-medium text-zinc-400">
+                        Total salidas activas
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight tabular-nums">
+                            {formatPrice(stats.totalMontoActivo)}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-zinc-400 tabular-nums">
+                            <span className="font-semibold text-zinc-200">{stats.activosCount}</span>{' '}
+                            {stats.activosCount === 1 ? 'desembolso vigente' : 'desembolsos vigentes'}
+                        </p>
+                    </div>
+                </div>
+
+                {/* Metric 2: Promedio por Registro */}
+                <div className="bg-zinc-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-xs font-medium text-zinc-400">
+                        Promedio por egreso
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums">
+                            {formatPrice(stats.promedio)}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-zinc-400">media sobre transacciones activas</p>
+                    </div>
+                </div>
+
+                {/* Metric 3: Pico Máximo */}
+                <div className="bg-zinc-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-xs font-medium text-zinc-400">
+                        Mayor desembolso
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums">
+                            {formatPrice(stats.maxEgreso)}
+                        </span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-zinc-400">pico más alto en el historial</p>
+                    </div>
+                </div>
+
+                {/* Metric 4: Egresos Anulados */}
+                <div className="bg-zinc-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-xs font-medium text-zinc-400">
+                        Egresos anulados
+                    </span>
+                    <div className="mt-2 flex items-baseline gap-2">
+                        <span
+                            className={cn(
+                                'text-xl sm:text-2xl font-semibold tracking-tight tabular-nums',
+                                stats.anuladosCount > 0 ? 'text-rose-400' : 'text-zinc-300'
+                            )}
+                        >
+                            {stats.anuladosCount}
+                        </span>
+                        <span className="text-xs text-zinc-500 font-medium">registros</span>
+                    </div>
+                    <div className="mt-3">
+                        <p className="text-xs text-zinc-400 tabular-nums">
+                            {stats.anuladosCount === 0
+                                ? 'sin registros cancelados'
+                                : `${formatPrice(stats.totalMontoAnulado)} cancelados`}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            {/* 3. Search & Compound Filters Toolbar */}
+            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                {/* Search Bar */}
+                <div className="relative flex-1 min-w-60 max-w-md">
+                    <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+                    <input
+                        type="text"
+                        value={filterValue}
+                        onChange={(e) => {
+                            setFilterValue(e.target.value);
+                            setPage(1);
+                        }}
+                        placeholder="Buscar por motivo, descripción, comprobante, serie o número..."
+                        className="w-full h-9 pl-9 pr-8 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 focus:border-zinc-600 rounded-lg text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-hidden transition-colors"
+                    />
+                    {filterValue && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setFilterValue('');
+                                setPage(1);
+                            }}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+                            aria-label="Limpiar búsqueda"
+                        >
+                            <XMarkIcon className="w-3.5 h-3.5" />
+                        </button>
+                    )}
+                </div>
+
+                {/* Filter Controls */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                    {/* Status Filter */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton
+                            className="h-9 border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer"
+                            aria-label="Filtrar por estado"
+                        >
+                            <FunnelIcon className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                            <span>
+                                {statusOptions.find((o) => o.id === statusFilter)?.label || 'Estado'}
+                            </span>
+                            <ChevronDownIcon className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                        </MenuButton>
+
+                        <MenuItems
+                            transition
+                            anchor={{ to: 'bottom start', gap: 4 }}
+                            className="z-50 min-w-[170px] rounded-lg bg-zinc-950 border border-zinc-800 p-1 transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 focus:outline-hidden"
+                        >
+                            {statusOptions.map((opt) => (
+                                <MenuItem key={opt.id}>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setStatusFilter(opt.id);
+                                                setPage(1);
+                                            }}
+                                            className={cn(
+                                                'w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer',
+                                                focus ? 'bg-zinc-900 text-zinc-100' : 'text-zinc-300',
+                                                statusFilter === opt.id && 'font-semibold text-white'
+                                            )}
+                                        >
+                                            <span>{opt.label}</span>
+                                            {statusFilter === opt.id && (
+                                                <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                            )}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                            ))}
+                        </MenuItems>
+                    </Menu>
+
+                    {/* Motivo Filter */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton
+                            className="h-9 border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer"
+                            aria-label="Filtrar por motivo"
+                        >
+                            <TagIcon className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                            <span>
+                                {motivoOptions.find((m) => m.id === motivoFilter)?.label || 'Motivo'}
+                            </span>
+                            <ChevronDownIcon className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                        </MenuButton>
+
+                        <MenuItems
+                            transition
+                            anchor={{ to: 'bottom start', gap: 4 }}
+                            className="z-50 min-w-[180px] rounded-lg bg-zinc-950 border border-zinc-800 p-1 transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 focus:outline-hidden"
+                        >
+                            {motivoOptions.map((opt) => (
+                                <MenuItem key={opt.id}>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setMotivoFilter(opt.id);
+                                                setPage(1);
+                                            }}
+                                            className={cn(
+                                                'w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer',
+                                                focus ? 'bg-zinc-900 text-zinc-100' : 'text-zinc-300',
+                                                motivoFilter === opt.id && 'font-semibold text-white'
+                                            )}
+                                        >
+                                            <span>{opt.label}</span>
+                                            {motivoFilter === opt.id && (
+                                                <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                            )}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                            ))}
+                        </MenuItems>
+                    </Menu>
+
+                    {/* Columns Selector */}
+                    <Menu as="div" className="relative inline-block text-left">
+                        <MenuButton
+                            className="h-9 border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white font-medium text-xs rounded-lg px-2.5 transition-colors inline-flex items-center gap-2 focus:outline-hidden cursor-pointer"
+                            aria-label="Seleccionar columnas"
+                        >
+                            <Squares2X2Icon className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                            <span>Columnas</span>
+                            <ChevronDownIcon className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                        </MenuButton>
+
+                        <MenuItems
+                            transition
+                            anchor={{ to: 'bottom end', gap: 4 }}
+                            className="z-50 min-w-[190px] rounded-lg bg-zinc-950 border border-zinc-800 p-1 transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 focus:outline-hidden"
+                        >
+                            {columns.map((col) => {
+                                const isVisible = visibleColumns.has(col.uid);
+                                return (
+                                    <MenuItem key={col.uid}>
+                                        {({ focus }) => (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    const next = new Set(visibleColumns);
+                                                    if (isVisible) {
+                                                        if (next.size > 1) next.delete(col.uid);
+                                                    } else {
+                                                        next.add(col.uid);
+                                                    }
+                                                    setVisibleColumns(next);
+                                                }}
+                                                className={cn(
+                                                    'w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer',
+                                                    focus ? 'bg-zinc-900 text-zinc-100' : 'text-zinc-300'
+                                                )}
+                                            >
+                                                <span>{capitalize(col.name)}</span>
+                                                {isVisible && (
+                                                    <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                                )}
+                                            </button>
+                                        )}
+                                    </MenuItem>
+                                );
+                            })}
+                        </MenuItems>
+                    </Menu>
+
+                    {/* Count tag */}
+                    <div className="h-9 px-3 rounded-lg border border-zinc-800 bg-zinc-900/60 text-zinc-400 text-xs font-medium inline-flex items-center tabular-nums">
+                        {filteredItems.length} registros
+                    </div>
+                </div>
+            </div>
+
+            {/* 4. Main Operational Data Table */}
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 overflow-hidden">
                 <Table
                     isHeaderSticky
-                    aria-label="Tabla de gestión de egresos"
-                    selectedKeys={selectedKeys}
+                    aria-label="Tabla de control de egresos"
                     selectionMode="none"
-                    sortDescriptor={sortDescriptor}
-                    onSortChange={setSortDescriptor}
+                    sortDescriptor={sortDescriptor as any}
+                    onSortChange={(descriptor) =>
+                        setSortDescriptor({
+                            column: String(descriptor.column),
+                            direction: descriptor.direction === 'ascending' ? 'ascending' : 'descending',
+                        })
+                    }
                     classNames={{
-                        wrapper: "max-h-[620px] bg-transparent p-0 shadow-none",
-                        th: "bg-zinc-950/90 text-zinc-400 font-semibold text-[11px] uppercase tracking-wider py-4 border-b border-zinc-800/80 backdrop-blur-md",
-                        td: "py-3.5 border-b border-zinc-800/40 group-hover:bg-zinc-800/30 transition-colors",
+                        wrapper: 'max-h-[620px] bg-transparent p-0 shadow-none',
+                        th: 'bg-zinc-950/95 text-zinc-400 font-semibold text-[11px] uppercase tracking-wider py-3.5 border-b border-zinc-800/80',
+                        td: 'py-3.5 border-b border-zinc-800/40 group-hover:bg-zinc-800/25 transition-colors',
                     }}
                 >
                     <TableHeader columns={headerColumns}>
                         {(column) => (
                             <TableColumn
                                 key={column.uid}
-                                align={column.uid === "actions" ? "center" : column.uid === "monto" ? "end" : "start"}
+                                align={
+                                    column.uid === 'actions'
+                                        ? 'center'
+                                        : column.uid === 'monto'
+                                            ? 'end'
+                                            : 'start'
+                                }
                                 allowsSorting={column.sortable}
                             >
                                 {column.name}
                             </TableColumn>
                         )}
                     </TableHeader>
+
                     <TableBody
                         emptyContent={
-                            <div className="py-16 flex flex-col items-center justify-center space-y-3 text-center">
-                                <div className="p-4 rounded-full bg-zinc-800/50 text-zinc-500 border border-zinc-700/40">
-                                    <ExclamationTriangleIcon className="w-8 h-8" />
-                                </div>
-                                <p className="text-zinc-300 font-semibold text-base">No se encontraron egresos</p>
-                                <p className="text-xs text-zinc-500 max-w-sm">
-                                    Intenta ajustando tus términos de búsqueda o filtros para mostrar resultados.
+                            <div className="py-16 text-center text-zinc-400 space-y-2">
+                                <DocumentTextIcon className="w-9 h-9 mx-auto text-zinc-600 stroke-1" />
+                                <p className="text-sm font-semibold text-zinc-200">
+                                    No se encontraron egresos registrados
+                                </p>
+                                <p className="text-xs text-zinc-500 max-w-sm mx-auto">
+                                    No existen salidas de dinero que coincidan con los criterios de búsqueda o filtros aplicados.
                                 </p>
                             </div>
                         }
-                        items={sortedItems}
+                        items={paginatedItems}
                     >
                         {(item) => (
                             <TableRow key={item.id} className="group cursor-pointer">
@@ -653,71 +809,261 @@ const TablaEgresos = ({ egresos }: { egresos: Egresos[] }) => {
                     </TableBody>
                 </Table>
 
-                {/* Footer Controls */}
-                <div className="p-4 border-t border-zinc-800/80 bg-zinc-950/60 flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div className="flex items-center gap-4 text-xs text-zinc-400">
-                        <span>
-                            Mostrando <strong className="text-zinc-200">{filteredItems.length > 0 ? (page - 1) * rowsPerPage + 1 : 0}</strong> a{" "}
-                            <strong className="text-zinc-200">{Math.min(page * rowsPerPage, filteredItems.length)}</strong> de{" "}
-                            <strong className="text-zinc-200">{filteredItems.length}</strong> egresos
+                {/* Table Footer with Pagination Controls */}
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 bg-zinc-950/90 border-t border-zinc-800 text-xs text-zinc-400">
+                    <div className="flex items-center gap-2">
+                        <span>Mostrar:</span>
+                        <select
+                            value={rowsPerPage}
+                            onChange={(e) => {
+                                setRowsPerPage(Number(e.target.value));
+                                setPage(1);
+                            }}
+                            className="bg-zinc-900 border border-zinc-800 rounded px-2 py-1 text-zinc-200 text-xs focus:outline-hidden"
+                        >
+                            <option value={10}>10</option>
+                            <option value={20}>20</option>
+                            <option value={50}>50</option>
+                        </select>
+                        <span className="tabular-nums ml-2">
+                            {sortedItems.length > 0
+                                ? `${(page - 1) * rowsPerPage + 1} - ${Math.min(page * rowsPerPage, sortedItems.length)} de ${sortedItems.length}`
+                                : '0 de 0'}
                         </span>
-                        <div className="h-4 w-px bg-zinc-800 hidden sm:block" />
-                        <label className="flex items-center gap-2">
-                            <span>Filas por página:</span>
-                            <select
-                                value={rowsPerPage}
-                                onChange={onRowsPerPageChange}
-                                className="bg-zinc-900 border border-zinc-800 rounded-lg text-xs text-zinc-200 px-2 py-1 outline-none focus:border-emerald-500"
-                            >
-                                <option value="5">5</option>
-                                <option value="10">10</option>
-                                <option value="15">15</option>
-                                <option value="25">25</option>
-                            </select>
-                        </label>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                        <Pagination
-                            isCompact
-                            showControls
-                            color="success"
-                            page={page}
-                            total={pages}
-                            onChange={setPage}
-                            classNames={{
-                                wrapper: "gap-1",
-                                item: "bg-zinc-900 text-zinc-400 border border-zinc-800 font-mono text-xs rounded-xl hover:text-white",
-                                cursor: "bg-emerald-500 text-zinc-950 font-bold",
-                                prev: "bg-zinc-900 border border-zinc-800 text-zinc-400 rounded-xl",
-                                next: "bg-zinc-900 border border-zinc-800 text-zinc-400 rounded-xl",
-                            }}
-                        />
-                        <div className="hidden sm:flex gap-1.5">
-                            <Button
-                                isDisabled={page === 1}
-                                size="sm"
-                                variant="flat"
-                                onPress={onPreviousPage}
-                                className="bg-zinc-900 border border-zinc-800 text-zinc-300 text-xs rounded-xl h-8"
+                    {totalPages > 1 && (
+                        <div className="flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                disabled={page === 1}
+                                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                className="p-1 rounded-md border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                aria-label="Página anterior"
                             >
-                                Anterior
-                            </Button>
-                            <Button
-                                isDisabled={page === pages}
-                                size="sm"
-                                variant="flat"
-                                onPress={onNextPage}
-                                className="bg-zinc-900 border border-zinc-800 text-zinc-300 text-xs rounded-xl h-8"
+                                <ChevronLeftIcon className="w-4 h-4" />
+                            </button>
+
+                            <div className="flex items-center gap-1 px-1 text-xs tabular-nums text-zinc-300">
+                                <span>{page}</span>
+                                <span className="text-zinc-600">/</span>
+                                <span>{totalPages}</span>
+                            </div>
+
+                            <button
+                                type="button"
+                                disabled={page === totalPages}
+                                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                className="p-1 rounded-md border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                                aria-label="Página siguiente"
                             >
-                                Siguiente
-                            </Button>
+                                <ChevronRightIcon className="w-4 h-4" />
+                            </button>
                         </div>
-                    </div>
+                    )}
                 </div>
             </div>
+
+            {/* 5. Statement / Detalle de Egreso Dialog */}
+            <Dialog
+                open={isDetailOpen}
+                onClose={() => setIsDetailOpen(false)}
+                className="relative z-50"
+            >
+                <div className="fixed inset-0 bg-black/80 transition-opacity" />
+
+                <div className="fixed inset-0 z-10 w-screen overflow-y-auto p-4 sm:p-6 flex items-center justify-center">
+                    <DialogPanel className="w-full max-w-xl transform overflow-hidden rounded-xl bg-zinc-950 border border-zinc-800 p-5 sm:p-6 text-left align-middle transition-opacity">
+                        {selectedEgreso && (
+                            <div className="space-y-5">
+                                {/* Dialog Header */}
+                                <div className="flex items-start justify-between pb-4 border-b border-zinc-800">
+                                    <div>
+                                        <div className="flex items-center gap-2 text-xs mb-1.5">
+                                            <span
+                                                className={cn(
+                                                    'px-2 py-0.5 rounded text-[11px] font-medium border',
+                                                    selectedEgreso.estado === 'activo'
+                                                        ? 'bg-emerald-950/70 text-emerald-300 border-emerald-800/80'
+                                                        : 'bg-rose-950/70 text-rose-300 border-rose-800/80'
+                                                )}
+                                            >
+                                                {capitalize(selectedEgreso.estado || 'Activo')}
+                                            </span>
+                                            <span className="text-zinc-500 text-[11px] tabular-nums">
+                                                ID: {selectedEgreso.id.slice(0, 8)}
+                                            </span>
+                                        </div>
+                                        <DialogTitle as="h2" className="text-xl font-bold text-zinc-100 tracking-tight">
+                                            {capitalize(selectedEgreso.motivo)}
+                                        </DialogTitle>
+                                        <p className="text-xs text-zinc-400 mt-1">
+                                            Expediente contable de salida de dinero registrada
+                                        </p>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsDetailOpen(false)}
+                                        className="p-1 rounded-md text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition-colors cursor-pointer"
+                                        aria-label="Cerrar modal"
+                                    >
+                                        <XMarkIcon className="w-5 h-5" />
+                                    </button>
+                                </div>
+
+                                {/* Financial Summary Strip */}
+                                <div className="grid grid-cols-3 gap-px bg-zinc-800 rounded-lg overflow-hidden border border-zinc-800 text-xs">
+                                    <div className="bg-zinc-900 p-3 sm:p-4 flex flex-col justify-between">
+                                        <span className="text-xs font-medium text-zinc-400">
+                                            Monto Total
+                                        </span>
+                                        <span className="text-base sm:text-lg font-bold text-white mt-1 tabular-nums">
+                                            {formatPrice(Number(selectedEgreso.monto) || 0)}
+                                        </span>
+                                        <span className="text-[11px] text-zinc-500 mt-1">
+                                            Salida de caja
+                                        </span>
+                                    </div>
+
+                                    <div className="bg-zinc-900 p-3 sm:p-4 flex flex-col justify-between">
+                                        <span className="text-xs font-medium text-zinc-400">
+                                            Fecha Registro
+                                        </span>
+                                        <span className="text-xs font-semibold text-zinc-200 mt-1 tabular-nums">
+                                            {formatDate(selectedEgreso.createdAt, false)}
+                                        </span>
+                                        <span className="text-[11px] text-zinc-500 mt-1">
+                                            {selectedEgreso.createdAt ? format(new Date(selectedEgreso.createdAt), 'HH:mm') : '-'} hrs
+                                        </span>
+                                    </div>
+
+                                    <div className="bg-zinc-900 p-3 sm:p-4 flex flex-col justify-between">
+                                        <span className="text-xs font-medium text-zinc-400">
+                                            Comprobante
+                                        </span>
+                                        <span className="text-xs font-semibold text-zinc-200 mt-1 truncate">
+                                            {selectedEgreso.tipoDocumento || 'Ninguno'}
+                                        </span>
+                                        <span className="text-[11px] text-zinc-500 mt-1 tabular-nums">
+                                            {selectedEgreso.serie && selectedEgreso.numero
+                                                ? `${selectedEgreso.serie}-${selectedEgreso.numero}`
+                                                : 'S/N'}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Description / Concept Block */}
+                                <div className="p-3.5 rounded-lg border border-zinc-800 bg-zinc-900/60 space-y-2 text-xs">
+                                    <span className="text-xs font-semibold text-zinc-300 block border-b border-zinc-800 pb-1.5">
+                                        Concepto y Justificación
+                                    </span>
+                                    <p className="text-zinc-200 leading-relaxed whitespace-pre-wrap">
+                                        {selectedEgreso.descripcion || 'Sin descripción detallada.'}
+                                    </p>
+                                </div>
+
+                                {/* Metadata & Audit */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                    <div className="p-3 rounded-lg border border-zinc-800 bg-zinc-900/60 space-y-1.5">
+                                        <span className="text-xs font-medium text-zinc-400 block">
+                                            Datos del Comprobante
+                                        </span>
+                                        <div className="flex justify-between items-center text-zinc-300">
+                                            <span className="text-zinc-500">Tipo:</span>
+                                            <span className="font-medium">{selectedEgreso.tipoDocumento || 'Sin comprobante'}</span>
+                                        </div>
+                                        <div className="flex justify-between items-center text-zinc-300">
+                                            <span className="text-zinc-500">Serie - Número:</span>
+                                            <span className="tabular-nums">
+                                                {selectedEgreso.serie || '-'}-{selectedEgreso.numero || '-'}
+                                            </span>
+                                        </div>
+                                        <div className="flex justify-between items-center text-zinc-300">
+                                            <span className="text-zinc-500">Fecha comprobante:</span>
+                                            <span className="tabular-nums">{formatDate(selectedEgreso.fecha, false)}</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="p-3 rounded-lg border border-zinc-800 bg-zinc-900/60 space-y-1.5">
+                                        <span className="text-xs font-medium text-zinc-400 block">
+                                            Auditoría & Sistema
+                                        </span>
+                                        <div className="flex justify-between items-center text-zinc-300">
+                                            <span className="text-zinc-500">ID Egreso:</span>
+                                            <div className="flex items-center gap-1 text-[11px] tabular-nums">
+                                                <span>{selectedEgreso.id.slice(0, 12)}...</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleCopy(selectedEgreso.id, 'modal-id')}
+                                                    className="p-0.5 rounded text-zinc-400 hover:text-zinc-200 transition-colors"
+                                                    title="Copiar ID completo"
+                                                >
+                                                    {copiedField === 'modal-id' ? (
+                                                        <CheckCircleIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                                    ) : (
+                                                        <DocumentDuplicateIcon className="w-3.5 h-3.5" />
+                                                    )}
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div className="flex justify-between items-center text-zinc-300">
+                                            <span className="text-zinc-500">Caja ID:</span>
+                                            <span className="text-[11px] truncate max-w-[120px]">{selectedEgreso.cajaId}</span>
+                                        </div>
+                                        <div className="flex justify-between items-center text-zinc-300">
+                                            <span className="text-zinc-500">Estado contable:</span>
+                                            <span className={selectedEgreso.estado === 'activo' ? 'text-emerald-400' : 'text-rose-400'}>
+                                                {capitalize(selectedEgreso.estado || 'activo')}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Dialog Footer Actions */}
+                                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-zinc-800">
+                                    <div className="flex items-center gap-2 w-full sm:w-auto">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setIsDetailOpen(false);
+                                                router.push(`/dashboard/egresos/${selectedEgreso.id}`);
+                                            }}
+                                            className="h-9 px-3 rounded-lg border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                        >
+                                            <PencilSquareIcon className="w-3.5 h-3.5 text-zinc-400" />
+                                            <span>Editar egreso</span>
+                                        </button>
+
+                                        {selectedEgreso.estado === 'activo' && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setIsDetailOpen(false);
+                                                    setIdEgresoToAnular(selectedEgreso.id);
+                                                    setOpenModalAnular(true);
+                                                }}
+                                                className="h-9 px-3 rounded-lg border border-rose-900/50 bg-rose-950/30 hover:bg-rose-950/60 text-rose-400 hover:text-rose-300 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                            >
+                                                <ExclamationTriangleIcon className="w-3.5 h-3.5 text-rose-400" />
+                                                <span>Anular</span>
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsDetailOpen(false)}
+                                        className="w-full sm:w-auto h-9 px-4 rounded-lg border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 text-xs font-medium transition-colors cursor-pointer"
+                                    >
+                                        Cerrar
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </DialogPanel>
+                </div>
+            </Dialog>
         </div>
     );
-};
-
-export default TablaEgresos;
+}

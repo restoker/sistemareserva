@@ -3,19 +3,12 @@
 import { addToast, Button, DatePicker, Spinner } from '@heroui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { now } from '@internationalized/date';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import z from 'zod';
-import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
 import {
     CalendarIcon,
     FunnelIcon,
-    BanknotesIcon,
-    DocumentChartBarIcon,
-    CalculatorIcon,
-    ArrowTrendingUpIcon,
-    SparklesIcon,
     MagnifyingGlassIcon,
     ExclamationTriangleIcon,
 } from '@heroicons/react/24/outline';
@@ -46,10 +39,6 @@ const FilterForDate = () => {
     const [ingresosbyDate, setIngresosbyDate] = useState<IngresosResponse[] | null>(null);
     const [isLoading, setIsLoading] = useState(false);
 
-    const containerRef = useRef<HTMLDivElement>(null);
-    const metricsRef = useRef<HTMLDivElement>(null);
-    const tableContainerRef = useRef<HTMLDivElement>(null);
-
     const form = useForm<z.infer<typeof filterIngresosFechaSchema>>({
         resolver: zodResolver(filterIngresosFechaSchema),
         defaultValues: {
@@ -57,37 +46,6 @@ const FilterForDate = () => {
             fechaFinal: now('America/Lima'),
         },
     });
-
-    // GSAP entrance animation for control panel
-    useGSAP(() => {
-        if (containerRef.current) {
-            gsap.fromTo(
-                containerRef.current,
-                { opacity: 0, y: 20 },
-                { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }
-            );
-        }
-    }, []);
-
-    // GSAP animation on metrics and table when query results arrive
-    useGSAP(() => {
-        if (ingresosbyDate && ingresosbyDate.length > 0) {
-            if (metricsRef.current) {
-                gsap.fromTo(
-                    metricsRef.current.children,
-                    { opacity: 0, y: 25, scale: 0.96 },
-                    { opacity: 1, y: 0, scale: 1, duration: 0.5, stagger: 0.08, ease: 'power2.out' }
-                );
-            }
-            if (tableContainerRef.current) {
-                gsap.fromTo(
-                    tableContainerRef.current,
-                    { opacity: 0, y: 30 },
-                    { opacity: 1, y: 0, duration: 0.6, delay: 0.2, ease: 'power3.out' }
-                );
-            }
-        }
-    }, [ingresosbyDate]);
 
     const onSubmit = async (data: z.infer<typeof filterIngresosFechaSchema>) => {
         setIsLoading(true);
@@ -184,257 +142,280 @@ const FilterForDate = () => {
         { label: 'Últimos 30 días', key: 'month30' as const },
     ];
 
+    const datePickerPopoverProps = useMemo(() => ({
+        disableAnimation: true,
+        placement: 'bottom-start' as const,
+        shouldFlip: false,
+        className: 'dark',
+        classNames: {
+            base: 'dark',
+            content: 'dark bg-zinc-900 border border-zinc-800 text-zinc-100 shadow-xl p-0 [&_button]:!text-zinc-100 [&_[data-selected=true]]:!text-zinc-950 [&_[data-disabled=true]]:!text-zinc-600 [&_[data-unavailable=true]]:!text-zinc-600',
+        },
+    }), []);
+
+    const datePickerCalendarProps = useMemo(() => ({
+        className: 'dark bg-zinc-900 text-zinc-100 border-none',
+        classNames: {
+            base: 'dark bg-zinc-900 text-zinc-100',
+            headerWrapper: 'dark bg-zinc-900 text-zinc-100',
+            header: 'text-zinc-100 font-semibold',
+            title: '!text-zinc-100 font-semibold text-xs',
+            prevButton: '!text-zinc-400 hover:!text-zinc-100 hover:bg-zinc-800',
+            nextButton: '!text-zinc-400 hover:!text-zinc-100 hover:bg-zinc-800',
+            gridHeader: 'dark bg-zinc-900 text-zinc-400 text-xs',
+            gridHeaderRow: 'text-zinc-400',
+            gridHeaderCell: '!text-zinc-400 text-[11px]',
+            gridBody: 'text-zinc-100',
+            cell: 'text-zinc-100',
+            cellButton: '!text-zinc-100 hover:!bg-zinc-800 data-[selected=true]:!bg-white data-[selected=true]:!text-zinc-950 data-[disabled=true]:!text-zinc-600 data-[unavailable=true]:!text-zinc-600',
+            pickerItem: '!text-zinc-100',
+        },
+    }), []);
+
+    const datePickerClassNames = useMemo(() => ({
+        base: 'dark !text-zinc-100',
+        inputWrapper: '!bg-zinc-950 !border !border-zinc-800 hover:!border-zinc-700 focus-within:!border-zinc-500 !text-zinc-100 !h-10 !rounded-lg shadow-none [&_*]:!text-zinc-100',
+        label: '!text-zinc-300 !font-medium text-xs',
+        input: '!text-zinc-100 text-xs font-mono [&_*]:!text-zinc-100',
+        segment: '!text-zinc-100 font-mono text-xs data-[placeholder=true]:!text-zinc-500',
+        selectorIcon: '!text-zinc-400 group-data-[hover=true]:!text-zinc-200',
+        selectorButton: '!text-zinc-400 hover:!text-zinc-200',
+        popoverContent: 'dark bg-zinc-900 border border-zinc-800 text-zinc-100 shadow-xl',
+        calendar: 'dark bg-zinc-900 text-zinc-100',
+    }), []);
+
     return (
-        <div ref={containerRef} className="w-full max-w-6xl mx-auto space-y-8 overflow-x-hidden">
-            {/* Filter Glass Header Panel */}
-            <div className="relative overflow-hidden rounded-3xl bg-zinc-900/90 border border-zinc-800/80 p-6 md:p-8 backdrop-blur-xl shadow-2xl">
-                <div className="absolute -top-24 -left-24 w-72 h-72 bg-lime-500/10 rounded-full blur-3xl pointer-events-none" />
-                <div className="absolute -bottom-24 -right-24 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-
-                <div className="relative z-10 space-y-6">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800/60 pb-6">
-                        <div>
-                            <div className="flex items-center gap-2 text-lime-400 font-semibold text-xs tracking-wider uppercase mb-1">
-                                <SparklesIcon className="w-4 h-4" />
-                                <span>Módulo de Reportes</span>
-                            </div>
-                            <h2 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight">
-                                Consulta & Análisis de Ingresos
-                            </h2>
-                            <p className="text-zinc-400 text-sm mt-1">
-                                Selecciona un rango de fechas para consultar las entradas monetarias en tiempo real.
-                            </p>
-                        </div>
-
-                        {/* Quick Presets */}
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-semibold text-zinc-400 mr-1 flex items-center gap-1">
-                                <FunnelIcon className="w-3.5 h-3.5 text-lime-400" /> Accesos Rápidos:
-                            </span>
-                            {presets.map((preset) => (
-                                <button
-                                    key={preset.label}
-                                    type="button"
-                                    onClick={() => applyPreset(preset.key)}
-                                    className="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-zinc-800/80 text-zinc-300 hover:text-white hover:bg-zinc-700/80 border border-zinc-700/50 hover:border-lime-500/40 transition-all duration-200 cursor-pointer active:scale-95"
-                                >
-                                    {preset.label}
-                                </button>
-                            ))}
-                        </div>
+        <div className="w-full space-y-6">
+            {/* Filter Query Card */}
+            <div className="rounded-xl bg-zinc-900 border border-zinc-800/80 p-5 sm:p-6 shadow-xs space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800/80 pb-4">
+                    <div>
+                        <h2 className="text-sm font-semibold text-zinc-100">
+                            Parámetros de Consulta
+                        </h2>
+                        <p className="text-xs text-zinc-400 mt-0.5">
+                            Filtra las transacciones registradas entre fechas para consolidar importes.
+                        </p>
                     </div>
 
-                    {/* Filter Form Controls */}
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
-                        <div className="sm:col-span-5">
-                            <Controller
-                                control={form.control}
-                                name="fechaInicial"
-                                render={({ field: { value, onChange }, fieldState: { error } }) => (
-                                    <DatePicker
-                                        value={value}
-                                        onChange={(date) => {
-                                            if (!date) return;
-                                            const fechaFinal = form.watch('fechaFinal');
-                                            if (fechaFinal && date.compare(fechaFinal) > 0) {
-                                                addToast({
-                                                    title: 'Fecha no válida',
-                                                    description: 'La fecha inicial no puede ser posterior a la fecha final',
-                                                    color: 'danger',
-                                                    shouldShowTimeoutProgress: true,
-                                                });
-                                                return;
-                                            }
-                                            onChange(date);
-                                        }}
-                                        name="fechaInicial"
-                                        className="dark"
-                                        labelPlacement="outside"
-                                        label="Fecha Inicial"
-                                        visibleMonths={1}
-                                        granularity="day"
-                                        isInvalid={!!error}
-                                        errorMessage={error?.message}
-                                        classNames={{
-                                            inputWrapper: '!bg-zinc-800/90 !border !border-zinc-700/80 hover:!border-lime-500/50 !text-white !h-14 !rounded-2xl shadow-inner [&_*]:!text-white',
-                                            label: '!text-zinc-300 !font-semibold text-xs uppercase tracking-wider',
-                                            input: '!text-white font-semibold [&_*]:!text-white',
-                                            selectorIcon: '!text-lime-400',
-                                            selectorButton: '!text-lime-400',
-                                        }}
-                                    />
-                                )}
-                            />
-                        </div>
-
-                        <div className="sm:col-span-5">
-                            <Controller
-                                control={form.control}
-                                name="fechaFinal"
-                                render={({ field: { value, onChange }, fieldState: { error } }) => (
-                                    <DatePicker
-                                        value={value}
-                                        onChange={(date) => {
-                                            if (!date) return;
-                                            const fechaInicial = form.watch('fechaInicial');
-                                            if (fechaInicial && date.compare(fechaInicial) < 0) {
-                                                addToast({
-                                                    title: 'Fecha no válida',
-                                                    description: 'La fecha final no puede ser anterior a la fecha inicial',
-                                                    color: 'danger',
-                                                    shouldShowTimeoutProgress: true,
-                                                });
-                                                return;
-                                            }
-                                            onChange(date);
-                                        }}
-                                        name="fechaFinal"
-                                        className="dark"
-                                        labelPlacement="outside"
-                                        label="Fecha Final"
-                                        visibleMonths={1}
-                                        granularity="day"
-                                        isInvalid={!!error}
-                                        errorMessage={error?.message}
-                                        classNames={{
-                                            inputWrapper: '!bg-zinc-800/90 !border !border-zinc-700/80 hover:!border-lime-500/50 !text-white !h-14 !rounded-2xl shadow-inner [&_*]:!text-white',
-                                            label: '!text-zinc-300 !font-semibold text-xs uppercase tracking-wider',
-                                            input: '!text-white font-semibold [&_*]:!text-white',
-                                            selectorIcon: '!text-lime-400',
-                                            selectorButton: '!text-lime-400',
-                                        }}
-                                    />
-                                )}
-                            />
-                        </div>
-
-                        <div className="sm:col-span-2">
-                            <Button
-                                type="submit"
-                                isDisabled={isLoading}
-                                className="w-full h-14 rounded-2xl bg-linear-to-r from-lime-400 via-emerald-500 to-teal-500 text-zinc-950 font-extrabold hover:brightness-110 shadow-lg shadow-lime-500/20 active:scale-95 transition-all duration-200 flex items-center justify-center gap-2"
+                    {/* Quick Presets */}
+                    <div className="flex flex-wrap items-center gap-1.5 self-start sm:self-auto">
+                        <span className="text-xs text-zinc-400 mr-1 flex items-center gap-1">
+                            <FunnelIcon className="w-3.5 h-3.5 text-zinc-400" />
+                            <span>Período:</span>
+                        </span>
+                        {presets.map((preset) => (
+                            <button
+                                key={preset.label}
+                                type="button"
+                                onClick={() => applyPreset(preset.key)}
+                                className="px-2.5 py-1 rounded-md text-xs font-medium bg-zinc-950 border border-zinc-800 text-zinc-300 hover:text-white hover:bg-zinc-800 hover:border-zinc-700 transition-colors cursor-pointer"
                             >
-                                {isLoading ? (
-                                    <Spinner size="sm" color="current" />
-                                ) : (
-                                    <>
-                                        <MagnifyingGlassIcon className="w-5 h-5 stroke-[2.5]" />
-                                        <span>Buscar</span>
-                                    </>
-                                )}
-                            </Button>
-                        </div>
-                    </form>
+                                {preset.label}
+                            </button>
+                        ))}
+                    </div>
                 </div>
+
+                {/* Filter Form Controls */}
+                <form onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-end">
+                    <div className="sm:col-span-5">
+                        <Controller
+                            control={form.control}
+                            name="fechaInicial"
+                            render={({ field: { value, onChange }, fieldState: { error } }) => (
+                                <DatePicker
+                                    value={value}
+                                    onChange={(date) => {
+                                        if (!date) return;
+                                        const fechaFinal = form.watch('fechaFinal');
+                                        if (fechaFinal && date.compare(fechaFinal) > 0) {
+                                            addToast({
+                                                title: 'Fecha no válida',
+                                                description: 'La fecha inicial no puede ser posterior a la fecha final',
+                                                color: 'danger',
+                                                shouldShowTimeoutProgress: true,
+                                            });
+                                            return;
+                                        }
+                                        onChange(date);
+                                    }}
+                                    name="fechaInicial"
+                                    className="dark"
+                                    labelPlacement="outside"
+                                    label="Fecha inicial"
+                                    visibleMonths={1}
+                                    granularity="day"
+                                    disableAnimation={true}
+                                    popoverProps={datePickerPopoverProps}
+                                    calendarProps={datePickerCalendarProps}
+                                    isInvalid={!!error}
+                                    errorMessage={error?.message}
+                                    classNames={datePickerClassNames}
+                                />
+                            )}
+                        />
+                    </div>
+
+                    <div className="sm:col-span-5">
+                        <Controller
+                            control={form.control}
+                            name="fechaFinal"
+                            render={({ field: { value, onChange }, fieldState: { error } }) => (
+                                <DatePicker
+                                    value={value}
+                                    onChange={(date) => {
+                                        if (!date) return;
+                                        const fechaInicial = form.watch('fechaInicial');
+                                        if (fechaInicial && date.compare(fechaInicial) < 0) {
+                                            addToast({
+                                                title: 'Fecha no válida',
+                                                description: 'La fecha final no puede ser anterior a la fecha inicial',
+                                                color: 'danger',
+                                                shouldShowTimeoutProgress: true,
+                                            });
+                                            return;
+                                        }
+                                        onChange(date);
+                                    }}
+                                    name="fechaFinal"
+                                    className="dark"
+                                    labelPlacement="outside"
+                                    label="Fecha final"
+                                    visibleMonths={1}
+                                    granularity="day"
+                                    disableAnimation={true}
+                                    popoverProps={datePickerPopoverProps}
+                                    calendarProps={datePickerCalendarProps}
+                                    isInvalid={!!error}
+                                    errorMessage={error?.message}
+                                    classNames={datePickerClassNames}
+                                />
+                            )}
+                        />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                        <Button
+                            type="submit"
+                            isDisabled={isLoading}
+                            className="w-full h-10 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                        >
+                            {isLoading ? (
+                                <Spinner size="sm" color="current" />
+                            ) : (
+                                <>
+                                    <MagnifyingGlassIcon className="w-3.5 h-3.5 stroke-2" />
+                                    <span>Consultar</span>
+                                </>
+                            )}
+                        </Button>
+                    </div>
+                </form>
             </div>
 
             {/* Results Section */}
             <div>
                 {ingresosbyDate === null ? (
-                    <div className="relative overflow-hidden rounded-3xl bg-zinc-900/60 border border-zinc-800/80 p-12 text-center flex flex-col items-center justify-center space-y-4 backdrop-blur-sm">
-                        <div className="w-16 h-16 rounded-2xl bg-lime-500/10 text-lime-400 border border-lime-500/20 flex items-center justify-center shadow-lg shadow-lime-500/5">
-                            <CalendarIcon className="w-8 h-8" />
+                    <div className="rounded-xl bg-zinc-900 border border-zinc-800/80 p-10 text-center flex flex-col items-center justify-center space-y-3">
+                        <div className="size-10 rounded-lg bg-zinc-800 border border-zinc-700/60 text-zinc-400 flex items-center justify-center">
+                            <CalendarIcon className="w-5 h-5" />
                         </div>
                         <div className="max-w-md space-y-1">
-                            <h3 className="text-lg font-bold text-white">Selecciona un rango de fechas</h3>
-                            <p className="text-sm text-zinc-400">
-                                Elige las fechas inicial y final o utiliza un acceso rápido para consultar el reporte consolidado de ingresos.
+                            <h3 className="text-sm font-semibold text-zinc-200">Selecciona un rango de fechas</h3>
+                            <p className="text-xs text-zinc-400 leading-relaxed">
+                                Elige las fechas de inicio y fin o utiliza uno de los accesos rápidos para cargar el arqueo consolidado.
                             </p>
                         </div>
                     </div>
                 ) : ingresosbyDate.length > 0 ? (
                     <div className="space-y-6">
-                        {/* Gapless Bento Grid Metrics */}
-                        <div ref={metricsRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 grid-flow-dense">
-                            {/* Metric 1: Total Ingresos */}
-                            <div className="group relative overflow-hidden rounded-2xl bg-zinc-900/80 border border-zinc-800/80 p-5 hover:border-lime-500/50 transition-all duration-500 hover:shadow-xl hover:shadow-lime-500/5">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Total Ingreso</span>
-                                    <div className="p-2.5 rounded-xl bg-lime-500/10 text-lime-400 border border-lime-500/20 group-hover:scale-110 transition-transform duration-300">
-                                        <BanknotesIcon className="w-5 h-5" />
-                                    </div>
-                                </div>
-                                <div className="mt-4">
-                                    <div className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight font-mono">
+                        {/* Key Operational Metrics Strip (Divided Hairlines - Lead Figure First) */}
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-zinc-800/80 rounded-xl overflow-hidden border border-zinc-800/80">
+                            {/* Metric 1: Total Recaudado (Lead Answer Figure) */}
+                            <div className="bg-zinc-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                                <span className="text-xs font-medium text-zinc-400">
+                                    Total recaudado
+                                </span>
+                                <div className="mt-2 flex items-baseline gap-2">
+                                    <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight tabular-nums font-mono">
                                         {formatPrice(stats.totalMonto)}
-                                    </div>
-                                    <div className="text-xs text-zinc-400 mt-1 flex items-center gap-1.5">
-                                        <span className="text-lime-400 font-semibold">{stats.activosCount} activos</span>
+                                    </span>
+                                </div>
+                                <div className="mt-3">
+                                    <p className="text-xs text-zinc-400 tabular-nums">
+                                        <span className="font-semibold text-zinc-200">{stats.activosCount}</span> activos
                                         {stats.anuladosCount > 0 && (
-                                            <span className="text-rose-400 font-semibold">({stats.anuladosCount} anulados)</span>
+                                            <span className="text-rose-400 font-medium ml-1">
+                                                ({stats.anuladosCount} anulados)
+                                            </span>
                                         )}
-                                    </div>
+                                    </p>
                                 </div>
                             </div>
 
                             {/* Metric 2: Transacciones */}
-                            <div className="group relative overflow-hidden rounded-2xl bg-zinc-900/80 border border-zinc-800/80 p-5 hover:border-lime-500/50 transition-all duration-500 hover:shadow-xl hover:shadow-lime-500/5">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Transacciones</span>
-                                    <div className="p-2.5 rounded-xl bg-lime-500/10 text-lime-400 border border-lime-500/20 group-hover:scale-110 transition-transform duration-300">
-                                        <DocumentChartBarIcon className="w-5 h-5" />
-                                    </div>
+                            <div className="bg-zinc-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                                <span className="text-xs font-medium text-zinc-400">
+                                    Total operaciones
+                                </span>
+                                <div className="mt-2 flex items-baseline gap-2">
+                                    <span className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums font-mono">
+                                        {stats.totalCount}
+                                    </span>
+                                    <span className="text-xs text-zinc-400 font-normal">registros</span>
                                 </div>
-                                <div className="mt-4">
-                                    <div className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
-                                        {stats.totalCount}{' '}
-                                        <span className="text-sm font-normal text-zinc-400">registros</span>
-                                    </div>
-                                    <p className="text-xs text-zinc-400 mt-1">Total en el periodo</p>
+                                <div className="mt-3">
+                                    <p className="text-xs text-zinc-400">en el período consultado</p>
                                 </div>
                             </div>
 
                             {/* Metric 3: Monto Promedio */}
-                            <div className="group relative overflow-hidden rounded-2xl bg-zinc-900/80 border border-zinc-800/80 p-5 hover:border-lime-500/50 transition-all duration-500 hover:shadow-xl hover:shadow-lime-500/5">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Monto Promedio</span>
-                                    <div className="p-2.5 rounded-xl bg-lime-500/10 text-lime-400 border border-lime-500/20 group-hover:scale-110 transition-transform duration-300">
-                                        <CalculatorIcon className="w-5 h-5" />
-                                    </div>
-                                </div>
-                                <div className="mt-4">
-                                    <div className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight font-mono">
+                            <div className="bg-zinc-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                                <span className="text-xs font-medium text-zinc-400">
+                                    Ticket promedio
+                                </span>
+                                <div className="mt-2 flex items-baseline gap-2">
+                                    <span className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums font-mono">
                                         {formatPrice(stats.promedioMonto)}
-                                    </div>
-                                    <p className="text-xs text-zinc-400 mt-1">Promedio por ingreso activo</p>
+                                    </span>
+                                </div>
+                                <div className="mt-3">
+                                    <p className="text-xs text-zinc-400">media por ingreso activo</p>
                                 </div>
                             </div>
 
                             {/* Metric 4: Ingreso Mayor */}
-                            <div className="group relative overflow-hidden rounded-2xl bg-zinc-900/80 border border-zinc-800/80 p-5 hover:border-lime-500/50 transition-all duration-500 hover:shadow-xl hover:shadow-lime-500/5">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Ingreso Mayor</span>
-                                    <div className="p-2.5 rounded-xl bg-lime-500/10 text-lime-400 border border-lime-500/20 group-hover:scale-110 transition-transform duration-300">
-                                        <ArrowTrendingUpIcon className="w-5 h-5" />
-                                    </div>
-                                </div>
-                                <div className="mt-4">
-                                    <div className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight font-mono">
+                            <div className="bg-zinc-900/90 p-4 sm:p-5 flex flex-col justify-between">
+                                <span className="text-xs font-medium text-zinc-400">
+                                    Pico más alto
+                                </span>
+                                <div className="mt-2 flex items-baseline gap-2">
+                                    <span className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums font-mono">
                                         {formatPrice(stats.maxIngreso)}
-                                    </div>
-                                    <p className="text-xs text-zinc-400 mt-1 truncate" title={stats.maxIngresoDesc}>
-                                        {stats.maxIngresoDesc || 'Pico registrado'}
+                                    </span>
+                                </div>
+                                <div className="mt-3">
+                                    <p className="text-xs text-zinc-400 truncate" title={stats.maxIngresoDesc}>
+                                        {stats.maxIngresoDesc || 'mayor ingreso registrado'}
                                     </p>
                                 </div>
                             </div>
                         </div>
 
-                        {/* Table Glass Container */}
-                        <div
-                            ref={tableContainerRef}
-                            className="rounded-3xl bg-zinc-900/90 border border-zinc-800/80 p-4 md:p-6 backdrop-blur-xl shadow-2xl"
-                        >
+                        {/* Table Container */}
+                        <div className="rounded-xl bg-zinc-900/70 border border-zinc-800/80 p-4 sm:p-5 shadow-xs">
                             <TablaIngresos ingresosData={ingresosbyDate} />
                         </div>
                     </div>
                 ) : (
-                    <div className="relative overflow-hidden rounded-3xl bg-zinc-900/60 border border-zinc-800/80 p-12 text-center flex flex-col items-center justify-center space-y-4 backdrop-blur-sm">
-                        <div className="w-16 h-16 rounded-2xl bg-zinc-800 text-zinc-400 border border-zinc-700 flex items-center justify-center">
-                            <ExclamationTriangleIcon className="w-8 h-8" />
+                    <div className="rounded-xl bg-zinc-900 border border-zinc-800/80 p-10 text-center flex flex-col items-center justify-center space-y-3">
+                        <div className="size-10 rounded-lg bg-zinc-800 border border-zinc-700/60 text-zinc-400 flex items-center justify-center">
+                            <ExclamationTriangleIcon className="w-5 h-5" />
                         </div>
                         <div className="max-w-md space-y-1">
-                            <h3 className="text-lg font-bold text-white">No se encontraron ingresos</h3>
-                            <p className="text-sm text-zinc-400">
+                            <h3 className="text-sm font-semibold text-zinc-200">No se encontraron ingresos</h3>
+                            <p className="text-xs text-zinc-400 leading-relaxed">
                                 No existen movimientos de ingresos registrados en el rango de fechas seleccionado.
                             </p>
                         </div>

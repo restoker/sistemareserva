@@ -1,40 +1,35 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React from 'react';
 import { TipoPago } from '@/interfaces';
 import { crearOtrosIngresoAction } from '@/server/actions/ingreso/crear-otros-ingresos-action';
 import { crearIngresoSchema } from '@/types/crear-ingreso-schema';
 import {
     BanknotesIcon,
     CreditCardIcon,
-    DocumentTextIcon,
     CheckCircleIcon,
     ExclamationCircleIcon,
     CalendarIcon,
-    ArrowPathIcon,
     ShieldCheckIcon,
     ReceiptPercentIcon,
 } from '@heroicons/react/24/outline';
-import { addToast, Textarea, Button } from '@heroui/react';
+import { addToast, Button, cn } from '@heroui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAction } from 'next-safe-action/hooks';
 import { Controller, useForm } from 'react-hook-form';
 import z from 'zod';
 import { useRouter } from 'next/navigation';
-import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
+import Link from 'next/link';
+import formatPrice from '@/lib/format-price';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
-const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('es-PE', {
-        style: 'currency',
-        currency: 'PEN',
-        minimumFractionDigits: 2,
-    }).format(amount || 0);
-};
+interface NewIngresoFormProps {
+    tiposPago: TipoPago[];
+}
 
-const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
+const NewIngresoForm = ({ tiposPago }: NewIngresoFormProps) => {
     const router = useRouter();
-    const containerRef = useRef<HTMLDivElement>(null);
 
     const form = useForm<z.infer<typeof crearIngresoSchema>>({
         resolver: zodResolver(crearIngresoSchema),
@@ -46,7 +41,6 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
         },
     });
 
-    // Watch values for dynamic live preview
     const watchedMonto = form.watch('monto');
     const watchedTipoPagoId = form.watch('tipoPagoId');
     const watchedDescripcion = form.watch('descripcion');
@@ -55,7 +49,7 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
 
     const { execute, status } = useAction(crearOtrosIngresoAction, {
         onSuccess: ({ data }) => {
-            if (data.ok) {
+            if (data?.ok) {
                 addToast({
                     title: 'Ingreso Creado',
                     description: data.msg,
@@ -65,7 +59,7 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
             } else {
                 addToast({
                     title: 'Error al Registrar',
-                    description: data.msg,
+                    description: data?.msg || 'No se pudo completar el registro.',
                     color: 'danger',
                 });
             }
@@ -79,26 +73,6 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
         },
     });
 
-    // GSAP Entrance Animations
-    useGSAP(
-        () => {
-            if (!containerRef.current) return;
-
-            gsap.fromTo(
-                '.form-section',
-                { opacity: 0, x: -20 },
-                { opacity: 1, x: 0, duration: 0.5, ease: 'power3.out' }
-            );
-
-            gsap.fromTo(
-                '.preview-card',
-                { opacity: 0, x: 20, scale: 0.96 },
-                { opacity: 1, x: 0, scale: 1, duration: 0.6, delay: 0.15, ease: 'power3.out' }
-            );
-        },
-        { scope: containerRef }
-    );
-
     const onSubmit = (data: z.infer<typeof crearIngresoSchema>) => {
         execute(data);
     };
@@ -106,29 +80,18 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
     const isExecuting = status === 'executing';
 
     return (
-        <div ref={containerRef} className="w-full relative">
-            {/* Loading Overlay */}
-            {isExecuting && (
-                <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-zinc-950/80 backdrop-blur-md">
-                    <div className="p-5 rounded-2xl bg-zinc-900 border border-zinc-800 shadow-2xl flex flex-col items-center gap-3">
-                        <ArrowPathIcon className="w-10 h-10 text-lime-400 animate-spin" />
-                        <span className="text-sm font-semibold text-zinc-200">Procesando ingreso en caja...</span>
-                    </div>
-                </div>
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="w-full">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* Form Controls Section (7 cols) */}
-                <div className="form-section lg:col-span-7 space-y-6">
+                <div className="lg:col-span-7 space-y-6">
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                        <div className="p-6 md:p-8 rounded-3xl bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl shadow-xl space-y-6">
-                            <div className="border-b border-zinc-800/80 pb-4">
-                                <h2 className="text-lg font-bold text-zinc-100 flex items-center gap-2">
-                                    <DocumentTextIcon className="w-5 h-5 text-lime-400" />
-                                    <span>Información de la Transacción</span>
+                        <div className="p-5 sm:p-6 rounded-xl bg-zinc-900 border border-zinc-800/80 shadow-xs space-y-5">
+                            <div className="border-b border-zinc-800/80 pb-3">
+                                <h2 className="text-sm font-semibold text-zinc-100">
+                                    Detalle de la Operación
                                 </h2>
-                                <p className="text-xs text-zinc-400 mt-1">
-                                    Completa los campos para formalizar la entrada monetaria.
+                                <p className="text-xs text-zinc-400 mt-0.5">
+                                    Ingresa el importe, selecciona la vía de pago y describe el origen del ingreso.
                                 </p>
                             </div>
 
@@ -137,12 +100,12 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
                                 control={form.control}
                                 name="monto"
                                 render={({ field: { value, onChange } }) => (
-                                    <div className="space-y-2">
-                                        <label htmlFor="monto" className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider">
-                                            Monto Recibido (S/) <span className="text-rose-400">*</span>
+                                    <div className="space-y-1.5">
+                                        <label htmlFor="monto" className="block text-xs font-medium text-zinc-300">
+                                            Monto recibido (S/) <span className="text-rose-400">*</span>
                                         </label>
                                         <div className="relative flex items-center">
-                                            <span className="absolute left-4 font-mono font-bold text-lime-400 text-lg">
+                                            <span className="pointer-events-none absolute left-3.5 text-sm font-semibold text-zinc-400 font-mono">
                                                 S/
                                             </span>
                                             <input
@@ -152,12 +115,12 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
                                                 placeholder="0.00"
                                                 value={value || ''}
                                                 onChange={(e) => onChange(Number(e.target.value))}
-                                                className="w-full pl-12 pr-4 py-3.5 bg-zinc-950/70 border border-zinc-800 rounded-2xl text-xl font-bold font-mono text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-lime-500 focus:ring-1 focus:ring-lime-500 transition-all shadow-inner"
+                                                className="w-full h-11 pl-10 pr-4 bg-zinc-950 border border-zinc-800 hover:border-zinc-700 focus:border-zinc-500 rounded-lg text-lg font-semibold tabular-nums font-mono text-zinc-100 placeholder:text-zinc-600 focus:outline-hidden transition-colors"
                                             />
                                         </div>
                                         {form.formState.errors.monto && (
                                             <p className="flex items-center gap-1 text-xs text-rose-400 mt-1">
-                                                <ExclamationCircleIcon className="w-4 h-4" />
+                                                <ExclamationCircleIcon className="w-3.5 h-3.5 shrink-0" />
                                                 <span>{form.formState.errors.monto.message}</span>
                                             </p>
                                         )}
@@ -165,18 +128,17 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
                                 )}
                             />
 
-                            {/* Tipo de Pago Section */}
+                            {/* Tipo de Pago Selector */}
                             <Controller
                                 control={form.control}
                                 name="tipoPagoId"
                                 render={({ field: { value, onChange } }) => (
-                                    <div className="space-y-2">
-                                        <label className="block text-xs font-semibold text-zinc-300 uppercase tracking-wider">
-                                            Método de Pago <span className="text-rose-400">*</span>
+                                    <div className="space-y-1.5">
+                                        <label className="block text-xs font-medium text-zinc-300">
+                                            Método de pago <span className="text-rose-400">*</span>
                                         </label>
 
-                                        {/* Visual Selection Pills */}
-                                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-0.5">
                                             {tiposPago.map((tipo) => {
                                                 const isSelected = value === tipo.id;
                                                 return (
@@ -184,12 +146,21 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
                                                         key={tipo.id}
                                                         type="button"
                                                         onClick={() => onChange(tipo.id)}
-                                                        className={`flex items-center gap-2.5 p-3 rounded-xl border text-xs font-semibold transition-all duration-200 text-left ${isSelected
-                                                                ? 'bg-lime-500/10 border-lime-500 text-lime-300 shadow-[0_0_15px_rgba(132,204,22,0.15)]'
-                                                                : 'bg-zinc-950/50 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
-                                                            }`}
+                                                        className={cn(
+                                                            'flex items-center gap-2.5 p-2.5 rounded-lg border text-xs font-medium transition-colors text-left cursor-pointer',
+                                                            isSelected
+                                                                ? 'bg-zinc-800 border-zinc-500 text-white shadow-xs'
+                                                                : 'bg-zinc-950/60 border-zinc-800 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                                                        )}
                                                     >
-                                                        <div className={`p-1.5 rounded-lg ${isSelected ? 'bg-lime-500/20 text-lime-400' : 'bg-zinc-900 text-zinc-500'}`}>
+                                                        <div
+                                                            className={cn(
+                                                                'p-1.5 rounded-md shrink-0',
+                                                                isSelected
+                                                                    ? 'bg-zinc-700 text-zinc-100'
+                                                                    : 'bg-zinc-900 text-zinc-500'
+                                                            )}
+                                                        >
                                                             {tipo.nombre.toLowerCase().includes('tarjeta') ? (
                                                                 <CreditCardIcon className="w-4 h-4" />
                                                             ) : (
@@ -204,8 +175,8 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
 
                                         {form.formState.errors.tipoPagoId && (
                                             <p className="flex items-center gap-1 text-xs text-rose-400 mt-1">
-                                                <ExclamationCircleIcon className="w-4 h-4" />
-                                                <span>Selecciona un tipo de pago válido</span>
+                                                <ExclamationCircleIcon className="w-3.5 h-3.5 shrink-0" />
+                                                <span>Selecciona un método de pago válido</span>
                                             </p>
                                         )}
                                     </div>
@@ -217,26 +188,21 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
                                 control={form.control}
                                 name="descripcion"
                                 render={({ field: { value, onChange } }) => (
-                                    <div className="space-y-2">
-                                        <Textarea
+                                    <div className="space-y-1.5">
+                                        <label htmlFor="descripcion" className="block text-xs font-medium text-zinc-300">
+                                            Descripción del concepto <span className="text-rose-400">*</span>
+                                        </label>
+                                        <textarea
+                                            id="descripcion"
+                                            rows={3}
                                             value={value || ''}
-                                            onValueChange={onChange}
-                                            label="DESCRIPCIÓN DEL INGRESO"
-                                            labelPlacement="outside"
-                                            placeholder="Detalla el motivo u origen de este dinero (ej: Pago de servicios adicionales, remanente de caja...)"
-                                            variant="bordered"
-                                            minRows={3}
-                                            classNames={{
-                                                label: "!text-zinc-300 text-xs font-semibold uppercase tracking-wider mb-1",
-                                                inputWrapper: "bg-zinc-950/70 border-zinc-800 hover:border-lime-500/50 focus-within:!border-lime-500 rounded-2xl p-3 transition-colors",
-                                                input: "text-zinc-100 text-sm placeholder:text-zinc-600 leading-relaxed",
-                                                clearButton: "text-zinc-400 hover:text-rose-400",
-                                            }}
-                                            isClearable
+                                            onChange={onChange}
+                                            placeholder="Detalla el motivo u origen del dinero (ej: Consumo extraordinario, cobro de servicios, remanente...)"
+                                            className="w-full p-3 bg-zinc-950 border border-zinc-800 hover:border-zinc-700 focus:border-zinc-500 rounded-lg text-xs text-zinc-100 placeholder:text-zinc-600 leading-relaxed focus:outline-hidden transition-colors resize-y"
                                         />
                                         {form.formState.errors.descripcion && (
                                             <p className="flex items-center gap-1 text-xs text-rose-400 mt-1">
-                                                <ExclamationCircleIcon className="w-4 h-4" />
+                                                <ExclamationCircleIcon className="w-3.5 h-3.5 shrink-0" />
                                                 <span>{form.formState.errors.descripcion.message}</span>
                                             </p>
                                         )}
@@ -246,20 +212,18 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
                         </div>
 
                         {/* Action Buttons */}
-                        <div className="flex items-center justify-end gap-3 pt-2">
-                            <Button
-                                type="button"
-                                variant="bordered"
-                                className="border-zinc-800 bg-zinc-900/60 text-zinc-300 hover:bg-zinc-800 hover:text-white transition-all h-12 px-6 rounded-xl text-xs font-bold"
-                                onPress={() => router.push('/dashboard/ingresos')}
+                        <div className="flex items-center justify-end gap-2.5 pt-1">
+                            <Link
+                                href="/dashboard/ingresos"
+                                className="inline-flex items-center justify-center h-9 px-4 rounded-lg border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
                             >
                                 Cancelar
-                            </Button>
+                            </Link>
                             <Button
                                 type="submit"
                                 isLoading={isExecuting}
-                                className="bg-linear-to-r from-lime-400 via-emerald-500 to-teal-500 text-zinc-950 font-bold shadow-lg shadow-lime-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all h-12 px-8 rounded-xl text-xs"
-                                startContent={!isExecuting && <CheckCircleIcon className="w-4 h-4 stroke-2" />}
+                                className="h-9 px-4 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                                startContent={!isExecuting && <CheckCircleIcon className="w-3.5 h-3.5 stroke-2" />}
                             >
                                 Registrar Ingreso
                             </Button>
@@ -267,68 +231,67 @@ const NewIngresoForm = ({ tiposPago }: { tiposPago: TipoPago[] }) => {
                     </form>
                 </div>
 
-                {/* Live Receipt Preview Voucher Card (5 cols) */}
-                <div className="preview-card lg:col-span-5">
-                    <div className="sticky top-6 rounded-3xl bg-zinc-900/90 border border-zinc-800/80 backdrop-blur-xl p-6 md:p-7 shadow-2xl space-y-6 overflow-hidden">
-                        {/* Decorative background glow */}
-                        <div className="absolute top-0 right-0 w-48 h-48 bg-lime-500/10 rounded-full blur-3xl pointer-events-none" />
-
-                        <div className="flex items-center justify-between border-b border-zinc-800/80 pb-4">
-                            <div className="flex items-center gap-2">
-                                <ReceiptPercentIcon className="w-5 h-5 text-lime-400" />
-                                <span className="text-xs font-bold tracking-wider uppercase text-zinc-300">
-                                    Resumen de Comprobante
-                                </span>
+                {/* Live Receipt Voucher Preview (5 cols) */}
+                <div className="lg:col-span-5">
+                    <div className="sticky top-6 rounded-xl bg-zinc-900 border border-zinc-800/80 p-5 sm:p-6 shadow-xs space-y-5">
+                        <div className="flex items-center justify-between border-b border-zinc-800/80 pb-3">
+                            <div className="flex items-center gap-2 text-zinc-200 text-xs font-semibold">
+                                <ReceiptPercentIcon className="w-4 h-4 text-zinc-400" />
+                                <span>Comprobante Preliminar</span>
                             </div>
-                            <span className="text-[10px] font-mono font-bold uppercase bg-lime-500/10 text-lime-400 px-2.5 py-1 rounded-full border border-lime-500/20">
-                                Vista Previa
+                            <span className="text-[11px] font-medium text-zinc-400 px-2 py-0.5 rounded-md bg-zinc-950 border border-zinc-800">
+                                En preparación
                             </span>
                         </div>
 
-                        {/* Amount Hero Box */}
-                        <div className="p-5 rounded-2xl bg-zinc-950/80 border border-zinc-800 text-center space-y-1 relative overflow-hidden">
-                            <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
-                                Monto Total del Ingreso
+                        {/* Amount Display */}
+                        <div className="p-4 rounded-lg bg-zinc-950 border border-zinc-800 text-center space-y-1">
+                            <span className="text-[11px] font-medium text-zinc-400">
+                                Monto a registrar en caja
                             </span>
-                            <div className="text-3xl md:text-4xl font-extrabold font-mono text-lime-400 tracking-tight pt-1">
-                                {formatCurrency(watchedMonto)}
+                            <div className="text-3xl font-bold tracking-tight text-white tabular-nums font-mono">
+                                {formatPrice(Number(watchedMonto) || 0)}
                             </div>
-                            <div className="text-[10px] text-zinc-500 font-mono">
-                                Moneda Oficial PE (Nuevos Soles)
+                            <div className="text-[11px] text-zinc-500">
+                                Moneda: Soles (PEN)
                             </div>
                         </div>
 
-                        {/* Detail Rows */}
-                        <div className="space-y-4 text-xs">
-                            <div className="flex items-center justify-between py-2 border-b border-zinc-800/50">
-                                <span className="text-zinc-400">Método Elegido:</span>
-                                <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
-                                    <CreditCardIcon className="w-3.5 h-3.5 text-lime-400" />
-                                    {selectedTipoPago ? selectedTipoPago.nombre : 'No seleccionado'}
+                        {/* Audit Details */}
+                        <div className="space-y-3 text-xs">
+                            <div className="flex items-center justify-between py-1.5 border-b border-zinc-800/60">
+                                <span className="text-zinc-400">Método de Pago</span>
+                                <span className="font-medium text-zinc-200 flex items-center gap-1.5">
+                                    <CreditCardIcon className="w-3.5 h-3.5 text-zinc-400" />
+                                    {selectedTipoPago ? selectedTipoPago.nombre : 'Sin seleccionar'}
                                 </span>
                             </div>
 
-                            <div className="flex items-center justify-between py-2 border-b border-zinc-800/50">
-                                <span className="text-zinc-400">Fecha de Registro:</span>
+                            <div className="flex items-center justify-between py-1.5 border-b border-zinc-800/60">
+                                <span className="text-zinc-400">Fecha de Registro</span>
                                 <span className="font-mono text-zinc-300 flex items-center gap-1">
                                     <CalendarIcon className="w-3.5 h-3.5 text-zinc-500" />
-                                    {new Date().toLocaleDateString('es-PE')}
+                                    {format(new Date(), 'dd MMM yyyy, HH:mm', { locale: es })}
                                 </span>
                             </div>
 
-                            <div className="space-y-1.5 py-2">
-                                <span className="text-zinc-400 block">Detalle u Observación:</span>
-                                <div className="p-3 rounded-xl bg-zinc-950/60 border border-zinc-800/60 text-zinc-300 text-xs italic min-h-[60px] leading-relaxed">
-                                    {watchedDescripcion || 'Sin detalle ingresado aún...'}
+                            <div className="space-y-1.5 pt-1">
+                                <span className="text-zinc-400 block">Concepto / Glosa</span>
+                                <div className="p-2.5 rounded-md bg-zinc-950 border border-zinc-800/70 text-zinc-300 text-xs leading-relaxed min-h-[56px] break-words">
+                                    {watchedDescripcion ? (
+                                        <span>{watchedDescripcion}</span>
+                                    ) : (
+                                        <span className="text-zinc-600 italic">Sin descripción ingresada aún...</span>
+                                    )}
                                 </div>
                             </div>
                         </div>
 
-                        {/* Security Footer Notice */}
-                        <div className="pt-2">
-                            <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20 text-[11px] text-emerald-300/90">
-                                <ShieldCheckIcon className="w-4 h-4 shrink-0 text-emerald-400" />
-                                <span>Esta operación quedará auditada inmediatamente en los registros de caja.</span>
+                        {/* Security Notice */}
+                        <div className="pt-1">
+                            <div className="flex items-start gap-2.5 p-3 rounded-lg bg-zinc-950/70 border border-zinc-800/80 text-[11px] text-zinc-400 leading-relaxed">
+                                <ShieldCheckIcon className="w-4 h-4 shrink-0 text-zinc-400 mt-0.5" />
+                                <span>Esta operación se asentará en el arqueo de caja con trazabilidad contable y fecha de emisión.</span>
                             </div>
                         </div>
                     </div>

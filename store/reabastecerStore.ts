@@ -14,6 +14,7 @@ interface ReabastecerState {
     handleOpen: (estado: boolean) => void;
     addProduct: (product: Producto, cantidad: number, precio: number) => void;
     deleteProduct: (idProduct: string, index: number) => void;
+    clearProducts: () => void;
 }
 
 export const reabastecerStore = create<ReabastecerState>((set, get) => ({
@@ -30,9 +31,9 @@ export const reabastecerStore = create<ReabastecerState>((set, get) => ({
         return { idProducts: [...idProducts, { ...product, cantidad: cantidad, precioCompra: precio }] };
     }),
     deleteProduct: (idProduct, index) => set((state) => {
-        // const idProducts = get().idProducts;
-        const productos = state.idProducts;
+        const productos = [...state.idProducts];
         productos.splice(index, 1);
         return { idProducts: productos };
-    })
+    }),
+    clearProducts: () => set({ idProducts: [] }),
 }))

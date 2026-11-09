@@ -1,132 +1,364 @@
 'use client';
 
+import React, { useState, useCallback } from 'react';
+import Link from 'next/link';
 import { Empresa } from '@/interfaces';
 import { empresaStore } from '@/store/empresaStore';
-import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react'
-import { EllipsisHorizontalIcon } from '@heroicons/react/20/solid'
-import Link from 'next/link';
-// import { PlusIcon } from '@heroicons/react/24/outline'
-import { useRouter } from 'next/navigation'
+import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
+import {
+    PencilSquareIcon,
+    TrashIcon,
+    EllipsisVerticalIcon,
+    DocumentDuplicateIcon,
+    CheckIcon,
+    BuildingOffice2Icon,
+    MapPinIcon,
+    PhoneIcon,
+    EnvelopeIcon,
+    ShieldCheckIcon,
+    DocumentTextIcon,
+    GlobeAltIcon,
+    ClockIcon,
+} from '@heroicons/react/24/outline';
 import ModalDeleteEmpresa from './ModalDeleteEmpresa';
-import { cn } from '@heroui/react';
 
-// const clients = [
-//     {
-//         id: 1,
-//         name: 'Tuple',
-//         imageUrl: 'https://tailwindcss.com/plus-assets/img/logos/48x48/tuple.svg',
-//         lastInvoice: { date: 'December 13, 2022', dateTime: '2022-12-13', amount: '$2,000.00', status: 'Overdue' },
-//     },
-//     {
-//         id: 2,
-//         name: 'SavvyCal',
-//         imageUrl: 'https://tailwindcss.com/plus-assets/img/logos/48x48/savvycal.svg',
-//         lastInvoice: { date: 'January 22, 2023', dateTime: '2023-01-22', amount: '$14,000.00', status: 'Paid' },
-//     },
-//     {
-//         id: 3,
-//         name: 'Reform',
-//         imageUrl: 'https://tailwindcss.com/plus-assets/img/logos/48x48/reform.svg',
-//         lastInvoice: { date: 'January 23, 2023', dateTime: '2023-01-23', amount: '$7,600.00', status: 'Paid' },
-//     },
-// ]
-
-const ListEmpresas = ({ empresas }: { empresas: Empresa[] }) => {
-    // console.log(empresas);
-    const router = useRouter();
-    const { handleEmpresaId, handleOpen } = empresaStore();
-
-    return (
-
-        <div className='mt-2'>
-            <ModalDeleteEmpresa />
-            <h1 className='text-white py-5 text-2xl font-bold'>Empresas registradas</h1>
-            <ul role="list" className="grid grid-cols-1 gap-x-6 gap-y-8 lg:grid-cols-3 xl:gap-x-8">
-                {empresas.map((client) => (
-                    <li
-                        key={client.id}
-                        className={cn(
-                            'overflow-hidden rounded-xl outline outline-gray-200 dark:-outline-offset-1 dark:outline-white/30 group',
-                            // client.isActive ? 'grayscale-100' : 'grayscale-0'
-                        )}
-                    >
-                        <div className={cn(
-                            'flex items-center gap-x-4 border-b border-gray-900/5 dark:bg-linear-to-r bg-gray-50 p-6  transition-colors transform-cpu duration-700 ease-out',
-                            client.isActive ? 'dark:border-white/30 dark:from-lime-400 dark:to-zinc-950/30 dark:group-hover:from-zinc-950/30 dark:group-hover:to-lime-400' : 'grayscale-100'
-                        )}>
-                            <img
-                                alt={client.nombre}
-                                src={client.logo || 'https://cdn.cosmos.so/f6f3fa82-dfce-49f7-b2e5-1d977d94d501?format=jpeg'}
-                                className="size-12 flex-none rounded-lg bg-white object-cover ring-1 ring-gray-900/10 dark:bg-gray-700 dark:ring-white/10"
-                            />
-                            <div className="text-sm/6 font-medium text-gray-900 dark:text-zinc-950">{client.nombre}</div>
-                            <Menu as="div" className="relative ml-auto">
-                                <MenuButton className="relative block text-zinc-400 hover:text-gray-500 dark:text-zinc-950 dark:hover:text-zinc-800 cursor-pointer focus:outline-none">
-                                    <span className="absolute -inset-2.5" />
-                                    <span className="sr-only">Open options</span>
-                                    <EllipsisHorizontalIcon aria-hidden="true" className="size-5" />
-                                </MenuButton>
-                                <MenuItems
-                                    transition
-                                    className="absolute right-0 z-10 mt-0.5 w-32 origin-top-right rounded-md bg-white py-2 shadow-lg outline-1 outline-gray-900/5 transition data-closed:scale-95 data-closed:transform data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-75 data-leave:ease-in dark:bg-black/30 dark:shadow-none dark:-outline-offset-1 dark:outline-amber-200/20 dark:backdrop-blur-xl"
-                                >
-                                    <MenuItem>
-                                        <Link
-                                            href={`/dashboard/empresa/new?id=${client.id}`}
-                                            className="block px-3 py-1 text-sm/6 text-gray-900 data-focus:bg-gray-50 data-focus:outline-hidden dark:text-zinc-50 dark:data-focus:bg-white/5"
-                                        >
-                                            Editar<span className="sr-only">, {client.nombre}</span>
-                                        </Link>
-                                    </MenuItem>
-                                    <MenuItem>
-                                        <button
-                                            onClick={() => {
-                                                handleEmpresaId(client.id!);
-                                                handleOpen(true);
-
-                                            }}
-                                            className="block px-3 py-1 text-sm/6 text-gray-900 data-focus:bg-gray-50 data-focus:outline-hidden dark:text-zinc-50 dark:data-focus:bg-white/5"
-                                        >
-                                            Eliminar<span className="sr-only">, {client.nombre}</span>
-                                        </button>
-                                    </MenuItem>
-                                </MenuItems>
-                            </Menu>
-                        </div>
-                        <dl className="-my-3 divide-y divide-gray-100 px-6 py-4 text-sm/6 dark:divide-white/10">
-                            <div className="flex justify-between gap-x-4 py-3">
-                                <dt className="text-gray-500 dark:text-gray-400">Creado el</dt>
-                                <dd className="text-gray-700 dark:text-gray-300">
-                                    <time dateTime={new Date(client.createdAt || '').toISOString()}>{new Date(client.createdAt || '').toLocaleDateString()}</time>
-                                </dd>
-                            </div>
-                            {/* <div className="flex justify-between gap-x-4 py-3">
-                                <dt className="text-gray-500 dark:text-gray-400">Amount</dt>
-                                <dd className="flex items-start gap-x-2">
-                                    <div className="font-medium text-gray-900 dark:text-white">{client.lastInvoice.amount}</div>
-                                    {client.lastInvoice.status == 'Paid' ? (
-                                        <div className="rounded-md bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-green-600/20 ring-inset dark:bg-green-500/10 dark:text-green-500 dark:ring-green-500/10">
-                                            {client.lastInvoice.status}
-                                        </div>
-                                    ) : null}
-                                    {client.lastInvoice.status == 'Withdraw' ? (
-                                        <div className="rounded-md bg-gray-50 px-2 py-1 text-xs font-medium text-gray-600 ring-1 ring-gray-500/10 ring-inset dark:bg-white/5 dark:text-gray-400 dark:ring-white/10">
-                                            {client.lastInvoice.status}
-                                        </div>
-                                    ) : null}
-                                    {client.lastInvoice.status == 'Overdue' ? (
-                                        <div className="rounded-md bg-red-50 px-2 py-1 text-xs font-medium text-red-700 ring-1 ring-red-600/10 ring-inset dark:bg-red-500/10 dark:text-red-400 dark:ring-red-500/10">
-                                            {client.lastInvoice.status}
-                                        </div>
-                                    ) : null}
-                                </dd>
-                            </div> */}
-                        </dl>
-                    </li>
-                ))}
-            </ul>
-        </div>
-    )
+interface ListEmpresasProps {
+    empresas: Empresa[];
 }
 
-export default ListEmpresas
+const ListEmpresas: React.FC<ListEmpresasProps> = ({ empresas }) => {
+    const { handleEmpresaId, handleOpen } = empresaStore();
+    const [copiedField, setCopiedField] = useState<string | null>(null);
+
+    const copyToClipboard = useCallback((text: string, fieldId: string) => {
+        if (!navigator?.clipboard) return;
+        navigator.clipboard.writeText(text).then(() => {
+            setCopiedField(fieldId);
+            setTimeout(() => setCopiedField(null), 2000);
+        });
+    }, []);
+
+    return (
+        <div className="space-y-6">
+            <ModalDeleteEmpresa />
+
+            {empresas.map((item) => {
+                const isProduccion = Boolean(item.produccion);
+                const hasSolUser = Boolean(item.usuarioSol && item.usuarioSol.trim().length > 0);
+                const hasCert = Boolean(item.passwordCertificadoDigital && item.passwordCertificadoDigital.trim().length > 0);
+                const igvDisplay = item.igv ? `${item.igv}%` : '18.0%';
+                const formattedDate = item.createdAt
+                    ? new Date(item.createdAt).toLocaleDateString('es-PE', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: '2-digit',
+                    })
+                    : 'No registrado';
+
+                return (
+                    <article
+                        key={item.id}
+                        className="rounded-xl border border-zinc-800 bg-zinc-950 overflow-hidden"
+                    >
+                        {/* 1. Header: Brand, Identifiers, Actions */}
+                        <div className="p-5 sm:p-6 border-b border-zinc-800/80 bg-zinc-900/40">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div className="flex items-start gap-4 min-w-0">
+                                    {item.logo ? (
+                                        <img
+                                            src={item.logo}
+                                            alt={item.nombre}
+                                            className="size-14 sm:size-16 rounded-lg border border-zinc-700/80 bg-zinc-900 object-contain p-1 flex-none"
+                                        />
+                                    ) : (
+                                        <div className="size-14 sm:size-16 rounded-lg border border-zinc-700/80 bg-zinc-800/90 flex flex-col items-center justify-center text-zinc-300 font-semibold text-lg flex-none select-none">
+                                            {item.nombre ? item.nombre.slice(0, 2).toUpperCase() : 'SO'}
+                                        </div>
+                                    )}
+
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <h2 className="text-lg sm:text-xl font-semibold text-zinc-100 truncate">
+                                                {item.nombre}
+                                            </h2>
+
+                                            {/* Environment Status Badge */}
+                                            {isProduccion ? (
+                                                <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium bg-emerald-950/60 text-emerald-300 border border-emerald-800/60">
+                                                    <span className="size-1.5 rounded-full bg-emerald-400" />
+                                                    Producción SUNAT
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium bg-amber-950/60 text-amber-300 border border-amber-800/60">
+                                                    <span className="size-1.5 rounded-full bg-amber-400" />
+                                                    Entorno Pruebas / Beta
+                                                </span>
+                                            )}
+
+                                            {item.isActive && (
+                                                <span className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium bg-zinc-800 text-zinc-300 border border-zinc-700/60">
+                                                    Sede activa
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        <p className="mt-1 text-sm text-zinc-400 truncate">
+                                            {item.razonSocial || 'Razón social no especificada'}
+                                        </p>
+
+                                        {/* RUC Row with Quick Copy */}
+                                        <div className="mt-2.5 flex items-center gap-2 text-xs text-zinc-300">
+                                            <span className="text-zinc-500 font-medium">RUC:</span>
+                                            <span className="font-medium tracking-wide text-zinc-200 tabular-nums">
+                                                {item.ruc || 'No registrado'}
+                                            </span>
+                                            {item.ruc && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => copyToClipboard(item.ruc, `ruc-${item.id}`)}
+                                                    className="inline-flex items-center gap-1 text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer ml-1"
+                                                    title="Copiar RUC"
+                                                >
+                                                    {copiedField === `ruc-${item.id}` ? (
+                                                        <span className="inline-flex items-center gap-0.5 text-emerald-400 text-[11px]">
+                                                            <CheckIcon className="size-3.5" />
+                                                            Copiado
+                                                        </span>
+                                                    ) : (
+                                                        <DocumentDuplicateIcon className="size-3.5" />
+                                                    )}
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Controls cluster */}
+                                <div className="flex items-center gap-2 self-start sm:self-center">
+                                    <Link
+                                        href={`/dashboard/empresa/new?id=${item.id}`}
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs sm:text-sm font-medium text-zinc-100 hover:bg-zinc-700 hover:border-zinc-600 transition-colors cursor-pointer"
+                                    >
+                                        <PencilSquareIcon className="size-4 text-zinc-400" />
+                                        Editar datos
+                                    </Link>
+
+                                    <Menu as="div" className="relative">
+                                        <MenuButton
+                                            className="size-8 rounded-lg border border-zinc-800 bg-zinc-900 flex items-center justify-center text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors cursor-pointer"
+                                            aria-label="Más opciones"
+                                        >
+                                            <EllipsisVerticalIcon className="size-4" />
+                                        </MenuButton>
+
+                                        <MenuItems
+                                            transition
+                                            className="absolute right-0 z-20 mt-1.5 w-44 origin-top-right rounded-lg border border-zinc-800 bg-zinc-900 p-1 text-xs text-zinc-200 transition-[transform,opacity] duration-150 ease-out data-closed:scale-95 data-closed:opacity-0 focus:outline-none"
+                                        >
+                                            <MenuItem>
+                                                <Link
+                                                    href={`/dashboard/empresa/new?id=${item.id}`}
+                                                    className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+                                                >
+                                                    <PencilSquareIcon className="size-3.5" />
+                                                    Editar información
+                                                </Link>
+                                            </MenuItem>
+                                            <MenuItem>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        if (item.id) {
+                                                            handleEmpresaId(item.id);
+                                                            handleOpen(true);
+                                                        }
+                                                    }}
+                                                    className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-rose-400 hover:bg-rose-950/40 hover:text-rose-300 transition-colors cursor-pointer text-left"
+                                                >
+                                                    <TrashIcon className="size-3.5" />
+                                                    Dar de baja / Eliminar
+                                                </button>
+                                            </MenuItem>
+                                        </MenuItems>
+                                    </Menu>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* 2. Structured Operational Strip (KPI Bar) */}
+                        <div className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-zinc-800/80 border-b border-zinc-800 bg-zinc-900/20 text-xs">
+                            <div className="p-3.5 sm:p-4">
+                                <span className="text-zinc-500 font-medium block">Impuesto IGV</span>
+                                <span className="text-base font-semibold text-zinc-200 mt-0.5 block tabular-nums">
+                                    {igvDisplay}
+                                </span>
+                                <span className="text-[11px] text-zinc-500 block mt-0.5">Tasa aplicada a ventas</span>
+                            </div>
+
+                            <div className="p-3.5 sm:p-4">
+                                <span className="text-zinc-500 font-medium block">Emisión SUNAT</span>
+                                <span className="text-base font-semibold text-zinc-200 mt-0.5 block">
+                                    {isProduccion ? 'Producción' : 'Pruebas (Beta)'}
+                                </span>
+                                <span className="text-[11px] text-zinc-500 block mt-0.5">
+                                    {isProduccion ? 'Comprobantes oficiales' : 'Modo demostración'}
+                                </span>
+                            </div>
+
+                            <div className="p-3.5 sm:p-4">
+                                <span className="text-zinc-500 font-medium block">Credenciales SOL</span>
+                                <span className="text-base font-semibold text-zinc-200 mt-0.5 block">
+                                    {hasSolUser ? 'Configurado' : 'Pendiente'}
+                                </span>
+                                <span className="text-[11px] text-zinc-500 block mt-0.5">
+                                    {hasSolUser ? 'Usuario SOL activo' : 'Falta registrar usuario'}
+                                </span>
+                            </div>
+
+                            <div className="p-3.5 sm:p-4">
+                                <span className="text-zinc-500 font-medium block">Certificado digital</span>
+                                <span className="text-base font-semibold text-zinc-200 mt-0.5 block">
+                                    {hasCert ? 'Vinculado' : 'No configurado'}
+                                </span>
+                                <span className="text-[11px] text-zinc-500 block mt-0.5">
+                                    Firma electrónica XML
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* 3. Detailed Information Panels */}
+                        <div className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+                            {/* Panel 1: Legal & Fiscal Data */}
+                            <div className="space-y-3.5">
+                                <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200 pb-2 border-b border-zinc-800">
+                                    <DocumentTextIcon className="size-4 text-zinc-400" />
+                                    <span>Identificación fiscal</span>
+                                </div>
+                                <dl className="space-y-2.5 text-xs">
+                                    <div>
+                                        <dt className="text-zinc-500">Razón social</dt>
+                                        <dd className="font-medium text-zinc-200 mt-0.5">
+                                            {item.razonSocial || '-'}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-zinc-500">Nombre comercial</dt>
+                                        <dd className="font-medium text-zinc-200 mt-0.5">
+                                            {item.nombre || '-'}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-zinc-500">RUC</dt>
+                                        <dd className="text-zinc-200 mt-0.5 tabular-nums">
+                                            {item.ruc || '-'}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-zinc-500">Giro comercial / Rubro</dt>
+                                        <dd className="text-zinc-300 mt-0.5">
+                                            {item.rubro || 'Hotelería y Hospedaje'}
+                                        </dd>
+                                    </div>
+                                </dl>
+                            </div>
+
+                            {/* Panel 2: Location & Contact */}
+                            <div className="space-y-3.5">
+                                <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200 pb-2 border-b border-zinc-800">
+                                    <MapPinIcon className="size-4 text-zinc-400" />
+                                    <span>Ubicación y contacto</span>
+                                </div>
+                                <dl className="space-y-2.5 text-xs">
+                                    <div>
+                                        <dt className="text-zinc-500">Dirección fiscal</dt>
+                                        <dd className="text-zinc-200 mt-0.5 leading-relaxed">
+                                            {item.direccion || '-'}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-zinc-500">Ciudad / Ubigeo</dt>
+                                        <dd className="text-zinc-200 mt-0.5">
+                                            {item.ciudad || '-'}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-zinc-500">Teléfono de atención</dt>
+                                        <dd className="text-zinc-200 mt-0.5 tabular-nums">
+                                            {item.telefono || '-'}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-zinc-500">Correo corporativo</dt>
+                                        <dd className="text-zinc-300 mt-0.5 truncate">
+                                            {item.email || '-'}
+                                        </dd>
+                                    </div>
+                                </dl>
+                            </div>
+
+                            {/* Panel 3: Electronic Invoicing & Technical Details */}
+                            <div className="space-y-3.5">
+                                <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200 pb-2 border-b border-zinc-800">
+                                    <ShieldCheckIcon className="size-4 text-zinc-400" />
+                                    <span>Facturación electrónica</span>
+                                </div>
+                                <dl className="space-y-2.5 text-xs">
+                                    <div>
+                                        <dt className="text-zinc-500">Usuario SOL</dt>
+                                        <dd className="text-zinc-200 mt-0.5">
+                                            {hasSolUser ? (
+                                                <span className="text-emerald-400 font-medium">
+                                                    Registrado ({item.usuarioSol})
+                                                </span>
+                                            ) : (
+                                                <span className="text-zinc-500">No configurado</span>
+                                            )}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-zinc-500">Clave SOL</dt>
+                                        <dd className="text-zinc-300 mt-0.5">
+                                            {item.claveSol ? '••••••••••••' : 'No registrada'}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-zinc-500">Notas de crédito SUNAT (API)</dt>
+                                        <dd className="text-zinc-300 mt-0.5">
+                                            {item.clienteId ? (
+                                                <span className="text-emerald-400">Cliente ID vinculado</span>
+                                            ) : (
+                                                <span className="text-zinc-500">Sin credenciales de API</span>
+                                            )}
+                                        </dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-zinc-500">Fecha de alta</dt>
+                                        <dd className="text-zinc-400 mt-0.5 tabular-nums">
+                                            {formattedDate}
+                                        </dd>
+                                    </div>
+                                </dl>
+                            </div>
+                        </div>
+
+                        {/* 4. Footer Note */}
+                        <div className="px-5 py-3 border-t border-zinc-800/80 bg-zinc-900/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-zinc-400">
+                            <span className="inline-flex items-center gap-1.5">
+                                <span className="size-1.5 rounded-full bg-emerald-400" />
+                                Datos sincronizados con el módulo de comprobantes y recepción.
+                            </span>
+                            <Link
+                                href={`/dashboard/empresa/new?id=${item.id}`}
+                                className="text-zinc-300 hover:text-white underline underline-offset-2 transition-colors font-medium"
+                            >
+                                Modificar credenciales
+                            </Link>
+                        </div>
+                    </article>
+                );
+            })}
+        </div>
+    );
+};
+
+export default ListEmpresas;

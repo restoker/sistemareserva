@@ -15,6 +15,8 @@ export interface Empresa {
     color?: string | null;
     rubro?: string | null;
     logo?: string | null;
+    clienteId?: string | null;
+    clienteSecret?: string | null;
     isActive: boolean | null;
     createdAt: Date | null;
 }

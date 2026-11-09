@@ -1,3 +1,5 @@
+'use client';
+
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { empresaStore } from '@/store/empresaStore';
@@ -12,104 +14,100 @@ const ModalDeleteEmpresa = () => {
             if (data) {
                 if (data.ok) {
                     addToast({
-                        title: 'Success',
-                        description: data.msg + ' ✅',
+                        title: 'Éxito',
+                        description: data.msg || 'Empresa eliminada correctamente.',
                         color: 'success',
                     });
                     handleOpen(false);
                     clearEmpresaId();
-                }
-
-                if (!data.ok) {
+                } else {
                     addToast({
                         title: 'Error',
-                        description: data.msg + ' ❌',
+                        description: data.msg || 'No se pudo eliminar la empresa.',
                         color: 'danger',
                     });
                 }
             }
         },
-        onError: (error) => {
+        onError: () => {
             addToast({
                 title: 'Error',
-                description: 'Error al eliminar la categoría ❌',
+                description: 'Ocurrió un error al intentar eliminar la empresa.',
                 color: 'danger',
             });
         },
     });
 
     const handleDelete = () => {
-        // TODO: Implement delete logic
         if (!empresaId) {
             addToast({
                 title: 'Error',
-                description: 'No se encontró la empresa ❌',
+                description: 'No se encontró el identificador de la empresa.',
                 color: 'danger',
             });
             return;
-        };
+        }
         execute({ id: empresaId });
     };
-
 
     return (
         <>
             {status === 'executing' ? (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+                    <div className="size-8 rounded-full border-2 border-zinc-600 border-t-zinc-200 animate-spin" />
                 </div>
             ) : null}
+
             <Dialog
                 open={open}
                 onClose={() => {
                     handleOpen(false);
                     clearEmpresaId();
                 }}
-                className="relative z-30">
+                className="relative z-50"
+            >
                 <DialogBackdrop
                     transition
-                    className="fixed inset-0 bg-zinc-500/5 backdrop-blur-3xl transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in dark:bg-gray-900/50"
+                    className="fixed inset-0 bg-black/75 transition-opacity duration-200 ease-out data-closed:opacity-0"
                 />
 
                 <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-                    <div className="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+                    <div className="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
                         <DialogPanel
                             transition
-                            className="relative transform overflow-hidden rounded-lg bg-white px-4 pt-5 pb-4 text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:my-8 sm:w-full sm:max-w-lg sm:p-6 data-closed:sm:translate-y-0 data-closed:sm:scale-95 dark:bg-gray-800 dark:outline dark:-outline-offset-1 dark:outline-white/10"
+                            className="relative w-full max-w-md transform overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 p-6 text-left transition-[opacity,transform] duration-200 ease-out data-closed:scale-95 data-closed:opacity-0"
                         >
-                            <div className="sm:flex sm:items-start">
-                                <div className="mx-auto flex size-12 shrink-0 items-center justify-center rounded-full bg-red-100 sm:mx-0 sm:size-10 dark:bg-red-500/10">
-                                    <ExclamationTriangleIcon aria-hidden="true" className="size-6 text-red-600 dark:text-red-400" />
+                            <div className="flex items-start gap-4">
+                                <div className="size-10 flex-none rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center">
+                                    <ExclamationTriangleIcon aria-hidden="true" className="size-5" />
                                 </div>
-                                <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
-                                    <DialogTitle as="h3" className="text-base font-semibold text-gray-900 dark:text-white">
+                                <div className="flex-1">
+                                    <DialogTitle as="h3" className="text-base font-semibold text-zinc-100">
                                         Eliminar empresa
                                     </DialogTitle>
-                                    <div className="mt-2">
-                                        <p className="text-sm text-gray-500 dark:text-gray-400">
-                                            Desea eliminar la empresa, una empresa eliminada, no podra ser recuperada, si desea continuar la eliminación presione "eliminar empresa", de lo contrario presione cancelar.
-                                        </p>
-                                    </div>
+                                    <p className="mt-2 text-sm text-zinc-400 leading-relaxed">
+                                        Esta acción dará de baja la empresa seleccionada. Los comprobantes y registros asociados permanecerán en el historial pero la empresa no estará activa para nuevas operaciones.
+                                    </p>
                                 </div>
                             </div>
-                            <div className="mt-5 sm:mt-4 sm:flex sm:flex-row-reverse">
+
+                            <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
                                 <button
                                     type="button"
                                     onClick={() => {
                                         handleOpen(false);
                                         clearEmpresaId();
                                     }}
-                                    className="inline-flex w-full justify-center rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-red-500 sm:ml-3 sm:w-auto dark:bg-red-500 dark:shadow-none dark:hover:bg-red-400"
+                                    className="inline-flex justify-center rounded-lg border border-zinc-700 bg-zinc-800/80 px-3.5 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors cursor-pointer"
                                 >
                                     Cancelar
                                 </button>
                                 <button
                                     type="button"
-                                    data-autofocus
                                     onClick={() => handleDelete()}
-                                    className="mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-xs inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 sm:mt-0 sm:w-auto dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/5 dark:hover:bg-white/20"
+                                    className="inline-flex justify-center rounded-lg bg-rose-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-rose-500 transition-colors cursor-pointer"
                                 >
-                                    Eliminar empresa
+                                    Confirmar eliminación
                                 </button>
                             </div>
                         </DialogPanel>
@@ -117,7 +115,7 @@ const ModalDeleteEmpresa = () => {
                 </div>
             </Dialog>
         </>
-    )
-}
+    );
+};
 
-export default ModalDeleteEmpresa
+export default ModalDeleteEmpresa;

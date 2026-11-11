@@ -1,34 +1,48 @@
 'use client';
 
-import { PhotoIcon, UserCircleIcon } from '@heroicons/react/24/solid';
-import { ChevronDownIcon } from '@heroicons/react/16/solid';
-import { EyeIcon } from '@heroicons/react/20/solid';
-import { useState, useRef, useEffect } from 'react';
-import { EyeSlashIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Controller, useForm } from 'react-hook-form';
 import z from 'zod';
-import { crearEmpresaSchema } from '@/types/crear-empresa-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { addToast } from '@heroui/react';
-import { getRucBusiness } from '@/server/actions/get-info-reservante';
-import clsx from 'clsx';
 import { useAction } from 'next-safe-action/hooks';
+import {
+    ChevronLeftIcon,
+    BuildingOffice2Icon,
+    DocumentTextIcon,
+    ShieldCheckIcon,
+    MagnifyingGlassIcon,
+    EyeIcon,
+    EyeSlashIcon,
+    PhotoIcon,
+    ArrowPathIcon,
+    ChevronDownIcon,
+    TrashIcon,
+    KeyIcon,
+    ArrowUpTrayIcon,
+    CheckIcon,
+} from '@heroicons/react/24/outline';
+import { crearEmpresaSchema } from '@/types/crear-empresa-schema';
 import { crearEmpresaAction } from '@/server/actions/empresa/crear-empresa-action';
-import { useSearchParams } from 'next/navigation';
-import { useRouter } from 'next/navigation';
 import { getEmpresaAction } from '@/server/actions/empresa/get-empresa-action';
-const acceptedImageTypes = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/jpg', 'image/svg+xml'];
+import { getRucBusiness } from '@/server/actions/get-info-reservante';
 
 const FormNewEmpresa = () => {
-    // const inputRef = useRef<HTMLInputElement>(null);
-    const [revealPassword, setRevealPassword] = useState(false);
-    const [revealPasswordCertificadoDigital, setRevealPasswordCertificadoDigital] = useState(false);
-    const [image, setImage] = useState<string | null>(null);
-    const [loading, setLoading] = useState(false);
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const editMode = searchParams.get('id');
 
-    const searchId = useSearchParams();
-    const editMode = searchId.get('id');
+    const [revealPassword, setRevealPassword] = useState(false);
+    const [revealPasswordCertificado, setRevealPasswordCertificado] = useState(false);
+    const [revealClienteSecret, setRevealClienteSecret] = useState(false);
+    const [image, setImage] = useState<string | null>(null);
+    const [certFileName, setCertFileName] = useState<string | null>(null);
+    const [certFileSize, setCertFileSize] = useState<string | null>(null);
+    const [hasExistingCert, setHasExistingCert] = useState(false);
+    const [loadingData, setLoadingData] = useState(false);
+    const [searchingRuc, setSearchingRuc] = useState(false);
 
     const form = useForm<z.input<typeof crearEmpresaSchema>>({
         resolver: zodResolver(crearEmpresaSchema),
@@ -38,18 +52,22 @@ const FormNewEmpresa = () => {
             razonSocial: '',
             direccion: '',
             telefono: '',
-            igv: 0,
+            igv: 18,
             ciudad: '',
             usuarioSol: '',
             claveSol: '',
             passwordCertificadoDigital: '',
+            certificado: undefined,
+            haveCert: false,
+            clienteId: '',
+            clienteSecret: '',
             produccion: 'desarrollo',
             color: '',
-            rubro: '',
+            rubro: 'Hotelería y Hospedaje',
             logo: undefined,
             email: '',
             isActive: true,
-        }
+        },
     });
 
     const { execute, status } = useAction(crearEmpresaAction, {
@@ -57,640 +75,784 @@ const FormNewEmpresa = () => {
             if (data) {
                 if (data.ok) {
                     addToast({
-                        title: 'Exito',
-                        description: data.msg,
+                        title: 'Éxito',
+                        description: data.msg || 'Datos de la empresa guardados correctamente.',
                         color: 'success',
-                    })
+                    });
                     form.reset();
                     setImage(null);
                     router.push('/dashboard/empresa');
                 } else {
                     addToast({
                         title: 'Error',
-                        description: data.msg,
+                        description: data.msg || 'No se pudo guardar la empresa.',
                         color: 'danger',
-                    })
+                    });
                 }
-
             }
         },
-        onError: ({ error }) => {
-            // console.log(error);
+        onError: () => {
             addToast({
                 title: 'Error',
-                description: 'Error al crear la empresa',
+                description: 'Ocurrió un error al procesar la solicitud.',
                 color: 'danger',
-            })
-        }
+            });
+        },
     });
-    // const handleSearchRuc = (ruc: string) => {
-    //     console.log(ruc);
-    // };
 
     const checkEmpresa = async () => {
-        if (editMode) {
-            setLoading(true);
-            const { ok, data: empresa, msg } = await getEmpresaAction(editMode);
-            // console.log(habitacion);
-            setLoading(false);
-            if (!ok) {
-                addToast({
-                    title: 'Error',
-                    description: msg,
-                    timeout: 2000,
-                    shouldShowTimeoutProgress: true,
-                    variant: 'bordered',
-                    color: 'danger',
-                });
-                router.push('/dashboard/empresa');
-                return;
-            }
-            if (empresa) {
-                form.setValue('nombre', empresa.nombre);
-                form.setValue('ciudad', empresa.ciudad);
-                form.setValue('ruc', empresa.ruc);
-                // form.setValue('descripcion', product.descripcion ?? '');
-                form.setValue('razonSocial', empresa.razonSocial);
-                form.setValue('direccion', empresa.direccion);
-                form.setValue('telefono', empresa.telefono);
-                form.setValue('igv', empresa.igv);
-                form.setValue('usuarioSol', empresa.usuarioSol || '');
-                form.setValue('claveSol', empresa.claveSol || '');
-                form.setValue('produccion', empresa.produccion ? 'desarrollo' : 'producción');
-                form.setValue('passwordCertificadoDigital', empresa.passwordCertificadoDigital || '');
-                form.setValue('email', empresa.email);
-                if (empresa.logo) {
-                    setImage(empresa.logo);
-                }
-                // form.setValue('rubro', empresa.rubro || '');
-                // form.setValue('color', empresa.color || '');
-                form.setValue('id', editMode);
-                // form.setValue('logo', empresa.logo);
-                // setGroupSelected(habitacion.amenities);
-            }
+        if (!editMode) return;
+        setLoadingData(true);
+        const { ok, data: empresa, msg } = await getEmpresaAction(editMode);
+        setLoadingData(false);
+
+        if (!ok || !empresa) {
+            addToast({
+                title: 'Error',
+                description: msg || 'No se encontró la empresa solicitada.',
+                color: 'danger',
+            });
+            router.push('/dashboard/empresa');
+            return;
         }
-    }
+
+        form.setValue('id', editMode);
+        form.setValue('nombre', empresa.nombre || '');
+        form.setValue('ciudad', empresa.ciudad || '');
+        form.setValue('ruc', empresa.ruc || '');
+        form.setValue('razonSocial', empresa.razonSocial || '');
+        form.setValue('direccion', empresa.direccion || '');
+        form.setValue('telefono', empresa.telefono || '');
+        form.setValue('igv', typeof empresa.igv === 'number' ? empresa.igv : 18);
+        form.setValue('usuarioSol', empresa.usuarioSol || '');
+        form.setValue('claveSol', empresa.claveSol || '');
+        form.setValue('produccion', empresa.produccion ? 'producción' : 'desarrollo');
+        form.setValue('passwordCertificadoDigital', empresa.passwordCertificadoDigital || '');
+        form.setValue('clienteId', empresa.clienteId || '');
+        form.setValue('clienteSecret', empresa.clienteSecret || '');
+        form.setValue('email', empresa.email || '');
+        form.setValue('rubro', empresa.rubro || 'Hotelería y Hospedaje');
+        if (empresa.haveCert) {
+            setHasExistingCert(true);
+            form.setValue('haveCert', true);
+        }
+        if (empresa.logo) {
+            setImage(empresa.logo);
+        }
+    };
 
     useEffect(() => {
-        if (!editMode) return;
         if (editMode) {
             checkEmpresa();
         }
-    }, [editMode])
+    }, [editMode]);
 
-    const handleSearchRuc = async (numero: string) => {
-        setLoading(true);
-        const response = await getRucBusiness(numero);
-        if (!response) {
-            setLoading(false);
-            return;
-        };
-        setLoading(false);
-        // if (response.ok && response.isDNI) {
-        //     setValue('nombreCompleto', `${response.data.nombres} ${response.data.apellidos}`);
-        // }
-        if (response.ok) {
-            form.setValue('ruc', response.data?.ruc || '');
-            form.setValue('razonSocial', response.data?.name || '');
-            form.setValue('direccion', response.data?.address || '');
-        } else {
+    const handleSearchRuc = async () => {
+        const rucValue = form.watch('ruc')?.trim();
+        if (!rucValue || rucValue.length !== 11) {
             addToast({
-                title: 'Error',
-                description: 'No se pudo obtener la información del RUC, intente de nuevo',
+                title: 'Validación de RUC',
+                description: 'Ingrese los 11 dígitos numéricos del RUC antes de consultar.',
+                color: 'warning',
+            });
+            return;
+        }
+
+        setSearchingRuc(true);
+        try {
+            const response = await getRucBusiness(rucValue);
+            setSearchingRuc(false);
+
+            if (response && response.ok && response.data) {
+                if (response.data.name) {
+                    form.setValue('razonSocial', response.data.name);
+                    if (!form.getValues('nombre')) {
+                        form.setValue('nombre', response.data.name);
+                    }
+                }
+                if (response.data.address) {
+                    form.setValue('direccion', response.data.address);
+                }
+                addToast({
+                    title: 'Consulta SUNAT exitosa',
+                    description: 'Razón social y dirección fiscal cargadas automáticamente.',
+                    color: 'success',
+                });
+            } else {
+                addToast({
+                    title: 'No encontrado',
+                    description: response?.msg || 'No se obtuvo información tributaria para este RUC.',
+                    color: 'danger',
+                });
+            }
+        } catch {
+            setSearchingRuc(false);
+            addToast({
+                title: 'Error de conexión',
+                description: 'No se pudo conectar con el servicio de consulta SUNAT.',
                 color: 'danger',
             });
         }
     };
 
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        if (file.size > 1024 * 1024) {
+            addToast({
+                title: 'Archivo demasiado grande',
+                description: 'El logo no debe superar 1MB.',
+                color: 'warning',
+            });
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const result = event.target?.result;
+            if (result) {
+                setImage(result.toString());
+            }
+        };
+        reader.readAsDataURL(file);
+    };
+
+    const handleCertFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        if (!file.name.toLowerCase().endsWith('.pem')) {
+            addToast({
+                title: 'Formato no compatible',
+                description: 'El certificado debe ser un archivo con extensión .pem',
+                color: 'warning',
+            });
+            e.target.value = '';
+            form.setValue('certificado', undefined);
+            return;
+        }
+
+        if (file.size > 2 * 1024 * 1024) {
+            addToast({
+                title: 'Archivo demasiado grande',
+                description: 'El certificado no debe superar los 2MB.',
+                color: 'warning',
+            });
+            e.target.value = '';
+            form.setValue('certificado', undefined);
+            return;
+        }
+
+        setCertFileName(file.name);
+        setCertFileSize(`${(file.size / 1024).toFixed(1)} KB`);
+        form.setValue('certificado', file);
+        form.setValue('haveCert', true);
+    };
+
+    const handleRemoveCert = () => {
+        setCertFileName(null);
+        setCertFileSize(null);
+        form.setValue('certificado', undefined);
+        const certInput = document.getElementById('cert-input') as HTMLInputElement | null;
+        if (certInput) certInput.value = '';
+    };
+
     const onSubmit = (data: z.input<typeof crearEmpresaSchema>) => {
-        // if (image) {
-        //     // console.log(image.includes('image/svg+xml'));
-        //     for (const type of acceptedImageTypes) {
-        //         if (image.includes(type)) {
-        //             const blob = new Blob([image], { type });
-        //             const file = new File([blob], `${crypto.randomUUID()}.${type.split('/')[1]}`, { type });
-        //             data.logo = file;
-        //         }
-        //     }
-        // }
-        // console.log(data);
         execute(data);
     };
 
+    const isSubmitting = status === 'executing' || form.formState.isSubmitting;
+
     return (
-        <>
-            {
-                status === 'executing'
-                    ||
-                    loading
-                    ?
-                    (
-                        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-lime-500"></div>
-                        </div>
-                    )
-                    :
-                    null
-            }
-            <form className='max-w-4xl mx-auto' onSubmit={form.handleSubmit(onSubmit)}>
-                <div className="space-y-12">
-                    <div className="border-gray-900/10 dark:border-white/10">
-                        <h2 className="text-lg/7 font-semibold text-gray-900 dark:text-white py-2">Datos de la empresa</h2>
-                        <p className="mt-1 text-sm/6 text-gray-600 dark:text-gray-400">
-                            Agrega o modifica la información de tu empresa.
-                        </p>
-                        <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-6">
-                            <div className="col-span-full">
-                                <label htmlFor="logo" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                    Logo
-                                </label>
-                                <div className="mt-2 flex justify-center rounded-lg border border-dashed border-gray-900/25 px-6 py-10 dark:border-white/25">
-                                    <div className="text-center">
-                                        {image ? <img
-                                            id="logo"
-                                            className="mx-auto size-28 rounded-md"
-                                            src={image}
-                                            alt=""
-                                        /> : <PhotoIcon
-                                            aria-hidden="true"
-                                            className="mx-auto size-12 text-gray-300 dark:text-gray-600"
-                                        />}
+        <div className="w-full max-w-4xl mx-auto space-y-6">
+            {/* Loading Overlay */}
+            {loadingData && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+                    <div className="size-8 rounded-full border-2 border-zinc-600 border-t-zinc-200 animate-spin" />
+                </div>
+            )}
 
-                                        <div className="mt-4 flex text-sm/6 text-gray-600 dark:text-gray-400">
-                                            <label
-                                                htmlFor="file-upload"
-                                                className="relative cursor-pointer rounded-md bg-transparent font-semibold text-lime-600 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-lime-600 hover:text-lime-500 dark:text-lime-400 dark:focus-within:outline-lime-500 dark:hover:text-lime-300"
-                                            >
-                                                <span>Upload a file</span>
-                                                <input
-                                                    {...form.register('logo')}
-                                                    // ref={inputRef}
-                                                    id="file-upload"
-                                                    name="logo"
-                                                    type="file"
-                                                    className="sr-only"
-                                                    accept='image/png, image/jpeg, image/gif, image/webp, image/jpg, image/svg+xml'
-                                                    onChange={(e) => {
-                                                        const file = e.target.files?.[0];
-                                                        if (file) {
-                                                            const reader = new FileReader();
-                                                            reader.onload = (e) => {
-                                                                const result = e.target?.result;
-                                                                if (result) {
-                                                                    setImage(result.toString());
-                                                                }
-                                                            };
-                                                            reader.readAsDataURL(file);
-                                                            // form.setValue('logo', file);
-                                                        }
-                                                    }}
-                                                />
-                                            </label>
-                                            <p className="pl-1">or drag and drop</p>
-                                        </div>
-                                        <p className="text-xs/5 text-gray-600 dark:text-gray-400">PNG, JPG, GIF up to 10MB</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+            {/* Back link & Page Title */}
+            <div>
+                <Link
+                    href="/dashboard/empresa"
+                    className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-200 transition-colors mb-3"
+                >
+                    <ChevronLeftIcon className="size-3.5" />
+                    Volver a datos de empresa
+                </Link>
+                <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
+                    {editMode ? 'Editar Datos de Empresa' : 'Registrar Nueva Empresa'}
+                </h1>
+                <p className="mt-1 text-sm text-zinc-400">
+                    {editMode
+                        ? 'Modifique la información tributaria, datos de contacto y credenciales de facturación electrónica.'
+                        : 'Complete los datos fiscales y credenciales requeridas para emitir comprobantes de pago autorizados por SUNAT.'}
+                </p>
+            </div>
+
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                {/* 1. Panel: Identificación y Marca */}
+                <section className="rounded-xl border border-zinc-800 bg-zinc-950 p-5 sm:p-6 space-y-5">
+                    <div className="flex items-center gap-2 pb-3 border-b border-zinc-800/80">
+                        <BuildingOffice2Icon className="size-4 text-zinc-400" />
+                        <h2 className="text-sm font-semibold text-zinc-100">
+                            Identificación y Marca
+                        </h2>
                     </div>
 
-                    <div className="border-b border-gray-900/10 pb-12 dark:border-white/10">
-                        {/* <h2 className="text-base/7 font-semibold text-gray-900 dark:text-white">Informacion Personal</h2> */}
-                        {/* <p className="mt-1 text-sm/6 text-gray-600 dark:text-gray-400">
-                            Use a permanent address where you can receive mail.
-                        </p> */}
-                        <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
-
-                            <Controller
-                                control={form.control}
-                                name='nombre'
-                                render={({ field: { value, onChange } }) => {
-                                    return (
-                                        <div className="sm:col-span-4">
-                                            <label htmlFor="nombre" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                                Nombre
-                                            </label>
-                                            <div className="mt-2">
-                                                <input
-                                                    value={value}
-                                                    onChange={onChange}
-                                                    id="nombre"
-                                                    name="nombre"
-                                                    type="text"
-                                                    autoComplete="given-name"
-                                                    className="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:focus:outline-lime-500"
-                                                />
-                                            </div>
-                                            {form.formState.errors.nombre && <p className="text-red-500">{form.formState.errors.nombre.message}</p>}
-                                        </div>
-                                    )
-                                }}
-                            />
-                            {/* <div className="sm:col-span-3">
-                                <label htmlFor="last-name" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                    Last name
-                                </label>
-                                <div className="mt-2">
-                                    <input
-                                        id="last-name"
-                                        name="last-name"
-                                        type="text"
-                                        autoComplete="family-name"
-                                        className="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:focus:outline-lime-500"
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {/* Logo Upload Box */}
+                        <div className="sm:col-span-2 flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-lg border border-zinc-800 bg-zinc-900/40">
+                            <div className="size-20 rounded-lg border border-zinc-700/80 bg-zinc-900 flex items-center justify-center overflow-hidden flex-none">
+                                {image ? (
+                                    <img
+                                        src={image}
+                                        alt="Vista previa del logo"
+                                        className="size-full object-contain p-1"
                                     />
-                                </div>
-                            </div> */}
+                                ) : (
+                                    <PhotoIcon className="size-8 text-zinc-600" />
+                                )}
+                            </div>
 
-                            <Controller
-                                control={form.control}
-                                name='ruc'
-                                render={({ field: { value, onChange } }) => {
-                                    return (
-                                        <div className="sm:col-span-4">
-                                            <label htmlFor="ruc" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                                RUC <span className="text-lime-400">(Al buscar el RUC se validara que la empresa exista)</span>
-                                            </label>
-                                            <div className="mt-2 relative">
-                                                <input
-                                                    value={value}
-                                                    onChange={onChange}
-                                                    id="ruc"
-                                                    name="ruc"
-                                                    type="text"
-                                                    autoComplete="tel"
-                                                    className="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:focus:outline-lime-500"
-                                                />
-                                                <MagnifyingGlassIcon
-                                                    onClick={() => {
-                                                        if (form.watch('ruc').length !== 11) {
-                                                            addToast({
-                                                                title: 'Error',
-                                                                description: 'El RUC debe tener 11 caracteres',
-                                                                color: 'danger',
-                                                            });
-                                                            return;
-                                                        }
-                                                        handleSearchRuc(form.watch('ruc'));
-                                                    }}
-                                                    className="absolute right-3 top-1/2 -translate-y-1/2 z-10 size-5 text-gray-300 cursor-pointer hover:text-gray-200"
-                                                />
-                                            </div>
-                                            {form.formState.errors.ruc && <p className="text-red-500">{form.formState.errors.ruc.message}</p>}
-                                        </div>
-                                    )
-                                }}
+                            <div className="flex-1 space-y-1.5">
+                                <span className="block text-xs font-medium text-zinc-200">
+                                    Logo del establecimiento
+                                </span>
+                                <span className="block text-xs text-zinc-400">
+                                    Aparece en comprobantes de pago, tickets y la cabecera del sistema. PNG, JPG o SVG hasta 1MB.
+                                </span>
 
-                            />
-
-                            <Controller
-                                control={form.control}
-                                name='razonSocial'
-                                render={({ field: { value, onChange } }) => {
-                                    return (
-                                        <div className="sm:col-span-4">
-                                            <label htmlFor="razonSocial" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                                Razon Social
-                                            </label>
-                                            <div className="mt-2">
-                                                <input
-                                                    value={value}
-                                                    onChange={onChange}
-                                                    id="razonSocial"
-                                                    name="razonSocial"
-                                                    type="text"
-                                                    className="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:focus:outline-lime-500"
-                                                />
-                                            </div>
-                                            {form.formState.errors.razonSocial && <p className="text-red-500">{form.formState.errors.razonSocial.message}</p>}
-                                        </div>
-                                    )
-                                }}
-                            />
-
-                            <Controller
-                                control={form.control}
-                                name='email'
-                                render={({ field: { value, onChange } }) => {
-                                    return (
-                                        <div className="sm:col-span-4">
-                                            <label htmlFor="email" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                                Email
-                                            </label>
-                                            <div className="mt-2">
-                                                <input
-                                                    value={value}
-                                                    onChange={onChange}
-                                                    id="email"
-                                                    name="email"
-                                                    type="email"
-                                                    autoComplete="email"
-                                                    className="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:focus:outline-lime-500"
-                                                />
-                                            </div>
-                                            {form.formState.errors.email && <p className="text-red-500">{form.formState.errors.email.message}</p>}
-                                        </div>
-                                    )
-                                }}
-                            />
-
-                            <Controller
-                                control={form.control}
-                                name='telefono'
-                                render={({ field: { value, onChange } }) => {
-                                    return (
-                                        <div className="sm:col-span-4">
-                                            <label htmlFor="telefono" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                                Teléfono
-                                            </label>
-                                            <div className="mt-2">
-                                                <input
-                                                    value={value}
-                                                    onChange={onChange}
-                                                    id="telefono"
-                                                    name="telefono"
-                                                    type="text"
-                                                    autoComplete="tel"
-                                                    className="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:focus:outline-lime-500"
-                                                />
-                                            </div>
-                                            {form.formState.errors.telefono && <p className="text-red-500">{form.formState.errors.telefono.message}</p>}
-                                        </div>
-                                    )
-                                }}
-                            />
-
-                            <Controller
-                                control={form.control}
-                                name='direccion'
-                                render={({ field: { value, onChange } }) => {
-                                    return (
-                                        <div className="sm:col-span-4">
-                                            <label htmlFor="direccion" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                                Dirección
-                                            </label>
-                                            <div className="mt-2">
-                                                <input
-                                                    value={value}
-                                                    onChange={onChange}
-                                                    id="direccion"
-                                                    name="direccion"
-                                                    type="text"
-                                                    autoComplete="street-address"
-                                                    className="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:focus:outline-lime-500"
-                                                />
-                                            </div>
-                                            {form.formState.errors.direccion && <p className="text-red-500">{form.formState.errors.direccion.message}</p>}
-                                        </div>
-                                    )
-                                }}
-                            />
-
-                            {/* <div className="sm:col-span-4">
-                                <label htmlFor="country" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                    Llevar a producción
-                                </label>
-                                <div className="mt-2 grid grid-cols-1">
-                                    <select
-                                        id="country"
-                                        name="country"
-                                        autoComplete="country-name"
-                                        className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-1.5 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:*:bg-gray-800 dark:focus:outline-lime-500"
+                                <div className="flex items-center gap-2 pt-1">
+                                    <label
+                                        htmlFor="logo-input"
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700 hover:text-white transition-colors cursor-pointer"
                                     >
-                                        <option>Producción</option>
-                                        <option>Desarrollo</option>
-                                    </select>
-                                    <ChevronDownIcon
-                                        aria-hidden="true"
-                                        className="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end text-gray-500 sm:size-4 dark:text-gray-400"
-                                    />
+                                        <span>{image ? 'Cambiar imagen' : 'Seleccionar archivo'}</span>
+                                        <input
+                                            {...form.register('logo')}
+                                            id="logo-input"
+                                            name="logo"
+                                            type="file"
+                                            className="sr-only"
+                                            accept="image/png, image/jpeg, image/gif, image/webp, image/jpg, image/svg+xml"
+                                            onChange={handleFileChange}
+                                        />
+                                    </label>
+
+                                    {image && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setImage(null);
+                                                form.setValue('logo', undefined);
+                                            }}
+                                            className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:text-rose-400 transition-colors cursor-pointer"
+                                        >
+                                            <TrashIcon className="size-3.5" />
+                                            Remover
+                                        </button>
+                                    )}
                                 </div>
-                            </div> */}
-
-                            <Controller
-                                control={form.control}
-                                name='ciudad'
-                                render={({ field: { value, onChange } }) => {
-                                    return (
-                                        <div className="sm:col-span-2 sm:col-start-1">
-                                            <label htmlFor="ciudad" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                                Ciudad
-                                            </label>
-                                            <div className="mt-2">
-                                                <input
-                                                    value={value}
-                                                    onChange={onChange}
-                                                    id="ciudad"
-                                                    name="ciudad"
-                                                    type="text"
-                                                    autoComplete="address-level2"
-                                                    className="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:focus:outline-lime-500"
-                                                />
-                                            </div>
-                                            {form.formState.errors.ciudad && <p className="text-red-500">{form.formState.errors.ciudad.message}</p>}
-                                        </div>
-                                    )
-                                }}
-                            />
-
-                            <Controller
-                                control={form.control}
-                                name='igv'
-                                render={({ field: { value, onChange } }) => {
-                                    return (
-                                        <div className="sm:col-span-2 sm:col-start-1">
-                                            <label htmlFor="igv" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                                Inpuesto <span className='text-lime-400'>(usar coma(,) para decimales)</span>
-                                            </label>
-                                            <div className="mt-2 flex gap-2 items-center">
-                                                <span className="text-sm/6 text-gray-200 dark:text-gray-100">%</span>
-                                                <input
-                                                    value={value}
-                                                    onChange={(e) => onChange(Number(e.target.value))}
-                                                    id="igv"
-                                                    name="igv"
-                                                    type="number"
-                                                    step={"0.1"}
-                                                    min={0}
-                                                    autoComplete="address-level2"
-                                                    className="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:focus:outline-lime-500"
-                                                />
-                                            </div>
-                                            {form.formState.errors.igv && <p className="text-red-500">{form.formState.errors.igv.message}</p>}
-                                        </div>
-                                    )
-                                }}
-                            />
-                        </div>
-                    </div>
-
-                    <div className="border-b border-gray-900/10 pb-12 dark:border-white/10">
-                        <h2 className="text-lg/7 font-semibold text-gray-900 dark:text-white">Facturación <span className="text-red-400">(Opcional)</span> </h2>
-                        <p className="mt-1 text-sm/6 text-gray-600 dark:text-gray-300">
-                            Ingrese los datos de facturación. <span className="text-red-400"> (Si no tiene datos de facturación, puede dejar los campos en blanco)</span>
-                        </p>
-
-                        <div className="mt-10 space-y-10">
-                            <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
-                                <Controller
-                                    control={form.control}
-                                    name='usuarioSol'
-                                    render={({ field: { value, onChange } }) => {
-                                        return (
-                                            <div className="sm:col-span-4">
-                                                <label htmlFor="usuarioSol" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                                    Usuario SOL
-                                                </label>
-                                                <div className="mt-2">
-                                                    <input
-                                                        value={value}
-                                                        onChange={onChange}
-                                                        id="usuarioSol"
-                                                        name="usuarioSol"
-                                                        type="text"
-                                                        className="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:focus:outline-lime-500"
-                                                    />
-                                                </div>
-                                                {form.formState.errors.usuarioSol && <p className="text-red-500">{form.formState.errors.usuarioSol.message}</p>}
-                                            </div>
-                                        )
-                                    }}
-                                />
-
-                                <Controller
-                                    control={form.control}
-                                    name='claveSol'
-                                    render={({ field: { value, onChange } }) => {
-                                        return (
-                                            <div className="sm:col-span-4">
-                                                <label htmlFor="claveSol" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                                    Clave SOL
-                                                </label>
-                                                <div className="mt-2 relative z-10">
-                                                    <input
-                                                        value={value}
-                                                        onChange={onChange}
-                                                        id="claveSol"
-                                                        name="claveSol"
-                                                        type={revealPassword ? "text" : "password"}
-                                                        className="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:focus:outline-lime-500 relative"
-                                                    />
-                                                    {revealPassword
-                                                        ?
-                                                        <EyeSlashIcon
-                                                            className="absolute right-3 top-1/2 -translate-y-1/2 size-6 text-white cursor-pointer z-10"
-                                                            onClick={() => setRevealPassword((state) => !state)}
-                                                        />
-                                                        :
-                                                        <EyeIcon
-                                                            className="absolute right-3 top-1/2 -translate-y-1/2 size-6 text-white cursor-pointer z-10"
-                                                            onClick={() => setRevealPassword((state) => !state)}
-
-                                                        />
-                                                    }
-                                                </div>
-                                                {form.formState.errors.claveSol && <p className="text-red-500">{form.formState.errors.claveSol.message}</p>}
-                                            </div>
-                                        )
-                                    }}
-                                />
-
-                                <Controller
-                                    control={form.control}
-                                    name='passwordCertificadoDigital'
-                                    render={({ field: { value, onChange } }) => {
-                                        return (
-                                            <div className="sm:col-span-4">
-                                                <label htmlFor="passwordCertificadoDigital" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                                    Password certificado digital
-                                                </label>
-                                                <div className="mt-2 relative z-10">
-                                                    <input
-                                                        value={value}
-                                                        onChange={onChange}
-                                                        id="passwordCertificadoDigital"
-                                                        name="passwordCertificadoDigital"
-                                                        type={revealPasswordCertificadoDigital ? "text" : "password"}
-                                                        className="block w-full rounded-md bg-white px-3 py-1.5 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:placeholder:text-gray-500 dark:focus:outline-lime-500 relative"
-                                                    />
-                                                    {revealPasswordCertificadoDigital
-                                                        ?
-                                                        <EyeSlashIcon
-                                                            className="absolute right-3 top-1/2 -translate-y-1/2 size-6 text-white cursor-pointer z-10"
-                                                            onClick={() => setRevealPasswordCertificadoDigital((state) => !state)}
-                                                        />
-                                                        :
-                                                        <EyeIcon
-                                                            className="absolute right-3 top-1/2 -translate-y-1/2 size-6 text-white cursor-pointer z-10"
-                                                            onClick={() => setRevealPasswordCertificadoDigital((state) => !state)}
-
-                                                        />
-                                                    }
-                                                </div>
-                                                {form.formState.errors.passwordCertificadoDigital && <p className="text-red-500">{form.formState.errors.passwordCertificadoDigital.message}</p>}
-                                            </div>
-                                        )
-                                    }}
-                                />
-
-                                <Controller
-                                    control={form.control}
-                                    name='produccion'
-                                    render={({ field: { value, onChange } }) => {
-                                        return (
-                                            <div className="sm:col-span-4">
-                                                <label htmlFor="produccion" className="block text-sm/6 font-medium text-gray-900 dark:text-white">
-                                                    Llevar a producción
-                                                </label>
-                                                <div className="mt-2 grid grid-cols-1">
-                                                    <select
-                                                        value={value}
-                                                        onChange={onChange}
-                                                        id="produccion"
-                                                        name="produccion"
-                                                        autoComplete="produccion-name"
-                                                        className="col-start-1 row-start-1 w-full appearance-none rounded-md bg-white py-1.5 pr-8 pl-3 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-lime-600 sm:text-sm/6 dark:bg-white/5 dark:text-white dark:outline-white/10 dark:*:bg-gray-800 dark:focus:outline-lime-500"
-                                                    >
-                                                        <option value="" disabled>Seleccione una opción</option>
-                                                        <option value="desarrollo">Desarrollo</option>
-                                                        <option value="produccion">Producción</option>
-                                                    </select>
-                                                    <ChevronDownIcon
-                                                        aria-hidden="true"
-                                                        className="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end text-gray-500 sm:size-4 dark:text-gray-400"
-                                                    />
-                                                </div>
-                                                {form.formState.errors.produccion && <p className="text-red-500">{form.formState.errors.produccion.message}</p>}
-                                            </div>
-                                        )
-                                    }}
-                                />
                             </div>
                         </div>
-                    </div>
-                </div >
 
-                <div className="mt-6 flex items-center justify-end gap-x-6">
+                        {/* Nombre Comercial */}
+                        <div>
+                            <label htmlFor="nombre" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Nombre comercial <span className="text-rose-400">*</span>
+                            </label>
+                            <input
+                                {...form.register('nombre')}
+                                id="nombre"
+                                type="text"
+                                placeholder="Ej. Hotel Sol del Oriente"
+                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                            />
+                            {form.formState.errors.nombre && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.nombre.message}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Rubro / Giro comercial */}
+                        <div>
+                            <label htmlFor="rubro" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Giro o rubro comercial
+                            </label>
+                            <input
+                                {...form.register('rubro')}
+                                id="rubro"
+                                type="text"
+                                placeholder="Ej. Hotelería y Hospedaje"
+                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                            />
+                            {form.formState.errors.rubro && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.rubro.message}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                </section>
+
+                {/* 2. Panel: Datos Fiscales y Contacto (SUNAT) */}
+                <section className="rounded-xl border border-zinc-800 bg-zinc-950 p-5 sm:p-6 space-y-5">
+                    <div className="flex items-center gap-2 pb-3 border-b border-zinc-800/80">
+                        <DocumentTextIcon className="size-4 text-zinc-400" />
+                        <h2 className="text-sm font-semibold text-zinc-100">
+                            Datos Fiscales y Ubicación
+                        </h2>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {/* RUC con búsqueda automática SUNAT */}
+                        <div className="sm:col-span-2">
+                            <label htmlFor="ruc" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                RUC (11 dígitos) <span className="text-rose-400">*</span>
+                            </label>
+                            <div className="flex items-stretch">
+                                <input
+                                    {...form.register('ruc')}
+                                    id="ruc"
+                                    type="text"
+                                    maxLength={11}
+                                    placeholder="20XXXXXXXXX"
+                                    className="h-10 flex-1 rounded-l-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors tabular-nums"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={handleSearchRuc}
+                                    disabled={searchingRuc}
+                                    className="h-10 inline-flex items-center gap-1.5 rounded-r-lg border border-l-0 border-zinc-700 bg-zinc-800 px-3.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700 hover:text-white transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                                >
+                                    {searchingRuc ? (
+                                        <>
+                                            <ArrowPathIcon className="size-3.5 animate-spin text-zinc-300" />
+                                            <span>Consultando...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <MagnifyingGlassIcon className="size-3.5 text-zinc-400" />
+                                            <span>Consultar SUNAT</span>
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                            <span className="block mt-1 text-[11px] text-zinc-500">
+                                Al presionar consultar se completarán automáticamente la razón social y dirección fiscal registradas.
+                            </span>
+                            {form.formState.errors.ruc && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.ruc.message}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Razón Social */}
+                        <div className="sm:col-span-2">
+                            <label htmlFor="razonSocial" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Razón social <span className="text-rose-400">*</span>
+                            </label>
+                            <input
+                                {...form.register('razonSocial')}
+                                id="razonSocial"
+                                type="text"
+                                placeholder="Denominación legal según SUNAT"
+                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                            />
+                            {form.formState.errors.razonSocial && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.razonSocial.message}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Dirección Fiscal */}
+                        <div className="sm:col-span-2">
+                            <label htmlFor="direccion" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Dirección fiscal <span className="text-rose-400">*</span>
+                            </label>
+                            <input
+                                {...form.register('direccion')}
+                                id="direccion"
+                                type="text"
+                                placeholder="Av. Principal Nro 123, Distrito"
+                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                            />
+                            {form.formState.errors.direccion && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.direccion.message}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Ciudad / Región */}
+                        <div>
+                            <label htmlFor="ciudad" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Ciudad / Región <span className="text-rose-400">*</span>
+                            </label>
+                            <input
+                                {...form.register('ciudad')}
+                                id="ciudad"
+                                type="text"
+                                placeholder="Ej. Tarapoto"
+                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                            />
+                            {form.formState.errors.ciudad && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.ciudad.message}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Teléfono */}
+                        <div>
+                            <label htmlFor="telefono" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Teléfono de contacto <span className="text-rose-400">*</span>
+                            </label>
+                            <input
+                                {...form.register('telefono')}
+                                id="telefono"
+                                type="text"
+                                placeholder="Ej. 942 555 123"
+                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors tabular-nums"
+                            />
+                            {form.formState.errors.telefono && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.telefono.message}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Correo Electrónico */}
+                        <div>
+                            <label htmlFor="email" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Correo electrónico de facturación
+                            </label>
+                            <input
+                                {...form.register('email')}
+                                id="email"
+                                type="email"
+                                placeholder="facturacion@hoteldemo.com"
+                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                            />
+                            {form.formState.errors.email && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.email.message}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Tasa IGV */}
+                        <div>
+                            <label htmlFor="igv" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Tasa IGV aplicable (%) <span className="text-rose-400">*</span>
+                            </label>
+                            <Controller
+                                control={form.control}
+                                name="igv"
+                                render={({ field: { value, onChange } }) => (
+                                    <div className="relative">
+                                        <input
+                                            value={value}
+                                            onChange={(e) => onChange(Number(e.target.value))}
+                                            id="igv"
+                                            type="number"
+                                            step="0.1"
+                                            min={0}
+                                            placeholder="18"
+                                            className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 pr-8 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors tabular-nums"
+                                        />
+                                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-500 pointer-events-none">
+                                            %
+                                        </span>
+                                    </div>
+                                )}
+                            />
+                            {form.formState.errors.igv && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.igv.message}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                </section>
+
+                {/* 3. Panel: Facturación Electrónica SUNAT */}
+                <section className="rounded-xl border border-zinc-800 bg-zinc-950 p-5 sm:p-6 space-y-5">
+                    <div className="flex items-center gap-2 pb-3 border-b border-zinc-800/80">
+                        <ShieldCheckIcon className="size-4 text-zinc-400" />
+                        <div>
+                            <h2 className="text-sm font-semibold text-zinc-100">
+                                Facturación Electrónica SUNAT
+                            </h2>
+                            <span className="text-xs text-zinc-500">
+                                Opcional: Complete estos datos para habilitar el envío automático de XML a SUNAT.
+                            </span>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {/* Entorno de Producción */}
+                        <div className="sm:col-span-2">
+                            <label htmlFor="produccion" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Entorno de emisión
+                            </label>
+                            <div className="relative">
+                                <select
+                                    {...form.register('produccion')}
+                                    id="produccion"
+                                    className="h-10 w-full appearance-none rounded-lg border border-zinc-700 bg-zinc-900 px-3 pr-9 py-2 text-sm text-zinc-100 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors cursor-pointer"
+                                >
+                                    <option value="desarrollo">Desarrollo / Pruebas (Beta - Sin validez tributaria)</option>
+                                    <option value="producción">Producción (Comprobantes oficiales autorizados por SUNAT)</option>
+                                </select>
+                                <ChevronDownIcon className="size-4 text-zinc-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            </div>
+                        </div>
+
+                        {/* Usuario SOL */}
+                        <div>
+                            <label htmlFor="usuarioSol" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Usuario SOL secundario
+                            </label>
+                            <input
+                                {...form.register('usuarioSol')}
+                                id="usuarioSol"
+                                type="text"
+                                placeholder="MODDATOS"
+                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                            />
+                            {form.formState.errors.usuarioSol && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.usuarioSol.message}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Clave SOL */}
+                        <div>
+                            <label htmlFor="claveSol" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Clave SOL
+                            </label>
+                            <div className="relative">
+                                <input
+                                    {...form.register('claveSol')}
+                                    id="claveSol"
+                                    type={revealPassword ? 'text' : 'password'}
+                                    placeholder="••••••••••••"
+                                    className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 pr-10 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setRevealPassword(!revealPassword)}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+                                    title={revealPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                                >
+                                    {revealPassword ? (
+                                        <EyeSlashIcon className="size-4" />
+                                    ) : (
+                                        <EyeIcon className="size-4" />
+                                    )}
+                                </button>
+                            </div>
+                            {form.formState.errors.claveSol && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.claveSol.message}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Certificado Digital .PEM */}
+                        <div className="sm:col-span-2 p-4 rounded-lg border border-zinc-800 bg-zinc-900/40 space-y-3">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                    <KeyIcon className="size-4 text-zinc-400" />
+                                    <span className="text-xs font-semibold text-zinc-200">
+                                        Certificado Digital (.pem)
+                                    </span>
+                                </div>
+                                {certFileName ? (
+                                    <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-emerald-950/60 text-emerald-300 border border-emerald-800/60">
+                                        <CheckIcon className="size-3.5" />
+                                        Archivo .pem seleccionado
+                                    </span>
+                                ) : hasExistingCert ? (
+                                    <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-zinc-800 text-zinc-300 border border-zinc-700/60">
+                                        <CheckIcon className="size-3.5 text-emerald-400" />
+                                        Certificado activo en sistema
+                                    </span>
+                                ) : (
+                                    <span className="text-[11px] text-zinc-500">
+                                        Requerido para firma XML en API externa
+                                    </span>
+                                )}
+                            </div>
+
+                            <p className="text-xs text-zinc-400 leading-relaxed">
+                                Suba el certificado digital con extensión <span className="text-zinc-200 font-medium">.pem</span>. Este archivo será enviado a la API externa para autorizar y firmar los comprobantes electrónicos.
+                            </p>
+
+                            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                                <label
+                                    htmlFor="cert-input"
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700 hover:text-white transition-colors cursor-pointer"
+                                >
+                                    <ArrowUpTrayIcon className="size-3.5 text-zinc-400" />
+                                    <span>{certFileName ? 'Cambiar archivo .pem' : 'Seleccionar archivo .pem'}</span>
+                                    <input
+                                        {...form.register('certificado')}
+                                        id="cert-input"
+                                        name="certificado"
+                                        type="file"
+                                        accept=".pem"
+                                        className="sr-only"
+                                        onChange={handleCertFileChange}
+                                    />
+                                </label>
+
+                                {certFileName && (
+                                    <div className="flex items-center gap-2 rounded-lg bg-zinc-800/80 border border-zinc-700/60 px-2.5 py-1 text-xs text-zinc-300">
+                                        <span className="font-medium truncate max-w-xs">{certFileName}</span>
+                                        <span className="text-zinc-500 text-[11px] tabular-nums">({certFileSize})</span>
+                                        <button
+                                            type="button"
+                                            onClick={handleRemoveCert}
+                                            className="text-zinc-400 hover:text-rose-400 transition-colors p-0.5 cursor-pointer ml-1"
+                                            title="Remover archivo seleccionado"
+                                        >
+                                            <TrashIcon className="size-3.5" />
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Contraseña del Certificado Digital */}
+                        <div className="sm:col-span-2">
+                            <label htmlFor="passwordCertificadoDigital" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Contraseña del Certificado Digital
+                            </label>
+                            <div className="relative">
+                                <input
+                                    {...form.register('passwordCertificadoDigital')}
+                                    id="passwordCertificadoDigital"
+                                    type={revealPasswordCertificado ? 'text' : 'password'}
+                                    placeholder="••••••••••••"
+                                    className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 pr-10 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setRevealPasswordCertificado(!revealPasswordCertificado)}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+                                    title={revealPasswordCertificado ? 'Ocultar contraseña' : 'Ver contraseña'}
+                                >
+                                    {revealPasswordCertificado ? (
+                                        <EyeSlashIcon className="size-4" />
+                                    ) : (
+                                        <EyeIcon className="size-4" />
+                                    )}
+                                </button>
+                            </div>
+                            <span className="block mt-1 text-[11px] text-zinc-500">
+                                Contraseña utilizada para firmar digitalmente los documentos electrónicos XML.
+                            </span>
+                            {form.formState.errors.passwordCertificadoDigital && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.passwordCertificadoDigital.message}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Credenciales API para Notas de Crédito */}
+                        <div className="sm:col-span-2 pt-3 border-t border-zinc-800/80">
+                            <span className="block text-xs font-semibold text-zinc-200">
+                                Credenciales API para Notas de Crédito (Opcional)
+                            </span>
+                            <span className="block text-[11px] text-zinc-500 mt-0.5">
+                                Proporcionadas por SUNAT en el menú de Servicios al Contribuyente para anulación y modificación de comprobantes.
+                            </span>
+                        </div>
+
+                        {/* Client ID */}
+                        <div>
+                            <label htmlFor="clienteId" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Client ID
+                            </label>
+                            <input
+                                {...form.register('clienteId')}
+                                id="clienteId"
+                                type="text"
+                                placeholder="Ej. 08a3d12c-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                            />
+                            {form.formState.errors.clienteId && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.clienteId.message}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Client Secret */}
+                        <div>
+                            <label htmlFor="clienteSecret" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Client Secret
+                            </label>
+                            <div className="relative">
+                                <input
+                                    {...form.register('clienteSecret')}
+                                    id="clienteSecret"
+                                    type={revealClienteSecret ? 'text' : 'password'}
+                                    placeholder="••••••••••••"
+                                    className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 pr-10 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setRevealClienteSecret(!revealClienteSecret)}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+                                    title={revealClienteSecret ? 'Ocultar Client Secret' : 'Ver Client Secret'}
+                                >
+                                    {revealClienteSecret ? (
+                                        <EyeSlashIcon className="size-4" />
+                                    ) : (
+                                        <EyeIcon className="size-4" />
+                                    )}
+                                </button>
+                            </div>
+                            {form.formState.errors.clienteSecret && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.clienteSecret.message}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                </section>
+
+                {/* 4. Action Buttons */}
+                <div className="flex items-center justify-end gap-3 pt-2">
                     <button
                         type="button"
-                        className="text-sm font-semibold text-gray-900 dark:text-white dark:bg-red-500 px-3 py-2 rounded-md"
-                        onClick={() => router.back()}
+                        onClick={() => router.push('/dashboard/empresa')}
+                        className="rounded-lg border border-zinc-700 bg-zinc-800/80 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors cursor-pointer"
                     >
                         Cancelar
                     </button>
                     <button
                         type="submit"
-                        className={clsx(
-                            "rounded-md bg-lime-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-lime-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-600 dark:bg-lime-500 dark:shadow-none dark:focus-visible:outline-lime-500 cursor-pointer",
-                            (form.formState.isSubmitting && status === 'executing') ? 'opacity-50 cursor-not-allowed' : ''
-                        )}
+                        disabled={isSubmitting}
+                        className="rounded-lg bg-zinc-100 px-5 py-2 text-sm font-semibold text-zinc-900 hover:bg-white transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
                     >
-                        {editMode ? 'Actualizar empresa' : 'Crear empresa'}
+                        {isSubmitting && <ArrowPathIcon className="size-4 animate-spin text-zinc-900" />}
+                        <span>{editMode ? 'Guardar cambios' : 'Registrar empresa'}</span>
                     </button>
                 </div>
-            </form >
-        </>
-    )
-}
+            </form>
+        </div>
+    );
+};
 
-export default FormNewEmpresa
+export default FormNewEmpresa;

@@ -1,0 +1,1 @@
+ALTER TABLE "empresa" ADD COLUMN "haveCert" boolean DEFAULT false;

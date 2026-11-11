@@ -116,6 +116,7 @@ export const empresa = pgTable('empresa', {
     igv: real('igv').notNull(),
     ciudad: text('ciudad').notNull(),
     usuarioSol: text('usuarioSol'),
+    haveCert: boolean('haveCert').default(false),
     claveSol: text('claveSol'),
     passwordCertificadoDigital: text('passwordCertificadoDigital'),
     produccion: boolean('produccion').default(false),

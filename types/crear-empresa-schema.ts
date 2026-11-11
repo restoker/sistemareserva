@@ -15,6 +15,10 @@ export const crearEmpresaSchema = z.object({
     usuarioSol: z.string().optional(),
     claveSol: z.string().optional(),
     passwordCertificadoDigital: z.string().optional(),
+    certificado: z.custom<FileList | File>().optional(),
+    haveCert: z.boolean().optional(),
+    clienteId: z.string().trim().optional(),
+    clienteSecret: z.string().trim().optional(),
     produccion: z.enum(['desarrollo', 'producción']).optional().default('desarrollo').refine((value) => {
         if (!value) return true;
         if (value.trim() === 'desarrollo' || value.trim() === 'producción') {

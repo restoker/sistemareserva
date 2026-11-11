@@ -9,6 +9,7 @@ export interface Empresa {
     igv: number;
     ciudad: string;
     usuarioSol?: string | null;
+    haveCert?: boolean | null;
     claveSol?: string | null;
     passwordCertificadoDigital?: string | null;
     produccion: boolean | null;

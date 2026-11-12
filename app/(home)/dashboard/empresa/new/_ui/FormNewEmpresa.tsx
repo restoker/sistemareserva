@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Controller, useForm } from 'react-hook-form';
@@ -43,6 +43,9 @@ const FormNewEmpresa = () => {
     const [hasExistingCert, setHasExistingCert] = useState(false);
     const [loadingData, setLoadingData] = useState(false);
     const [searchingRuc, setSearchingRuc] = useState(false);
+
+    const certInputRef = useRef<HTMLInputElement>(null);
+    const logoInputRef = useRef<HTMLInputElement>(null);
 
     const form = useForm<z.input<typeof crearEmpresaSchema>>({
         resolver: zodResolver(crearEmpresaSchema),
@@ -196,7 +199,8 @@ const FormNewEmpresa = () => {
     };
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
+        const fileList = e.target.files;
+        const file = fileList?.[0];
         if (!file) return;
 
         if (file.size > 1024 * 1024) {
@@ -205,8 +209,12 @@ const FormNewEmpresa = () => {
                 description: 'El logo no debe superar 1MB.',
                 color: 'warning',
             });
+            if (logoInputRef.current) logoInputRef.current.value = '';
+            form.setValue('logo', undefined);
             return;
         }
+
+        form.setValue('logo', fileList);
 
         const reader = new FileReader();
         reader.onload = (event) => {
@@ -216,6 +224,14 @@ const FormNewEmpresa = () => {
             }
         };
         reader.readAsDataURL(file);
+    };
+
+    const handleRemoveLogo = () => {
+        setImage(null);
+        form.setValue('logo', undefined);
+        if (logoInputRef.current) {
+            logoInputRef.current.value = '';
+        }
     };
 
     const handleCertFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -228,7 +244,7 @@ const FormNewEmpresa = () => {
                 description: 'El certificado debe ser un archivo con extensión .pem',
                 color: 'warning',
             });
-            e.target.value = '';
+            if (certInputRef.current) certInputRef.current.value = '';
             form.setValue('certificado', undefined);
             return;
         }
@@ -239,7 +255,7 @@ const FormNewEmpresa = () => {
                 description: 'El certificado no debe superar los 2MB.',
                 color: 'warning',
             });
-            e.target.value = '';
+            if (certInputRef.current) certInputRef.current.value = '';
             form.setValue('certificado', undefined);
             return;
         }
@@ -254,8 +270,9 @@ const FormNewEmpresa = () => {
         setCertFileName(null);
         setCertFileSize(null);
         form.setValue('certificado', undefined);
-        const certInput = document.getElementById('cert-input') as HTMLInputElement | null;
-        if (certInput) certInput.value = '';
+        if (certInputRef.current) {
+            certInputRef.current.value = '';
+        }
     };
 
     const onSubmit = (data: z.input<typeof crearEmpresaSchema>) => {
@@ -326,29 +343,27 @@ const FormNewEmpresa = () => {
                                 </span>
 
                                 <div className="flex items-center gap-2 pt-1">
-                                    <label
-                                        htmlFor="logo-input"
+                                    <input
+                                        ref={logoInputRef}
+                                        id="logo-input"
+                                        type="file"
+                                        className="hidden"
+                                        accept="image/png, image/jpeg, image/gif, image/webp, image/jpg, image/svg+xml"
+                                        onChange={handleFileChange}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => logoInputRef.current?.click()}
                                         className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700 hover:text-white transition-colors cursor-pointer"
                                     >
+                                        <PhotoIcon className="size-3.5 text-zinc-400" />
                                         <span>{image ? 'Cambiar imagen' : 'Seleccionar archivo'}</span>
-                                        <input
-                                            {...form.register('logo')}
-                                            id="logo-input"
-                                            name="logo"
-                                            type="file"
-                                            className="sr-only"
-                                            accept="image/png, image/jpeg, image/gif, image/webp, image/jpg, image/svg+xml"
-                                            onChange={handleFileChange}
-                                        />
-                                    </label>
+                                    </button>
 
                                     {image && (
                                         <button
                                             type="button"
-                                            onClick={() => {
-                                                setImage(null);
-                                                form.setValue('logo', undefined);
-                                            }}
+                                            onClick={handleRemoveLogo}
                                             className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:text-rose-400 transition-colors cursor-pointer"
                                         >
                                             <TrashIcon className="size-3.5" />
@@ -698,22 +713,28 @@ const FormNewEmpresa = () => {
                             </p>
 
                             <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                                <label
-                                    htmlFor="cert-input"
+                                <input
+                                    ref={certInputRef}
+                                    id="cert-input"
+                                    type="file"
+                                    accept=".pem"
+                                    className="hidden"
+                                    onChange={handleCertFileChange}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => certInputRef.current?.click()}
                                     className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700 hover:text-white transition-colors cursor-pointer"
                                 >
                                     <ArrowUpTrayIcon className="size-3.5 text-zinc-400" />
-                                    <span>{certFileName ? 'Cambiar archivo .pem' : 'Seleccionar archivo .pem'}</span>
-                                    <input
-                                        {...form.register('certificado')}
-                                        id="cert-input"
-                                        name="certificado"
-                                        type="file"
-                                        accept=".pem"
-                                        className="sr-only"
-                                        onChange={handleCertFileChange}
-                                    />
-                                </label>
+                                    <span>
+                                        {certFileName
+                                            ? 'Cambiar archivo .pem'
+                                            : hasExistingCert
+                                                ? 'Subir nuevo archivo .pem'
+                                                : 'Seleccionar archivo .pem'}
+                                    </span>
+                                </button>
 
                                 {certFileName && (
                                     <div className="flex items-center gap-2 rounded-lg bg-zinc-800/80 border border-zinc-700/60 px-2.5 py-1 text-xs text-zinc-300">

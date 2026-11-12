@@ -20,4 +20,5 @@ export interface Empresa {
     clienteSecret?: string | null;
     isActive: boolean | null;
     createdAt: Date | null;
+    pathCert?: string | null;
 }

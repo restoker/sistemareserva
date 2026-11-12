@@ -108,15 +108,16 @@ export const crearEmpresaAction = actionClient
                 // 1. Verificamos si se seleccionó un nuevo archivo de certificado (.pem)
                 const certFileToUpload = getFileFromInput(certificado);
                 let nuevoCertificadoSubido = false;
+                let pathCert: string | undefined;
 
                 // Verificamos si el certificado cambió / se subió uno nuevo:
                 // - Si certFileToUpload contiene un File válido: Se subió un NUEVO certificado.
                 // - Si certFileToUpload es null: NO se seleccionó un nuevo certificado.
                 if (certFileToUpload) {
-                    console.log('[crearEmpresaAction] Se detectó un NUEVO certificado digital (.pem). Enviando a la API externa:', {
-                        nombre: certFileToUpload.name,
-                        tamaño: `${(certFileToUpload.size / 1024).toFixed(2)} KB`,
-                    });
+                    // console.log('[crearEmpresaAction] Se detectó un NUEVO certificado digital (.pem). Enviando a la API externa:', {
+                    //     nombre: certFileToUpload.name,
+                    //     tamaño: `${(certFileToUpload.size / 1024).toFixed(2)} KB`,
+                    // });
 
                     // 2. Enviamos el nuevo certificado a la API externa mediante fetch
                     const resCert = await enviarCertificadoApi(certFileToUpload, ruc || empresaExistente.ruc);
@@ -124,7 +125,8 @@ export const crearEmpresaAction = actionClient
                         return { ok: false, msg: resCert.msg || 'Error al actualizar el certificado digital en la API externa' };
                     }
                     nuevoCertificadoSubido = true;
-                    console.log('[crearEmpresaAction] Certificado digital actualizado exitosamente en la API externa.');
+                    pathCert = resCert.data;
+                    // console.log('[crearEmpresaAction] Certificado digital actualizado exitosamente en la API externa.');
                 } else {
                     // 3. Caso contrario: NO se subió un nuevo certificado.
                     // Se pasa ese control, no se realiza ninguna petición fetch y no se modifica el certificado en la BD.
@@ -152,6 +154,7 @@ export const crearEmpresaAction = actionClient
                     ...(passwordCertificadoDigital && { passwordCertificadoDigital }),
                     // Solo actualiza 'haveCert' si se subió un nuevo certificado; caso contrario no se modifica en la BD
                     ...(nuevoCertificadoSubido && { haveCert: true }),
+                    ...(pathCert && { pathCert }),
                     ...(clienteId !== undefined && { clienteId }),
                     ...(clienteSecret !== undefined && { clienteSecret }),
                 }).where(eq(empresa.id, id));
@@ -177,23 +180,26 @@ export const crearEmpresaAction = actionClient
             // CONTROL Y ENVÍO DE CERTIFICADO DIGITAL (.PEM) PARA NUEVA EMPRESA
             // =========================================================================
             let tieneCertificado = false;
+            let pathCert: string | undefined;
+
             const certFileToUpload = getFileFromInput(certificado);
 
             // Verificamos si se subió un certificado al registrar la nueva empresa:
             // - Si certFileToUpload contiene un File: Se envía a la API externa mediante fetch.
             // - Si certFileToUpload es null: No se realiza fetch y se crea sin certificado.
             if (certFileToUpload) {
-                console.log('[crearEmpresaAction] Subiendo certificado digital para la nueva empresa:', {
-                    nombre: certFileToUpload.name,
-                    tamaño: `${(certFileToUpload.size / 1024).toFixed(2)} KB`,
-                });
+                // console.log('[crearEmpresaAction] Subiendo certificado digital para la nueva empresa:', {
+                //     nombre: certFileToUpload.name,
+                //     tamaño: `${(certFileToUpload.size / 1024).toFixed(2)} KB`,
+                // });
 
                 const resCert = await enviarCertificadoApi(certFileToUpload, ruc);
                 if (!resCert.ok) {
                     return { ok: false, msg: resCert.msg || 'Error al subir el certificado digital a la API externa' };
                 }
+                pathCert = resCert.data;
                 tieneCertificado = true;
-                console.log('[crearEmpresaAction] Certificado digital enviado exitosamente a la API externa.');
+                // console.log('[crearEmpresaAction] Certificado digital enviado exitosamente a la API externa.');
             } else {
                 // Caso contrario: no se adjuntó certificado, no se realiza ninguna petición fetch
                 // console.log('[crearEmpresaAction] No se adjuntó certificado digital para la nueva empresa.');
@@ -217,7 +223,8 @@ export const crearEmpresaAction = actionClient
                 ...(produccion && { produccion: produccion.toLowerCase() === 'desarrollo' ? false : true }),
                 ...(isActive !== undefined && { isActive }),
                 ...(passwordCertificadoDigital && { passwordCertificadoDigital }),
-                haveCert: tieneCertificado,
+                ...(tieneCertificado && { haveCert: true }),
+                ...(pathCert && { pathCert }),
                 ...(clienteId && { clienteId }),
                 ...(clienteSecret && { clienteSecret }),
             });
@@ -249,34 +256,35 @@ const uploadImage = async (image: File) => {
  * @param ruc RUC de la empresa para asociar el certificado en la API externa
  * @returns {Promise<{ ok: boolean; msg?: string }>}
  */
-const enviarCertificadoApi = async (certFile: File, ruc?: string): Promise<{ ok: boolean; msg?: string }> => {
+const enviarCertificadoApi = async (certFile: File, ruc?: string): Promise<{ ok: boolean; msg?: string; data?: string }> => {
     try {
         const rawApiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
         const apiUrl = rawApiUrl.replace(/\/+$/, '');
-
         const formData = new FormData();
         formData.append('certificado', certFile, certFile.name);
         if (ruc) {
             formData.append('ruc', ruc);
         }
 
-        const response = await fetch(`${apiUrl}/api/send`, {
+        const response = await fetch(`${apiUrl}/api/invoice/certificate`, {
             method: 'POST',
             body: formData,
         });
 
         if (!response.ok) {
             const errorText = await response.text().catch(() => '');
-            console.error(`[crearEmpresaAction] Error HTTP ${response.status} al enviar certificado a ${apiUrl}/api/send:`, errorText);
+            // console.error(`[crearEmpresaAction] Error HTTP ${response.status} al enviar certificado a ${apiUrl}/api/send:`, errorText);
             return {
                 ok: false,
                 msg: `Error al subir el certificado a la API externa (HTTP ${response.status})`,
             };
         }
 
-        return { ok: true };
+        const resp = await response.json();
+
+        return { ok: true, msg: resp.msg || '', data: resp.data.path };
     } catch (error) {
-        console.error('[crearEmpresaAction] Error de conexión al enviar el certificado a la API externa:', error);
+        // console.error('[crearEmpresaAction] Error de conexión al enviar el certificado a la API externa:', error);
         return {
             ok: false,
             msg: 'No se pudo conectar con la API externa para subir el certificado digital',

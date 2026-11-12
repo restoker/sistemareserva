@@ -123,6 +123,7 @@ export const empresa = pgTable('empresa', {
     color: text('color'),
     rubro: text('rubro'),
     logo: text('logo'),
+    pathCert: text('pathCert'),
     clienteId: text('clienteId'),//para emitir notas de credito sunat
     clienteSecret: text('clienteSecret'),//para emitir notas de credito sunat
     isActive: boolean('isActive').default(true),

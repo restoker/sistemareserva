@@ -218,6 +218,13 @@
       "when": 1794407695234,
       "tag": "0030_clean_zombie",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1794846096035,
+      "tag": "0031_minor_butterfly",
+      "breakpoints": true
     }
   ]
 }

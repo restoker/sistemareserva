@@ -209,6 +209,7 @@ export const huesped = pgTable('huesped', {
     firmaRecepcionista: text('firmaRecepcionista'),
     documentoEscaneado: text('documentoEscaneado'),//el documento de identidad escaneado del huesped
     observation: text('observation'),
+    fechaIngresoPais: timestamp('fechaIngresoPais'),
     pais: text('pais').notNull().references(() => pais.id),
     tipoDocumentoId: text('tipoDocumento').notNull().references(() => tipoDocumento.id),
     habitacionId: text('habitacion').notNull().references(() => habitacion.id),

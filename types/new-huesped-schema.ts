@@ -17,6 +17,7 @@ export const newHuespedSchema = z.object({
     destino: z.string().optional(),//nuevo----------------
     medioTransporte: z.string().optional(),//nuevo----------------
     motivoViaje: z.enum(['turismo', 'negocios', 'otro']).optional(),//nuevo----------------
+    fechaIngresoPais: z.string().optional(),
     saldo: z.number().default(0).optional(),
     documentoAdjunto: z.any().optional(),
 });

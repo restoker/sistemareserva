@@ -1,6 +1,6 @@
 import db from "@/server";
 import { validateTokenHuesped } from "@/server/actions/hospedaje/tokens-action";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import FormHuesped from "./_ui/FormHuesped";
 
 export default async function Registro({
@@ -43,15 +43,8 @@ export default async function Registro({
         : null;
 
     return (
-        <main className="overflow-x-hidden w-full max-w-full min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-start p-4 sm:p-6 md:p-10 relative selection:bg-lime-500 selection:text-slate-950">
-            {/* Ambient Background Lights */}
-            <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-                <div className="absolute top-[-15%] left-[20%] w-[600px] h-[600px] rounded-full bg-radial from-lime-500/10 via-teal-500/5 to-transparent blur-3xl" />
-                <div className="absolute bottom-[-15%] right-[15%] w-[550px] h-[550px] rounded-full bg-radial from-indigo-500/10 via-purple-500/5 to-transparent blur-3xl" />
-                <div className="absolute inset-0 bg-[linear-gradient(to_right,#1f293710_1px,transparent_1px),linear-gradient(to_bottom,#1f293710_1px,transparent_1px)] bg-size-[4rem_4rem] mask-image-[radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]" />
-            </div>
-
-            <div className="relative z-10 w-full max-w-6xl mx-auto">
+        <main className="overflow-x-hidden w-full max-w-full min-h-screen bg-zinc-900 text-zinc-100 flex flex-col items-center justify-start px-4 py-6 sm:px-6 sm:py-8 md:py-10 selection:bg-zinc-100 selection:text-zinc-900">
+            <div className="w-full max-w-4xl mx-auto">
                 <FormHuesped
                     token={token}
                     person={personNum}

@@ -1,0 +1,172 @@
+.login-light {
+  --bg: #ffffff;
+  --surface: #f4f5f4;
+  --surface-hover: #ecefed;
+  --ink: #111613;
+  --ink-secondary: #2b332e;
+  --muted: #4e5851;
+  --accent: #186a37;
+  --accent-hover: #13552c;
+  --accent-active: #0f4423;
+  --accent-ink: #ffffff;
+  --field-border: #cfd8d2;
+  --field-border-hover: #aebcb3;
+  --danger: #b91c1c;
+  --danger-bg: #fef2f2;
+  --danger-border: #fecaca;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+
+  color-scheme: light;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: "Clash Grotesk", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+.login-light ::selection {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.login-light a:focus-visible,
+.login-light button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.login-light .login-link {
+  text-decoration: underline;
+  text-decoration-color: rgba(17, 22, 19, 0.28);
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 0.07em;
+  transition: color 180ms ease, text-decoration-color 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .login-light .login-link:hover {
+    color: var(--accent);
+    text-decoration-color: var(--accent);
+  }
+}
+
+/* Override dark global autofill rules on the white login surface */
+.login-light input:-webkit-autofill,
+.login-light input:-webkit-autofill:hover,
+.login-light input:-webkit-autofill:focus,
+.login-light input:-webkit-autofill:active {
+  -webkit-text-fill-color: #111613 !important;
+  -webkit-box-shadow: 0 0 0 1000px #f4f5f4 inset !important; /* taste-skill-ignore */
+  box-shadow: 0 0 0 1000px #f4f5f4 inset !important; /* taste-skill-ignore */
+  caret-color: #111613 !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Scoped form field controls */
+[data-ui="login-form"] .login-input-wrapper {
+  background-color: var(--surface);
+  border: 1px solid var(--field-border);
+  border-radius: 4px;
+  height: 48px;
+  padding-inline: 14px;
+  box-shadow: none;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+[data-ui="login-form"] .login-input-wrapper:hover {
+  background-color: var(--surface-hover);
+  border-color: var(--field-border-hover);
+}
+
+[data-ui="login-form"] [data-focus="true"] .login-input-wrapper,
+[data-ui="login-form"] .login-input-wrapper:focus-within {
+  background-color: #ffffff;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(24, 106, 55, 0.14);
+}
+
+[data-ui="login-form"] [data-invalid="true"] .login-input-wrapper {
+  background-color: var(--danger-bg);
+  border-color: var(--danger);
+}
+
+[data-ui="login-form"] .login-submit-btn {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 4px;
+  height: 48px;
+  box-shadow: none;
+  transition: background-color 180ms ease, transform 140ms var(--ease-out), opacity 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-ui="login-form"] .login-submit-btn:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+  }
+}
+
+[data-ui="login-form"] .login-submit-btn:active:not(:disabled) {
+  background-color: var(--accent-active);
+  transform: scale(0.985);
+}
+
+/* Masked line reveal + subtle architectural shutter (settled within 1s, static under reduced motion) */
+.login-line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+
+.login-line-inner {
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .login-shutter {
+    clip-path: inset(0 0 100% 0);
+    animation: login-shutter-open 900ms var(--ease-in-out) 60ms forwards;
+  }
+
+  .login-shutter-img {
+    transform: scale(1.05);
+    animation: login-photo-settle 1050ms var(--ease-expo) 60ms forwards;
+  }
+
+  .login-line-inner {
+    transform: translateY(105%);
+    animation: login-line-up 780ms var(--ease-expo) calc(80ms + var(--line-i, 0) * 90ms) forwards;
+  }
+
+  .login-rise {
+    opacity: 0;
+    transform: translateY(10px);
+    animation: login-rise-in 520ms var(--ease-out) var(--rise-delay, 160ms) forwards;
+  }
+}
+
+@keyframes login-shutter-open {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes login-photo-settle {
+  to {
+    transform: none;
+  }
+}
+
+@keyframes login-line-up {
+  to {
+    transform: none;
+  }
+}
+
+@keyframes login-rise-in {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+

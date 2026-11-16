@@ -1,120 +1,108 @@
+import type { CSSProperties } from "react";
 import Image from "next/image";
-import LoginForm from "./_ui/LoginForm";
-import { auth } from "@/server/auth";
-import { redirect } from "next/navigation";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { auth } from "@/server/auth";
+import LoginForm from "./_ui/LoginForm";
 
 export default async function Login() {
     const session = await auth();
     const user = session?.user;
     if (user) {
-        redirect('/dashboard/');
+        redirect("/dashboard/");
     }
 
     return (
-        <main className="min-h-dvh w-full bg-[#0c0e12] text-zinc-100 flex flex-col lg:flex-row">
-            {/* Visual Column: Editorial Photography of Hotel Sol Del Oriente (Desktop) */}
-            <aside
-                aria-label="Presentación de Hotel Sol Del Oriente"
-                className="relative hidden lg:flex lg:w-1/2 flex-col justify-between overflow-hidden bg-[#12151b] p-10 xl:p-14"
+        <main className="login-light min-h-dvh w-full bg-white text-[#111613] px-5 py-5 sm:px-8 sm:py-7 lg:px-10 lg:py-8 grid grid-cols-1 grid-rows-[auto_auto_1fr_auto] gap-y-6 sm:gap-y-7 lg:grid-cols-12 lg:grid-rows-[auto_1fr_auto] lg:gap-x-10 xl:gap-x-14 lg:gap-y-0">
+            {/* Brand Header */}
+            <header
+                className="login-rise lg:col-start-8 lg:col-span-5 lg:row-start-1 flex items-center justify-between gap-4 lg:pt-1"
+                style={{ "--rise-delay": "40ms" } as CSSProperties}
             >
-                <div className="absolute inset-0 z-0">
+                <div className="flex items-center gap-3 min-w-0">
+                    <Image
+                        width={36}
+                        height={36}
+                        src="/img/logo.svg"
+                        alt="Emblema de Hotel Sol Del Oriente"
+                        className="h-9 w-9 object-contain shrink-0"
+                        priority
+                    />
+                    <span className="text-[1.0625rem] font-medium tracking-[-0.01em] text-[#111613] truncate">
+                        Hotel Sol Del Oriente
+                    </span>
+                </div>
+                <span className="hidden sm:inline text-sm text-[#4E5851] shrink-0">
+                    Gestión hotelera
+                </span>
+            </header>
+
+            {/* Architectural Daylight Photograph */}
+            <figure className="lg:col-start-1 lg:col-span-7 lg:row-start-1 lg:row-span-3 flex flex-col gap-2.5 lg:h-[calc(100dvh-4rem)] min-h-0">
+                <div className="login-shutter relative w-full h-44 sm:h-80 lg:h-auto lg:flex-1 min-h-0 overflow-hidden bg-[#ECEFED]">
                     <Image
                         src="/img/hotel-sol-oriente.jpg"
                         alt="Claustro colonial y jardines de Hotel Sol Del Oriente"
                         fill
                         priority
-                        className="object-cover object-center"
-                        sizes="(min-width: 1024px) 50vw, 100vw"
+                        className="login-shutter-img object-cover object-center"
+                        sizes="(min-width: 1024px) 58vw, 100vw"
                     />
-                    {/* Neutral dark scrim for text contrast */}
-                    <div className="absolute inset-0 bg-[#0c0e12]/50" />
                 </div>
+                <figcaption
+                    className="login-rise flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-[#4E5851]"
+                    style={{ "--rise-delay": "240ms" } as CSSProperties}
+                >
+                    <span>Claustro y jardines</span>
+                    <span>Cusco, Iquitos y Pucallpa</span>
+                </figcaption>
+            </figure>
 
-                {/* Top Brand Marker on Photo */}
-                <div className="relative z-10 flex items-center gap-3.5">
-                    <div className="w-11 h-11 rounded-xl bg-[#0c0e12] flex items-center justify-center p-2">
-                        <Image
-                            width={32}
-                            height={32}
-                            src="/img/logo.svg"
-                            alt="Logotipo Hotel Sol Del Oriente"
-                            className="h-8 w-auto object-contain"
-                            priority
-                        />
-                    </div>
-                    <div>
-                        <p className="text-base font-medium text-white">Hotel Sol Del Oriente</p>
-                        <p className="text-sm text-zinc-300">Cusco · Iquitos · Pucallpa</p>
-                    </div>
-                </div>
-
-                {/* Bottom Architectural Story */}
-                <div className="relative z-10 max-w-lg space-y-3">
-                    <h2 className="text-2xl xl:text-3xl font-normal text-white tracking-tight leading-snug">
-                        Hospitalidad en los Andes y la Amazonía peruana.
-                    </h2>
-                    <p className="text-base text-zinc-300 leading-relaxed">
-                        Control centralizado de habitaciones, recepción, caja y servicios para la experiencia del huésped.
-                    </p>
-                    <div className="pt-2 flex items-center gap-6 text-sm text-zinc-300">
-                        <span>Sede Cusco</span>
-                        <span>Sede Iquitos</span>
-                        <span>Sede Pucallpa</span>
-                    </div>
-                </div>
-            </aside>
-
-            {/* Authentication Column */}
+            {/* Primary Authentication Column */}
             <section
                 aria-labelledby="login-title"
-                className="w-full lg:w-1/2 flex flex-col justify-between p-6 sm:p-10 lg:p-12 xl:p-16 bg-[#0c0e12]"
+                className="lg:col-start-8 lg:col-span-5 lg:row-start-2 self-center w-full pt-4 pb-2 sm:py-4 lg:py-8"
             >
-                {/* Mobile / Tablet Brand Header */}
-                <div className="lg:hidden flex items-center gap-3.5 w-full max-w-md mx-auto mb-6">
-                    <div className="w-10 h-10 rounded-xl bg-[#161922] flex items-center justify-center p-2">
-                        <Image
-                            width={28}
-                            height={28}
-                            src="/img/logo.svg"
-                            alt="Logotipo Hotel Sol Del Oriente"
-                            className="h-7 w-auto object-contain"
-                            priority
-                        />
-                    </div>
-                    <div>
-                        <p className="text-base font-medium text-white">Hotel Sol Del Oriente</p>
-                        <p className="text-sm text-zinc-400">Cusco · Iquitos · Pucallpa</p>
-                    </div>
-                </div>
-
-                {/* Form Sanctuary */}
-                <div className="my-auto w-full max-w-md mx-auto py-4">
-                    <div className="mb-8 space-y-2">
-                        <h1 id="login-title" className="text-2xl sm:text-3xl font-normal text-white tracking-tight">
-                            Acceso al Sistema
-                        </h1>
-                        <p className="text-base text-zinc-300 leading-relaxed">
-                            Plataforma de gestión hotelera y reservas para las sedes de Cusco, Iquitos y Pucallpa.
-                        </p>
-                    </div>
-
-                    <LoginForm />
-                </div>
-
-                {/* Footer */}
-                <footer className="w-full max-w-md mx-auto pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-zinc-400">
-                    <p>© {new Date().getFullYear()} Hotel Sol Del Oriente</p>
-                    <Link
-                        href="https://github.com/restoker"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-zinc-400 hover:text-zinc-200 transition-colors"
+                <div className="mb-7 space-y-3">
+                    <h1
+                        id="login-title"
+                        className="text-[2.125rem] sm:text-[2.625rem] xl:text-[3.125rem] font-normal tracking-[-0.03em] leading-[1.02] text-[#111613]"
                     >
-                        Sistema de Reservas
-                    </Link>
-                </footer>
+                        <span className="login-line-mask">
+                            <span
+                                className="login-line-inner"
+                                style={{ "--line-i": 0 } as CSSProperties}
+                            >
+                                Acceso al sistema
+                            </span>
+                        </span>
+                    </h1>
+                    <p
+                        className="login-rise text-base sm:text-[1.0625rem] lg:text-[1.125rem] text-[#2B332E] leading-[1.5] max-w-[40ch] text-pretty"
+                        style={{ "--rise-delay": "120ms" } as CSSProperties}
+                    >
+                        Ingresa tus credenciales para gestionar reservas, recepción y caja en nuestras tres sedes.
+                    </p>
+                </div>
+
+                <LoginForm />
             </section>
+
+            {/* Quiet Single-Line Footer */}
+            <footer
+                className="login-rise lg:col-start-8 lg:col-span-5 lg:row-start-3 self-end w-full pt-2 lg:pb-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-[#4E5851]"
+                style={{ "--rise-delay": "360ms" } as CSSProperties}
+            >
+                <p>© {new Date().getFullYear()} Hotel Sol Del Oriente</p>
+                <Link
+                    href="https://github.com/restoker"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="login-link text-[#111613] font-medium shrink-0"
+                >
+                    Sistema de Reservas
+                </Link>
+            </footer>
         </main>
     );
 }

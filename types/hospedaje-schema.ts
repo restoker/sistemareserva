@@ -34,6 +34,7 @@ export const hospedajeSchema = z.object({
         destino: z.string().optional(),//nuevo
         motivoViaje: z.enum(['turismo', 'negocios', 'otro']).optional(),//nuevo
         medioTransporte: z.string().optional(),//nuevo
+        fechaIngresoPais: z.union([z.date(), z.string()]).optional(),
         documentoAdjunto: z.any().optional(),
         firma: z.string().optional(),//nuevo
         firmaRecepcionista: z.string().optional(),//nuevo
@@ -64,6 +65,7 @@ export const hospedajeSchema = z.object({
     direccionFiscal: z.string().optional(),
     firma: z.string().optional(),
     firmaRecepcionista: z.string().optional(),
+    fechaIngresoPais: z.date().optional(),
     // documentoAdjunto: z.any().optional(),
 });
 

@@ -10,6 +10,16 @@ import { saveDocumentoAdjunto } from "@/lib/save-document";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
+function parseOptionalDate(value?: Date | string | null): Date | undefined {
+    if (!value) return undefined;
+    if (value instanceof Date) {
+        return Number.isNaN(value.getTime()) ? undefined : value;
+    }
+    const normalized = /^\d{4}-\d{2}-\d{2}$/.test(value.trim()) ? `${value.trim()}T00:00:00` : value;
+    const parsed = new Date(normalized);
+    return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+}
+
 export const crearHospedajeAction = actionClient
     .inputSchema(hospedajeSchema)
     .action(async ({ clientInput: { adelanto, tipoPagoId, id, total, numHuespedes, dataRange, fechaEntrada, fechaSalida, habitacionId, precioHabitacion, duracion, estadia: tipoEstadia, huespedes, fechaEntradaNormlz, fechaSalidaNormlz, clienteReservanteId, fromReserva, reservaId, incluyeTraslado, horaTrasladoNormlz, tipoPagoTraslado, precioTraslado, observacionesTraslado, incluyeRuc, ruc, razonSocial, tipoComprobantePagoId } }) => {
@@ -157,6 +167,7 @@ export const crearHospedajeAction = actionClient
                             // Procesar y guardar documento adjunto de forma única en carpeta local
                             const docToSave = huesp.documentoAdjunto;
                             const docPath = docToSave ? await saveDocumentoAdjunto(docToSave, huesp.numeroDocumento) : null;
+                            const fechaIngresoPais = parseOptionalDate(huesp.fechaIngresoPais);
 
                             if (!huespedExist) {
                                 // crear huesped
@@ -186,6 +197,7 @@ export const crearHospedajeAction = actionClient
                                         facurarRazonSocial: razonSocial
                                     }),
                                     ...(docPath && { documentoEscaneado: docPath }),
+                                    ...(fechaIngresoPais && { fechaIngresoPais }),
                                 }).returning();
                             } else {
                                 // actualizar huesped
@@ -215,6 +227,7 @@ export const crearHospedajeAction = actionClient
                                         facurarRazonSocial: razonSocial
                                     }),
                                     ...(docPath && { documentoEscaneado: docPath }),
+                                    ...(fechaIngresoPais && { fechaIngresoPais }),
                                 }).returning();
                             }
                         }
@@ -348,6 +361,7 @@ export const crearHospedajeAction = actionClient
                             // Procesar y guardar documento adjunto de forma única en carpeta local
                             const docToSave = huesp.documentoAdjunto;
                             const docPath = docToSave ? await saveDocumentoAdjunto(docToSave, huesp.numeroDocumento) : null;
+                            const fechaIngresoPais = parseOptionalDate(huesp.fechaIngresoPais);
 
                             if (!huespedExist) {
                                 // crear huesped
@@ -377,6 +391,7 @@ export const crearHospedajeAction = actionClient
                                         facurarRazonSocial: razonSocial
                                     }),
                                     ...(docPath && { documentoEscaneado: docPath }),
+                                    ...(fechaIngresoPais && { fechaIngresoPais }),
                                 }).returning();
                             } else {
                                 // actualizar huesped
@@ -406,6 +421,7 @@ export const crearHospedajeAction = actionClient
                                         facurarRazonSocial: razonSocial
                                     }),
                                     ...(docPath && { documentoEscaneado: docPath }),
+                                    ...(fechaIngresoPais && { fechaIngresoPais }),
                                 }).returning();
                             }
                         }

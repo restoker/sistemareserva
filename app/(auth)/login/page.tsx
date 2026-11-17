@@ -78,7 +78,7 @@ export default async function Login() {
                         </span>
                     </h1>
                     <p
-                        className="login-rise text-base sm:text-[1.0625rem] lg:text-[1.125rem] text-[#2B332E] leading-[1.5] max-w-[40ch] text-pretty"
+                        className="login-rise text-base sm:text-[1.0625rem] lg:text-[1.125rem] text-[#2B332E] leading-normal max-w-[40ch] text-pretty"
                         style={{ "--rise-delay": "120ms" } as CSSProperties}
                     >
                         Ingresa tus credenciales para gestionar reservas, recepción y caja en nuestras tres sedes.

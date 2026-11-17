@@ -6,7 +6,6 @@ import {
   DateRangePicker,
   Radio,
   RadioGroup,
-  Spinner,
   Tooltip,
   cn,
 } from "@heroui/react";
@@ -17,12 +16,9 @@ import {
   BanknotesIcon,
   CalendarIcon,
   ChevronDownIcon,
-  ClockIcon,
   CreditCardIcon,
-  IdentificationIcon,
+  LockClosedIcon,
   PencilIcon,
-  SparklesIcon,
-  UsersIcon,
 } from "@heroicons/react/24/outline";
 import { Reserva, TipoPago } from "@/interfaces";
 import { validatCodeAction } from "@/server/actions/validate-code-for-action";
@@ -30,6 +26,13 @@ import ModalValidateCode from "./ModalValidateCode";
 import { priceBaseOnDate } from "@/lib/priceBaseOnDate";
 import { hospedajeSchema } from "@/types/hospedaje-schema";
 import z from "zod";
+import {
+  CHECKIN_CONTROL_WRAPPER_CLASS,
+  CHECKIN_LABEL_CLASS,
+  CHECKIN_SELECT_CLASS,
+  CheckInStepShell,
+  GuestCountField,
+} from "../../_ui/CheckInStepShell";
 
 export type SignUpFormProps = React.HTMLAttributes<HTMLDivElement> & {
   roomData: Habitacion;
@@ -40,8 +43,9 @@ export type SignUpFormProps = React.HTMLAttributes<HTMLDivElement> & {
 type FormData = z.infer<typeof hospedajeSchema>;
 
 const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
-  ({ roomData, tiposPago, reservas, ...props }, ref) => {
+  ({ className, roomData, tiposPago, reservas, ...props }, ref) => {
     const [duracion, setDuracion] = useState(0);
+    const [selectedPreset, setSelectedPreset] = useState('exact_dates');
     const [isEditable, setIsEditable] = useState(false);
     const [loading, setLoading] = useState(false);
     const [open, setOpen] = useState(false);
@@ -54,6 +58,10 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
 
     const { control, setValue, watch } = useFormContext<FormData>();
 
+    const totalValue = Number(watch('total') || 0);
+    const adelantoValue = Number(watch('adelanto') || 0);
+    const saldoPendiente = Math.max(0, totalValue - adelantoValue);
+
     const daysBetween = (date1: Date, date2: Date) => {
       const ONE_DAY_MS = 1000 * 60 * 60 * 24;
       const differenceMs = Math.abs(+date1 - +date2);
@@ -65,7 +73,9 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
       setValue('total', totalPrice);
     };
 
-    const asignDateRange = (numberDays: number) => {
+    const asignDateRange = (rawValue: string) => {
+      const numberDays = Number(rawValue);
+      if (Number.isNaN(numberDays) || numberDays <= 0) return;
       setDuracion(numberDays);
       setValue('dataRange', {
         start: now('America/Lima'),
@@ -74,20 +84,25 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
       calculatePrice(numberDays);
     };
 
-    const CustomRadio = (props: React.ComponentProps<typeof Radio>) => {
-      const { children, ...otherProps } = props;
+    const CustomRadio = (radioProps: React.ComponentProps<typeof Radio>) => {
+      const { children, ...otherProps } = radioProps;
       return (
         <Radio
+          size="sm"
           {...otherProps}
           classNames={{
             base: cn(
-              "flex-none m-0 h-8.5 px-3.5 bg-slate-900/90 hover:bg-slate-800/90 items-center justify-center transition-all duration-200 ease-out",
-              "cursor-pointer rounded-xl border border-slate-700/60 text-slate-200 hover:text-white hover:border-lime-500/40 shadow-xs active:scale-95 select-none",
-              "data-[selected=true]:border-lime-300 data-[selected=true]:bg-linear-to-r data-[selected=true]:from-lime-400 data-[selected=true]:via-emerald-400 data-[selected=true]:to-teal-400 data-[selected=true]:text-slate-950 data-[selected=true]:font-extrabold data-[selected=true]:shadow-[0_4px_16px_rgba(132,204,22,0.4)] data-[selected=true]:scale-[1.02]"
+              "group m-0 max-w-none w-full h-8 px-2.5 flex items-center justify-center rounded-md border border-transparent bg-transparent",
+              "cursor-pointer transition-colors duration-150 select-none hover:bg-zinc-800/80",
+              "data-[selected=true]:border-zinc-700 data-[selected=true]:bg-zinc-100"
             ),
-            label: "text-xs font-bold tracking-tight select-none",
-            labelWrapper: "px-0.5 m-0",
             wrapper: "hidden",
+            control: "hidden",
+            labelWrapper: "!m-0 !ms-0 items-center justify-center",
+            label: cn(
+              "!text-xs font-medium leading-none tracking-tight whitespace-nowrap select-none transition-colors",
+              "!text-zinc-400 group-hover:!text-zinc-100 group-data-[selected=true]:!text-zinc-950 group-data-[selected=true]:font-semibold"
+            ),
           }}
         >
           {children}
@@ -110,313 +125,363 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
     };
 
     return (
-      <div
+      <CheckInStepShell
         ref={ref}
         {...props}
-        className="bg-zinc-950 border border-zinc-800 text-zinc-100 shadow-2xl rounded-2xl w-full max-w-4xl mx-auto my-auto"
+        className={className}
+        roomNumber={roomData.numero}
+        roomCategory={roomData.tipoHabitacion?.nombre}
+        roomCapacity={roomData.capacidad}
+        modeLabel="Check-in directo"
+        title={`Habitación ${roomData.numero}`}
+        subtitle="Configure fechas, tarifa, huéspedes y método de pago para iniciar el alojamiento."
+        loading={loading}
+        loadingText="Enviando código de verificación..."
       >
-        {loading && (
-          <div className="absolute inset-0 bg-zinc-950/70 backdrop-blur-xs z-50 flex items-center justify-center flex-col gap-2 rounded-2xl">
-            <Spinner size="lg" color="primary" />
-            <span className="text-sm font-medium text-slate-300">Enviando código de verificación...</span>
-          </div>
-        )}
-
         <ModalValidateCode open={open} setOpen={setOpen} setIsEditable={setIsEditable} />
 
-        {/* HEADER BLOCK MATCHING FormInfoNewHuesped.tsx */}
-        <div className="flex items-center gap-3 border-b border-zinc-800/80 bg-zinc-900/60 px-5 py-3.5 sm:px-6 sm:py-4">
-          <div className="w-9 h-9 rounded-xl bg-lime-500/10 border border-lime-500/20 text-lime-400 flex items-center justify-center shrink-0">
-            <BanknotesIcon className="w-5 h-5" />
+        {/* Fechas de estancia */}
+        <div className="flex flex-col gap-1.5 min-w-0">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+            <span className={CHECKIN_LABEL_CLASS}>
+              <CalendarIcon className="w-4 h-4 text-zinc-400 shrink-0" />
+              <span>
+                Fechas de entrada y salida <span className="text-rose-400">*</span>
+              </span>
+            </span>
+            <span className="text-xs text-zinc-400 tabular-nums shrink-0">
+              {duracion > 0 ? `${duracion} ${duracion === 1 ? 'día' : 'días'} seleccionados` : 'Seleccione rango'}
+            </span>
           </div>
-          <div>
-            <h2 className="text-base sm:text-lg font-bold bg-linear-to-r from-lime-100 via-indigo-100 to-purple-100 bg-clip-text text-transparent">
-              Check In - Habitación {roomData.numero}
-            </h2>
-            <p className="text-xs text-slate-400 font-normal">
-              Agregue los datos para iniciar el alojamiento en la habitación seleccionada.
-            </p>
-          </div>
+
+          <Controller
+            control={control}
+            name="dataRange"
+            rules={{ required: true }}
+            render={({ field: { value, onChange } }) => (
+              <DateRangePicker
+                className="dark w-full"
+                value={value}
+                labelPlacement="outside-top"
+                pageBehavior="single"
+                aria-label="Seleccionar fechas"
+                hideTimeZone
+                granularity="minute"
+                isDateUnavailable={(date) =>
+                  dataUnAvailable.some(
+                    (interval) => date.compare(interval[0]) >= 0 && date.compare(interval[1]) <= 0
+                  )
+                }
+                onChange={(range) => {
+                  if (range && range.start && range.end) {
+                    setSelectedPreset('exact_dates');
+                    onChange({
+                      start: range.start || '',
+                      end: range.end || '',
+                    });
+                    const days = daysBetween(
+                      new Date(`${range.start.year}-${range.start.month}-${range.start.day}`),
+                      new Date(`${range.end.year}-${range.end.month}-${range.end.day}`)
+                    );
+                    setDuracion(days);
+                    calculatePrice(days);
+                  }
+                }}
+                classNames={{
+                  base: "w-full min-w-0",
+                  label: "hidden",
+                  inputWrapper:
+                    "!bg-zinc-900 border border-zinc-700 text-zinc-100 hover:!bg-zinc-900 hover:border-zinc-600 focus-within:!border-zinc-300 rounded-lg min-h-10 h-10 min-w-0 overflow-hidden shadow-none",
+                  innerWrapper: "text-zinc-100 min-w-0",
+                  segment:
+                    "!text-zinc-400 font-medium data-[editable=true]:!text-zinc-100 data-[editable=true]:data-[placeholder=true]:!text-zinc-400 data-[invalid=true]:!text-rose-400 data-[invalid=true]:data-[editable=true]:!text-rose-400 focus:!bg-zinc-100 data-[editable=true]:focus:!bg-zinc-100 focus:!text-zinc-950 data-[editable=true]:focus:!text-zinc-950 rounded-sm",
+                  separator: "!text-zinc-400 px-1",
+                  selectorButton: "text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800",
+                  popoverContent:
+                    "dark bg-zinc-950 text-zinc-100 border border-zinc-800 rounded-xl shadow-none p-0 overflow-hidden",
+                  bottomContent: "gap-0 bg-zinc-950",
+                  timeInputWrapper: "border-t border-zinc-800/80 px-4 py-3 gap-3 bg-zinc-950",
+                  timeInput:
+                    "p-0 w-full sm:flex-1 [&_[data-slot=input-wrapper]]:!bg-zinc-900 [&_[data-slot=input-wrapper]]:border [&_[data-slot=input-wrapper]]:border-zinc-800 [&_[data-slot=input-wrapper]]:focus-within:!border-zinc-300 [&_[data-slot=input-wrapper]]:shadow-none [&_[data-slot=segment]]:!text-zinc-400 [&_[data-slot=segment][data-editable=true]]:!text-zinc-100 [&_[data-slot=segment]:focus]:!bg-zinc-100 [&_[data-slot=segment]:focus]:!text-zinc-950",
+                  timeInputLabel: "text-xs font-medium text-zinc-400",
+                }}
+                calendarProps={{
+                  className: "dark bg-zinc-950 text-zinc-100 shadow-none",
+                  color: "foreground",
+                  showShadow: false,
+                  classNames: {
+                    base: "isolate bg-zinc-950 text-zinc-100 shadow-none",
+                    headerWrapper: "bg-zinc-950 border-b border-zinc-800/80 py-2.5",
+                    title: "text-zinc-100 font-medium text-sm",
+                    gridWrapper: "bg-transparent",
+                    gridHeader: "bg-zinc-950 shadow-none border-b border-zinc-800/60",
+                    gridHeaderRow: "px-4 py-2 text-zinc-400",
+                    gridBody: "bg-transparent",
+                    cellButton:
+                      "text-zinc-200 data-[hover=true]:bg-zinc-800 data-[hover=true]:text-zinc-100 data-[selected=true]:data-[range-selection=true]:before:!bg-zinc-700/75 data-[selected=true]:data-[range-selection=true]:!text-zinc-100 data-[selected=true]:data-[selection-start=true]:!bg-zinc-100 data-[selected=true]:data-[selection-start=true]:!text-zinc-950 data-[selected=true]:data-[selection-start=true]:font-semibold data-[selected=true]:data-[selection-end=true]:!bg-zinc-100 data-[selected=true]:data-[selection-end=true]:!text-zinc-950 data-[selected=true]:data-[selection-end=true]:font-semibold data-[unavailable=true]:text-zinc-600 data-[disabled=true]:text-zinc-600",
+                    prevButton: "text-zinc-300 hover:bg-zinc-800",
+                    nextButton: "text-zinc-300 hover:bg-zinc-800",
+                  },
+                }}
+                minValue={today('America/Lima')}
+                visibleMonths={2}
+                CalendarBottomContent={
+                  <div
+                    data-ui="checkin-calendar-presets"
+                    className="w-full border-t border-zinc-800 bg-zinc-950 px-4 py-3"
+                  >
+                    <RadioGroup
+                      aria-label="Duración rápida de estadía"
+                      label="Duración rápida"
+                      size="sm"
+                      value={selectedPreset}
+                      onValueChange={(val) => {
+                        setSelectedPreset(val);
+                        asignDateRange(val);
+                      }}
+                      orientation="horizontal"
+                      classNames={{
+                        base: "w-full gap-2",
+                        label: "text-xs font-medium text-zinc-400 text-left",
+                        wrapper:
+                          "grid grid-cols-3 sm:grid-cols-6 gap-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 p-1",
+                      }}
+                    >
+                      <CustomRadio value="">Noches</CustomRadio>
+                      <CustomRadio value="1">1 Noche</CustomRadio>
+                      <CustomRadio value="2">2 Noches</CustomRadio>
+                      <CustomRadio value="3">3 Noches</CustomRadio>
+                      <CustomRadio value="7">7 Noches</CustomRadio>
+                      <CustomRadio value="14">14 Noches</CustomRadio>
+                    </RadioGroup>
+                  </div>
+                }
+              />
+            )}
+          />
         </div>
 
-        {/* FORM BODY GRID */}
-        <div className="p-4 sm:p-6">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 sm:gap-4 text-left">
-            {/* Precio por noche */}
-            <div className="md:col-span-6 flex flex-col gap-1">
-              <label htmlFor="precioHabitacion" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                <BanknotesIcon className="w-4 h-4 text-lime-400" />
-                Precio por Noche <span className="text-rose-400">*</span>
+        {/* Campos editables principales */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+          {/* Precio por noche */}
+          <div className="md:col-span-6 flex flex-col gap-1.5 min-w-0">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+              <label htmlFor="precioHabitacion" className={CHECKIN_LABEL_CLASS}>
+                <BanknotesIcon className="w-4 h-4 text-zinc-400 shrink-0" />
+                <span>
+                  Precio por noche <span className="text-rose-400">*</span>
+                </span>
               </label>
-              <div className="flex items-center">
-                <div className="flex items-center w-full rounded-l-xl bg-slate-900 border border-r-0 border-slate-700/80 py-1 px-3 focus-within:border-lime-500 focus-within:ring-1 focus-within:ring-lime-500 transition-colors">
-                  <span className="text-xs font-semibold text-lime-400 select-none mr-1.5">S/</span>
-                  <Controller
-                    control={control}
-                    name="precioHabitacion"
-                    render={({ field: { value, onChange } }) => (
-                      <input
-                        value={value || 0}
-                        onChange={(e) => {
-                          const newValue = parseFloat(e.target.value);
-                          onChange(newValue);
-                          const range = watch('dataRange');
-                          if (range && range.start && range.end) {
-                            const days = daysBetween(
-                              new Date(`${range.start.year}-${range.start.month}-${range.start.day}`),
-                              new Date(`${range.end.year}-${range.end.month}-${range.end.day}`)
-                            );
-                            calculatePrice(days);
-                          }
-                        }}
-                        id="precioHabitacion"
-                        name="precioHabitacion"
-                        type="number"
-                        step="0.1"
-                        min="0"
-                        readOnly={!isEditable}
-                        placeholder="0.0"
-                        className="w-full bg-transparent py-1 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 outline-none tabular-nums"
-                      />
-                    )}
-                  />
-                </div>
-                {!isEditable && (
-                  <Tooltip content="Solicitar código para modificar precio">
-                    <button
-                      type="button"
-                      onClick={() => sendVerificationCode()}
-                      className="flex items-center justify-center gap-1.5 rounded-r-xl bg-lime-600 hover:bg-lime-500 text-white px-3 py-2 text-xs font-semibold border border-lime-600 hover:border-lime-500 transition-all shadow-md active:scale-95 cursor-pointer shrink-0"
-                    >
-                      <PencilIcon className="w-3.5 h-3.5" />
-                      <span>Editar</span>
-                    </button>
-                  </Tooltip>
+              <span className="text-xs text-zinc-400 flex items-center gap-1 shrink-0">
+                {!isEditable ? (
+                  <>
+                    <LockClosedIcon className="w-3 h-3" />
+                    <span>Tarifa base</span>
+                  </>
+                ) : (
+                  <span className="text-emerald-400 font-medium">Edición habilitada</span>
                 )}
-              </div>
+              </span>
             </div>
 
-            {/* Duración */}
-            <div className="md:col-span-6 flex flex-col gap-1">
-              <label htmlFor="duracion" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                <ClockIcon className="w-4 h-4 text-amber-400" />
-                Duración
-              </label>
-              <div className="flex items-center rounded-xl bg-slate-900 border border-slate-700/80 px-3 py-1">
-                <input
-                  value={duracion.toString()}
-                  disabled
-                  readOnly
-                  id="duracion"
-                  type="text"
-                  className="w-full bg-transparent py-1 text-xs sm:text-sm font-bold text-slate-100 outline-none tabular-nums"
-                />
-                <span className="text-xs font-semibold text-slate-400 select-none ml-1.5">día(s)</span>
-              </div>
-            </div>
-
-            {/* Date Range Picker */}
-            <div className="md:col-span-12 flex flex-col gap-1">
-              <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                <CalendarIcon className="w-4 h-4 text-cyan-400" />
-                Seleccione el rango de fechas <span className="text-rose-400">*</span>
-              </label>
-              <Controller
-                control={control}
-                name="dataRange"
-                rules={{ required: true }}
-                render={({ field: { value, onChange } }) => (
-                  <DateRangePicker
-                    className="dark w-full"
-                    value={value}
-                    labelPlacement="outside-top"
-                    pageBehavior="single"
-                    aria-label="Seleccionar fechas"
-                    hideTimeZone
-                    granularity="minute"
-                    isDateUnavailable={(date) =>
-                      dataUnAvailable.some(
-                        (interval) => date.compare(interval[0]) >= 0 && date.compare(interval[1]) <= 0
-                      )
-                    }
-                    onChange={(range) => {
-                      if (range && range.start && range.end) {
-                        onChange({
-                          start: range.start || '',
-                          end: range.end || '',
-                        });
-                        const days = daysBetween(
-                          new Date(`${range.start.year}-${range.start.month}-${range.start.day}`),
-                          new Date(`${range.end.year}-${range.end.month}-${range.end.day}`)
-                        );
-                        setDuracion(days);
-                        calculatePrice(days);
-                      }
-                    }}
-                    classNames={{
-                      label: "hidden",
-                      inputWrapper: "!bg-slate-900 border border-slate-700/80 !text-white hover:border-slate-600 focus-within:!border-lime-500 focus-within:!ring-1 text-black rounded-xl [&_*]:!text-white [&_span]:!text-white",
-                      innerWrapper: "!text-white [&_*]:!text-white",
-                      segment: "!text-white font-medium [&_*]:!text-white",
-                      separator: "!text-white font-bold [&_*]:!text-white",
-                    }}
-                    minValue={today('America/Lima')}
-                    visibleMonths={2}
-                    CalendarBottomContent={
-                      <RadioGroup
-                        onChange={(e) => asignDateRange(Number(e.target.value))}
-                        aria-label="Accesos directos de estadia"
-                        classNames={{
-                          base: "w-full pt-2 pb-1 border-t border-slate-800/80 mt-2 [&_*]:!text-white",
-                          wrapper: "-my-1 py-1 px-2 gap-2 flex-nowrap overflow-x-auto bg-slate-950/90 p-1.5 rounded-2xl border border-lime-500/30 backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.6)]",
-                        }}
-                        defaultValue="exact_dates"
-                        orientation="horizontal"
-                      >
-                        <CustomRadio value="exact_dates">Personalizada</CustomRadio>
-                        <CustomRadio value="1">1 día</CustomRadio>
-                        <CustomRadio value="2">2 días</CustomRadio>
-                        <CustomRadio value="3">3 días</CustomRadio>
-                        <CustomRadio value="7">7 días</CustomRadio>
-                        <CustomRadio value="14">14 días</CustomRadio>
-                      </RadioGroup>
-                    }
-                  />
+            <div className="flex items-stretch min-w-0">
+              <div
+                className={cn(
+                  'h-10 flex items-center flex-1 min-w-0 border border-zinc-700 bg-zinc-900 px-3 transition-colors',
+                  isEditable && 'focus-within:border-zinc-300',
+                  !isEditable ? 'rounded-l-lg border-r-0' : 'rounded-lg'
                 )}
-              />
-            </div>
-
-            {/* Total a pagar */}
-            <div className="md:col-span-6 flex flex-col gap-1">
-              <label htmlFor="total" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                <CreditCardIcon className="w-4 h-4 text-emerald-400" />
-                Total a pagar
-              </label>
-              <div className="flex items-center rounded-xl bg-slate-900 border border-slate-700/80 px-3 py-1">
-                <span className="text-xs font-semibold text-lime-400 select-none mr-1.5">S/</span>
+              >
+                <span className="text-xs font-medium text-zinc-400 select-none mr-1.5">S/</span>
                 <Controller
                   control={control}
-                  name="total"
-                  render={({ field: { value } }) => (
-                    <input
-                      value={value || 0}
-                      disabled
-                      readOnly
-                      id="total"
-                      type="number"
-                      step="0.01"
-                      placeholder="0.00"
-                      className="w-full bg-transparent py-1 text-sm font-extrabold text-lime-400 placeholder:text-slate-500 outline-none tabular-nums"
-                    />
-                  )}
-                />
-                <span className="text-xs font-semibold text-slate-400 select-none ml-1.5">SOL</span>
-              </div>
-            </div>
-
-            {/* Tipo de pago */}
-            <div className="md:col-span-6 flex flex-col gap-1">
-              <label htmlFor="tipoPagoId" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                <IdentificationIcon className="w-4 h-4 text-indigo-400" />
-                Seleccione el tipo de pago <span className="text-rose-400">*</span>
-              </label>
-              <div className="relative grid grid-cols-1">
-                <Controller
-                  control={control}
-                  name="tipoPagoId"
-                  render={({ field: { value, onChange } }) => (
-                    <select
-                      onChange={onChange}
-                      value={value || ''}
-                      id="tipoPagoId"
-                      name="tipoPagoId"
-                      className="col-start-1 row-start-1 w-full appearance-none rounded-xl py-2 pr-8 pl-3 text-xs sm:text-sm text-slate-100 bg-slate-900 border border-slate-700/80 outline-none focus:border-lime-500 focus:ring-1 focus:ring-lime-500 transition-colors"
-                    >
-                      <option value="" disabled className="bg-slate-900 text-slate-400">Seleccione un tipo de pago</option>
-                      {tiposPago.map((tipo) => (
-                        <option key={tipo.id} value={tipo.id} className="bg-slate-900 text-slate-100">
-                          {tipo.nombre}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                />
-                <ChevronDownIcon
-                  aria-hidden="true"
-                  className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-slate-400"
-                />
-              </div>
-            </div>
-
-            {/* Adelanto */}
-            <div className="md:col-span-6 flex flex-col gap-1">
-              <label htmlFor="adelanto" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                <SparklesIcon className="w-4 h-4 text-purple-400" />
-                Adelanto
-              </label>
-              <div className="flex items-center rounded-xl bg-slate-900 border border-slate-700/80 px-3 py-1 focus-within:border-lime-500 focus-within:ring-1 focus-within:ring-lime-500 transition-colors">
-                <span className="text-xs font-semibold text-lime-400 select-none mr-1.5">S/</span>
-                <Controller
-                  control={control}
-                  name="adelanto"
+                  name="precioHabitacion"
                   render={({ field: { value, onChange } }) => (
                     <input
                       value={value ?? 0}
                       onChange={(e) => {
-                        if (!watch('tipoPagoId')) {
-                          addToast({
-                            title: 'Error',
-                            description: 'Antes de agregar una cantidad debe seleccionar un tipo de pago',
-                            color: 'warning',
-                          });
-                          return;
+                        const raw = parseFloat(e.target.value);
+                        const newValue = Number.isNaN(raw) ? 0 : raw;
+                        onChange(newValue);
+                        const range = watch('dataRange');
+                        if (range && range.start && range.end) {
+                          const days = daysBetween(
+                            new Date(`${range.start.year}-${range.start.month}-${range.start.day}`),
+                            new Date(`${range.end.year}-${range.end.month}-${range.end.day}`)
+                          );
+                          calculatePrice(days);
                         }
-                        onChange(Number(e.target.value));
                       }}
-                      id="adelanto"
-                      name="adelanto"
+                      id="precioHabitacion"
+                      name="precioHabitacion"
                       type="number"
-                      step="0.01"
-                      // min="0"
-                      // max={watch('total')}
+                      step="0.1"
+                      min="0"
+                      readOnly={!isEditable}
                       placeholder="0.00"
-                      className="w-full bg-transparent py-1 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 outline-none tabular-nums"
+                      className={cn(
+                        'w-full bg-transparent text-sm outline-none tabular-nums placeholder:text-zinc-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
+                        isEditable ? 'text-zinc-100' : 'text-zinc-300'
+                      )}
                     />
                   )}
                 />
-                <span className="text-xs font-semibold text-slate-400 select-none ml-1.5">SOL</span>
               </div>
-            </div>
 
-            {/* Cantidad de Huéspedes */}
-            <div className="md:col-span-6 flex flex-col gap-1">
-              <label htmlFor="numHuespedes" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                <UsersIcon className="w-4 h-4 text-teal-400" />
-                Cantidad de personas en la habitación <span className="text-rose-400">*</span>
-              </label>
-              <div className="flex items-center rounded-xl bg-slate-900 border border-slate-700/80 px-3 py-1 focus-within:border-lime-500 focus-within:ring-1 focus-within:ring-lime-500 transition-colors">
-                <Controller
-                  control={control}
-                  name="numHuespedes"
-                  render={({ field: { value, onChange } }) => (
-                    <input
-                      value={value || 0}
-                      onChange={(e) => onChange(Number(e.target.value))}
-                      id="numHuespedes"
-                      name="numHuespedes"
-                      type="number"
-                      placeholder="1"
-                      className="w-full bg-transparent py-1 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 outline-none tabular-nums"
-                    />
-                  )}
+              {!isEditable && (
+                <Tooltip content="Solicitar código para modificar precio">
+                  <button
+                    type="button"
+                    onClick={() => sendVerificationCode()}
+                    className="h-10 flex items-center justify-center gap-1.5 rounded-r-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 text-zinc-100 px-3.5 text-[13px] font-medium transition-colors cursor-pointer shrink-0"
+                  >
+                    <PencilIcon className="w-3.5 h-3.5 text-zinc-300" />
+                    <span>Editar</span>
+                  </button>
+                </Tooltip>
+              )}
+            </div>
+          </div>
+
+          {/* Cantidad de personas */}
+          <div className="md:col-span-6 min-w-0">
+            <Controller
+              control={control}
+              name="numHuespedes"
+              render={({ field: { value, onChange } }) => (
+                <GuestCountField
+                  value={value}
+                  capacity={roomData.capacidad}
+                  onChange={onChange}
                 />
-                <span className="text-xs font-semibold text-slate-400 select-none ml-1.5">persona(s)</span>
-              </div>
-            </div>
+              )}
+            />
+          </div>
 
+          {/* Tipo de pago */}
+          <div className="md:col-span-6 flex flex-col gap-1.5 min-w-0">
+            <label htmlFor="tipoPagoId" className={CHECKIN_LABEL_CLASS}>
+              <CreditCardIcon className="w-4 h-4 text-zinc-400 shrink-0" />
+              <span>
+                Tipo de pago <span className="text-rose-400">*</span>
+              </span>
+            </label>
+            <div className="relative grid grid-cols-1">
+              <Controller
+                control={control}
+                name="tipoPagoId"
+                render={({ field: { value, onChange } }) => (
+                  <select
+                    onChange={onChange}
+                    value={value || ''}
+                    id="tipoPagoId"
+                    name="tipoPagoId"
+                    className={CHECKIN_SELECT_CLASS}
+                  >
+                    <option value="" disabled className="bg-zinc-900 text-zinc-400">
+                      Seleccione un tipo de pago
+                    </option>
+                    {tiposPago.map((tipo) => (
+                      <option key={tipo.id} value={tipo.id} className="bg-zinc-900 text-zinc-100">
+                        {tipo.nombre}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              />
+              <ChevronDownIcon
+                aria-hidden="true"
+                className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-zinc-400"
+              />
+            </div>
+          </div>
+
+          {/* Adelanto */}
+          <div className="md:col-span-6 flex flex-col gap-1.5 min-w-0">
+            <label htmlFor="adelanto" className={CHECKIN_LABEL_CLASS}>
+              <BanknotesIcon className="w-4 h-4 text-zinc-400 shrink-0" />
+              <span>Adelanto</span>
+            </label>
+            <div className={CHECKIN_CONTROL_WRAPPER_CLASS}>
+              <span className="text-xs font-medium text-zinc-400 select-none mr-1.5 shrink-0">S/</span>
+              <Controller
+                control={control}
+                name="adelanto"
+                render={({ field: { value, onChange } }) => (
+                  <input
+                    value={value ?? 0}
+                    onChange={(e) => {
+                      if (!watch('tipoPagoId')) {
+                        addToast({
+                          title: 'Error',
+                          description: 'Antes de agregar una cantidad debe seleccionar un tipo de pago',
+                          color: 'warning',
+                        });
+                        return;
+                      }
+                      const raw = Number(e.target.value);
+                      onChange(Number.isNaN(raw) ? 0 : raw);
+                    }}
+                    id="adelanto"
+                    name="adelanto"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0.00"
+                    className="flex-1 min-w-0 bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  />
+                )}
+              />
+              <span className="text-xs text-zinc-400 select-none ml-1.5 shrink-0">SOL</span>
+            </div>
           </div>
         </div>
-      </div>
+
+        {/* Resumen calculado de estadía */}
+        <section
+          aria-label="Resumen calculado de la estadía"
+          className="rounded-lg border border-zinc-800 overflow-hidden grid grid-cols-1 sm:grid-cols-3 gap-px bg-zinc-800"
+        >
+          <div className="bg-[#121214] px-4 py-3 flex flex-col gap-0.5">
+            <span className="text-[13px] text-zinc-400">Duración</span>
+            <input id="duracion" type="hidden" value={duracion.toString()} readOnly />
+            <p className="text-base font-semibold text-zinc-100 tabular-nums">
+              {duracion}{' '}
+              <span className="text-xs font-normal text-zinc-400">
+                {duracion === 1 ? 'día' : 'días'}
+              </span>
+            </p>
+          </div>
+
+          <div className="bg-[#121214] px-4 py-3 flex flex-col gap-0.5">
+            <span className="text-[13px] text-zinc-400">Total a pagar</span>
+            <Controller
+              control={control}
+              name="total"
+              render={({ field: { value } }) => (
+                <input id="total" type="hidden" value={value || 0} readOnly />
+              )}
+            />
+            <p className="text-base font-semibold text-zinc-100 tabular-nums">
+              S/ {totalValue.toFixed(2)}{' '}
+              <span className="text-xs font-normal text-zinc-400">SOL</span>
+            </p>
+          </div>
+
+          <div className="bg-[#121214] px-4 py-3 flex flex-col gap-0.5">
+            <span className="text-[13px] text-zinc-400">Saldo restante</span>
+            <p
+              className={cn(
+                'text-base font-semibold tabular-nums',
+                saldoPendiente > 0 ? 'text-amber-300' : 'text-emerald-400'
+              )}
+            >
+              S/ {saldoPendiente.toFixed(2)}{' '}
+              <span className="text-xs font-normal text-zinc-400">SOL</span>
+            </p>
+          </div>
+        </section>
+      </CheckInStepShell>
     );
   }
 );

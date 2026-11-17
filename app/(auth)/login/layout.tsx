@@ -14,17 +14,17 @@ export default function LoginLayout({
 }>) {
     return (
         <>
-            <link rel="preconnect" href="https://api.fontshare.com" />
-            <link
+            {/* <link rel="preconnect" href="https://api.fontshare.com" /> */}
+            {/* <link
                 rel="preconnect"
                 href="https://cdn.fontshare.com"
                 crossOrigin="anonymous"
-            />
-            <link
+            /> */}
+            {/* <link
                 rel="stylesheet"
                 href="https://api.fontshare.com/v2/css?f[]=clash-grotesk@400,500,600&display=swap"
                 precedence="default"
-            />
+            /> */}
             {children}
         </>
     );

@@ -120,13 +120,13 @@ export default async function ReservasPage() {
                                 <span>Programadas</span>
                             </Link>
 
-                            <Link
+                            {/* <Link
                                 href="/dashboard/reservas/new"
                                 className="inline-flex items-center gap-1.5 rounded-md bg-stone-100 hover:bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-stone-950 transition-colors"
                             >
                                 <PlusIcon className="h-4 w-4 text-stone-950" />
                                 <span>Nueva Reserva</span>
-                            </Link>
+                            </Link> */}
                         </div>
                     </div>
 

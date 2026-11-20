@@ -1,4 +1,4 @@
-/* Luxury High-End Gantt Theme (Obsidian & Champagne Edition) */
+/* Clean Light Gantt Theme */
 
 .luxury-gantt-container {
   width: 100% !important;
@@ -6,7 +6,7 @@
   min-width: 0 !important;
   overflow: hidden !important;
   overflow-x: hidden !important;
-  background: radial-gradient(circle at 50% 0%, rgba(28, 25, 23, 0.5) 0%, rgba(12, 10, 9, 0.98) 100%);
+  background: #ffffff;
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -17,7 +17,7 @@
   max-width: 100% !important;
   min-width: 0 !important;
   overflow: hidden !important;
-  background: transparent !important;
+  background: #ffffff !important;
   border: none !important;
   font-family: inherit;
 }
@@ -36,112 +36,110 @@
 }
 
 .luxury-gantt-container .rct-scroll::-webkit-scrollbar-track {
-  background: rgba(18, 16, 15, 0.8);
+  background: #f4f4f5;
   border-radius: 9999px;
 }
 
 .luxury-gantt-container .rct-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: #d4d4d8;
   border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.04);
+  border: 1px solid #e4e4e7;
 }
 
 .luxury-gantt-container .rct-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(245, 158, 11, 0.4);
+  background: #a1a1aa;
 }
 
 /* Headers */
 .luxury-gantt-container .rct-header-root {
-  background: rgba(12, 10, 9, 0.98) !important;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
+  background: #ffffff !important;
+  border-bottom: 1px solid #e4e4e7 !important;
 }
 
 .luxury-gantt-container .rct-date-header {
-  background: rgba(22, 19, 17, 0.85) !important;
-  color: #d6d3d1 !important;
-  border-left: 1px solid rgba(255, 255, 255, 0.12) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background: #fafafa !important;
+  color: #52525b !important;
+  border-left: 1px solid #e4e4e7 !important;
+  border-bottom: 1px solid #e4e4e7 !important;
   font-size: 11px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   text-transform: capitalize;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   display: flex !important;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: background-color 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .luxury-gantt-container .rct-date-header-primary {
-  background: rgba(12, 10, 9, 0.98) !important;
-  color: #fafaf9 !important;
-  font-weight: 800 !important;
+  background: #f4f4f5 !important;
+  color: #18181b !important;
+  font-weight: 700 !important;
   font-size: 12px !important;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  border-left: 1px solid rgba(255, 255, 255, 0.14) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-left: 1px solid #e4e4e7 !important;
+  border-bottom: 1px solid #d4d4d8 !important;
 }
 
 /* Sidebar rows */
 .luxury-gantt-container .rct-sidebar-header {
-  border-right: 1px solid rgba(255, 255, 255, 0.16) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
-  background: rgba(12, 10, 9, 0.98) !important;
+  border-right: 1px solid #e4e4e7 !important;
+  border-bottom: 1px solid #e4e4e7 !important;
+  background: #f4f4f5 !important;
 }
 
 .luxury-gantt-container .rct-sidebar-row {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
-  border-right: 1px solid rgba(255, 255, 255, 0.16) !important;
-  background: rgba(18, 16, 15, 0.7) !important;
+  border-bottom: 1px solid #e4e4e7 !important;
+  border-right: 1px solid #e4e4e7 !important;
+  background: #ffffff !important;
   padding: 0 8px !important;
   display: flex;
   align-items: center;
-  transition: background-color 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: background-color 0.2s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .luxury-gantt-container .rct-sidebar-row:hover {
-  background: rgba(255, 255, 255, 0.05) !important;
+  background: #f4f4f5 !important;
 }
 
 .luxury-gantt-container .rct-sidebar-row.rct-sidebar-row-odd {
-  background: rgba(15, 13, 12, 0.85) !important;
+  background: #fafafa !important;
 }
 
 .luxury-gantt-container .rct-sidebar-row.rct-sidebar-row-even {
-  background: rgba(22, 19, 17, 0.75) !important;
+  background: #ffffff !important;
 }
 
-/* Horizontal & Vertical grid lines (White with subtle gradient) */
+/* Horizontal & Vertical grid lines */
 .luxury-gantt-container .rct-horizontal-lines .rct-hl-even {
-  background: linear-gradient(90deg, rgba(28, 25, 23, 0.5) 0%, rgba(18, 16, 15, 0.35) 50%, rgba(28, 25, 23, 0.5) 100%) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+  background: #ffffff !important;
+  border-bottom: 1px solid #e4e4e7 !important;
 }
 
 .luxury-gantt-container .rct-horizontal-lines .rct-hl-odd {
-  background: linear-gradient(90deg, rgba(20, 18, 16, 0.7) 0%, rgba(14, 12, 11, 0.55) 50%, rgba(20, 18, 16, 0.7) 100%) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+  background: #fafafa !important;
+  border-bottom: 1px solid #e4e4e7 !important;
 }
 
 .luxury-gantt-container .rct-vertical-lines .rct-vl {
-  border-left: 1px solid rgba(255, 255, 255, 0.12) !important;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, rgba(255, 255, 255, 0) 50%, rgba(255, 255, 255, 0.015) 100%);
+  border-left: 1px solid #f0f0f2 !important;
+  background: transparent;
 }
 
 .luxury-gantt-container .rct-vertical-lines .rct-vl.rct-day-6,
 .luxury-gantt-container .rct-vertical-lines .rct-vl.rct-day-0 {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.015) 100%) !important;
-  border-left: 1px solid rgba(255, 255, 255, 0.15) !important;
+  background: rgba(244, 244, 245, 0.75) !important;
+  border-left: 1px solid #e4e4e7 !important;
 }
 
 /* Items */
 .luxury-gantt-container .rct-item {
-  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), filter 0.3s ease, box-shadow 0.3s ease !important;
+  transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1), filter 0.25s ease, box-shadow 0.25s ease !important;
 }
 
 .luxury-gantt-container .rct-item:hover {
-  transform: translateY(-1px) scale(1.006);
-  filter: brightness(1.15);
+  transform: translateY(-1px) scale(1.004);
+  filter: brightness(1.05);
   z-index: 55 !important;
 }

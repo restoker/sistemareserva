@@ -44,7 +44,7 @@ const getFileFromInput = (input: unknown): File | null => {
 
 export const crearEmpresaAction = actionClient
     .inputSchema(crearEmpresaSchema)
-    .action(async ({ parsedInput: { id, nombre, ruc, razonSocial, direccion, telefono, igv, ciudad, usuarioSol, haveCert, claveSol, passwordCertificadoDigital, certificado, clienteId, clienteSecret, produccion, color, rubro, logo, email, isActive } }) => {
+    .action(async ({ parsedInput: { id, nombre, ruc, razonSocial, direccion, telefono, igv, ciudad, usuarioSol, haveCert, claveSol, passwordCertificadoDigital, certificado, clienteId, clienteSecret, ubigeo, departamento, provincia, distrito, produccion, color, rubro, logo, email, isActive } }) => {
         // console.log({ logo });
         // return { ok: true, msg: 'Todo bien' };
         try {
@@ -157,6 +157,10 @@ export const crearEmpresaAction = actionClient
                     ...(pathCert && { pathCert }),
                     ...(clienteId !== undefined && { clienteId }),
                     ...(clienteSecret !== undefined && { clienteSecret }),
+                    ...(ubigeo !== undefined && { ubigeo: ubigeo || null }),
+                    ...(departamento !== undefined && { departamento: departamento || null }),
+                    ...(provincia !== undefined && { provincia: provincia || null }),
+                    ...(distrito !== undefined && { distrito: distrito || null }),
                 }).where(eq(empresa.id, id));
                 revalidatePath('/dashboard/empresa');
                 return { ok: true, msg: 'Empresa actualizada correctamente' };
@@ -227,6 +231,10 @@ export const crearEmpresaAction = actionClient
                 ...(pathCert && { pathCert }),
                 ...(clienteId && { clienteId }),
                 ...(clienteSecret && { clienteSecret }),
+                ...(ubigeo && { ubigeo }),
+                ...(departamento && { departamento }),
+                ...(provincia && { provincia }),
+                ...(distrito && { distrito }),
             });
 
             revalidatePath('/dashboard/empresa');

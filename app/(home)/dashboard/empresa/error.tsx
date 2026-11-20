@@ -16,32 +16,36 @@ export default function EmpresaError({
     }, [error]);
 
     return (
-        <div className="w-full max-w-xl mx-auto py-12 px-4 text-center">
-            <div className="size-12 rounded-xl bg-rose-950/50 border border-rose-900/60 flex items-center justify-center mx-auto text-rose-400 mb-4">
-                <ExclamationTriangleIcon className="size-6" />
-            </div>
-            <h2 className="text-lg font-semibold text-zinc-100">
-                Ocurrió un error al procesar el formulario
-            </h2>
-            <p className="mt-1.5 text-xs text-zinc-400 max-w-sm mx-auto">
-                No se pudo completar la operación solicitada. Puede intentar recargar el formulario o volver a la lista de empresas.
-            </p>
-            <div className="mt-6 flex items-center justify-center gap-3">
-                <Link
-                    href="/dashboard/empresa"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3.5 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-700 hover:text-white transition-colors cursor-pointer"
-                >
-                    <ChevronLeftIcon className="size-3.5" />
-                    Volver a empresas
-                </Link>
-                <button
-                    type="button"
-                    onClick={() => reset()}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-900 hover:bg-white transition-colors cursor-pointer"
-                >
-                    <ArrowPathIcon className="size-3.5 text-zinc-900" />
-                    Reintentar
-                </button>
+        <div className="min-h-screen w-full bg-white px-4 py-16">
+            <div className="w-full max-w-lg mx-auto rounded-lg border border-zinc-200 bg-white p-6">
+                <div className="flex items-start gap-3">
+                    <ExclamationTriangleIcon className="size-5 text-rose-700 shrink-0 mt-0.5" aria-hidden="true" />
+                    <div className="flex-1">
+                        <h2 className="text-base font-semibold text-zinc-950">
+                            No se pudieron cargar los datos de la empresa
+                        </h2>
+                        <p className="mt-1.5 text-sm text-zinc-600 leading-relaxed">
+                            Ocurrió un error al procesar la solicitud. Intenta recargar esta vista o vuelve al listado de empresas.
+                        </p>
+                        <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                            <button
+                                type="button"
+                                onClick={() => reset()}
+                                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-zinc-900 px-3.5 text-sm font-medium text-white hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                            >
+                                <ArrowPathIcon className="size-4 text-white" aria-hidden="true" />
+                                Reintentar
+                            </button>
+                            <Link
+                                href="/dashboard/empresa"
+                                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3.5 text-sm font-medium text-zinc-800 hover:bg-zinc-50 hover:border-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                            >
+                                <ChevronLeftIcon className="size-4 text-zinc-500" aria-hidden="true" />
+                                Volver a empresas
+                            </Link>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     );

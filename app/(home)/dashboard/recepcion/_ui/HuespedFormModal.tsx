@@ -817,7 +817,7 @@ export default function HuespedFormModal({
                                                         <input
                                                             id="fechaIngresoPaisModal"
                                                             type="date"
-                                                            className={`${CONTROL_BASE_CLASS} tabular-nums [color-scheme:dark]`}
+                                                            className={`${CONTROL_BASE_CLASS} tabular-nums scheme-dark`}
                                                             value={value || ''}
                                                             onChange={(e) =>
                                                                 onChange(e.target.value || undefined)
@@ -1120,11 +1120,10 @@ export default function HuespedFormModal({
                                             onDragOver={handleDragOver}
                                             onDragLeave={handleDragLeave}
                                             onDrop={handleDrop}
-                                            className={`flex flex-col items-center justify-center w-full min-h-[104px] rounded-lg border border-dashed transition-colors cursor-pointer px-4 py-5 text-center select-none ${
-                                                isDragging
+                                            className={`flex flex-col items-center justify-center w-full min-h-[104px] rounded-lg border border-dashed transition-colors cursor-pointer px-4 py-5 text-center select-none ${isDragging
                                                     ? 'border-zinc-300 bg-zinc-800/70'
                                                     : 'border-zinc-700 bg-zinc-900/50 hover:border-zinc-500 hover:bg-zinc-900'
-                                            }`}
+                                                }`}
                                         >
                                             <PaperClipIcon className="size-5 text-zinc-400 mb-2" />
                                             <p className="text-xs font-medium text-zinc-200">

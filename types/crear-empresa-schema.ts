@@ -19,6 +19,15 @@ export const crearEmpresaSchema = z.object({
     haveCert: z.boolean().optional(),
     clienteId: z.string().trim().optional(),
     clienteSecret: z.string().trim().optional(),
+    ubigeo: z
+        .string()
+        .trim()
+        .regex(/^\d{6}$/, 'El ubigeo debe tener 6 dígitos numéricos (ej. 220901)')
+        .or(z.literal(''))
+        .optional(),
+    departamento: z.string().trim().max(100, 'El departamento no debe superar los 100 caracteres').optional(),
+    provincia: z.string().trim().max(100, 'La provincia no debe superar los 100 caracteres').optional(),
+    distrito: z.string().trim().max(100, 'El distrito no debe superar los 100 caracteres').optional(),
     produccion: z.enum(['desarrollo', 'producción']).optional().default('desarrollo').refine((value) => {
         if (!value) return true;
         if (value.trim() === 'desarrollo' || value.trim() === 'producción') {

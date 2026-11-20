@@ -64,6 +64,10 @@ const FormNewEmpresa = () => {
             haveCert: false,
             clienteId: '',
             clienteSecret: '',
+            ubigeo: '',
+            departamento: '',
+            provincia: '',
+            distrito: '',
             produccion: 'desarrollo',
             color: '',
             rubro: 'Hotelería y Hospedaje',
@@ -133,6 +137,10 @@ const FormNewEmpresa = () => {
         form.setValue('passwordCertificadoDigital', empresa.passwordCertificadoDigital || '');
         form.setValue('clienteId', empresa.clienteId || '');
         form.setValue('clienteSecret', empresa.clienteSecret || '');
+        form.setValue('ubigeo', empresa.ubigeo || '');
+        form.setValue('departamento', empresa.departamento || '');
+        form.setValue('provincia', empresa.provincia || '');
+        form.setValue('distrito', empresa.distrito || '');
         form.setValue('email', empresa.email || '');
         form.setValue('rubro', empresa.rubro || 'Hotelería y Hospedaje');
         if (empresa.haveCert) {
@@ -785,6 +793,116 @@ const FormNewEmpresa = () => {
                             {form.formState.errors.passwordCertificadoDigital && (
                                 <p className="mt-1 text-xs text-rose-400">
                                     {form.formState.errors.passwordCertificadoDigital.message}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Ubicación Fiscal SUNAT (Domicilio en XML UBL 2.1) */}
+                        <div className="sm:col-span-2 pt-3 border-t border-zinc-800/80">
+                            <h3 className="text-xs font-semibold text-zinc-200">
+                                Ubicación fiscal para comprobantes (Opcional)
+                            </h3>
+                            <p className="mt-0.5 text-xs text-zinc-400">
+                                Datos territoriales incluidos en el domicilio fiscal del XML UBL 2.1 enviado a SUNAT.
+                            </p>
+                        </div>
+
+                        {/* Ubigeo */}
+                        <div>
+                            <label htmlFor="ubigeo" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Ubigeo
+                            </label>
+                            <Controller
+                                control={form.control}
+                                name="ubigeo"
+                                render={({ field: { value, onChange, onBlur, ref } }) => (
+                                    <input
+                                        ref={ref}
+                                        id="ubigeo"
+                                        type="text"
+                                        inputMode="numeric"
+                                        pattern="[0-9]*"
+                                        maxLength={6}
+                                        autoComplete="off"
+                                        value={value ?? ''}
+                                        onBlur={onBlur}
+                                        onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                        aria-describedby="ubigeo-help"
+                                        aria-invalid={Boolean(form.formState.errors.ubigeo)}
+                                        placeholder="Ej. 220901"
+                                        className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors tabular-nums"
+                                    />
+                                )}
+                            />
+                            <p id="ubigeo-help" className="mt-1 text-xs text-zinc-400">
+                                Código INEI de 6 dígitos numéricos.
+                            </p>
+                            {form.formState.errors.ubigeo && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.ubigeo.message}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Departamento */}
+                        <div>
+                            <label htmlFor="departamento" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Departamento
+                            </label>
+                            <input
+                                {...form.register('departamento')}
+                                id="departamento"
+                                type="text"
+                                autoComplete="address-level1"
+                                aria-invalid={Boolean(form.formState.errors.departamento)}
+                                placeholder="Ej. San Martín"
+                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                            />
+                            {form.formState.errors.departamento && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.departamento.message}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Provincia */}
+                        <div>
+                            <label htmlFor="provincia" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Provincia
+                            </label>
+                            <input
+                                {...form.register('provincia')}
+                                id="provincia"
+                                type="text"
+                                autoComplete="address-level2"
+                                aria-invalid={Boolean(form.formState.errors.provincia)}
+                                placeholder="Ej. San Martín"
+                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                            />
+                            {form.formState.errors.provincia && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.provincia.message}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Distrito */}
+                        <div>
+                            <label htmlFor="distrito" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                Distrito
+                            </label>
+                            <input
+                                {...form.register('distrito')}
+                                id="distrito"
+                                type="text"
+                                autoComplete="address-level3"
+                                aria-invalid={Boolean(form.formState.errors.distrito)}
+                                placeholder="Ej. Tarapoto"
+                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                            />
+                            {form.formState.errors.distrito && (
+                                <p className="mt-1 text-xs text-rose-400">
+                                    {form.formState.errors.distrito.message}
                                 </p>
                             )}
                         </div>

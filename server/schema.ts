@@ -126,6 +126,10 @@ export const empresa = pgTable('empresa', {
     pathCert: text('pathCert'),
     clienteId: text('clienteId'),//para emitir notas de credito sunat
     clienteSecret: text('clienteSecret'),//para emitir notas de credito sunat
+    ubigeo: text('ubigeo'),//para emitir notas de credito sunat
+    provincia: text('provincia'),//para emitir notas de credito sunat
+    distrito: text('distrito'),//para emitir notas de credito sunat
+    departamento: text('departamento'),//para emitir notas de credito sunat
     isActive: boolean('isActive').default(true),
     createdAt: timestamp('createdAt', { withTimezone: true }).defaultNow(),
 })
@@ -487,6 +491,14 @@ export const comprobantePago = pgTable('comprobantePago', {
     telefono: text('telefono'),
     numeroDocumento: text('numeroDocumento'),
     nombre: text('nombre'),
+    // hash, xml, cdr, sunat_code, estado_sunat, tipo_operacion ni moneda ,
+    hash: text('hash'),//para almacenar respuesta de la sunat
+    xml: text('xml'),//para almacenar respuesta de la sunat
+    cdr: text('cdr'),//para almacenar respuesta de la sunat
+    sunatCode: text('sunat_code'),//para almacenar respuesta de la sunat
+    estadoSunat: text('estado_sunat'),//para almacenar respuesta de la sunat
+    tipoOperacion: text('tipo_operacion'),//para almacenar respuesta de la sunat
+    moneda: text('moneda'),//para almacenar respuesta de la sunat
     createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
     updateAt: timestamp('updated_at', { mode: 'date', withTimezone: true }).defaultNow(),
     createdByUserId: text('createdByUserId').references(() => users.id),
@@ -1116,4 +1128,13 @@ export const recojoRelation = relations(recojo, ({ one }) => ({
         references: [tipoPago.id],
         relationName: 'recojo_tipoPago',
     }),
-}))
+}));
+
+
+// Dirección fiscal en empresa: Solo tiene direccion y ciudad. Para envío real a SUNAT (producción), Company->Address requiere ubigueo (6 dígitos), departamento, provincia y distrito (y codLocal, por defecto 0000).
+// Código SUNAT en tipo_documento: Solo guarda id y nombre. Necesitaremos mapear el nombre (ej. DNI → 1, RUC → 6, PASAPORTE → 7, CE → 4) al Catálogo 06 (o añadir una columna codigo_sunat).
+// Formato de pais.id: Para los atributos 4000 y 4001 en 0202, SUNAT exige código ISO 3166-1 alpha-2 de 2 letras (US, ES, CL, etc.). Si pais.id ya guarda ese código ISO-2 se usa directo; si guarda otro formato, habrá que mapearlo. Además, si un turista tiene pasaporte de un país (4000) y reside en otro (4001), conviene permitir sobreescribir paisResidencia en el request si difiere de huesped.pais.
+// Tipo de documento del comprobante en tipoComprobantePago: Tiene series (B001, F001, T001), correlative y nombre_sunat, pero conviene asegurarse de mapear a tipoDoc (01 Factura / 03 Boleta) y rechazar ticket (T001) para envío a SUNAT.
+// Persistencia de respuesta SUNAT en comprobantePago: Actualmente no tiene columnas para guardar hash, xml, cdr, sunat_code, estado_sunat, tipo_operacion ni moneda (en caso luego quieras almacenar el resultado del envío).
+
+

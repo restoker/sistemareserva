@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState, useRef } from "react";
-import { Accordion, AccordionItem, addToast, Button, Chip, Tooltip, useDisclosure } from "@heroui/react";
-import { cn } from "@heroui/react";
+import React, { useState } from "react";
+import { Accordion, AccordionItem, addToast, Spinner, Tooltip, useDisclosure, cn } from "@heroui/react";
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 import { Pais, TipoDocumento } from "@/interfaces";
 import {
@@ -14,17 +13,14 @@ import {
   HomeIcon,
   TrashIcon,
   UserPlusIcon,
-  SparklesIcon,
   IdentificationIcon,
   CalendarIcon,
   QrCodeIcon,
   ArrowPathIcon,
-  ClipboardDocumentCheckIcon,
   ClipboardDocumentIcon,
   ArrowTopRightOnSquareIcon,
   ArrowDownTrayIcon,
   ClockIcon,
-  XMarkIcon,
   CheckIcon,
   EyeIcon,
   EyeSlashIcon,
@@ -33,12 +29,10 @@ import { getInfoDocumento } from "@/server/actions/get-info-reservante";
 import FormInfoNewHuesped from "./FormInfoNewHuesped";
 import { generateTokenForRoom } from "@/server/actions/hospedaje/tokens-action";
 import QRCode from "qrcode";
-import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
-
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(useGSAP);
-}
+import {
+  CHECKIN_LABEL_CLASS,
+  CHECKIN_SELECT_CLASS,
+} from "../../_ui/CheckInStepShell";
 
 export interface QrPassengerItem {
   person: number;
@@ -55,6 +49,9 @@ export type CompanyInformationFormProps = React.HTMLAttributes<HTMLDivElement> &
   roomId?: string;
 };
 
+const INPUT_CLASS =
+  "h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none focus:border-zinc-300 transition-colors";
+
 const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformationFormProps>(
   ({ className, tiposDocumento, paises, setLoading, roomId, ...props }, ref) => {
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
@@ -65,36 +62,14 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
     const [showQrSection, setShowQrSection] = useState(false);
     const [copiedPerson, setCopiedPerson] = useState<number | null>(null);
     const [activeToken, setActiveToken] = useState<string | null>(null);
-    const qrContainerRef = useRef<HTMLDivElement>(null);
 
     const { fields, append, remove } = useFieldArray({
       name: "huespedes",
     });
+
     const numHuespedesEsperados = Number(watch("numHuespedes")) || 1;
-    // Advanced GSAP Entrance Animation for QR Bento Cards
-    useGSAP(
-      () => {
-        if (showQrSection && qrList.length > 0 && qrContainerRef.current) {
-          gsap.fromTo(
-            qrContainerRef.current.querySelectorAll(".qr-passenger-card"),
-            {
-              opacity: 0,
-              y: 28,
-              scale: 0.95,
-            },
-            {
-              opacity: 1,
-              y: 0,
-              scale: 1,
-              duration: 0.55,
-              stagger: 0.08,
-              ease: "power3.out",
-            }
-          );
-        }
-      },
-      { dependencies: [showQrSection, qrList] }
-    );
+    const isGuestCountComplete = fields.length >= numHuespedesEsperados && fields.length > 0;
+    const remainingGuests = Math.max(0, numHuespedesEsperados - fields.length);
 
     // Dynamic QR generation function for all passengers
     const generateDynamicQrs = async (newToken: string, totalPersonas: number) => {
@@ -107,7 +82,7 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
           width: 320,
           margin: 2,
           color: {
-            dark: "#090d16",
+            dark: "#09090b",
             light: "#ffffff",
           },
           errorCorrectionLevel: "H",
@@ -127,7 +102,7 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
       setShowQrSection(true);
     };
 
-    // Handler for button "Hospedar mediante qr"
+    // Handler for button "Hospedar mediante QR"
     const handleHospedarMedianteQr = async () => {
       const currentRoomId = roomId || (watch("habitacionId") as string);
       if (!currentRoomId) {
@@ -260,381 +235,445 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
           tiposDocumento={tiposDocumento}
           paises={paises}
           roomId={roomId || (watch("habitacionId") as string)}
-          // personNumber={fields.length + 1}
           persons={numHuespedesEsperados}
           token={activeToken || undefined}
         />
 
-        <div className="flex flex-col gap-6 text-left max-w-4xl mx-auto w-full">
-          {/* Header Section with Hospedar Mediante QR CTA */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/90 border border-slate-800 p-6 rounded-2xl shadow-xl backdrop-blur-md relative overflow-hidden">
-            <div className="absolute -top-12 -right-12 w-48 h-48 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
-            <div className="relative z-10">
-              <div className="flex items-center gap-2.5">
-                <UsersIcon className="w-7 h-7 text-blue-400" />
-                <h1 className="text-xl sm:text-2xl font-bold bg-linear-to-r from-blue-400 via-indigo-300 to-purple-400 bg-clip-text text-transparent">
-                  Información del Huésped(es)
-                </h1>
-              </div>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl">
-                Complete los datos obligatorios o habilite el auto-registro instantáneo para cada pasajero mediante código QR.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3 self-start sm:self-center flex-wrap relative z-10">
-              <Button
-                type="button"
-                isLoading={isGeneratingQr}
-                onPress={handleHospedarMedianteQr}
-                className="font-semibold rounded-xl bg-linear-to-r from-blue-600 via-indigo-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white shadow-lg shadow-indigo-500/25 px-4 py-2.5 text-xs sm:text-sm border border-indigo-400/30 transition-all hover:scale-[1.02] active:scale-95 cursor-pointer"
-                startContent={!isGeneratingQr && <QrCodeIcon className="w-5 h-5 text-indigo-100" />}
-              >
-                Hospedar mediante qr
-              </Button>
-              {/* {qrList.length > 0 && (
-                <Tooltip content={showQrSection ? "Ocultar sección de códigos QR" : "Mostrar sección de códigos QR"}>
-                  <Button
-                    type="button"
-                    variant="flat"
-                    onPress={() => setShowQrSection((prev) => !prev)}
+        <div
+          ref={ref}
+          data-ui="checkin-guests-form"
+          className={cn(
+            "relative w-full max-w-4xl mx-auto rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-100 text-left overflow-hidden",
+            className
+          )}
+          {...props}
+        >
+          {/* Header matching CheckInStepShell */}
+          <header className="border-b border-zinc-800 bg-zinc-900/50 px-5 py-4 sm:px-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-zinc-100">
+                    Registro de huéspedes
+                  </h2>
+                  <span
                     className={cn(
-                      "font-semibold rounded-xl text-xs sm:text-sm border transition-all cursor-pointer px-3.5 py-2.5",
-                      showQrSection
-                        ? "bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700"
-                        : "bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border-indigo-500/40 shadow-md shadow-indigo-500/10"
+                      "rounded-md border px-2 py-0.5 text-xs font-medium tabular-nums",
+                      isGuestCountComplete
+                        ? "border-emerald-900/70 bg-[#172a1d] text-[#3fc07a]"
+                        : "border-zinc-800 bg-zinc-900 text-zinc-300"
                     )}
-                    startContent={
-                      showQrSection ? (
-                        <EyeSlashIcon className="w-4 h-4 text-slate-400" />
-                      ) : (
-                        <EyeIcon className="w-4 h-4 text-indigo-400" />
-                      )
-                    }
                   >
-                    {showQrSection ? "Ocultar QR" : "Mostrar QR"}
-                  </Button>
-                </Tooltip>
-              )} */}
-              <Chip color="primary" variant="shadow" className="font-semibold text-xs py-1">
-                {fields.length} / {numHuespedesEsperados} {fields.length === 1 ? "Huésped" : "Huéspedes"}
-              </Chip>
-            </div>
-          </div>
-
-          {/* Dynamic QR Passenger Hub Section */}
-          {qrList.length > 0 && (
-            <div
-              ref={qrContainerRef}
-              className={cn(
-                "w-full bg-slate-900/90 border border-indigo-500/30 rounded-2xl shadow-2xl backdrop-blur-xl relative overflow-hidden transition-all duration-300",
-                showQrSection ? "p-6" : "p-4 sm:p-5"
-              )}
-            >
-              <div className="absolute top-0 right-0 w-80 h-80 bg-linear-to-bl from-indigo-500/10 via-purple-500/5 to-transparent rounded-full blur-3xl pointer-events-none" />
-
-              {/* QR Section Top Bar */}
-              <div
-                className={cn(
-                  "flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10 transition-all duration-300",
-                  showQrSection ? "pb-5 mb-5 border-b border-slate-800/90" : "pb-0 mb-0"
-                )}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shadow-inner shrink-0">
-                    <QrCodeIcon className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-base sm:text-lg font-bold text-slate-100 tracking-tight">
-                        Auto-Registro por Código QR
-                      </h2>
-                      <span className="flex h-2 w-2 relative">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                      </span>
-                      {!showQrSection && (
-                        <Chip size="sm" variant="flat" color="warning" className="text-[10px] h-5 font-semibold">
-                          Oculto ({qrList.length} {qrList.length === 1 ? "QR" : "QRs"})
-                        </Chip>
-                      )}
-                    </div>
-                    <p className="text-xs text-slate-400">
-                      {showQrSection
-                        ? "Escanee o comparta el QR correspondiente a cada pasajero para que ingrese sus datos personales."
-                        : `Sección oculta (${qrList.length} ${qrList.length === 1 ? "código disponible" : "códigos disponibles"}). Haga clic para desplegar los códigos QR.`}
-                    </p>
-                  </div>
+                    {fields.length} de {numHuespedesEsperados}{" "}
+                    {numHuespedesEsperados === 1 ? "huésped" : "huéspedes"}
+                  </span>
                 </div>
+                <p className="mt-1 text-sm text-zinc-400 leading-relaxed">
+                  {isGuestCountComplete
+                    ? "Todos los huéspedes esperados están registrados. Verifique sus datos antes de continuar."
+                    : `Falta registrar ${remainingGuests} ${remainingGuests === 1 ? "pasajero" : "pasajeros"}. Ingrese los datos manualmente o genere códigos QR.`}
+                </p>
+              </div>
 
-                <div className="flex items-center gap-2 self-end sm:self-center">
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950/70 border border-slate-800 text-[11px] text-slate-300 font-medium">
-                    <ClockIcon className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Vigencia: 30 min</span>
+              <div className="flex flex-wrap items-center gap-2 shrink-0 sm:pt-0.5">
+                <button
+                  type="button"
+                  disabled={isGeneratingQr}
+                  onClick={handleHospedarMedianteQr}
+                  className="h-9 inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 hover:border-zinc-600 px-3.5 text-xs sm:text-[13px] font-medium text-zinc-100 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isGeneratingQr ? (
+                    <Spinner size="sm" color="default" />
+                  ) : (
+                    <QrCodeIcon className="w-4 h-4 text-zinc-300 shrink-0" />
+                  )}
+                  <span>{qrList.length > 0 ? "Regenerar QR" : "Hospedar mediante QR"}</span>
+                </button>
+
+                {fields.length > 0 && fields.length < numHuespedesEsperados && (
+                  <button
+                    type="button"
+                    onClick={onOpen}
+                    className="h-9 inline-flex items-center justify-center gap-1.5 rounded-lg bg-zinc-100 hover:bg-white active:bg-zinc-200 px-3.5 text-xs sm:text-[13px] font-semibold text-zinc-950 transition-colors cursor-pointer"
+                  >
+                    <UserPlusIcon className="w-4 h-4 shrink-0" />
+                    <span>Agregar huésped</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </header>
+
+          {/* Main Body */}
+          <div className="p-5 sm:p-6 space-y-1">
+            {/* Dynamic QR Auto-Registration Panel */}
+            {qrList.length > 0 && (
+              <section
+                aria-label="Códigos QR de auto-registro"
+                className="rounded-lg border border-zinc-800 bg-[#121214] overflow-hidden"
+              >
+                <div
+                  className={cn(
+                    "flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 bg-zinc-900/50",
+                    showQrSection && "border-b border-zinc-800"
+                  )}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <QrCodeIcon className="w-4 h-4 text-zinc-300 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-semibold text-zinc-100">
+                          Auto-registro por código QR
+                        </h3>
+                        <span className="inline-flex items-center gap-1 text-xs text-zinc-400">
+                          <ClockIcon className="w-3.5 h-3.5 text-zinc-400" />
+                          Vigencia: 30 min
+                        </span>
+                        {!showQrSection && (
+                          <span className="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-400 tabular-nums">
+                            {qrList.length} {qrList.length === 1 ? "código oculto" : "códigos ocultos"}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
 
-                  <Tooltip content="Regenerar códigos QR">
-                    <Button
-                      isIconOnly
-                      size="sm"
-                      variant="flat"
-                      isLoading={isGeneratingQr}
-                      onPress={handleHospedarMedianteQr}
-                      className="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg"
-                      aria-label="Regenerar QR"
-                    >
-                      <ArrowPathIcon className="w-4 h-4" />
-                    </Button>
-                  </Tooltip>
+                  <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+                    <Tooltip content="Regenerar códigos QR">
+                      <button
+                        type="button"
+                        disabled={isGeneratingQr}
+                        onClick={handleHospedarMedianteQr}
+                        aria-label="Regenerar QR"
+                        className="h-8 w-8 inline-flex items-center justify-center rounded-md border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-zinc-100 transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <ArrowPathIcon className={cn("w-4 h-4", isGeneratingQr && "animate-spin")} />
+                      </button>
+                    </Tooltip>
 
-                  <Tooltip content={showQrSection ? "Ocultar sección de códigos QR" : "Mostrar sección de códigos QR"}>
-                    <Button
-                      isIconOnly
-                      size="sm"
-                      variant="flat"
-                      onPress={() => setShowQrSection((prev) => !prev)}
-                      className={cn(
-                        "rounded-lg border transition-colors cursor-pointer",
-                        showQrSection
-                          ? "bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 border-slate-700"
-                          : "bg-indigo-600/25 hover:bg-indigo-600/35 text-indigo-300 border-indigo-500/40 shadow-sm"
-                      )}
-                      aria-label={showQrSection ? "Ocultar sección de códigos QR" : "Mostrar sección de códigos QR"}
+                    <button
+                      type="button"
+                      onClick={() => setShowQrSection((prev) => !prev)}
+                      aria-label={showQrSection ? "Ocultar códigos QR" : "Mostrar códigos QR"}
+                      className="h-8 inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 px-2.5 text-xs font-medium text-zinc-300 hover:text-zinc-100 transition-colors cursor-pointer"
                     >
                       {showQrSection ? (
-                        <EyeSlashIcon className="w-4 h-4" />
+                        <>
+                          <EyeSlashIcon className="w-3.5 h-3.5" />
+                          <span>Ocultar</span>
+                        </>
                       ) : (
-                        <EyeIcon className="w-4 h-4" />
+                        <>
+                          <EyeIcon className="w-3.5 h-3.5" />
+                          <span>Mostrar</span>
+                        </>
                       )}
-                    </Button>
-                  </Tooltip>
+                    </button>
+                  </div>
+                </div>
+
+                {showQrSection && (
+                  <div className="p-4">
+                    <div
+                      className={cn(
+                        "grid gap-4",
+                        qrList.length === 1
+                          ? "grid-cols-1 max-w-xs"
+                          : qrList.length === 2
+                            ? "grid-cols-1 sm:grid-cols-2"
+                            : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+                      )}
+                    >
+                      {qrList.map((item) => {
+                        const isCopied = copiedPerson === item.person;
+
+                        return (
+                          <div
+                            key={item.person}
+                            className="flex flex-col rounded-lg border border-zinc-800 bg-zinc-950 p-4 gap-3"
+                          >
+                            {/* Passenger Title & Role */}
+                            <div className="flex items-center justify-between gap-2">
+                              <h4 className="text-sm font-semibold text-zinc-100 tabular-nums">
+                                {item.title}
+                              </h4>
+                              <span
+                                className={cn(
+                                  "rounded-md px-2 py-0.5 text-xs font-medium",
+                                  item.person === 1
+                                    ? "bg-zinc-800 text-zinc-100"
+                                    : "border border-zinc-800 bg-zinc-900 text-zinc-400"
+                                )}
+                              >
+                                {item.role}
+                              </span>
+                            </div>
+
+                            {/* Optical QR Frame */}
+                            <div className="mx-auto rounded-lg bg-white p-2.5">
+                              <img
+                                src={item.qrDataUrl}
+                                alt={`Código QR de ${item.title}`}
+                                className="w-40 h-40 sm:w-44 sm:h-44 object-contain"
+                              />
+                            </div>
+
+                            {/* Joined URL + Copy Control */}
+                            <div className="flex items-stretch min-w-0">
+                              <div
+                                title={item.url}
+                                className="h-8 flex-1 min-w-0 rounded-l-md border border-r-0 border-zinc-800 bg-zinc-900 px-2.5 flex items-center text-xs text-zinc-400 select-all overflow-hidden"
+                              >
+                                <span className="truncate">{item.url}</span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => copyToClipboard(item.url, item.person)}
+                                className={cn(
+                                  "h-8 inline-flex items-center justify-center gap-1 rounded-r-md border px-2.5 text-xs font-medium transition-colors cursor-pointer shrink-0",
+                                  isCopied
+                                    ? "border-emerald-900/70 bg-[#172a1d] text-[#3fc07a]"
+                                    : "border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-zinc-100"
+                                )}
+                              >
+                                {isCopied ? (
+                                  <>
+                                    <CheckIcon className="w-3.5 h-3.5" />
+                                    <span>Copiado</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <ClipboardDocumentIcon className="w-3.5 h-3.5 text-zinc-300" />
+                                    <span>Copiar</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+
+                            {/* Secondary Utility Actions */}
+                            <div className="grid grid-cols-2 gap-2">
+                              <a
+                                href={item.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="h-8 inline-flex items-center justify-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 hover:border-zinc-700 text-xs font-medium text-zinc-300 hover:text-zinc-100 transition-colors"
+                              >
+                                <ArrowTopRightOnSquareIcon className="w-3.5 h-3.5 text-zinc-400" />
+                                <span>Abrir</span>
+                              </a>
+
+                              <button
+                                type="button"
+                                onClick={() => downloadQr(item.qrDataUrl, item.title)}
+                                className="h-8 inline-flex items-center justify-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 hover:border-zinc-700 text-xs font-medium text-zinc-300 hover:text-zinc-100 transition-colors cursor-pointer"
+                              >
+                                <ArrowDownTrayIcon className="w-3.5 h-3.5 text-zinc-400" />
+                                <span>Guardar</span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* Guests List / Empty State */}
+            {fields.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-zinc-800 bg-zinc-900/30 px-5 py-2 flex flex-col items-center justify-center text-center gap-3">
+                <UsersIcon className="w-6 h-6 text-zinc-400" />
+                <div className="space-y-.5 max-w-md">
+                  <p className="text-sm font-medium text-zinc-200">
+                    Aún no hay huéspedes registrados
+                  </p>
+                  <p className="text-xs text-zinc-400 leading-relaxed">
+                    Registre los datos de {numHuespedesEsperados}{" "}
+                    {numHuespedesEsperados === 1 ? "pasajero" : "pasajeros"} para habilitar el
+                    siguiente paso, o genere códigos QR para auto-registro.
+                  </p>
+                </div>
+                <div className="mt-1 flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={onOpen}
+                    className="h-9 inline-flex items-center justify-center gap-1.5 rounded-lg bg-zinc-100 hover:bg-white active:bg-zinc-200 px-4 text-xs sm:text-[13px] font-semibold text-zinc-950 transition-colors cursor-pointer"
+                  >
+                    <UserPlusIcon className="w-4 h-4" />
+                    <span>Agregar primer huésped</span>
+                  </button>
+                  {/* <button
+                    type="button"
+                    disabled={isGeneratingQr}
+                    onClick={handleHospedarMedianteQr}
+                    className="h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 px-4 text-xs sm:text-[13px] font-medium text-zinc-200 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <QrCodeIcon className="w-4 h-4 text-zinc-400" />
+                    <span>Generar códigos QR</span>
+                  </button> */}
                 </div>
               </div>
+            ) : (
+              <div className="space-y-3">
+                <Accordion
+                  keepContentMounted
+                  aria-label="Información de huéspedes"
+                  defaultExpandedKeys={fields.map((_, i) => String(i))}
+                  selectionMode="multiple"
+                  showDivider={false}
+                  className="gap-3 flex flex-col px-0"
+                >
+                  {fields.map((fieldItem, index) => {
+                    const guestTipoDoc = watch(`huespedes.${index}.tipoDocumentoId`);
+                    const guestDoc = watch(`huespedes.${index}.numeroDocumento`);
+                    const guestNombre = watch(`huespedes.${index}.nombreCompleto`);
+                    const guestEdad = watch(`huespedes.${index}.edad`);
+                    const guestGenero = watch(`huespedes.${index}.genero`);
+                    const guestTelefono = watch(`huespedes.${index}.telefono`);
 
-              {/* Bento Grid: 1 QR Card per Passenger */}
-              {showQrSection && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 grid-flow-dense relative z-10">
-                  {qrList.map((item) => {
-                    const isCopied = copiedPerson === item.person;
+                    const isGuestComplete = Boolean(
+                      guestTipoDoc &&
+                      guestDoc &&
+                      guestNombre &&
+                      guestEdad !== undefined &&
+                      guestEdad !== "" &&
+                      guestGenero &&
+                      guestTelefono
+                    );
 
                     return (
-                      <div
-                        key={item.person}
-                        className="qr-passenger-card group relative flex flex-col items-center bg-slate-950/80 border border-slate-800/90 hover:border-indigo-500/50 rounded-2xl p-5 shadow-lg transition-all duration-300 hover:shadow-indigo-500/10 overflow-hidden"
-                      >
-                        {/* Top Header of Card */}
-                        <div className="flex items-center justify-between w-full mb-3.5">
-                          <div className="flex items-center gap-2">
-                            <span className="w-6 h-6 rounded-md bg-indigo-500/20 text-indigo-300 text-xs font-bold flex items-center justify-center border border-indigo-500/30">
-                              #{item.person}
-                            </span>
-                            <h3 className="text-sm font-bold text-slate-100 tracking-wide">
-                              {item.title}
-                            </h3>
-                          </div>
-                          <Chip
-                            size="sm"
-                            variant="flat"
-                            color={item.person === 1 ? "primary" : "secondary"}
-                            className="text-[10px] font-semibold h-5"
-                          >
-                            {item.role}
-                          </Chip>
-                        </div>
-
-                        {/* Optical QR Container for 100% Camera Readability */}
-                        <div className="relative p-3 bg-white rounded-xl shadow-md transition-transform duration-500 group-hover:scale-105 my-1">
-                          <img
-                            src={item.qrDataUrl}
-                            alt={item.title}
-                            className="w-44 h-44 sm:w-48 sm:h-48 object-contain rounded-lg"
-                          />
-                        </div>
-
-                        {/* URL Snippet */}
-                        <div className="mt-3.5 w-full">
-                          <div className="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800/80 text-[10px] text-slate-400 font-mono truncate text-center select-all">
-                            {item.url}
-                          </div>
-                        </div>
-
-                        {/* Quick Action Toolbar */}
-                        <div className="grid grid-cols-3 gap-2 w-full mt-3.5 pt-3 border-t border-slate-800/80">
-                          <Button
-                            size="sm"
-                            variant="flat"
-                            onPress={() => copyToClipboard(item.url, item.person)}
-                            className={cn(
-                              "text-xs font-semibold rounded-lg transition-all",
-                              isCopied
-                                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                                : "bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80"
-                            )}
-                            startContent={
-                              isCopied ? (
-                                <CheckIcon className="w-3.5 h-3.5 text-emerald-400" />
-                              ) : (
-                                <ClipboardDocumentIcon className="w-3.5 h-3.5 text-slate-400" />
-                              )
-                            }
-                          >
-                            {isCopied ? "Listo" : "Copiar"}
-                          </Button>
-
-                          <Button
-                            as="a"
-                            href={item.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            size="sm"
-                            variant="flat"
-                            className="text-xs font-semibold rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition-all"
-                            startContent={<ArrowTopRightOnSquareIcon className="w-3.5 h-3.5 text-slate-400" />}
-                          >
-                            Abrir
-                          </Button>
-
-                          <Button
-                            size="sm"
-                            variant="flat"
-                            onPress={() => downloadQr(item.qrDataUrl, item.title)}
-                            className="text-xs font-semibold rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition-all"
-                            startContent={<ArrowDownTrayIcon className="w-3.5 h-3.5 text-slate-400" />}
-                          >
-                            Guardar
-                          </Button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
-
-          <div ref={ref} className={cn("w-full", className)} {...props}>
-            <div className="flex flex-col gap-4 bg-slate-900/80 border border-slate-800/80 p-5 rounded-2xl shadow-2xl backdrop-blur-md">
-              <Accordion
-                keepContentMounted
-                aria-label="Información de huéspedes"
-                defaultExpandedKeys={fields.map((_, i) => String(i))}
-                selectionMode="multiple"
-                showDivider={false}
-                className="gap-3 flex flex-col px-0"
-              >
-                {fields.map((fieldItem, index) => {
-                  const guestNombre = watch(`huespedes.${index}.nombreCompleto`);
-                  const guestDoc = watch(`huespedes.${index}.numeroDocumento`);
-
-                  return (
-                    <AccordionItem
-                      key={fieldItem.id || index}
-                      aria-label={`Huésped ${index + 1}`}
-                      classNames={{
-                        base: "bg-slate-950/80 border border-slate-800/90 rounded-xl overflow-hidden shadow-md transition-all hover:border-slate-700",
-                        heading: "px-4 py-3 bg-slate-900/60 border-b border-slate-800/60",
-                        title: "text-sm font-semibold text-slate-200",
-                        indicator: "text-slate-300",
-                        content: "p-5 bg-slate-950/50",
-                      }}
-                      title={
-                        <div className="flex items-center justify-between w-full pr-2">
-                          <div className="flex items-center gap-3">
-                            <div className="w-7 h-7 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-xs">
-                              #{index + 1}
-                            </div>
-                            <div className="flex flex-col">
-                              <span className="text-sm font-bold text-slate-100">
-                                {guestNombre ? guestNombre : `Huésped ${index + 1}`}
+                      <AccordionItem
+                        key={fieldItem.id || index}
+                        aria-label={`Huésped ${index + 1}`}
+                        classNames={{
+                          base: "rounded-lg border border-zinc-800 bg-[#121214] overflow-hidden transition-colors hover:border-zinc-700",
+                          heading: "px-4 py-3 bg-zinc-900/50",
+                          trigger: "py-0 cursor-pointer",
+                          title: "text-sm font-medium text-zinc-100",
+                          indicator: "text-zinc-400",
+                          content: "px-4 pb-5 pt-4 border-t border-zinc-800/80 bg-zinc-950",
+                        }}
+                        title={
+                          <div className="flex items-center justify-between gap-3 w-full pr-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className="text-xs font-medium text-zinc-400 tabular-nums shrink-0">
+                                {index + 1}.
                               </span>
-                              {guestDoc && (
-                                <span className="text-[11px] text-slate-400 font-normal">
-                                  Doc: {guestDoc}
+                              <div className="flex flex-col min-w-0">
+                                <span className="text-sm font-semibold text-zinc-100 truncate">
+                                  {guestNombre ? guestNombre : `Huésped ${index + 1}`}
+                                </span>
+                                <span className="text-xs text-zinc-400 font-normal tabular-nums truncate">
+                                  {guestDoc ? `Doc. ${guestDoc}` : "Sin documento registrado"}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span
+                                className={cn(
+                                  "hidden sm:inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium",
+                                  isGuestComplete
+                                    ? "border border-emerald-900/70 bg-[#172a1d] text-[#3fc07a]"
+                                    : "border border-zinc-800 bg-zinc-900 text-zinc-400"
+                                )}
+                              >
+                                {isGuestComplete ? "Completo" : "Pendiente"}
+                              </span>
+
+                              <span
+                                className={cn(
+                                  "rounded-md px-2 py-0.5 text-xs font-medium",
+                                  index === 0
+                                    ? "bg-zinc-800 text-zinc-100"
+                                    : "border border-zinc-800 bg-zinc-900 text-zinc-400"
+                                )}
+                              >
+                                {index === 0 ? "Titular" : "Acompañante"}
+                              </span>
+
+                              {fields.length > 1 && (
+                                <span
+                                  role="button"
+                                  tabIndex={0}
+                                  aria-label={`Eliminar huésped ${index + 1}`}
+                                  className="inline-flex items-center justify-center h-8 w-8 rounded-md text-zinc-400 hover:text-rose-400 hover:bg-zinc-800 transition-colors cursor-pointer"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    remove(index);
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      remove(index);
+                                    }
+                                  }}
+                                >
+                                  <TrashIcon className="w-4 h-4" />
                                 </span>
                               )}
                             </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <Chip size="sm" variant="dot" color={index === 0 ? "primary" : "secondary"}>
-                              {index === 0 ? "Titular" : "Acompañante"}
-                            </Chip>
-                            {fields.length > 1 && (
-                              <span
-                                role="button"
-                                tabIndex={0}
-                                aria-label={`Eliminar huésped ${index + 1}`}
-                                className="inline-flex items-center justify-center h-8 w-8 rounded-lg text-danger opacity-80 hover:opacity-100 hover:bg-danger/10 transition-colors cursor-pointer"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  remove(index);
-                                }}
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter" || e.key === " ") {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    remove(index);
-                                  }
-                                }}
-                              >
-                                <TrashIcon className="w-4 h-4" />
+                        }
+                      >
+                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                          {/* Tipo de Documento */}
+                          <div className="md:col-span-5 flex flex-col gap-1.5 min-w-0">
+                            <label htmlFor={`tipoDocumentoId-${index}`} className={CHECKIN_LABEL_CLASS}>
+                              <IdentificationIcon className="w-4 h-4 text-zinc-400 shrink-0" />
+                              <span>
+                                Tipo de documento <span className="text-rose-400">*</span>
                               </span>
-                            )}
-                          </div>
-                        </div>
-                      }
-                    >
-                      <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                        {/* Tipo de Documento */}
-                        <div className="md:col-span-5 flex flex-col gap-1.5">
-                          <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                            <IdentificationIcon className="w-4 h-4 text-blue-400" />
-                            Tipo de Documento <span className="text-rose-400">*</span>
-                          </label>
-                          <Controller
-                            control={control}
-                            name={`huespedes.${index}.tipoDocumentoId`}
-                            render={({ field: { value, onChange } }) => (
-                              <div className="relative grid grid-cols-1">
-                                <select
-                                  id={`tipoDocumentoId-${index}`}
-                                  className="col-start-1 row-start-1 w-full appearance-none rounded-xl py-2.5 pr-8 pl-3.5 text-sm text-slate-100 bg-slate-900 border border-slate-700/80 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
-                                  value={value || ""}
-                                  onChange={onChange}
-                                >
-                                  <option value="" disabled className="bg-slate-900 text-slate-400">
-                                    Seleccione documento...
-                                  </option>
-                                  {tiposDocumento.map((tipo) => (
-                                    <option key={tipo.id} value={tipo.id} className="bg-slate-900 text-slate-100">
-                                      {tipo.nombre}
-                                    </option>
-                                  ))}
-                                </select>
-                                <ChevronDownIcon
-                                  aria-hidden="true"
-                                  className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-slate-400"
-                                />
-                              </div>
-                            )}
-                          />
-                        </div>
-
-                        {/* Número de Documento + Search */}
-                        <div className="md:col-span-7 flex flex-col gap-1.5">
-                          <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                            <UserIcon className="w-4 h-4 text-indigo-400" />
-                            Número de Documento <span className="text-rose-400">*</span>
-                          </label>
-                          <div className="flex items-center">
+                            </label>
                             <Controller
                               control={control}
-                              name={`huespedes.${index}.numeroDocumento`}
+                              name={`huespedes.${index}.tipoDocumentoId`}
                               render={({ field: { value, onChange } }) => (
-                                <div className="relative grow">
+                                <div className="relative grid grid-cols-1">
+                                  <select
+                                    id={`tipoDocumentoId-${index}`}
+                                    className={CHECKIN_SELECT_CLASS}
+                                    value={value || ""}
+                                    onChange={onChange}
+                                  >
+                                    <option value="" disabled className="bg-zinc-900 text-zinc-400">
+                                      Seleccione documento
+                                    </option>
+                                    {tiposDocumento.map((tipo) => (
+                                      <option key={tipo.id} value={tipo.id} className="bg-zinc-900 text-zinc-100">
+                                        {tipo.nombre}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <ChevronDownIcon
+                                    aria-hidden="true"
+                                    className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-zinc-400"
+                                  />
+                                </div>
+                              )}
+                            />
+                          </div>
+
+                          {/* Número de Documento + Search */}
+                          <div className="md:col-span-7 flex flex-col gap-1.5 min-w-0">
+                            <label htmlFor={`numeroDocumento-${index}`} className={CHECKIN_LABEL_CLASS}>
+                              <UserIcon className="w-4 h-4 text-zinc-400 shrink-0" />
+                              <span>
+                                Número de documento <span className="text-rose-400">*</span>
+                              </span>
+                            </label>
+                            <div className="flex items-stretch min-w-0">
+                              <Controller
+                                control={control}
+                                name={`huespedes.${index}.numeroDocumento`}
+                                render={({ field: { value, onChange } }) => (
                                   <input
                                     id={`numeroDocumento-${index}`}
                                     type="text"
                                     placeholder="Ej: 70654321"
-                                    className="w-full rounded-l-xl bg-slate-900 border border-r-0 border-slate-700/80 py-2.5 px-3.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                                    className="h-10 flex-1 min-w-0 rounded-l-lg border border-r-0 border-zinc-700 bg-zinc-900 px-3 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none focus:border-zinc-300 transition-colors tabular-nums"
                                     value={value || ""}
                                     onChange={(e) => {
                                       const tipoDoc = watch(`huespedes.${index}.tipoDocumentoId`);
@@ -648,172 +687,184 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
                                       onChange(e.target.value);
                                     }}
                                   />
+                                )}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const tipo = watch(`huespedes.${index}.tipoDocumentoId`);
+                                  const num = watch(`huespedes.${index}.numeroDocumento`);
+                                  searchDocument(index, tipo, num);
+                                }}
+                                className="h-10 inline-flex items-center justify-center gap-1.5 rounded-r-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 text-zinc-100 px-3.5 text-[13px] font-medium transition-colors cursor-pointer shrink-0"
+                                title="Buscar datos del documento"
+                              >
+                                <MagnifyingGlassIcon className="w-4 h-4 text-zinc-300" />
+                                <span className="hidden sm:inline">Buscar</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Nombre Completo */}
+                          <div className="md:col-span-12 flex flex-col gap-1.5 min-w-0">
+                            <label htmlFor={`nombreCompleto-${index}`} className={CHECKIN_LABEL_CLASS}>
+                              <UserIcon className="w-4 h-4 text-zinc-400 shrink-0" />
+                              <span>
+                                Nombre completo <span className="text-rose-400">*</span>
+                              </span>
+                            </label>
+                            <Controller
+                              control={control}
+                              name={`huespedes.${index}.nombreCompleto`}
+                              render={({ field: { value, onChange } }) => (
+                                <input
+                                  id={`nombreCompleto-${index}`}
+                                  type="text"
+                                  placeholder="Nombres y apellidos del huésped"
+                                  className={INPUT_CLASS}
+                                  value={value ?? ""}
+                                  onChange={onChange}
+                                />
+                              )}
+                            />
+                          </div>
+
+                          {/* Edad */}
+                          <div className="md:col-span-6 flex flex-col gap-1.5 min-w-0">
+                            <label htmlFor={`edad-${index}`} className={CHECKIN_LABEL_CLASS}>
+                              <CalendarIcon className="w-4 h-4 text-zinc-400 shrink-0" />
+                              <span>
+                                Edad <span className="text-rose-400">*</span>
+                              </span>
+                            </label>
+                            <Controller
+                              control={control}
+                              name={`huespedes.${index}.edad`}
+                              render={({ field: { value, onChange } }) => (
+                                <input
+                                  id={`edad-${index}`}
+                                  type="number"
+                                  min={0}
+                                  max={120}
+                                  placeholder="Ej: 30"
+                                  className={cn(
+                                    INPUT_CLASS,
+                                    "tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                  )}
+                                  value={value ?? ""}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    onChange(val === "" ? undefined : Number(val));
+                                  }}
+                                />
+                              )}
+                            />
+                          </div>
+
+                          {/* Género */}
+                          <div className="md:col-span-6 flex flex-col gap-1.5 min-w-0">
+                            <label htmlFor={`genero-${index}`} className={CHECKIN_LABEL_CLASS}>
+                              <UsersIcon className="w-4 h-4 text-zinc-400 shrink-0" />
+                              <span>
+                                Género <span className="text-rose-400">*</span>
+                              </span>
+                            </label>
+                            <Controller
+                              control={control}
+                              name={`huespedes.${index}.genero`}
+                              render={({ field: { value, onChange } }) => (
+                                <div className="relative grid grid-cols-1">
+                                  <select
+                                    id={`genero-${index}`}
+                                    className={CHECKIN_SELECT_CLASS}
+                                    value={value || ""}
+                                    onChange={onChange}
+                                  >
+                                    <option value="" disabled className="bg-zinc-900 text-zinc-400">
+                                      Seleccione género
+                                    </option>
+                                    <option value="M" className="bg-zinc-900 text-zinc-100">
+                                      M - Masculino
+                                    </option>
+                                    <option value="F" className="bg-zinc-900 text-zinc-100">
+                                      F - Femenino
+                                    </option>
+                                  </select>
+                                  <ChevronDownIcon
+                                    aria-hidden="true"
+                                    className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-zinc-400"
+                                  />
                                 </div>
                               )}
                             />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const tipo = watch(`huespedes.${index}.tipoDocumentoId`);
-                                const num = watch(`huespedes.${index}.numeroDocumento`);
-                                searchDocument(index, tipo, num);
-                              }}
-                              className="flex items-center justify-center gap-1.5 rounded-r-xl bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 text-sm font-semibold border border-blue-600 hover:border-blue-500 transition-all shadow-md active:scale-95 cursor-pointer shrink-0"
-                              title="Buscar datos del documento"
-                            >
-                              <MagnifyingGlassIcon className="w-4 h-4" />
-                              <span className="hidden sm:inline text-xs">Buscar</span>
-                            </button>
+                          </div>
+
+                          {/* Dirección */}
+                          <div className="md:col-span-6 flex flex-col gap-1.5 min-w-0">
+                            <label htmlFor={`direccion-${index}`} className={CHECKIN_LABEL_CLASS}>
+                              <HomeIcon className="w-4 h-4 text-zinc-400 shrink-0" />
+                              <span>Dirección</span>
+                            </label>
+                            <Controller
+                              control={control}
+                              name={`huespedes.${index}.direccion`}
+                              render={({ field: { value, onChange } }) => (
+                                <input
+                                  id={`direccion-${index}`}
+                                  type="text"
+                                  placeholder="Av. Principal 123"
+                                  className={INPUT_CLASS}
+                                  value={value ?? ""}
+                                  onChange={onChange}
+                                />
+                              )}
+                            />
+                          </div>
+
+                          {/* Teléfono */}
+                          <div className="md:col-span-6 flex flex-col gap-1.5 min-w-0">
+                            <label htmlFor={`telefono-${index}`} className={CHECKIN_LABEL_CLASS}>
+                              <PhoneIcon className="w-4 h-4 text-zinc-400 shrink-0" />
+                              <span>
+                                Teléfono <span className="text-rose-400">*</span>
+                              </span>
+                            </label>
+                            <Controller
+                              control={control}
+                              name={`huespedes.${index}.telefono`}
+                              render={({ field: { value, onChange } }) => (
+                                <input
+                                  id={`telefono-${index}`}
+                                  type="tel"
+                                  placeholder="912345678"
+                                  className={cn(INPUT_CLASS, "tabular-nums")}
+                                  value={value ?? ""}
+                                  onChange={onChange}
+                                />
+                              )}
+                            />
                           </div>
                         </div>
+                      </AccordionItem>
+                    );
+                  })}
+                </Accordion>
 
-                        {/* Nombre Completo */}
-                        <div className="md:col-span-12 flex flex-col gap-1.5">
-                          <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                            <UserIcon className="w-4 h-4 text-purple-400" />
-                            Nombre Completo <span className="text-rose-400">*</span>
-                          </label>
-                          <Controller
-                            control={control}
-                            name={`huespedes.${index}.nombreCompleto`}
-                            render={({ field: { value, onChange } }) => (
-                              <input
-                                id={`nombreCompleto-${index}`}
-                                type="text"
-                                placeholder="Nombres y Apellidos del huésped"
-                                className="w-full rounded-xl bg-slate-900 border border-slate-700/80 py-2.5 px-3.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
-                                value={value ?? ""}
-                                onChange={onChange}
-                              />
-                            )}
-                          />
-                        </div>
-
-                        {/* Edad (Input) */}
-                        <div className="md:col-span-6 flex flex-col gap-1.5">
-                          <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                            <CalendarIcon className="w-4 h-4 text-amber-400" />
-                            Edad <span className="text-rose-400">*</span>
-                          </label>
-                          <Controller
-                            control={control}
-                            name={`huespedes.${index}.edad`}
-                            render={({ field: { value, onChange } }) => (
-                              <input
-                                id={`edad-${index}`}
-                                type="number"
-                                min={0}
-                                max={120}
-                                placeholder="Ej: 30"
-                                className="w-full rounded-xl bg-slate-900 border border-slate-700/80 py-2.5 px-3.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
-                                value={value ?? ""}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  onChange(val === "" ? undefined : Number(val));
-                                }}
-                              />
-                            )}
-                          />
-                        </div>
-
-                        {/* Género (Select: M y F únicamente) */}
-                        <div className="md:col-span-6 flex flex-col gap-1.5">
-                          <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                            <SparklesIcon className="w-4 h-4 text-emerald-400" />
-                            Género <span className="text-rose-400">*</span>
-                          </label>
-                          <Controller
-                            control={control}
-                            name={`huespedes.${index}.genero`}
-                            render={({ field: { value, onChange } }) => (
-                              <div className="relative grid grid-cols-1">
-                                <select
-                                  id={`genero-${index}`}
-                                  className="col-start-1 row-start-1 w-full appearance-none rounded-xl py-2.5 pr-8 pl-3.5 text-sm text-slate-100 bg-slate-900 border border-slate-700/80 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
-                                  value={value || ""}
-                                  onChange={onChange}
-                                >
-                                  <option value="" disabled className="bg-slate-900 text-slate-400">
-                                    Seleccione género...
-                                  </option>
-                                  <option value="M" className="bg-slate-900 text-slate-100">
-                                    M - Masculino
-                                  </option>
-                                  <option value="F" className="bg-slate-900 text-slate-100">
-                                    F - Femenino
-                                  </option>
-                                </select>
-                                <ChevronDownIcon
-                                  aria-hidden="true"
-                                  className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-slate-400"
-                                />
-                              </div>
-                            )}
-                          />
-                        </div>
-
-                        {/* Dirección */}
-                        <div className="md:col-span-6 flex flex-col gap-1.5">
-                          <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                            <HomeIcon className="w-4 h-4 text-teal-400" />
-                            Dirección
-                          </label>
-                          <Controller
-                            control={control}
-                            name={`huespedes.${index}.direccion`}
-                            render={({ field: { value, onChange } }) => (
-                              <input
-                                id={`direccion-${index}`}
-                                type="text"
-                                placeholder="Av. Principal 123"
-                                className="w-full rounded-xl bg-slate-900 border border-slate-700/80 py-2.5 px-3.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
-                                value={value ?? ""}
-                                onChange={onChange}
-                              />
-                            )}
-                          />
-                        </div>
-
-                        {/* Teléfono */}
-                        <div className="md:col-span-6 flex flex-col gap-1.5">
-                          <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                            <PhoneIcon className="w-4 h-4 text-cyan-400" />
-                            Teléfono <span className="text-rose-400">*</span>
-                          </label>
-                          <Controller
-                            control={control}
-                            name={`huespedes.${index}.telefono`}
-                            render={({ field: { value, onChange } }) => (
-                              <input
-                                id={`telefono-${index}`}
-                                type="tel"
-                                placeholder="912345678"
-                                className="w-full rounded-xl bg-slate-900 border border-slate-700/80 py-2.5 px-3.5 text-sm text-slate-100 placeholder:text-slate-500 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
-                                value={value ?? ""}
-                                onChange={onChange}
-                              />
-                            )}
-                          />
-                        </div>
-                      </div>
-                    </AccordionItem>
-                  );
-                })}
-              </Accordion>
-
-              {/* Botón para agregar huésped adicional */}
-              {fields.length < numHuespedesEsperados ? (
-                <Button
-                  color="primary"
-                  variant="flat"
-                  startContent={<UserPlusIcon className="w-5 h-5" />}
-                  className="mt-2 w-full font-semibold rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 py-6"
-                  onPress={() => onOpen()}
-                >
-                  Agregar Huésped ({fields.length} de {numHuespedesEsperados})
-                </Button>
-              ) : null}
-            </div>
+                {/* Add Guest Slot */}
+                {fields.length < numHuespedesEsperados && (
+                  <button
+                    type="button"
+                    onClick={onOpen}
+                    className="h-11 w-full inline-flex items-center justify-center gap-2 rounded-lg border border-dashed border-zinc-700 bg-zinc-900/40 hover:bg-zinc-900 hover:border-zinc-500 text-sm font-medium text-zinc-200 transition-colors cursor-pointer tabular-nums"
+                  >
+                    <UserPlusIcon className="w-4 h-4 text-zinc-400" />
+                    <span>
+                      Agregar huésped ({fields.length} de {numHuespedesEsperados})
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </>
@@ -824,4 +875,3 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
 CompanyInformationForm.displayName = "CompanyInformationForm";
 
 export default CompanyInformationForm;
-

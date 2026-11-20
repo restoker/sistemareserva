@@ -21,4 +21,8 @@ export interface Empresa {
     isActive: boolean | null;
     createdAt: Date | null;
     pathCert?: string | null;
+    ubigeo?: string | null;
+    provincia?: string | null;
+    distrito?: string | null;
+    departamento?: string | null;
 }

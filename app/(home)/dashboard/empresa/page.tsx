@@ -2,7 +2,7 @@ import db from "@/server";
 import Dashboard from "../_ui/Dashboard";
 import ListEmpresas from "./_ui/ListEmpresas";
 import Link from "next/link";
-import { BuildingOffice2Icon, PlusIcon, ShieldCheckIcon, DocumentCheckIcon } from "@heroicons/react/24/outline";
+import { PlusIcon, ShieldCheckIcon, DocumentCheckIcon } from "@heroicons/react/24/outline";
 
 export const dynamic = 'force-dynamic';
 
@@ -12,81 +12,83 @@ export default async function EmpresaPage() {
         orderBy: (empresa, { desc }) => [desc(empresa.createdAt)],
     });
 
+    const totalEmpresas = empresas.length;
+    const enProduccion = empresas.filter((e) => Boolean(e.produccion)).length;
+
     return (
-        <Dashboard>
+        <Dashboard theme="light">
             <div className="w-full max-w-6xl mx-auto space-y-6">
-                {/* 1. Header Row: Title, Scope, Primary Action */}
-                <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-zinc-800">
-                    <div>
-                        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
+                {/* 1. Header Row: Title, Factual Scope, Primary Action */}
+                <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-5 border-b border-zinc-200">
+                    <div className="min-w-0">
+                        <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
                             Datos de la Empresa
                         </h1>
-                        <p className="mt-1 text-sm text-zinc-400">
-                            Información fiscal, comercial y credenciales de facturación electrónica SUNAT.
+                        <p className="mt-1 text-sm text-zinc-600">
+                            {totalEmpresas === 0 ? (
+                                'Configuración fiscal, comercial y credenciales de facturación electrónica SUNAT.'
+                            ) : (
+                                <span className="tabular-nums">
+                                    {totalEmpresas} {totalEmpresas === 1 ? 'empresa registrada' : 'empresas registradas'}
+                                    <span className="mx-2 text-zinc-300" aria-hidden="true">·</span>
+                                    {enProduccion} en producción SUNAT
+                                </span>
+                            )}
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-2.5 self-start sm:self-center">
-                        {empresas.length === 0 ? (
+                    {totalEmpresas > 0 && (
+                        <div className="flex items-center gap-2.5 self-start sm:self-end shrink-0">
                             <Link
                                 href="/dashboard/empresa/new"
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3.5 py-2 text-sm font-medium text-zinc-900 hover:bg-white transition-colors cursor-pointer"
+                                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3.5 text-sm font-medium text-zinc-900 hover:bg-zinc-50 hover:border-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
                             >
-                                <PlusIcon className="size-4 text-zinc-900" />
-                                Registrar empresa
-                            </Link>
-                        ) : (
-                            <Link
-                                href="/dashboard/empresa/new"
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800/80 px-3.5 py-2 text-sm font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors cursor-pointer"
-                            >
-                                <PlusIcon className="size-4 text-zinc-400" />
+                                <PlusIcon className="size-4 text-zinc-600" aria-hidden="true" />
                                 Nueva sede / empresa
                             </Link>
-                        )}
-                    </div>
+                        </div>
+                    )}
                 </header>
 
-                {/* 2. Main Content: Active Profile or Refined Zero State */}
-                {empresas.length > 0 ? (
+                {/* 2. Main Content: Active Profiles or First-Run Setup Frame */}
+                {totalEmpresas > 0 ? (
                     <ListEmpresas empresas={empresas} />
                 ) : (
-                    <section className="rounded-xl border border-zinc-800 bg-zinc-950 p-8 sm:p-12 text-center">
-                        <div className="size-12 rounded-lg border border-zinc-800 bg-zinc-900 flex items-center justify-center mx-auto text-zinc-400">
-                            <BuildingOffice2Icon className="size-6" />
+                    <section className="rounded-lg border border-zinc-200 bg-white overflow-hidden">
+                        <div className="p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+                            <div className="max-w-xl">
+                                <h2 className="text-base font-semibold text-zinc-950">
+                                    No hay ninguna empresa registrada
+                                </h2>
+                                <p className="mt-1.5 text-sm text-zinc-600 leading-relaxed">
+                                    Registra los datos fiscales del hotel para habilitar la emisión de boletas y facturas electrónicas SUNAT, la asignación de habitaciones y el control de caja.
+                                </p>
+                            </div>
+
+                            <div className="shrink-0">
+                                <Link
+                                    href="/dashboard/empresa/new"
+                                    className="inline-flex h-9 items-center gap-1.5 rounded-md bg-zinc-900 px-4 text-sm font-medium text-white hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                                >
+                                    <PlusIcon className="size-4 text-white" aria-hidden="true" />
+                                    Configurar primera empresa
+                                </Link>
+                            </div>
                         </div>
 
-                        <h2 className="mt-4 text-base sm:text-lg font-semibold text-zinc-100">
-                            No tiene ninguna empresa registrada
-                        </h2>
-
-                        <p className="mt-2 text-sm text-zinc-400 max-w-md mx-auto leading-relaxed">
-                            Para habilitar la asignación de habitaciones, emisión de boletas y facturas y el control de caja, debe registrar los datos fiscales del hotel.
-                        </p>
-
-                        <div className="mt-6 flex justify-center">
-                            <Link
-                                href="/dashboard/empresa/new"
-                                className="inline-flex items-center gap-2 rounded-lg bg-zinc-100 px-4 py-2.5 text-sm font-semibold text-zinc-900 hover:bg-white transition-colors cursor-pointer"
-                            >
-                                <PlusIcon className="size-4 text-zinc-900" />
-                                Configurar primera empresa
-                            </Link>
-                        </div>
-
-                        {/* Informative Requirements Strip */}
-                        <div className="mt-10 pt-8 border-t border-zinc-800/80 max-w-xl mx-auto">
-                            <p className="text-xs font-medium text-zinc-400 mb-3">
-                                Requisitos para la configuración fiscal y tributaria:
+                        {/* Requirements Strip */}
+                        <div className="border-t border-zinc-200 bg-zinc-50/70 px-6 py-4 sm:px-8">
+                            <p className="text-xs font-medium text-zinc-600 mb-3">
+                                Requisitos necesarios para el alta tributaria
                             </p>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left text-xs text-zinc-400">
-                                <div className="flex items-center gap-2 rounded-md bg-zinc-900/50 border border-zinc-800/60 px-3 py-2">
-                                    <DocumentCheckIcon className="size-4 text-zinc-400 shrink-0" />
-                                    <span>RUC de 11 dígitos y Razón Social activa</span>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-zinc-700">
+                                <div className="flex items-start gap-2.5">
+                                    <DocumentCheckIcon className="size-4 text-zinc-500 shrink-0 mt-0.5" aria-hidden="true" />
+                                    <span>RUC de 11 dígitos, Razón Social activa y dirección fiscal</span>
                                 </div>
-                                <div className="flex items-center gap-2 rounded-md bg-zinc-900/50 border border-zinc-800/60 px-3 py-2">
-                                    <ShieldCheckIcon className="size-4 text-zinc-400 shrink-0" />
-                                    <span>Usuario y Clave SOL secundaria para facturación</span>
+                                <div className="flex items-start gap-2.5">
+                                    <ShieldCheckIcon className="size-4 text-zinc-500 shrink-0 mt-0.5" aria-hidden="true" />
+                                    <span>Usuario y Clave SOL secundaria con certificado digital XML</span>
                                 </div>
                             </div>
                         </div>

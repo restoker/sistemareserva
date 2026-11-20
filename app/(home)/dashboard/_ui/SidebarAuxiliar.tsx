@@ -275,7 +275,8 @@ function hasActiveChild(pathname: string, item: NavItem, allHrefs: string[] = al
     return item.children.some((child) => isPathActive(pathname, child.href, allHrefs));
 }
 
-const SidebarAuxiliar = () => {
+const SidebarAuxiliar = ({ theme = 'dark' }: { theme?: 'dark' | 'light' }) => {
+    const isLight = theme === 'light';
     const pathname = usePathname();
     const [searchQuery, setSearchQuery] = useState('');
     const searchInputRef = useRef<HTMLInputElement>(null);
@@ -374,28 +375,55 @@ const SidebarAuxiliar = () => {
     return (
         <div className="flex h-full w-full flex-col min-h-0 overflow-hidden bg-transparent">
             {/* Quick Filter Search Bar */}
-            <div className="shrink-0 px-3 py-2.5 border-b border-zinc-800/60">
+            <div
+                className={cn(
+                    'shrink-0 px-3 py-2.5 border-b',
+                    isLight ? 'border-zinc-200' : 'border-zinc-800/60'
+                )}
+            >
                 <div className="relative flex items-center">
-                    <MagnifyingGlassIcon className="pointer-events-none absolute left-2.5 size-3.5 text-zinc-400" />
+                    <MagnifyingGlassIcon
+                        className={cn(
+                            'pointer-events-none absolute left-2.5 size-3.5',
+                            isLight ? 'text-zinc-400' : 'text-zinc-400'
+                        )}
+                    />
                     <input
                         ref={searchInputRef}
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Buscar módulo..."
-                        className="w-full h-8 rounded-md border border-zinc-800 bg-zinc-900/90 pl-8 pr-8 text-xs text-zinc-200 placeholder:text-zinc-500 transition-colors focus:border-zinc-700 focus:bg-zinc-900 focus:outline-none"
+                        className={cn(
+                            'w-full h-8 rounded-md border pl-8 pr-8 text-xs transition-colors focus:outline-none',
+                            isLight
+                                ? 'border-zinc-200 bg-zinc-50 text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:bg-white'
+                                : 'border-zinc-800 bg-zinc-900/90 text-zinc-200 placeholder:text-zinc-500 focus:border-zinc-700 focus:bg-zinc-900'
+                        )}
                     />
                     {searchQuery ? (
                         <button
                             type="button"
                             onClick={() => setSearchQuery('')}
-                            className="absolute right-2 rounded p-0.5 text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+                            className={cn(
+                                'absolute right-2 rounded p-0.5 transition-colors cursor-pointer',
+                                isLight
+                                    ? 'text-zinc-400 hover:text-zinc-700'
+                                    : 'text-zinc-400 hover:text-zinc-200'
+                            )}
                             aria-label="Limpiar búsqueda"
                         >
                             <XMarkIcon className="size-3.5" />
                         </button>
                     ) : (
-                        <span className="pointer-events-none absolute right-2 flex items-center rounded border border-zinc-800 bg-zinc-950 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500">
+                        <span
+                            className={cn(
+                                'pointer-events-none absolute right-2 flex items-center rounded border px-1.5 py-0.5 text-[10px] font-medium',
+                                isLight
+                                    ? 'border-zinc-200 bg-white text-zinc-500'
+                                    : 'border-zinc-800 bg-zinc-950 text-zinc-500'
+                            )}
+                        >
                             ⌘K
                         </span>
                     )}
@@ -403,27 +431,34 @@ const SidebarAuxiliar = () => {
             </div>
 
             {/* Navigation Menu List */}
-            <nav className="flex-1 min-h-0 space-y-4 overflow-y-auto px-2.5 py-3 overscroll-contain [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-zinc-800 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-zinc-700">
+            <nav
+                className={cn(
+                    'flex-1 min-h-0 space-y-4 overflow-y-auto px-2.5 py-3 overscroll-contain [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full',
+                    isLight
+                        ? '[&::-webkit-scrollbar-thumb]:bg-zinc-300 hover:[&::-webkit-scrollbar-thumb]:bg-zinc-400'
+                        : '[&::-webkit-scrollbar-thumb]:bg-zinc-800 hover:[&::-webkit-scrollbar-thumb]:bg-zinc-700'
+                )}
+            >
                 {status === 'loading' ? (
                     <div className="space-y-4 px-2 py-3" aria-label="Cargando navegación...">
                         <div className="space-y-2">
-                            <div className="h-2 w-14 rounded bg-zinc-800 mb-2" />
-                            <div className="h-7 w-full rounded-md bg-zinc-900/70" />
-                            <div className="h-7 w-full rounded-md bg-zinc-900/70" />
-                            <div className="h-7 w-full rounded-md bg-zinc-900/70" />
+                            <div className={cn('h-2 w-14 rounded mb-2', isLight ? 'bg-zinc-200' : 'bg-zinc-800')} />
+                            <div className={cn('h-7 w-full rounded-md', isLight ? 'bg-zinc-100' : 'bg-zinc-900/70')} />
+                            <div className={cn('h-7 w-full rounded-md', isLight ? 'bg-zinc-100' : 'bg-zinc-900/70')} />
+                            <div className={cn('h-7 w-full rounded-md', isLight ? 'bg-zinc-100' : 'bg-zinc-900/70')} />
                         </div>
                         <div className="space-y-2 pt-2">
-                            <div className="h-2 w-18 rounded bg-zinc-800 mb-2" />
-                            <div className="h-7 w-full rounded-md bg-zinc-900/70" />
-                            <div className="h-7 w-full rounded-md bg-zinc-900/70" />
+                            <div className={cn('h-2 w-18 rounded mb-2', isLight ? 'bg-zinc-200' : 'bg-zinc-800')} />
+                            <div className={cn('h-7 w-full rounded-md', isLight ? 'bg-zinc-100' : 'bg-zinc-900/70')} />
+                            <div className={cn('h-7 w-full rounded-md', isLight ? 'bg-zinc-100' : 'bg-zinc-900/70')} />
                         </div>
                     </div>
                 ) : filteredSections.length === 0 ? (
                     <div className="py-10 px-3 text-center flex flex-col items-center justify-center gap-1.5">
-                        <p className="text-xs font-medium text-zinc-300">
+                        <p className={cn('text-xs font-medium', isLight ? 'text-zinc-700' : 'text-zinc-300')}>
                             {searchQuery ? 'Sin resultados' : 'Sin módulos asignados'}
                         </p>
-                        <p className="text-[11px] text-zinc-400">
+                        <p className={cn('text-[11px]', isLight ? 'text-zinc-500' : 'text-zinc-400')}>
                             {searchQuery
                                 ? `No hay módulos que coincidan con "${searchQuery}"`
                                 : 'No tienes módulos disponibles para tu rol actual'}
@@ -434,7 +469,12 @@ const SidebarAuxiliar = () => {
                         <div key={section.id} className="space-y-1">
                             {/* Section Category Header */}
                             <div className="px-2 py-1">
-                                <h3 className="text-[11px] font-medium uppercase tracking-wider text-zinc-400 select-none">
+                                <h3
+                                    className={cn(
+                                        'text-[11px] font-medium uppercase tracking-wider select-none',
+                                        isLight ? 'text-zinc-500' : 'text-zinc-400'
+                                    )}
+                                >
                                     {section.title}
                                 </h3>
                             </div>
@@ -454,23 +494,38 @@ const SidebarAuxiliar = () => {
                                                 href={item.href || '#'}
                                                 className={cn(
                                                     'group flex items-center gap-x-2.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors select-none',
-                                                    isItemActive
-                                                        ? 'bg-zinc-800 text-white font-medium'
-                                                        : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
+                                                    isLight
+                                                        ? isItemActive
+                                                            ? 'bg-zinc-100 text-zinc-950 font-semibold'
+                                                            : 'text-zinc-600 hover:bg-zinc-100/80 hover:text-zinc-900'
+                                                        : isItemActive
+                                                            ? 'bg-zinc-800 text-white font-medium'
+                                                            : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
                                                 )}
                                             >
                                                 <item.icon
                                                     className={cn(
                                                         'size-4 shrink-0 transition-colors',
-                                                        isItemActive
-                                                            ? 'text-zinc-100'
-                                                            : 'text-zinc-400 group-hover:text-zinc-200'
+                                                        isLight
+                                                            ? isItemActive
+                                                                ? 'text-zinc-900'
+                                                                : 'text-zinc-400 group-hover:text-zinc-700'
+                                                            : isItemActive
+                                                                ? 'text-zinc-100'
+                                                                : 'text-zinc-400 group-hover:text-zinc-200'
                                                     )}
                                                     aria-hidden="true"
                                                 />
                                                 <span className="truncate">{item.name}</span>
                                                 {item.badge && (
-                                                    <span className="ml-auto rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-400 font-medium">
+                                                    <span
+                                                        className={cn(
+                                                            'ml-auto rounded px-1.5 py-0.5 text-[10px] font-medium',
+                                                            isLight
+                                                                ? 'bg-zinc-200/80 text-zinc-600'
+                                                                : 'bg-zinc-800 text-zinc-400'
+                                                        )}
+                                                    >
                                                         {item.badge}
                                                     </span>
                                                 )}
@@ -491,19 +546,29 @@ const SidebarAuxiliar = () => {
                                                     <DisclosureButton
                                                         className={cn(
                                                             'group flex w-full items-center gap-x-2.5 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors select-none cursor-pointer',
-                                                            hasActiveSub
-                                                                ? 'text-zinc-100 font-medium'
-                                                                : open
-                                                                    ? 'text-zinc-200 bg-zinc-900/50'
-                                                                    : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
+                                                            isLight
+                                                                ? hasActiveSub
+                                                                    ? 'text-zinc-950 font-semibold'
+                                                                    : open
+                                                                        ? 'text-zinc-900 bg-zinc-100/70'
+                                                                        : 'text-zinc-600 hover:bg-zinc-100/80 hover:text-zinc-900'
+                                                                : hasActiveSub
+                                                                    ? 'text-zinc-100 font-medium'
+                                                                    : open
+                                                                        ? 'text-zinc-200 bg-zinc-900/50'
+                                                                        : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
                                                         )}
                                                     >
                                                         <item.icon
                                                             className={cn(
                                                                 'size-4 shrink-0 transition-colors',
-                                                                hasActiveSub
-                                                                    ? 'text-zinc-100'
-                                                                    : 'text-zinc-400 group-hover:text-zinc-200'
+                                                                isLight
+                                                                    ? hasActiveSub
+                                                                        ? 'text-zinc-900'
+                                                                        : 'text-zinc-400 group-hover:text-zinc-700'
+                                                                    : hasActiveSub
+                                                                        ? 'text-zinc-100'
+                                                                        : 'text-zinc-400 group-hover:text-zinc-200'
                                                             )}
                                                             aria-hidden="true"
                                                         />
@@ -511,7 +576,7 @@ const SidebarAuxiliar = () => {
                                                         <ChevronRightIcon
                                                             className={cn(
                                                                 'size-3.5 text-zinc-400 transition-transform duration-150',
-                                                                open && 'rotate-90 text-zinc-300'
+                                                                open && (isLight ? 'rotate-90 text-zinc-600' : 'rotate-90 text-zinc-300')
                                                             )}
                                                             aria-hidden="true"
                                                         />
@@ -519,7 +584,10 @@ const SidebarAuxiliar = () => {
 
                                                     <DisclosurePanel
                                                         as="div"
-                                                        className="mt-0.5 ml-4.5 pl-2.5 space-y-0.5 border-l border-zinc-800"
+                                                        className={cn(
+                                                            'mt-0.5 ml-4.5 pl-2.5 space-y-0.5 border-l',
+                                                            isLight ? 'border-zinc-200' : 'border-zinc-800'
+                                                        )}
                                                     >
                                                         {item.children?.map((subItem) => {
                                                             const isSubActive = isPathActive(
@@ -532,16 +600,27 @@ const SidebarAuxiliar = () => {
                                                                     href={subItem.href}
                                                                     className={cn(
                                                                         'group flex items-center justify-between rounded-md px-2 py-1 text-xs transition-colors select-none',
-                                                                        isSubActive
-                                                                            ? 'bg-zinc-800 text-white font-medium'
-                                                                            : 'text-zinc-400 hover:bg-zinc-900/70 hover:text-zinc-200'
+                                                                        isLight
+                                                                            ? isSubActive
+                                                                                ? 'bg-zinc-100 text-zinc-950 font-semibold'
+                                                                                : 'text-zinc-600 hover:bg-zinc-100/70 hover:text-zinc-900'
+                                                                            : isSubActive
+                                                                                ? 'bg-zinc-800 text-white font-medium'
+                                                                                : 'text-zinc-400 hover:bg-zinc-900/70 hover:text-zinc-200'
                                                                     )}
                                                                 >
                                                                     <span className="truncate">
                                                                         {subItem.name}
                                                                     </span>
                                                                     {subItem.badge && (
-                                                                        <span className="rounded bg-zinc-800 px-1 py-0.5 text-[9px] text-zinc-400">
+                                                                        <span
+                                                                            className={cn(
+                                                                                'rounded px-1 py-0.5 text-[9px]',
+                                                                                isLight
+                                                                                    ? 'bg-zinc-200/80 text-zinc-600'
+                                                                                    : 'bg-zinc-800 text-zinc-400'
+                                                                            )}
+                                                                        >
                                                                             {subItem.badge}
                                                                         </span>
                                                                     )}

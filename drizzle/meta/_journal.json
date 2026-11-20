@@ -225,6 +225,13 @@
       "when": 1794846096035,
       "tag": "0031_minor_butterfly",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795134648713,
+      "tag": "0032_clammy_squadron_sinister",
+      "breakpoints": true
     }
   ]
 }

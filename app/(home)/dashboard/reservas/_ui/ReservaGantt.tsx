@@ -106,22 +106,22 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[]; reservas: Rese
                     return (
                         <div className="flex items-center justify-between w-full pr-3 pl-1 select-none gap-2">
                             <div className="flex items-center gap-2 min-w-0">
-                                <span className="flex items-center justify-center font-black text-[11px] px-2 py-0.5 rounded-lg bg-stone-900 text-lime-300 border border-lime-500/20 shadow-sm shrink-0">
+                                <span className="flex items-center justify-center font-bold text-[11px] px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-900 border border-zinc-200 tabular-nums shrink-0">
                                     {group.roomNumber}
                                 </span>
-                                <span className="text-[11px] font-semibold text-stone-200 truncate" title={group.subtitle}>
+                                <span className="text-[11px] font-medium text-zinc-700 truncate" title={group.subtitle}>
                                     {group.subtitle}
                                 </span>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
                                 <span
                                     className={`h-2 w-2 rounded-full ${group.hasEstadia
-                                        ? 'bg-rose-500 shadow-[0_0_8px_#f43f5e]'
-                                        : 'bg-emerald-400 shadow-[0_0_8px_#34d399]'
+                                        ? 'bg-rose-500'
+                                        : 'bg-emerald-500'
                                         }`}
                                     title={group.hasEstadia ? 'Ocupada' : 'Libre'}
                                 />
-                                <span className="text-[10px] font-bold text-stone-400">
+                                <span className="text-[10px] font-semibold text-zinc-500 tabular-nums">
                                     S/{group.precio}
                                 </span>
                             </div>
@@ -135,56 +135,61 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[]; reservas: Rese
                     const hasRecojo = Boolean(item.recojo && item.recojo.toString() !== '');
                     const isPendiente = item.estado === 'no-confirmado';
 
-                    // Definición cromática armoniosa y agradable de alta gama
+                    // Definición cromática limpia para tema blanco
                     let styleConfig = {
-                        background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.92) 0%, rgba(5, 150, 105, 0.96) 100%)',
-                        borderColor: 'rgba(52, 211, 153, 0.6)',
-                        leftBorderColor: '#10b981',
-                        glow: 'rgba(16, 185, 129, 0.35)',
+                        background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                        borderColor: '#059669',
+                        leftBorderColor: '#047857',
+                        glow: 'rgba(16, 185, 129, 0.25)',
                         statusLabel: 'Reserva',
-                        statusPill: 'bg-emerald-950/80 text-emerald-200 border-emerald-400/30',
-                        dot: 'bg-emerald-300 shadow-[0_0_6px_#34d399]',
+                        statusPill: 'bg-emerald-950/30 text-white border-white/25',
+                        dot: 'bg-emerald-200',
+                        tooltipDot: 'bg-emerald-500',
                     };
 
                     if (isOcupado) {
                         styleConfig = {
-                            background: 'linear-gradient(135deg, rgba(225, 29, 72, 0.92) 0%, rgba(159, 18, 57, 0.96) 100%)',
-                            borderColor: 'rgba(251, 113, 133, 0.6)',
-                            leftBorderColor: '#f43f5e',
-                            glow: 'rgba(244, 63, 94, 0.4)',
+                            background: 'linear-gradient(135deg, #f43f5e 0%, #e11d48 100%)',
+                            borderColor: '#e11d48',
+                            leftBorderColor: '#be123c',
+                            glow: 'rgba(244, 63, 94, 0.25)',
                             statusLabel: 'En Estadía',
-                            statusPill: 'bg-rose-950/90 text-rose-100 border-rose-400/40',
-                            dot: 'bg-white shadow-[0_0_8px_#ffffff] animate-pulse',
+                            statusPill: 'bg-rose-950/30 text-white border-white/25',
+                            dot: 'bg-white animate-pulse',
+                            tooltipDot: 'bg-rose-500',
                         };
                     } else if (isReingreso) {
                         styleConfig = {
-                            background: 'linear-gradient(135deg, rgba(147, 51, 234, 0.92) 0%, rgba(107, 33, 168, 0.96) 100%)',
-                            borderColor: 'rgba(192, 132, 252, 0.6)',
-                            leftBorderColor: '#c084fc',
-                            glow: 'rgba(168, 85, 247, 0.4)',
+                            background: 'linear-gradient(135deg, #9333ea 0%, #7e22ce 100%)',
+                            borderColor: '#7e22ce',
+                            leftBorderColor: '#6b21a8',
+                            glow: 'rgba(147, 51, 234, 0.25)',
                             statusLabel: 'VIP',
-                            statusPill: 'bg-purple-950/90 text-purple-100 border-purple-400/40',
-                            dot: 'bg-amber-300 shadow-[0_0_6px_#fcd34d]',
+                            statusPill: 'bg-purple-950/30 text-white border-white/25',
+                            dot: 'bg-amber-200',
+                            tooltipDot: 'bg-purple-500',
                         };
                     } else if (hasRecojo) {
                         styleConfig = {
-                            background: 'linear-gradient(135deg, rgba(14, 165, 233, 0.92) 0%, rgba(3, 105, 161, 0.96) 100%)',
-                            borderColor: 'rgba(56, 189, 248, 0.6)',
-                            leftBorderColor: '#38bdf8',
-                            glow: 'rgba(14, 165, 233, 0.4)',
+                            background: 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%)',
+                            borderColor: '#0284c7',
+                            leftBorderColor: '#0369a1',
+                            glow: 'rgba(14, 165, 233, 0.25)',
                             statusLabel: 'Recojo',
-                            statusPill: 'bg-sky-950/90 text-sky-100 border-sky-400/40',
-                            dot: 'bg-sky-300 shadow-[0_0_6px_#38bdf8]',
+                            statusPill: 'bg-sky-950/30 text-white border-white/25',
+                            dot: 'bg-sky-200',
+                            tooltipDot: 'bg-sky-500',
                         };
                     } else if (isPendiente) {
                         styleConfig = {
-                            background: 'linear-gradient(135deg, rgba(217, 119, 6, 0.92) 0%, rgba(180, 83, 9, 0.96) 100%)',
-                            borderColor: 'rgba(251, 191, 36, 0.6)',
-                            leftBorderColor: '#f59e0b',
-                            glow: 'rgba(245, 158, 11, 0.4)',
+                            background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
+                            borderColor: '#d97706',
+                            leftBorderColor: '#b45309',
+                            glow: 'rgba(245, 158, 11, 0.25)',
                             statusLabel: 'Pendiente',
-                            statusPill: 'bg-amber-950/90 text-amber-100 border-amber-400/40',
-                            dot: 'bg-amber-300 shadow-[0_0_6px_#fbbf24]',
+                            statusPill: 'bg-amber-950/30 text-white border-white/25',
+                            dot: 'bg-amber-200',
+                            tooltipDot: 'bg-amber-500',
                         };
                     } else if (item.color && item.color !== '#10b981') {
                         styleConfig.background = `linear-gradient(135deg, ${item.color} 0%, ${item.color}dd 100%)`;
@@ -202,15 +207,15 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[]; reservas: Rese
                                     borderWidth: '1px',
                                     borderLeftWidth: '4px',
                                     borderColor: styleConfig.borderColor,
-                                    borderRadius: "8px",
+                                    borderLeftColor: styleConfig.leftBorderColor,
+                                    borderRadius: "7px",
                                     color: '#ffffff',
                                     boxShadow: itemContext.selected
-                                        ? `0 0 0 2px rgba(255,255,255,0.6), 0 8px 20px -2px ${styleConfig.glow}`
-                                        : `0 3px 12px -2px rgba(0,0,0,0.5), 0 0 8px -2px ${styleConfig.glow}`,
-                                    backdropFilter: 'blur(8px)',
+                                        ? `0 0 0 2px #18181b, 0 4px 12px -2px ${styleConfig.glow}`
+                                        : `0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.06)`,
                                     overflow: 'hidden',
                                 },
-                                className: `cursor-pointer transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-110 active:scale-[0.99]`,
+                                className: `cursor-pointer transition-all duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] hover:brightness-105 active:scale-[0.99]`,
                                 onMouseDown: () => {
                                     if (!item.isReserva) return;
                                     if (item.numeroHabitacion) {
@@ -243,115 +248,113 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[]; reservas: Rese
                                         content: "p-0 bg-transparent shadow-none border-none",
                                     }}
                                     content={
-                                        <div className="w-80 rounded-3xl bg-white/4 p-1 ring-1 ring-white/10 shadow-2xl backdrop-blur-3xl">
-                                            <div className="rounded-[calc(1.5rem-0.25rem)] bg-stone-950/98 p-4 text-xs text-stone-300 border border-white/5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)] space-y-3">
-                                                {/* Header Badge */}
-                                                <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
-                                                    <div className="flex items-center gap-1.5">
-                                                        <span className={`h-2.5 w-2.5 rounded-full ${styleConfig.dot}`} />
-                                                        <span className="text-[10px] font-black uppercase tracking-wider text-stone-200">
-                                                            {isOcupado ? 'Estadía Activa (Hospedado)' : isReingreso ? 'Huésped VIP / Reingreso' : isPendiente ? 'Por Confirmar' : hasRecojo ? 'Reserva con Traslado' : 'Reserva Confirmada'}
-                                                        </span>
-                                                    </div>
-                                                    <span className="rounded-full bg-stone-900 border border-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-300">
-                                                        Hab #{item.numeroHabitacion}
+                                        <div className="w-80 rounded-2xl bg-white p-4 text-xs text-zinc-600 border border-zinc-200 shadow-xl space-y-3">
+                                            {/* Header Badge */}
+                                            <div className="flex items-center justify-between gap-2 border-b border-zinc-100 pb-2.5">
+                                                <div className="flex items-center gap-1.5">
+                                                    <span className={`h-2.5 w-2.5 rounded-full ${styleConfig.tooltipDot}`} />
+                                                    <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-800">
+                                                        {isOcupado ? 'Estadía Activa (Hospedado)' : isReingreso ? 'Huésped VIP / Reingreso' : isPendiente ? 'Por Confirmar' : hasRecojo ? 'Reserva con Traslado' : 'Reserva Confirmada'}
                                                     </span>
                                                 </div>
+                                                <span className="rounded-full bg-zinc-100 border border-zinc-200 px-2 py-0.5 text-[10px] font-bold text-zinc-800">
+                                                    Hab #{item.numeroHabitacion}
+                                                </span>
+                                            </div>
 
-                                                {/* Titular / Cliente */}
-                                                <div>
-                                                    <p className="text-[9px] uppercase font-bold tracking-widest text-stone-400">
-                                                        {isOcupado ? 'Huésped en Habitación' : 'Cliente / Titular'}
-                                                    </p>
-                                                    <p className="text-sm font-black text-white truncate">{item.title}</p>
+                                            {/* Titular / Cliente */}
+                                            <div>
+                                                <p className="text-[9px] uppercase font-bold tracking-widest text-zinc-400">
+                                                    {isOcupado ? 'Huésped en Habitación' : 'Cliente / Titular'}
+                                                </p>
+                                                <p className="text-sm font-bold text-zinc-950 truncate">{item.title}</p>
+                                            </div>
+
+                                            {/* Fechas */}
+                                            <div className="space-y-1.5 text-xs bg-zinc-50 rounded-xl p-2.5 border border-zinc-200/80">
+                                                <div className="flex items-center justify-between text-zinc-600">
+                                                    <span className="flex items-center gap-1 text-zinc-500 text-[11px]">
+                                                        <CalendarDaysIcon className="h-3.5 w-3.5 text-emerald-600" />
+                                                        Entrada:
+                                                    </span>
+                                                    <span className="font-semibold text-zinc-900">
+                                                        {format(new Date(item.start_time.toDate()), "dd MMM • hh:mm a", { locale: es })}
+                                                    </span>
                                                 </div>
+                                                <div className="flex items-center justify-between text-zinc-600">
+                                                    <span className="flex items-center gap-1 text-zinc-500 text-[11px]">
+                                                        <CalendarDaysIcon className="h-3.5 w-3.5 text-amber-600" />
+                                                        Salida:
+                                                    </span>
+                                                    <span className="font-semibold text-zinc-900">
+                                                        {format(new Date(item.end_time.toDate()), "dd MMM • hh:mm a", { locale: es })}
+                                                    </span>
+                                                </div>
+                                            </div>
 
-                                                {/* Fechas */}
-                                                <div className="space-y-1.5 text-xs bg-white/3 rounded-xl p-2.5 border border-white/5">
-                                                    <div className="flex items-center justify-between text-stone-300">
-                                                        <span className="flex items-center gap-1 text-stone-400 text-[11px]">
-                                                            <CalendarDaysIcon className="h-3.5 w-3.5 text-emerald-400" />
-                                                            Entrada:
-                                                        </span>
-                                                        <span className="font-semibold text-white">
-                                                            {format(new Date(item.start_time.toDate()), "dd MMM • hh:mm a", { locale: es })}
-                                                        </span>
+                                            {/* Detalles extra */}
+                                            <div className="space-y-1.5 text-[11px]">
+                                                {isOcupado && item.pasajeros ? (
+                                                    <div className="flex items-center justify-between text-zinc-600">
+                                                        <span className="text-zinc-500">Huéspedes:</span>
+                                                        <span className="font-bold text-zinc-900">{item.pasajeros} persona(s)</span>
                                                     </div>
-                                                    <div className="flex items-center justify-between text-stone-300">
-                                                        <span className="flex items-center gap-1 text-stone-400 text-[11px]">
-                                                            <CalendarDaysIcon className="h-3.5 w-3.5 text-amber-400" />
-                                                            Salida:
+                                                ) : null}
+
+                                                {hasRecojo ? (
+                                                    <div className="flex items-center justify-between rounded-lg bg-sky-50 border border-sky-200 px-2 py-1 text-sky-700">
+                                                        <span className="flex items-center gap-1">
+                                                            <TruckIcon />
+                                                            Traslado Programado:
                                                         </span>
-                                                        <span className="font-semibold text-white">
-                                                            {format(new Date(item.end_time.toDate()), "dd MMM • hh:mm a", { locale: es })}
-                                                        </span>
+                                                        <span className="font-bold">{item.recojo}</span>
                                                     </div>
-                                                </div>
+                                                ) : null}
 
-                                                {/* Detalles extra */}
-                                                <div className="space-y-1.5 text-[11px]">
-                                                    {isOcupado && item.pasajeros ? (
-                                                        <div className="flex items-center justify-between text-stone-300">
-                                                            <span className="text-stone-400">Huéspedes:</span>
-                                                            <span className="font-bold text-white">{item.pasajeros} persona(s)</span>
-                                                        </div>
-                                                    ) : null}
-
-                                                    {hasRecojo ? (
-                                                        <div className="flex items-center justify-between rounded-lg bg-blue-500/10 border border-blue-500/20 px-2 py-1 text-blue-300">
-                                                            <span className="flex items-center gap-1">
-                                                                <TruckIcon />
-                                                                Traslado Programado:
-                                                            </span>
-                                                            <span className="font-bold">{item.recojo}</span>
-                                                        </div>
-                                                    ) : null}
-
-                                                    {item.reservante ? (
-                                                        <div className="flex items-center justify-between text-stone-400 pt-0.5">
-                                                            <span className="flex items-center gap-1">
-                                                                <UserIcon className="h-3 w-3" />
-                                                                Registrado por:
-                                                            </span>
-                                                            <span className="text-stone-200 font-medium">{item.reservante}</span>
-                                                        </div>
-                                                    ) : null}
-
-                                                    {item.observaciones ? (
-                                                        <div className="mt-1.5 pt-1.5 border-t border-white/5 text-stone-400 text-[10px] italic">
-                                                            "{item.observaciones}"
-                                                        </div>
-                                                    ) : null}
-                                                </div>
-
-                                                {item.isReserva ? (
-                                                    <div className="pt-2 border-t border-white/10 text-center">
-                                                        <span className="text-[10px] text-amber-300 font-bold uppercase tracking-wider">
-                                                            ✦ Clic para editar reserva
+                                                {item.reservante ? (
+                                                    <div className="flex items-center justify-between text-zinc-500 pt-0.5">
+                                                        <span className="flex items-center gap-1">
+                                                            <UserIcon className="h-3 w-3" />
+                                                            Registrado por:
                                                         </span>
+                                                        <span className="text-zinc-800 font-medium">{item.reservante}</span>
+                                                    </div>
+                                                ) : null}
+
+                                                {item.observaciones ? (
+                                                    <div className="mt-1.5 pt-1.5 border-t border-zinc-100 text-zinc-500 text-[10px] italic">
+                                                        "{item.observaciones}"
                                                     </div>
                                                 ) : null}
                                             </div>
+
+                                            {item.isReserva ? (
+                                                <div className="pt-2 border-t border-zinc-100 text-center">
+                                                    <span className="text-[10px] text-zinc-600 font-semibold uppercase tracking-wider">
+                                                        Clic para editar reserva
+                                                    </span>
+                                                </div>
+                                            ) : null}
                                         </div>
                                     }
                                 >
                                     <div className="flex items-center gap-1.5 w-full h-full min-w-0 pr-1 select-none">
                                         {/* Status Chip Indicator */}
-                                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider shrink-0 border shadow-sm ${styleConfig.statusPill}`}>
+                                        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider shrink-0 border ${styleConfig.statusPill}`}>
                                             <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${styleConfig.dot}`} />
                                             <span>{styleConfig.statusLabel}</span>
                                         </span>
 
                                         {/* Recojo badge if applicable */}
                                         {hasRecojo && (
-                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-950/90 border border-sky-400/40 text-[9px] font-black text-sky-200 shrink-0">
+                                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-950/35 border border-white/25 text-[9px] font-bold text-white shrink-0">
                                                 <TruckIcon size={11} />
                                                 {item.recojo && <span className="text-[8px] font-bold">{item.recojo}</span>}
                                             </span>
                                         )}
 
                                         {/* Title / Guest Name */}
-                                        <span className="text-xs font-black truncate text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] tracking-wide">
+                                        <span className="text-xs font-bold truncate text-white tracking-wide">
                                             {item.title}
                                         </span>
                                     </div>
@@ -395,15 +398,15 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[]; reservas: Rese
                             return (
                                 <div
                                     {...getRootProps()}
-                                    className="flex items-center justify-between px-3.5 py-2.5 bg-stone-950 border-b border-r border-white/10"
+                                    className="flex items-center justify-between px-3.5 py-2.5 bg-zinc-100 border-b border-r border-zinc-200"
                                 >
                                     <div className="flex items-center gap-1.5">
-                                        <SparklesIcon className="h-3.5 w-3.5 text-lime-300" />
-                                        <span className="font-extrabold text-[10px] uppercase tracking-[0.2em] text-stone-300">
+                                        <SparklesIcon className="h-3.5 w-3.5 text-zinc-500" />
+                                        <span className="font-bold text-[10px] uppercase tracking-[0.16em] text-zinc-600">
                                             Habitación
                                         </span>
                                     </div>
-                                    <span className="rounded-full bg-stone-900 border border-lime-500/20 px-2 py-0.5 text-[10px] font-black text-lime-300">
+                                    <span className="rounded-full bg-white border border-zinc-200 px-2 py-0.5 text-[10px] font-bold text-zinc-700 tabular-nums">
                                         {sortRooms.length}
                                     </span>
                                 </div>
@@ -417,8 +420,8 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[]; reservas: Rese
                     {({ styles }: any) => {
                         const customStyles = {
                             ...styles,
-                            backgroundColor: '#38bdf8',
-                            boxShadow: '0 0 12px 2px rgba(56, 189, 248, 0.8), 0 0 4px 1px rgba(96, 165, 250, 0.9)',
+                            backgroundColor: '#0284c7',
+                            boxShadow: '0 0 8px 1px rgba(2, 132, 199, 0.35)',
                             width: '2px',
                             zIndex: 40,
                             pointerEvents: 'none' as const,
@@ -426,7 +429,7 @@ const ReservaGantt = ({ rooms, reservas }: { rooms: Habitacion[]; reservas: Rese
                         return (
                             <div style={customStyles}>
                                 <div className="absolute -top-1 left-1/2 -translate-x-1/2 flex items-center justify-center">
-                                    <span className="rounded-full bg-sky-500/90 text-white text-[9px] font-black px-2 py-0.5 shadow-[0_0_12px_#38bdf8] uppercase tracking-wider select-none border border-sky-300/40">
+                                    <span className="rounded-full bg-sky-600 text-white text-[9px] font-bold px-2 py-0.5 shadow-sm uppercase tracking-wider select-none border border-sky-500">
                                         Hoy
                                     </span>
                                 </div>

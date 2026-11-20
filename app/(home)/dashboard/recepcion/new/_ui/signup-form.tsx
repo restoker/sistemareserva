@@ -202,7 +202,7 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                   bottomContent: "gap-0 bg-zinc-950",
                   timeInputWrapper: "border-t border-zinc-800/80 px-4 py-3 gap-3 bg-zinc-950",
                   timeInput:
-                    "p-0 w-full sm:flex-1 [&_[data-slot=input-wrapper]]:!bg-zinc-900 [&_[data-slot=input-wrapper]]:border [&_[data-slot=input-wrapper]]:border-zinc-800 [&_[data-slot=input-wrapper]]:focus-within:!border-zinc-300 [&_[data-slot=input-wrapper]]:shadow-none [&_[data-slot=segment]]:!text-zinc-400 [&_[data-slot=segment][data-editable=true]]:!text-zinc-100 [&_[data-slot=segment]:focus]:!bg-zinc-100 [&_[data-slot=segment]:focus]:!text-zinc-950",
+                    "p-0 w-full sm:flex-1 [&_[data-slot=input-wrapper]]:!bg-zinc-900 [&_[data-slot=input-wrapper]]:border [&_[data-slot=input-wrapper]]:border-zinc-800 [&_[data-slot=input-wrapper]]:focus-within:!border-zinc-300 [&_[data-slot=input-wrapper]]:shadow-none [&_[data-slot=segment]]:!text-zinc-400 [&_[data-slot=segment][data-editable=true]]:!text-zinc-100 [&_[data-slot=segment]:focus]:!bg-zinc-100/30 [&_[data-slot=segment]:focus]:!text-zinc-950",
                   timeInputLabel: "text-xs font-medium text-zinc-400",
                 }}
                 calendarProps={{

@@ -288,83 +288,90 @@ const FormNewEmpresa = () => {
     };
 
     const isSubmitting = status === 'executing' || form.formState.isSubmitting;
+    const inputClass = (hasError?: boolean) =>
+        `h-10 w-full rounded-md border bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-500 focus:outline-none focus:ring-1 transition-colors ${
+            hasError
+                ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-600'
+                : 'border-zinc-300 focus:border-zinc-900 focus:ring-zinc-900'
+        }`;
 
     return (
-        <div className="w-full max-w-4xl mx-auto space-y-6">
+        <div className="light-form w-full max-w-4xl mx-auto space-y-6 pb-8">
             {/* Loading Overlay */}
             {loadingData && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-                    <div className="size-8 rounded-full border-2 border-zinc-600 border-t-zinc-200 animate-spin" />
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/75">
+                    <div className="size-8 rounded-full border-2 border-zinc-300 border-t-zinc-900 animate-spin" />
                 </div>
             )}
 
             {/* Back link & Page Title */}
-            <div>
+            <header className="pb-5 border-b border-zinc-200">
                 <Link
                     href="/dashboard/empresa"
-                    className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-200 transition-colors mb-3"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors mb-3"
                 >
-                    <ChevronLeftIcon className="size-3.5" />
+                    <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
                     Volver a datos de empresa
                 </Link>
-                <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
-                    {editMode ? 'Editar Datos de Empresa' : 'Registrar Nueva Empresa'}
+                <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
+                    {editMode ? 'Editar datos de empresa' : 'Registrar nueva empresa'}
                 </h1>
-                <p className="mt-1 text-sm text-zinc-400">
+                <p className="mt-1 text-sm text-zinc-600">
                     {editMode
-                        ? 'Modifique la información tributaria, datos de contacto y credenciales de facturación electrónica.'
-                        : 'Complete los datos fiscales y credenciales requeridas para emitir comprobantes de pago autorizados por SUNAT.'}
+                        ? 'Actualiza la información tributaria, domicilio fiscal y credenciales de facturación electrónica.'
+                        : 'Completa los datos fiscales y credenciales requeridas para emitir comprobantes autorizados por SUNAT.'}
                 </p>
-            </div>
+            </header>
 
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 {/* 1. Panel: Identificación y Marca */}
-                <section className="rounded-xl border border-zinc-800 bg-zinc-950 p-5 sm:p-6 space-y-5">
-                    <div className="flex items-center gap-2 pb-3 border-b border-zinc-800/80">
-                        <BuildingOffice2Icon className="size-4 text-zinc-400" />
-                        <h2 className="text-sm font-semibold text-zinc-100">
-                            Identificación y Marca
+                <section className="rounded-lg border border-zinc-200 bg-white p-5 sm:p-6 space-y-5">
+                    <div className="flex items-center gap-2 pb-3 border-b border-zinc-200">
+                        <BuildingOffice2Icon className="size-4 text-zinc-500 shrink-0" aria-hidden="true" />
+                        <h2 className="text-base font-semibold text-zinc-950">
+                            Identificación y marca
                         </h2>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         {/* Logo Upload Box */}
-                        <div className="sm:col-span-2 flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-lg border border-zinc-800 bg-zinc-900/40">
-                            <div className="size-20 rounded-lg border border-zinc-700/80 bg-zinc-900 flex items-center justify-center overflow-hidden flex-none">
+                        <div className="sm:col-span-2 flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-lg border border-zinc-200 bg-zinc-50/70">
+                            <div className="size-20 rounded-md border border-zinc-200 bg-white flex items-center justify-center overflow-hidden flex-none">
                                 {image ? (
                                     <img
                                         src={image}
                                         alt="Vista previa del logo"
-                                        className="size-full object-contain p-1"
+                                        className="size-full object-contain p-1.5"
                                     />
                                 ) : (
-                                    <PhotoIcon className="size-8 text-zinc-600" />
+                                    <PhotoIcon className="size-7 text-zinc-400" aria-hidden="true" />
                                 )}
                             </div>
 
                             <div className="flex-1 space-y-1.5">
-                                <span className="block text-xs font-medium text-zinc-200">
+                                <span className="block text-sm font-medium text-zinc-950">
                                     Logo del establecimiento
                                 </span>
-                                <span className="block text-xs text-zinc-400">
-                                    Aparece en comprobantes de pago, tickets y la cabecera del sistema. PNG, JPG o SVG hasta 1MB.
+                                <span id="logo-help" className="block text-xs text-zinc-600">
+                                    Aparece en comprobantes, tickets y cabecera del sistema. PNG, JPG o SVG hasta 1 MB.
                                 </span>
 
-                                <div className="flex items-center gap-2 pt-1">
+                                <div className="flex flex-wrap items-center gap-2 pt-1.5">
                                     <input
                                         ref={logoInputRef}
                                         id="logo-input"
                                         type="file"
                                         className="hidden"
+                                        aria-describedby="logo-help"
                                         accept="image/png, image/jpeg, image/gif, image/webp, image/jpg, image/svg+xml"
                                         onChange={handleFileChange}
                                     />
                                     <button
                                         type="button"
                                         onClick={() => logoInputRef.current?.click()}
-                                        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700 hover:text-white transition-colors cursor-pointer"
+                                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-900 hover:bg-zinc-50 hover:border-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
                                     >
-                                        <PhotoIcon className="size-3.5 text-zinc-400" />
+                                        <PhotoIcon className="size-3.5 text-zinc-500" aria-hidden="true" />
                                         <span>{image ? 'Cambiar imagen' : 'Seleccionar archivo'}</span>
                                     </button>
 
@@ -372,10 +379,10 @@ const FormNewEmpresa = () => {
                                         <button
                                             type="button"
                                             onClick={handleRemoveLogo}
-                                            className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:text-rose-400 transition-colors cursor-pointer"
+                                            className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-xs font-medium text-zinc-600 hover:text-rose-700 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
                                         >
-                                            <TrashIcon className="size-3.5" />
-                                            Remover
+                                            <TrashIcon className="size-3.5" aria-hidden="true" />
+                                            Quitar
                                         </button>
                                     )}
                                 </div>
@@ -384,18 +391,19 @@ const FormNewEmpresa = () => {
 
                         {/* Nombre Comercial */}
                         <div>
-                            <label htmlFor="nombre" className="block text-xs font-medium text-zinc-300 mb-1.5">
-                                Nombre comercial <span className="text-rose-400">*</span>
+                            <label htmlFor="nombre" className="block text-sm font-medium text-zinc-800 mb-2">
+                                Nombre comercial <span className="text-rose-700">*</span>
                             </label>
                             <input
                                 {...form.register('nombre')}
                                 id="nombre"
                                 type="text"
+                                aria-invalid={Boolean(form.formState.errors.nombre)}
                                 placeholder="Ej. Hotel Sol del Oriente"
-                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                                className={inputClass(Boolean(form.formState.errors.nombre))}
                             />
                             {form.formState.errors.nombre && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.nombre.message}
                                 </p>
                             )}
@@ -403,18 +411,19 @@ const FormNewEmpresa = () => {
 
                         {/* Rubro / Giro comercial */}
                         <div>
-                            <label htmlFor="rubro" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                            <label htmlFor="rubro" className="block text-sm font-medium text-zinc-800 mb-2">
                                 Giro o rubro comercial
                             </label>
                             <input
                                 {...form.register('rubro')}
                                 id="rubro"
                                 type="text"
+                                aria-invalid={Boolean(form.formState.errors.rubro)}
                                 placeholder="Ej. Hotelería y Hospedaje"
-                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                                className={inputClass(Boolean(form.formState.errors.rubro))}
                             />
                             {form.formState.errors.rubro && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.rubro.message}
                                 </p>
                             )}
@@ -423,53 +432,60 @@ const FormNewEmpresa = () => {
                 </section>
 
                 {/* 2. Panel: Datos Fiscales y Contacto (SUNAT) */}
-                <section className="rounded-xl border border-zinc-800 bg-zinc-950 p-5 sm:p-6 space-y-5">
-                    <div className="flex items-center gap-2 pb-3 border-b border-zinc-800/80">
-                        <DocumentTextIcon className="size-4 text-zinc-400" />
-                        <h2 className="text-sm font-semibold text-zinc-100">
-                            Datos Fiscales y Ubicación
+                <section className="rounded-lg border border-zinc-200 bg-white p-5 sm:p-6 space-y-5">
+                    <div className="flex items-center gap-2 pb-3 border-b border-zinc-200">
+                        <DocumentTextIcon className="size-4 text-zinc-500 shrink-0" aria-hidden="true" />
+                        <h2 className="text-base font-semibold text-zinc-950">
+                            Datos fiscales y ubicación
                         </h2>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         {/* RUC con búsqueda automática SUNAT */}
                         <div className="sm:col-span-2">
-                            <label htmlFor="ruc" className="block text-xs font-medium text-zinc-300 mb-1.5">
-                                RUC (11 dígitos) <span className="text-rose-400">*</span>
+                            <label htmlFor="ruc" className="block text-sm font-medium text-zinc-800 mb-2">
+                                RUC (11 dígitos) <span className="text-rose-700">*</span>
                             </label>
                             <div className="flex items-stretch">
                                 <input
                                     {...form.register('ruc')}
                                     id="ruc"
                                     type="text"
+                                    inputMode="numeric"
                                     maxLength={11}
+                                    aria-describedby="ruc-help"
+                                    aria-invalid={Boolean(form.formState.errors.ruc)}
                                     placeholder="20XXXXXXXXX"
-                                    className="h-10 flex-1 rounded-l-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors tabular-nums"
+                                    className={`h-10 flex-1 rounded-l-md border bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-500 focus:outline-none focus:ring-1 focus:z-10 transition-colors tabular-nums ${
+                                        form.formState.errors.ruc
+                                            ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-600'
+                                            : 'border-zinc-300 focus:border-zinc-900 focus:ring-zinc-900'
+                                    }`}
                                 />
                                 <button
                                     type="button"
                                     onClick={handleSearchRuc}
                                     disabled={searchingRuc}
-                                    className="h-10 inline-flex items-center gap-1.5 rounded-r-lg border border-l-0 border-zinc-700 bg-zinc-800 px-3.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700 hover:text-white transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                                    className="h-10 inline-flex items-center gap-1.5 rounded-r-md border border-l-0 border-zinc-300 bg-zinc-50 px-3.5 text-xs font-medium text-zinc-900 hover:bg-zinc-100 hover:border-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer shrink-0 disabled:opacity-60"
                                 >
                                     {searchingRuc ? (
                                         <>
-                                            <ArrowPathIcon className="size-3.5 animate-spin text-zinc-300" />
+                                            <ArrowPathIcon className="size-3.5 animate-spin text-zinc-700" aria-hidden="true" />
                                             <span>Consultando...</span>
                                         </>
                                     ) : (
                                         <>
-                                            <MagnifyingGlassIcon className="size-3.5 text-zinc-400" />
+                                            <MagnifyingGlassIcon className="size-3.5 text-zinc-600" aria-hidden="true" />
                                             <span>Consultar SUNAT</span>
                                         </>
                                     )}
                                 </button>
                             </div>
-                            <span className="block mt-1 text-[11px] text-zinc-500">
-                                Al presionar consultar se completarán automáticamente la razón social y dirección fiscal registradas.
-                            </span>
+                            <p id="ruc-help" className="mt-1.5 text-xs text-zinc-600">
+                                Completa automáticamente la razón social y dirección fiscal registradas en SUNAT.
+                            </p>
                             {form.formState.errors.ruc && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.ruc.message}
                                 </p>
                             )}
@@ -477,18 +493,19 @@ const FormNewEmpresa = () => {
 
                         {/* Razón Social */}
                         <div className="sm:col-span-2">
-                            <label htmlFor="razonSocial" className="block text-xs font-medium text-zinc-300 mb-1.5">
-                                Razón social <span className="text-rose-400">*</span>
+                            <label htmlFor="razonSocial" className="block text-sm font-medium text-zinc-800 mb-2">
+                                Razón social <span className="text-rose-700">*</span>
                             </label>
                             <input
                                 {...form.register('razonSocial')}
                                 id="razonSocial"
                                 type="text"
+                                aria-invalid={Boolean(form.formState.errors.razonSocial)}
                                 placeholder="Denominación legal según SUNAT"
-                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                                className={inputClass(Boolean(form.formState.errors.razonSocial))}
                             />
                             {form.formState.errors.razonSocial && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.razonSocial.message}
                                 </p>
                             )}
@@ -496,18 +513,19 @@ const FormNewEmpresa = () => {
 
                         {/* Dirección Fiscal */}
                         <div className="sm:col-span-2">
-                            <label htmlFor="direccion" className="block text-xs font-medium text-zinc-300 mb-1.5">
-                                Dirección fiscal <span className="text-rose-400">*</span>
+                            <label htmlFor="direccion" className="block text-sm font-medium text-zinc-800 mb-2">
+                                Dirección fiscal <span className="text-rose-700">*</span>
                             </label>
                             <input
                                 {...form.register('direccion')}
                                 id="direccion"
                                 type="text"
+                                aria-invalid={Boolean(form.formState.errors.direccion)}
                                 placeholder="Av. Principal Nro 123, Distrito"
-                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                                className={inputClass(Boolean(form.formState.errors.direccion))}
                             />
                             {form.formState.errors.direccion && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.direccion.message}
                                 </p>
                             )}
@@ -515,18 +533,19 @@ const FormNewEmpresa = () => {
 
                         {/* Ciudad / Región */}
                         <div>
-                            <label htmlFor="ciudad" className="block text-xs font-medium text-zinc-300 mb-1.5">
-                                Ciudad / Región <span className="text-rose-400">*</span>
+                            <label htmlFor="ciudad" className="block text-sm font-medium text-zinc-800 mb-2">
+                                Ciudad / Región <span className="text-rose-700">*</span>
                             </label>
                             <input
                                 {...form.register('ciudad')}
                                 id="ciudad"
                                 type="text"
+                                aria-invalid={Boolean(form.formState.errors.ciudad)}
                                 placeholder="Ej. Tarapoto"
-                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                                className={inputClass(Boolean(form.formState.errors.ciudad))}
                             />
                             {form.formState.errors.ciudad && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.ciudad.message}
                                 </p>
                             )}
@@ -534,18 +553,19 @@ const FormNewEmpresa = () => {
 
                         {/* Teléfono */}
                         <div>
-                            <label htmlFor="telefono" className="block text-xs font-medium text-zinc-300 mb-1.5">
-                                Teléfono de contacto <span className="text-rose-400">*</span>
+                            <label htmlFor="telefono" className="block text-sm font-medium text-zinc-800 mb-2">
+                                Teléfono de contacto <span className="text-rose-700">*</span>
                             </label>
                             <input
                                 {...form.register('telefono')}
                                 id="telefono"
                                 type="text"
+                                aria-invalid={Boolean(form.formState.errors.telefono)}
                                 placeholder="Ej. 942 555 123"
-                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors tabular-nums"
+                                className={`${inputClass(Boolean(form.formState.errors.telefono))} tabular-nums`}
                             />
                             {form.formState.errors.telefono && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.telefono.message}
                                 </p>
                             )}
@@ -553,18 +573,19 @@ const FormNewEmpresa = () => {
 
                         {/* Correo Electrónico */}
                         <div>
-                            <label htmlFor="email" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                            <label htmlFor="email" className="block text-sm font-medium text-zinc-800 mb-2">
                                 Correo electrónico de facturación
                             </label>
                             <input
                                 {...form.register('email')}
                                 id="email"
                                 type="email"
+                                aria-invalid={Boolean(form.formState.errors.email)}
                                 placeholder="facturacion@hoteldemo.com"
-                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                                className={inputClass(Boolean(form.formState.errors.email))}
                             />
                             {form.formState.errors.email && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.email.message}
                                 </p>
                             )}
@@ -572,8 +593,8 @@ const FormNewEmpresa = () => {
 
                         {/* Tasa IGV */}
                         <div>
-                            <label htmlFor="igv" className="block text-xs font-medium text-zinc-300 mb-1.5">
-                                Tasa IGV aplicable (%) <span className="text-rose-400">*</span>
+                            <label htmlFor="igv" className="block text-sm font-medium text-zinc-800 mb-2">
+                                Tasa IGV aplicable (%) <span className="text-rose-700">*</span>
                             </label>
                             <Controller
                                 control={form.control}
@@ -587,17 +608,18 @@ const FormNewEmpresa = () => {
                                             type="number"
                                             step="0.1"
                                             min={0}
+                                            aria-invalid={Boolean(form.formState.errors.igv)}
                                             placeholder="18"
-                                            className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 pr-8 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors tabular-nums"
+                                            className={`${inputClass(Boolean(form.formState.errors.igv))} pr-8 tabular-nums`}
                                         />
-                                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-500 pointer-events-none">
+                                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-zinc-600 pointer-events-none">
                                             %
                                         </span>
                                     </div>
                                 )}
                             />
                             {form.formState.errors.igv && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.igv.message}
                                 </p>
                             )}
@@ -606,52 +628,53 @@ const FormNewEmpresa = () => {
                 </section>
 
                 {/* 3. Panel: Facturación Electrónica SUNAT */}
-                <section className="rounded-xl border border-zinc-800 bg-zinc-950 p-5 sm:p-6 space-y-5">
-                    <div className="flex items-center gap-2 pb-3 border-b border-zinc-800/80">
-                        <ShieldCheckIcon className="size-4 text-zinc-400" />
+                <section className="rounded-lg border border-zinc-200 bg-white p-5 sm:p-6 space-y-5">
+                    <div className="flex items-start gap-2.5 pb-3 border-b border-zinc-200">
+                        <ShieldCheckIcon className="size-4 text-zinc-500 shrink-0 mt-1" aria-hidden="true" />
                         <div>
-                            <h2 className="text-sm font-semibold text-zinc-100">
-                                Facturación Electrónica SUNAT
+                            <h2 className="text-base font-semibold text-zinc-950">
+                                Facturación electrónica SUNAT
                             </h2>
-                            <span className="text-xs text-zinc-500">
-                                Opcional: Complete estos datos para habilitar el envío automático de XML a SUNAT.
-                            </span>
+                            <p className="mt-0.5 text-xs text-zinc-600">
+                                Opcional: completa estos datos para habilitar el envío automático de comprobantes XML a SUNAT.
+                            </p>
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         {/* Entorno de Producción */}
                         <div className="sm:col-span-2">
-                            <label htmlFor="produccion" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                            <label htmlFor="produccion" className="block text-sm font-medium text-zinc-800 mb-2">
                                 Entorno de emisión
                             </label>
                             <div className="relative">
                                 <select
                                     {...form.register('produccion')}
                                     id="produccion"
-                                    className="h-10 w-full appearance-none rounded-lg border border-zinc-700 bg-zinc-900 px-3 pr-9 py-2 text-sm text-zinc-100 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors cursor-pointer"
+                                    className="h-10 w-full appearance-none rounded-md border border-zinc-300 bg-white px-3 pr-9 text-sm text-zinc-950 focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 transition-colors cursor-pointer"
                                 >
                                     <option value="desarrollo">Desarrollo / Pruebas (Beta - Sin validez tributaria)</option>
                                     <option value="producción">Producción (Comprobantes oficiales autorizados por SUNAT)</option>
                                 </select>
-                                <ChevronDownIcon className="size-4 text-zinc-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <ChevronDownIcon className="size-4 text-zinc-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                             </div>
                         </div>
 
                         {/* Usuario SOL */}
                         <div>
-                            <label htmlFor="usuarioSol" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                            <label htmlFor="usuarioSol" className="block text-sm font-medium text-zinc-800 mb-2">
                                 Usuario SOL secundario
                             </label>
                             <input
                                 {...form.register('usuarioSol')}
                                 id="usuarioSol"
                                 type="text"
+                                aria-invalid={Boolean(form.formState.errors.usuarioSol)}
                                 placeholder="MODDATOS"
-                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                                className={inputClass(Boolean(form.formState.errors.usuarioSol))}
                             />
                             {form.formState.errors.usuarioSol && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.usuarioSol.message}
                                 </p>
                             )}
@@ -659,7 +682,7 @@ const FormNewEmpresa = () => {
 
                         {/* Clave SOL */}
                         <div>
-                            <label htmlFor="claveSol" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                            <label htmlFor="claveSol" className="block text-sm font-medium text-zinc-800 mb-2">
                                 Clave SOL
                             </label>
                             <div className="relative">
@@ -667,74 +690,77 @@ const FormNewEmpresa = () => {
                                     {...form.register('claveSol')}
                                     id="claveSol"
                                     type={revealPassword ? 'text' : 'password'}
+                                    aria-invalid={Boolean(form.formState.errors.claveSol)}
                                     placeholder="••••••••••••"
-                                    className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 pr-10 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                                    className={`${inputClass(Boolean(form.formState.errors.claveSol))} pr-10`}
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setRevealPassword(!revealPassword)}
-                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
-                                    title={revealPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded text-zinc-500 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                                    title={revealPassword ? 'Ocultar Clave SOL' : 'Mostrar Clave SOL'}
+                                    aria-label={revealPassword ? 'Ocultar Clave SOL' : 'Mostrar Clave SOL'}
                                 >
                                     {revealPassword ? (
-                                        <EyeSlashIcon className="size-4" />
+                                        <EyeSlashIcon className="size-4" aria-hidden="true" />
                                     ) : (
-                                        <EyeIcon className="size-4" />
+                                        <EyeIcon className="size-4" aria-hidden="true" />
                                     )}
                                 </button>
                             </div>
                             {form.formState.errors.claveSol && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.claveSol.message}
                                 </p>
                             )}
                         </div>
 
                         {/* Certificado Digital .PEM */}
-                        <div className="sm:col-span-2 p-4 rounded-lg border border-zinc-800 bg-zinc-900/40 space-y-3">
+                        <div className="sm:col-span-2 p-4 rounded-lg border border-zinc-200 bg-zinc-50/70 space-y-3">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div className="flex items-center gap-2">
-                                    <KeyIcon className="size-4 text-zinc-400" />
-                                    <span className="text-xs font-semibold text-zinc-200">
-                                        Certificado Digital (.pem)
+                                    <KeyIcon className="size-4 text-zinc-500 shrink-0" aria-hidden="true" />
+                                    <span className="text-sm font-medium text-zinc-950">
+                                        Certificado digital (.pem)
                                     </span>
                                 </div>
                                 {certFileName ? (
-                                    <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-emerald-950/60 text-emerald-300 border border-emerald-800/60">
-                                        <CheckIcon className="size-3.5" />
+                                    <span className="inline-flex flex-none whitespace-nowrap items-center gap-1 rounded px-2 py-0.5 text-xs font-medium bg-emerald-50 text-emerald-950 border border-emerald-200">
+                                        <CheckIcon className="size-3.5 text-emerald-700" aria-hidden="true" />
                                         Archivo .pem seleccionado
                                     </span>
                                 ) : hasExistingCert ? (
-                                    <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium bg-zinc-800 text-zinc-300 border border-zinc-700/60">
-                                        <CheckIcon className="size-3.5 text-emerald-400" />
+                                    <span className="inline-flex flex-none whitespace-nowrap items-center gap-1 rounded px-2 py-0.5 text-xs font-medium bg-white text-zinc-800 border border-zinc-200">
+                                        <CheckIcon className="size-3.5 text-emerald-700" aria-hidden="true" />
                                         Certificado activo en sistema
                                     </span>
                                 ) : (
-                                    <span className="text-[11px] text-zinc-500">
-                                        Requerido para firma XML en API externa
+                                    <span className="text-xs text-zinc-600">
+                                        Requerido para firma XML
                                     </span>
                                 )}
                             </div>
 
-                            <p className="text-xs text-zinc-400 leading-relaxed">
-                                Suba el certificado digital con extensión <span className="text-zinc-200 font-medium">.pem</span>. Este archivo será enviado a la API externa para autorizar y firmar los comprobantes electrónicos.
+                            <p id="cert-help" className="text-xs text-zinc-600 leading-relaxed">
+                                Sube el certificado digital con extensión <span className="text-zinc-950 font-medium">.pem</span> (máximo 2 MB) para autorizar y firmar los comprobantes electrónicos.
                             </p>
 
-                            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                            <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
                                 <input
                                     ref={certInputRef}
                                     id="cert-input"
                                     type="file"
                                     accept=".pem"
+                                    aria-describedby="cert-help"
                                     className="hidden"
                                     onChange={handleCertFileChange}
                                 />
                                 <button
                                     type="button"
                                     onClick={() => certInputRef.current?.click()}
-                                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700 hover:text-white transition-colors cursor-pointer"
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-900 hover:bg-zinc-50 hover:border-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
                                 >
-                                    <ArrowUpTrayIcon className="size-3.5 text-zinc-400" />
+                                    <ArrowUpTrayIcon className="size-3.5 text-zinc-500" aria-hidden="true" />
                                     <span>
                                         {certFileName
                                             ? 'Cambiar archivo .pem'
@@ -745,16 +771,17 @@ const FormNewEmpresa = () => {
                                 </button>
 
                                 {certFileName && (
-                                    <div className="flex items-center gap-2 rounded-lg bg-zinc-800/80 border border-zinc-700/60 px-2.5 py-1 text-xs text-zinc-300">
+                                    <div className="inline-flex h-8 items-center gap-2 rounded-md bg-white border border-zinc-200 px-2.5 text-xs text-zinc-800">
                                         <span className="font-medium truncate max-w-xs">{certFileName}</span>
-                                        <span className="text-zinc-500 text-[11px] tabular-nums">({certFileSize})</span>
+                                        <span className="text-zinc-600 tabular-nums">({certFileSize})</span>
                                         <button
                                             type="button"
                                             onClick={handleRemoveCert}
-                                            className="text-zinc-400 hover:text-rose-400 transition-colors p-0.5 cursor-pointer ml-1"
-                                            title="Remover archivo seleccionado"
+                                            className="text-zinc-500 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-zinc-900 transition-colors p-0.5 cursor-pointer"
+                                            title="Quitar archivo seleccionado"
+                                            aria-label="Quitar archivo seleccionado"
                                         >
-                                            <TrashIcon className="size-3.5" />
+                                            <TrashIcon className="size-3.5" aria-hidden="true" />
                                         </button>
                                     </div>
                                 )}
@@ -763,53 +790,56 @@ const FormNewEmpresa = () => {
 
                         {/* Contraseña del Certificado Digital */}
                         <div className="sm:col-span-2">
-                            <label htmlFor="passwordCertificadoDigital" className="block text-xs font-medium text-zinc-300 mb-1.5">
-                                Contraseña del Certificado Digital
+                            <label htmlFor="passwordCertificadoDigital" className="block text-sm font-medium text-zinc-800 mb-2">
+                                Contraseña del certificado digital
                             </label>
                             <div className="relative">
                                 <input
                                     {...form.register('passwordCertificadoDigital')}
                                     id="passwordCertificadoDigital"
                                     type={revealPasswordCertificado ? 'text' : 'password'}
+                                    aria-describedby="cert-pass-help"
+                                    aria-invalid={Boolean(form.formState.errors.passwordCertificadoDigital)}
                                     placeholder="••••••••••••"
-                                    className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 pr-10 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                                    className={`${inputClass(Boolean(form.formState.errors.passwordCertificadoDigital))} pr-10`}
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setRevealPasswordCertificado(!revealPasswordCertificado)}
-                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
-                                    title={revealPasswordCertificado ? 'Ocultar contraseña' : 'Ver contraseña'}
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded text-zinc-500 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                                    title={revealPasswordCertificado ? 'Ocultar contraseña del certificado' : 'Mostrar contraseña del certificado'}
+                                    aria-label={revealPasswordCertificado ? 'Ocultar contraseña del certificado' : 'Mostrar contraseña del certificado'}
                                 >
                                     {revealPasswordCertificado ? (
-                                        <EyeSlashIcon className="size-4" />
+                                        <EyeSlashIcon className="size-4" aria-hidden="true" />
                                     ) : (
-                                        <EyeIcon className="size-4" />
+                                        <EyeIcon className="size-4" aria-hidden="true" />
                                     )}
                                 </button>
                             </div>
-                            <span className="block mt-1 text-[11px] text-zinc-500">
+                            <p id="cert-pass-help" className="mt-1.5 text-xs text-zinc-600">
                                 Contraseña utilizada para firmar digitalmente los documentos electrónicos XML.
-                            </span>
+                            </p>
                             {form.formState.errors.passwordCertificadoDigital && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.passwordCertificadoDigital.message}
                                 </p>
                             )}
                         </div>
 
                         {/* Ubicación Fiscal SUNAT (Domicilio en XML UBL 2.1) */}
-                        <div className="sm:col-span-2 pt-3 border-t border-zinc-800/80">
-                            <h3 className="text-xs font-semibold text-zinc-200">
+                        <div className="sm:col-span-2 pt-4 border-t border-zinc-200">
+                            <h3 className="text-sm font-semibold text-zinc-950">
                                 Ubicación fiscal para comprobantes (Opcional)
                             </h3>
-                            <p className="mt-0.5 text-xs text-zinc-400">
+                            <p className="mt-0.5 text-xs text-zinc-600">
                                 Datos territoriales incluidos en el domicilio fiscal del XML UBL 2.1 enviado a SUNAT.
                             </p>
                         </div>
 
                         {/* Ubigeo */}
                         <div>
-                            <label htmlFor="ubigeo" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                            <label htmlFor="ubigeo" className="block text-sm font-medium text-zinc-800 mb-2">
                                 Ubigeo
                             </label>
                             <Controller
@@ -830,15 +860,15 @@ const FormNewEmpresa = () => {
                                         aria-describedby="ubigeo-help"
                                         aria-invalid={Boolean(form.formState.errors.ubigeo)}
                                         placeholder="Ej. 220901"
-                                        className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors tabular-nums"
+                                        className={`${inputClass(Boolean(form.formState.errors.ubigeo))} tabular-nums`}
                                     />
                                 )}
                             />
-                            <p id="ubigeo-help" className="mt-1 text-xs text-zinc-400">
+                            <p id="ubigeo-help" className="mt-1.5 text-xs text-zinc-600">
                                 Código INEI de 6 dígitos numéricos.
                             </p>
                             {form.formState.errors.ubigeo && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.ubigeo.message}
                                 </p>
                             )}
@@ -846,7 +876,7 @@ const FormNewEmpresa = () => {
 
                         {/* Departamento */}
                         <div>
-                            <label htmlFor="departamento" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                            <label htmlFor="departamento" className="block text-sm font-medium text-zinc-800 mb-2">
                                 Departamento
                             </label>
                             <input
@@ -856,10 +886,10 @@ const FormNewEmpresa = () => {
                                 autoComplete="address-level1"
                                 aria-invalid={Boolean(form.formState.errors.departamento)}
                                 placeholder="Ej. San Martín"
-                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                                className={inputClass(Boolean(form.formState.errors.departamento))}
                             />
                             {form.formState.errors.departamento && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.departamento.message}
                                 </p>
                             )}
@@ -867,7 +897,7 @@ const FormNewEmpresa = () => {
 
                         {/* Provincia */}
                         <div>
-                            <label htmlFor="provincia" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                            <label htmlFor="provincia" className="block text-sm font-medium text-zinc-800 mb-2">
                                 Provincia
                             </label>
                             <input
@@ -877,10 +907,10 @@ const FormNewEmpresa = () => {
                                 autoComplete="address-level2"
                                 aria-invalid={Boolean(form.formState.errors.provincia)}
                                 placeholder="Ej. San Martín"
-                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                                className={inputClass(Boolean(form.formState.errors.provincia))}
                             />
                             {form.formState.errors.provincia && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.provincia.message}
                                 </p>
                             )}
@@ -888,7 +918,7 @@ const FormNewEmpresa = () => {
 
                         {/* Distrito */}
                         <div>
-                            <label htmlFor="distrito" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                            <label htmlFor="distrito" className="block text-sm font-medium text-zinc-800 mb-2">
                                 Distrito
                             </label>
                             <input
@@ -898,39 +928,40 @@ const FormNewEmpresa = () => {
                                 autoComplete="address-level3"
                                 aria-invalid={Boolean(form.formState.errors.distrito)}
                                 placeholder="Ej. Tarapoto"
-                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                                className={inputClass(Boolean(form.formState.errors.distrito))}
                             />
                             {form.formState.errors.distrito && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.distrito.message}
                                 </p>
                             )}
                         </div>
 
                         {/* Credenciales API para Notas de Crédito */}
-                        <div className="sm:col-span-2 pt-3 border-t border-zinc-800/80">
-                            <span className="block text-xs font-semibold text-zinc-200">
-                                Credenciales API para Notas de Crédito (Opcional)
-                            </span>
-                            <span className="block text-[11px] text-zinc-500 mt-0.5">
-                                Proporcionadas por SUNAT en el menú de Servicios al Contribuyente para anulación y modificación de comprobantes.
-                            </span>
+                        <div className="sm:col-span-2 pt-4 border-t border-zinc-200">
+                            <h3 className="text-sm font-semibold text-zinc-950">
+                                Credenciales API para notas de crédito (Opcional)
+                            </h3>
+                            <p className="mt-0.5 text-xs text-zinc-600">
+                                Proporcionadas por SUNAT en Servicios al Contribuyente para anulación y modificación de comprobantes.
+                            </p>
                         </div>
 
                         {/* Client ID */}
                         <div>
-                            <label htmlFor="clienteId" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                            <label htmlFor="clienteId" className="block text-sm font-medium text-zinc-800 mb-2">
                                 Client ID
                             </label>
                             <input
                                 {...form.register('clienteId')}
                                 id="clienteId"
                                 type="text"
+                                aria-invalid={Boolean(form.formState.errors.clienteId)}
                                 placeholder="Ej. 08a3d12c-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                                className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                                className={inputClass(Boolean(form.formState.errors.clienteId))}
                             />
                             {form.formState.errors.clienteId && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.clienteId.message}
                                 </p>
                             )}
@@ -938,7 +969,7 @@ const FormNewEmpresa = () => {
 
                         {/* Client Secret */}
                         <div>
-                            <label htmlFor="clienteSecret" className="block text-xs font-medium text-zinc-300 mb-1.5">
+                            <label htmlFor="clienteSecret" className="block text-sm font-medium text-zinc-800 mb-2">
                                 Client Secret
                             </label>
                             <div className="relative">
@@ -946,24 +977,26 @@ const FormNewEmpresa = () => {
                                     {...form.register('clienteSecret')}
                                     id="clienteSecret"
                                     type={revealClienteSecret ? 'text' : 'password'}
+                                    aria-invalid={Boolean(form.formState.errors.clienteSecret)}
                                     placeholder="••••••••••••"
-                                    className="h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 pr-10 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-400 transition-colors"
+                                    className={`${inputClass(Boolean(form.formState.errors.clienteSecret))} pr-10`}
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setRevealClienteSecret(!revealClienteSecret)}
-                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
-                                    title={revealClienteSecret ? 'Ocultar Client Secret' : 'Ver Client Secret'}
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded text-zinc-500 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                                    title={revealClienteSecret ? 'Ocultar Client Secret' : 'Mostrar Client Secret'}
+                                    aria-label={revealClienteSecret ? 'Ocultar Client Secret' : 'Mostrar Client Secret'}
                                 >
                                     {revealClienteSecret ? (
-                                        <EyeSlashIcon className="size-4" />
+                                        <EyeSlashIcon className="size-4" aria-hidden="true" />
                                     ) : (
-                                        <EyeIcon className="size-4" />
+                                        <EyeIcon className="size-4" aria-hidden="true" />
                                     )}
                                 </button>
                             </div>
                             {form.formState.errors.clienteSecret && (
-                                <p className="mt-1 text-xs text-rose-400">
+                                <p className="mt-1.5 text-xs text-rose-700">
                                     {form.formState.errors.clienteSecret.message}
                                 </p>
                             )}
@@ -972,20 +1005,20 @@ const FormNewEmpresa = () => {
                 </section>
 
                 {/* 4. Action Buttons */}
-                <div className="flex items-center justify-end gap-3 pt-2">
+                <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-2">
                     <button
                         type="button"
                         onClick={() => router.push('/dashboard/empresa')}
-                        className="rounded-lg border border-zinc-700 bg-zinc-800/80 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors cursor-pointer"
+                        className="inline-flex h-9 items-center justify-center rounded-md border border-zinc-300 bg-white px-4 text-sm font-medium text-zinc-800 hover:bg-zinc-50 hover:border-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
                     >
                         Cancelar
                     </button>
                     <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="rounded-lg bg-zinc-100 px-5 py-2 text-sm font-semibold text-zinc-900 hover:bg-white transition-colors cursor-pointer disabled:opacity-50 flex items-center gap-2"
+                        className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-zinc-900 px-5 text-sm font-medium text-white hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer disabled:opacity-60"
                     >
-                        {isSubmitting && <ArrowPathIcon className="size-4 animate-spin text-zinc-900" />}
+                        {isSubmitting && <ArrowPathIcon className="size-4 animate-spin text-white" aria-hidden="true" />}
                         <span>{editMode ? 'Guardar cambios' : 'Registrar empresa'}</span>
                     </button>
                 </div>

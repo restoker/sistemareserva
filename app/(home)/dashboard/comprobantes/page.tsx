@@ -72,8 +72,8 @@ export default async function ComprobantesPage() {
     }));
 
     return (
-        <Dashboard>
-            <div className="w-full min-w-0 max-w-full space-y-6 px-3 py-4 sm:px-6 sm:py-6 overflow-x-hidden">
+        <Dashboard theme="light">
+            <div className="w-full min-w-0 max-w-full space-y-6 px-1 sm:px-2 pb-6 overflow-x-hidden">
                 <TablaComprobantes comprobantes={comprobantesParsed} />
             </div>
         </Dashboard>

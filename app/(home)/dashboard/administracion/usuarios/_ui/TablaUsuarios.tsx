@@ -1,483 +1,802 @@
 'use client';
 
-import type { ChangeEvent, Key } from "react";
-import type { Selection, SortDescriptor } from "@heroui/react";
-
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from 'react';
+import Link from 'next/link';
+import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
+import { cn } from '@heroui/react';
+import { Usuario } from '@/interfaces';
+import ModalDesactivarUsuario from './ModalDesactivarUsuario';
+import ModalActivarUsuario from './ModalActivarUsuario';
 import {
-    Table,
-    TableHeader,
-    TableColumn,
-    TableBody,
-    TableRow,
-    TableCell,
-    Input,
-    Button,
-    DropdownTrigger,
-    Dropdown,
-    DropdownMenu,
-    DropdownItem,
-    User,
-    Pagination,
-} from "@heroui/react";
-import { Usuario } from "@/interfaces";
-import { useRouter } from "next/navigation";
-import ModalDesactivarUsuario from "./ModalDesactivarUsuario";
-import ModalActivarUsuario from "./ModalActivarUsuario";
-import {
-    UserGroupIcon,
-    CheckCircleIcon,
-    XCircleIcon,
-    PlusIcon,
     MagnifyingGlassIcon,
     EllipsisVerticalIcon,
     PencilSquareIcon,
     UserMinusIcon,
     UserPlusIcon,
-    EnvelopeIcon,
-    AtSymbolIcon,
-    SparklesIcon,
-    ShieldCheckIcon
-} from "@heroicons/react/24/outline";
-import { motion } from "framer-motion";
+    XMarkIcon,
+    ChevronDownIcon,
+    ChevronLeftIcon,
+    ChevronRightIcon,
+    ChevronUpIcon,
+    CheckCircleIcon,
+    UserGroupIcon,
+} from '@heroicons/react/24/outline';
 
-export function capitalize(s: string) {
-    return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : "";
-}
+type StatusFilter = 'all' | 'active' | 'inactive';
+type SortColumn = 'name' | 'role' | 'email' | 'status';
+type SortDirection = 'asc' | 'desc';
 
-export const columns = [
-    { name: "USUARIO", uid: "imagen", sortable: true },
-    { name: "NOMBRE COMPLETO", uid: "nombre", sortable: true },
-    { name: "USERNAME", uid: "usuario", sortable: true },
-    { name: "CORREO ELECTRÓNICO", uid: "email", sortable: true },
-    { name: "ESTADO", uid: "estado", sortable: true },
-    { name: "ACCIONES", uid: "actions" },
+const ROLE_LABELS: Record<string, string> = {
+    superadmin: 'Superadmin',
+    admin: 'Administrador',
+    encargado: 'Encargado',
+    recepcionista: 'Recepcionista',
+    saler: 'Ventas',
+};
+
+const AVATAR_TINTS = [
+    'bg-sky-50 text-sky-900 border-sky-200',
+    'bg-emerald-50 text-emerald-900 border-emerald-200',
+    'bg-amber-50 text-amber-900 border-amber-200',
+    'bg-rose-50 text-rose-900 border-rose-200',
+    'bg-teal-50 text-teal-900 border-teal-200',
+    'bg-zinc-100 text-zinc-800 border-zinc-200',
 ];
 
-const INITIAL_VISIBLE_COLUMNS = ["imagen", "nombre", "usuario", "email", "estado", "actions"];
+function getInitials(name?: string | null, lastname?: string | null, username?: string | null): string {
+    const first = (name || '').trim().charAt(0);
+    const second = (lastname || '').trim().charAt(0);
+    if (first || second) return `${first}${second}`.toUpperCase();
+    return (username || 'U').trim().slice(0, 2).toUpperCase();
+}
+
+function getAvatarTint(seed: string): string {
+    let hash = 0;
+    for (let i = 0; i < seed.length; i++) {
+        hash = (hash * 31 + seed.charCodeAt(i)) | 0;
+    }
+    return AVATAR_TINTS[Math.abs(hash) % AVATAR_TINTS.length];
+}
+
+function getRoleLabel(role: Usuario['role']): string {
+    if (!role) return 'Sin rol';
+    return ROLE_LABELS[role] ?? role;
+}
 
 const TablaUsuarios = ({ users }: { users: Usuario[] }) => {
-    const [open, setOpen] = useState(false);
-    const [openActivar, setOpenActivar] = useState(false);
-    const [currentUserId, setcurrentUserId] = useState('');
-    const [filterValue, setFilterValue] = useState("");
-    const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([]));
-    const [visibleColumns] = useState<Selection>(new Set(INITIAL_VISIBLE_COLUMNS));
-    const [statusFilter] = useState<Selection>("all");
+    const [openDeactivate, setOpenDeactivate] = useState(false);
+    const [openActivate, setOpenActivate] = useState(false);
+    const [currentUserId, setCurrentUserId] = useState('');
+    const [currentUserName, setCurrentUserName] = useState('');
+
+    const [searchQuery, setSearchQuery] = useState('');
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+    const [roleFilter, setRoleFilter] = useState<string>('all');
+    const [sortColumn, setSortColumn] = useState<SortColumn>('name');
+    const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
     const [rowsPerPage, setRowsPerPage] = useState(10);
-    const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-        column: "nombre",
-        direction: "ascending",
-    });
-    const router = useRouter();
     const [page, setPage] = useState(1);
 
-    const hasSearchFilter = Boolean(filterValue);
+    // Metrics
+    const totalCount = users.length;
+    const activeCount = useMemo(() => users.filter((u) => Boolean(u.is_active)).length, [users]);
+    const inactiveCount = totalCount - activeCount;
+    const activeRate = totalCount > 0 ? Math.round((activeCount / totalCount) * 100) : 0;
 
-    // Calculate metrics
-    const totalUsersCount = users.length;
-    const activeUsersCount = useMemo(() => users.filter(u => u.is_active).length, [users]);
-    const inactiveUsersCount = useMemo(() => users.filter(u => !u.is_active).length, [users]);
-
-    const headerColumns = useMemo(() => {
-        if (visibleColumns === "all") return columns;
-        return columns.filter((column) => Array.from(visibleColumns).includes(column.uid));
-    }, [visibleColumns]);
-
-    const filteredItems = useMemo(() => {
-        let filteredUsers = [...users];
-
-        if (hasSearchFilter) {
-            filteredUsers = filteredUsers.filter((user) =>
-                (user.name || "").toLowerCase().includes(filterValue.toLowerCase()) ||
-                (user.lastname || "").toLowerCase().includes(filterValue.toLowerCase()) ||
-                (user.username || "").toLowerCase().includes(filterValue.toLowerCase()) ||
-                (user.email || "").toLowerCase().includes(filterValue.toLowerCase())
-            );
-        }
-        if (statusFilter !== "all") {
-            filteredUsers = filteredUsers.filter((user) =>
-                Array.from(statusFilter).includes(user.is_active ? 'active' : 'inactive')
-            );
-        }
-
-        return filteredUsers;
-    }, [users, filterValue, statusFilter, hasSearchFilter]);
-
-    const pages = Math.ceil(filteredItems.length / rowsPerPage) || 1;
-
-    const items = useMemo(() => {
-        const start = (page - 1) * rowsPerPage;
-        const end = start + rowsPerPage;
-        return filteredItems.slice(start, end);
-    }, [page, filteredItems, rowsPerPage]);
-
-    const sortedItems = useMemo(() => {
-        return [...items].sort((a: Usuario, b: Usuario) => {
-            const first = (a[sortDescriptor.column as keyof Usuario] || "") as string;
-            const second = (b[sortDescriptor.column as keyof Usuario] || "") as string;
-            const cmp = first < second ? -1 : first > second ? 1 : 0;
-            return sortDescriptor.direction === "descending" ? -cmp : cmp;
+    // Available roles present in data
+    const availableRoles = useMemo(() => {
+        const set = new Set<string>();
+        users.forEach((u) => {
+            if (u.role) set.add(u.role);
         });
-    }, [sortDescriptor, items]);
+        return Array.from(set).sort((a, b) => getRoleLabel(a as Usuario['role']).localeCompare(getRoleLabel(b as Usuario['role']), 'es'));
+    }, [users]);
 
-    const renderCell = useCallback((user: Usuario, columnKey: Key) => {
-        switch (columnKey) {
-            case "imagen":
-                return (
-                    <div className="flex items-center gap-3">
-                        <User
-                            avatarProps={{
-                                radius: "lg",
-                                src: user.image || '',
-                                className: "w-9 h-9 border border-zinc-700 bg-zinc-800 shrink-0"
-                            }}
-                            name=""
-                            description=""
-                        />
-                        <div className="flex flex-col">
-                            <span className="text-xs font-bold text-zinc-100">
-                                {user.name} {user.lastname}
-                            </span>
-                            <span className="text-[11px] text-zinc-500 font-mono">
-                                @{user.username}
-                            </span>
-                        </div>
-                    </div>
-                );
+    const hasActiveFilters =
+        searchQuery.trim().length > 0 || statusFilter !== 'all' || roleFilter !== 'all';
 
-            case "nombre":
-                return (
-                    <div className="flex flex-col">
-                        <span className="text-xs font-semibold text-zinc-200">
-                            {user.name} {user.lastname}
-                        </span>
-                        <span className="text-[11px] text-zinc-500">
-                            ID: {user.id ? `${user.id.slice(0, 8)}...` : 'N/A'}
-                        </span>
-                    </div>
-                );
-
-            case "usuario":
-                return (
-                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-950/80 border border-zinc-800 text-zinc-300 text-xs font-mono">
-                        <AtSymbolIcon className="w-3.5 h-3.5 text-lime-400" />
-                        <span>{user.username}</span>
-                    </div>
-                );
-
-            case "email":
-                return (
-                    <div className="flex items-center gap-1.5 text-xs text-zinc-300">
-                        <EnvelopeIcon className="w-3.5 h-3.5 text-zinc-500" />
-                        <span>{user.email}</span>
-                    </div>
-                );
-
-            case "estado":
-                return (
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
-                        style={{
-                            backgroundColor: user.is_active ? 'rgba(132, 204, 22, 0.1)' : 'rgba(244, 63, 94, 0.1)',
-                            border: `1px solid ${user.is_active ? 'rgba(132, 204, 22, 0.25)' : 'rgba(244, 63, 94, 0.25)'}`,
-                            color: user.is_active ? '#a3e635' : '#fb7185'
-                        }}
-                    >
-                        <span className="relative flex h-2 w-2">
-                            {user.is_active && (
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-lime-400 opacity-75" />
-                            )}
-                            <span className={`relative inline-flex rounded-full h-2 w-2 ${user.is_active ? 'bg-lime-400' : 'bg-rose-500'}`} />
-                        </span>
-                        <span>{user.is_active ? 'Activo' : 'Inactivo'}</span>
-                    </div>
-                );
-
-            case "actions":
-                return (
-                    <Dropdown
-                        classNames={{
-                            content: "bg-zinc-900 border border-zinc-800 text-zinc-100 min-w-[140px]"
-                        }}
-                    >
-                        <DropdownTrigger>
-                            <Button
-                                isIconOnly
-                                size="sm"
-                                variant="light"
-                                className="text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 rounded-lg cursor-pointer"
-                            >
-                                <EllipsisVerticalIcon className="w-5 h-5" />
-                            </Button>
-                        </DropdownTrigger>
-                        <DropdownMenu aria-label="Acciones de usuario">
-                            <DropdownItem
-                                key="editar"
-                                startContent={<PencilSquareIcon className="w-4 h-4 text-lime-400" />}
-                                className="text-zinc-200 data-[hover=true]:bg-zinc-400 cursor-pointer"
-                                onPress={() => {
-                                    router.push(`/dashboard/administracion/usuarios/${user.id}`);
-                                }}
-                            >
-                                Editar Datos
-                            </DropdownItem>
-                            {user.is_active ? (
-                                <DropdownItem
-                                    key="desactivar"
-                                    startContent={<UserMinusIcon className="w-4 h-4 text-rose-400" />}
-                                    className="text-rose-400 data-[hover=true]:bg-rose-500 cursor-pointer"
-                                    onPress={() => {
-                                        setcurrentUserId(user.id);
-                                        setOpen(true);
-                                    }}
-                                >
-                                    Desactivar Cuenta
-                                </DropdownItem>
-                            ) : (
-                                <DropdownItem
-                                    key="activar"
-                                    startContent={<UserPlusIcon className="w-4 h-4 text-lime-400" />}
-                                    className="text-lime-400 data-[hover=true]:bg-lime-500 cursor-pointer"
-                                    onPress={() => {
-                                        setcurrentUserId(user.id);
-                                        setOpenActivar(true);
-                                    }}
-                                >
-                                    Activar Cuenta
-                                </DropdownItem>
-                            )}
-                        </DropdownMenu>
-                    </Dropdown>
-                );
-            default:
-                return user[columnKey as keyof Usuario] as React.ReactNode;
-        }
-    }, [router]);
-
-    const onNextPage = useCallback(() => {
-        if (page < pages) {
-            setPage(page + 1);
-        }
-    }, [page, pages]);
-
-    const onPreviousPage = useCallback(() => {
-        if (page > 1) {
-            setPage(page - 1);
-        }
-    }, [page]);
-
-    const onRowsPerPageChange = useCallback((e: ChangeEvent<HTMLSelectElement>) => {
-        setRowsPerPage(Number(e.target.value));
+    const resetFilters = () => {
+        setSearchQuery('');
+        setStatusFilter('all');
+        setRoleFilter('all');
         setPage(1);
-    }, []);
+    };
 
-    const onSearchChange = useCallback((value?: string) => {
-        if (value) {
-            setFilterValue(value);
-            setPage(1);
+    const handleSort = (column: SortColumn) => {
+        if (sortColumn === column) {
+            setSortDirection((prev) => (prev === 'asc' ? 'desc' : 'asc'));
         } else {
-            setFilterValue("");
+            setSortColumn(column);
+            setSortDirection('asc');
         }
-    }, []);
+    };
 
-    const onClear = useCallback(() => {
-        setFilterValue("");
-        setPage(1);
-    }, []);
+    const filteredAndSortedUsers = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
 
-    const topContent = useMemo(() => {
-        return (
-            <div className="flex flex-col gap-6">
-                {/* Metrics Bento Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl shadow-lg flex items-center justify-between">
-                        <div>
-                            <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Total Usuarios</p>
-                            <p className="text-2xl font-extrabold text-zinc-100 mt-1">{totalUsersCount}</p>
-                        </div>
-                        <div className="p-2.5 rounded-xl bg-zinc-800/80 border border-zinc-700/50 text-zinc-300">
-                            <UserGroupIcon className="w-6 h-6" />
-                        </div>
-                    </div>
+        const filtered = users.filter((u) => {
+            if (statusFilter === 'active' && !u.is_active) return false;
+            if (statusFilter === 'inactive' && u.is_active) return false;
+            if (roleFilter !== 'all' && u.role !== roleFilter) return false;
 
-                    <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl shadow-lg flex items-center justify-between">
-                        <div>
-                            <p className="text-xs font-semibold text-lime-400 uppercase tracking-wider">Usuarios Activos</p>
-                            <p className="text-2xl font-extrabold text-white mt-1">{activeUsersCount}</p>
-                        </div>
-                        <div className="p-2.5 rounded-xl bg-lime-500/10 border border-lime-500/20 text-lime-400">
-                            <CheckCircleIcon className="w-6 h-6" />
-                        </div>
-                    </div>
+            if (!q) return true;
+            const fullName = `${u.name || ''} ${u.lastname || ''}`.toLowerCase();
+            const username = (u.username || '').toLowerCase();
+            const email = (u.email || '').toLowerCase();
+            const roleLabel = getRoleLabel(u.role).toLowerCase();
 
-                    <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl shadow-lg flex items-center justify-between">
-                        <div>
-                            <p className="text-xs font-semibold text-rose-400 uppercase tracking-wider">Usuarios Inactivos</p>
-                            <p className="text-2xl font-extrabold text-white mt-1">{inactiveUsersCount}</p>
-                        </div>
-                        <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400">
-                            <XCircleIcon className="w-6 h-6" />
-                        </div>
-                    </div>
-                </div>
+            return (
+                fullName.includes(q) ||
+                username.includes(q) ||
+                email.includes(q) ||
+                roleLabel.includes(q)
+            );
+        });
 
-                {/* Filter and Action Controls */}
-                <div className="flex flex-col sm:flex-row justify-between gap-4 items-stretch sm:items-center bg-zinc-900/60 p-4 rounded-2xl border border-zinc-800/80 backdrop-blur-xl">
-                    <Input
-                        isClearable
-                        className="w-full sm:max-w-md"
-                        placeholder="Buscar por nombre, usuario o email..."
-                        startContent={<MagnifyingGlassIcon className="w-4 h-4 text-zinc-500" />}
-                        value={filterValue}
-                        onClear={() => onClear()}
-                        onValueChange={onSearchChange}
-                        classNames={{
-                            inputWrapper: "bg-zinc-950/80 border-zinc-800 group-data-[focus=true]:border-lime-500 rounded-xl h-11",
-                            input: "text-zinc-100 placeholder:text-zinc-500 text-sm",
-                            clearButton: "text-red-400 hover:text-red-500"
-                        }}
-                    />
+        filtered.sort((a, b) => {
+            let cmp = 0;
+            if (sortColumn === 'name') {
+                const nameA = `${a.name || ''} ${a.lastname || ''}`.trim();
+                const nameB = `${b.name || ''} ${b.lastname || ''}`.trim();
+                cmp = nameA.localeCompare(nameB, 'es', { sensitivity: 'base' });
+            } else if (sortColumn === 'role') {
+                cmp = getRoleLabel(a.role).localeCompare(getRoleLabel(b.role), 'es', { sensitivity: 'base' });
+            } else if (sortColumn === 'email') {
+                cmp = (a.email || '').localeCompare(b.email || '', 'es', { sensitivity: 'base' });
+            } else if (sortColumn === 'status') {
+                cmp = Number(Boolean(b.is_active)) - Number(Boolean(a.is_active));
+            }
+            return sortDirection === 'asc' ? cmp : -cmp;
+        });
 
-                    <div className="flex items-center gap-3">
-                        <button
-                            type="button"
-                            onClick={() => router.push('/dashboard/administracion/usuarios/new')}
-                            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-linear-to-r from-lime-500 to-lime-400 text-zinc-950 font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-lime-500/20 hover:from-lime-400 hover:to-lime-300 transition-all cursor-pointer flex items-center justify-center gap-2"
-                        >
-                            <PlusIcon className="w-4 h-4 stroke-3" />
-                            <span>Agregar Usuario</span>
-                        </button>
-                    </div>
-                </div>
+        return filtered;
+    }, [users, searchQuery, statusFilter, roleFilter, sortColumn, sortDirection]);
 
-                {/* Table Info Bar */}
-                <div className="flex justify-between items-center text-xs text-zinc-400 px-1">
-                    <span>Mostrando <strong className="text-zinc-200">{filteredItems.length}</strong> usuarios registrados</span>
-                    <div className="flex items-center gap-2">
-                        <span>Filas por página:</span>
-                        <select
-                            value={rowsPerPage}
-                            className="bg-zinc-950 border border-zinc-800 text-zinc-200 rounded-lg px-2 py-1 text-xs outline-none focus:border-lime-500 cursor-pointer"
-                            onChange={onRowsPerPageChange}
-                        >
-                            <option value="5">5</option>
-                            <option value="10">10</option>
-                            <option value="15">15</option>
-                            <option value="20">20</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
+    const totalPages = Math.ceil(filteredAndSortedUsers.length / rowsPerPage) || 1;
+
+    useEffect(() => {
+        if (page > totalPages) {
+            setPage(1);
+        }
+    }, [page, totalPages]);
+
+    const paginatedUsers = useMemo(() => {
+        const start = (page - 1) * rowsPerPage;
+        return filteredAndSortedUsers.slice(start, start + rowsPerPage);
+    }, [filteredAndSortedUsers, page, rowsPerPage]);
+
+    const openStatusModal = (user: Usuario, activate: boolean) => {
+        const fullName = `${user.name || ''} ${user.lastname || ''}`.trim() || user.username;
+        setCurrentUserId(user.id);
+        setCurrentUserName(fullName);
+        if (activate) {
+            setOpenActivate(true);
+        } else {
+            setOpenDeactivate(true);
+        }
+    };
+
+    const renderSortIndicator = (col: SortColumn) => {
+        if (sortColumn !== col) return null;
+        return sortDirection === 'asc' ? (
+            <ChevronUpIcon className="size-3.5 text-zinc-900 shrink-0" aria-hidden="true" />
+        ) : (
+            <ChevronDownIcon className="size-3.5 text-zinc-900 shrink-0" aria-hidden="true" />
         );
-    }, [
-        filterValue,
-        onSearchChange,
-        onRowsPerPageChange,
-        onClear,
-        router,
-        totalUsersCount,
-        activeUsersCount,
-        inactiveUsersCount,
-        filteredItems.length,
-        rowsPerPage
-    ]);
-
-    const bottomContent = React.useMemo(() => {
-        return (
-            <div className="py-4 px-2 flex flex-col sm:flex-row justify-between items-center gap-4 bg-zinc-900/60 rounded-2xl border border-zinc-800/80 p-4 mt-4">
-                <span className="text-xs text-zinc-400">
-                    Página <strong className="text-zinc-200">{page}</strong> de <strong className="text-zinc-200">{pages}</strong>
-                </span>
-
-                <Pagination
-                    isCompact
-                    showControls
-                    color="success"
-                    page={page}
-                    total={pages}
-                    onChange={setPage}
-                    classNames={{
-                        wrapper: "gap-1",
-                        item: "bg-zinc-950 border border-zinc-800 text-zinc-300 hover:text-white rounded-xl text-xs",
-                        cursor: "bg-lime-400 text-zinc-950 font-bold rounded-xl",
-                        prev: "bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-white rounded-xl",
-                        next: "bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-white rounded-xl",
-                    }}
-                />
-
-                <div className="flex items-center gap-2">
-                    <Button
-                        isDisabled={page === 1}
-                        size="sm"
-                        variant="flat"
-                        onPress={onPreviousPage}
-                        className="bg-zinc-950 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 text-xs rounded-xl cursor-pointer disabled:opacity-40"
-                    >
-                        Anterior
-                    </Button>
-                    <Button
-                        isDisabled={page === pages}
-                        size="sm"
-                        variant="flat"
-                        onPress={onNextPage}
-                        className="bg-zinc-950 border border-zinc-800 text-zinc-300 hover:bg-zinc-800 text-xs rounded-xl cursor-pointer disabled:opacity-40"
-                    >
-                        Siguiente
-                    </Button>
-                </div>
-            </div>
-        );
-    }, [page, pages, onPreviousPage, onNextPage]);
+    };
 
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="space-y-4"
-        >
-            <ModalActivarUsuario open={openActivar} setOpen={setOpenActivar} id={currentUserId} setcurrentUserId={setcurrentUserId} />
-            <ModalDesactivarUsuario open={open} setOpen={setOpen} id={currentUserId} setcurrentUserId={setcurrentUserId} />
+        <div className="light-form space-y-5">
+            <ModalActivarUsuario
+                open={openActivate}
+                setOpen={setOpenActivate}
+                id={currentUserId}
+                setcurrentUserId={setCurrentUserId}
+                userName={currentUserName}
+            />
+            <ModalDesactivarUsuario
+                open={openDeactivate}
+                setOpen={setOpenDeactivate}
+                id={currentUserId}
+                setcurrentUserId={setCurrentUserId}
+                userName={currentUserName}
+            />
 
-            <Table
-                isHeaderSticky
-                aria-label="Tabla de gestión de usuarios"
-                bottomContent={bottomContent}
-                bottomContentPlacement="outside"
-                classNames={{
-                    wrapper: "max-h-[500px] bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl rounded-2xl shadow-2xl p-4 overflow-x-auto custom-scrollbar",
-                    th: "bg-zinc-950/80 text-zinc-400 font-bold uppercase tracking-wider text-[11px] border-b border-zinc-800 py-3.5",
-                    td: "border-b border-zinc-800/40 py-3 text-xs text-zinc-200",
-                    tr: "hover:bg-zinc-800/40 transition-colors group",
-                }}
-                selectedKeys={selectedKeys}
-                selectionMode="multiple"
-                sortDescriptor={sortDescriptor}
-                topContent={topContent}
-                topContentPlacement="outside"
-                onSelectionChange={setSelectedKeys}
-                onSortChange={setSortDescriptor}
-            >
-                <TableHeader columns={headerColumns}>
-                    {(column) => (
-                        <TableColumn
-                            key={column.uid}
-                            align={column.uid === "actions" ? "center" : "start"}
-                            allowsSorting={column.sortable}
+            {/* 1. Divided Summary Strip (Interactive Status Filter Tabs) */}
+            <div className="grid grid-cols-3 gap-px bg-zinc-200 border border-zinc-200 rounded-lg overflow-hidden">
+                <button
+                    type="button"
+                    aria-pressed={statusFilter === 'all'}
+                    onClick={() => {
+                        setStatusFilter('all');
+                        setPage(1);
+                    }}
+                    className={cn(
+                        'p-4 sm:p-5 text-left border-b-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-900',
+                        statusFilter === 'all'
+                            ? 'bg-white border-b-zinc-950'
+                            : 'bg-zinc-50/70 hover:bg-white border-b-transparent'
+                    )}
+                >
+                    <span
+                        className={cn(
+                            'text-xs font-medium block',
+                            statusFilter === 'all' ? 'text-zinc-950' : 'text-zinc-600'
+                        )}
+                    >
+                        Total usuarios
+                    </span>
+                    <span className="mt-1.5 text-2xl sm:text-3xl font-semibold text-zinc-950 tracking-tight tabular-nums block">
+                        {totalCount}
+                    </span>
+                    <span className="mt-1 text-xs text-zinc-600 tabular-nums block">
+                        {availableRoles.length} {availableRoles.length === 1 ? 'rol asignado' : 'roles asignados'}
+                    </span>
+                </button>
+
+                <button
+                    type="button"
+                    aria-pressed={statusFilter === 'active'}
+                    onClick={() => {
+                        setStatusFilter(statusFilter === 'active' ? 'all' : 'active');
+                        setPage(1);
+                    }}
+                    className={cn(
+                        'p-4 sm:p-5 text-left border-b-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-900',
+                        statusFilter === 'active'
+                            ? 'bg-white border-b-zinc-950'
+                            : 'bg-zinc-50/70 hover:bg-white border-b-transparent'
+                    )}
+                >
+                    <span
+                        className={cn(
+                            'text-xs font-medium block',
+                            statusFilter === 'active' ? 'text-zinc-950' : 'text-zinc-600'
+                        )}
+                    >
+                        Cuentas activas
+                    </span>
+                    <span className="mt-1.5 text-xl sm:text-2xl font-semibold text-zinc-950 tracking-tight tabular-nums block">
+                        {activeCount}
+                    </span>
+                    <span className="mt-1 text-xs text-zinc-600 tabular-nums block">
+                        {activeRate}% con acceso habilitado
+                    </span>
+                </button>
+
+                <button
+                    type="button"
+                    aria-pressed={statusFilter === 'inactive'}
+                    onClick={() => {
+                        setStatusFilter(statusFilter === 'inactive' ? 'all' : 'inactive');
+                        setPage(1);
+                    }}
+                    className={cn(
+                        'p-4 sm:p-5 text-left border-b-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-900',
+                        statusFilter === 'inactive'
+                            ? 'bg-white border-b-zinc-950'
+                            : 'bg-zinc-50/70 hover:bg-white border-b-transparent'
+                    )}
+                >
+                    <span
+                        className={cn(
+                            'text-xs font-medium block',
+                            statusFilter === 'inactive' ? 'text-zinc-950' : 'text-zinc-600'
+                        )}
+                    >
+                        Cuentas inactivas
+                    </span>
+                    <span className="mt-1.5 text-xl sm:text-2xl font-semibold text-zinc-950 tracking-tight tabular-nums block">
+                        {inactiveCount}
+                    </span>
+                    <span className="mt-1 text-xs text-zinc-600 block">
+                        {inactiveCount === 0 ? 'Sin accesos suspendidos' : 'Acceso deshabilitado'}
+                    </span>
+                </button>
+            </div>
+
+            {/* 2. Search & Role Filter Toolbar */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="relative flex-1 max-w-md">
+                    <MagnifyingGlassIcon
+                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500"
+                        aria-hidden="true"
+                    />
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => {
+                            setSearchQuery(e.target.value);
+                            setPage(1);
+                        }}
+                        aria-label="Buscar usuarios por nombre, usuario, correo o rol"
+                        placeholder="Buscar nombre, usuario, correo o rol..."
+                        className="w-full h-9 pl-9 pr-8 bg-white border border-zinc-300 hover:border-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 rounded-md text-sm text-zinc-950 placeholder:text-zinc-500 focus:outline-none transition-colors"
+                    />
+                    {searchQuery && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSearchQuery('');
+                                setPage(1);
+                            }}
+                            aria-label="Limpiar búsqueda"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-zinc-500 hover:text-zinc-950 cursor-pointer"
                         >
-                            {column.name}
-                        </TableColumn>
+                            <XMarkIcon className="size-4" aria-hidden="true" />
+                        </button>
                     )}
-                </TableHeader>
-                <TableBody emptyContent={"No se encontraron usuarios registrados"} items={sortedItems}>
-                    {(item) => (
-                        <TableRow key={item.id}>
-                            {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}
-                        </TableRow>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                    {availableRoles.length > 0 && (
+                        <Menu as="div" className="relative inline-block text-left">
+                            <MenuButton
+                                className={cn(
+                                    'h-9 border bg-white hover:bg-zinc-50 font-medium text-xs rounded-md px-3 transition-colors inline-flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 cursor-pointer',
+                                    roleFilter !== 'all'
+                                        ? 'border-zinc-900 text-zinc-950'
+                                        : 'border-zinc-300 hover:border-zinc-400 text-zinc-800 hover:text-zinc-950'
+                                )}
+                                aria-label="Filtrar por rol"
+                            >
+                                <span>
+                                    {roleFilter === 'all'
+                                        ? 'Todos los roles'
+                                        : getRoleLabel(roleFilter as Usuario['role'])}
+                                </span>
+                                <ChevronDownIcon className="size-3.5 text-zinc-500 shrink-0" aria-hidden="true" />
+                            </MenuButton>
+
+                            <MenuItems
+                                transition
+                                anchor={{ to: 'bottom end', gap: 4 }}
+                                className="z-50 min-w-[180px] rounded-lg bg-white border border-zinc-200 p-1 shadow-lg transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 focus:outline-none" // taste-skill-ignore
+                            >
+                                <MenuItem>
+                                    {({ focus }) => (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setRoleFilter('all');
+                                                setPage(1);
+                                            }}
+                                            className={cn(
+                                                'w-full text-left flex items-center justify-between px-2.5 py-2 rounded-md text-xs transition-colors cursor-pointer',
+                                                focus ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-700',
+                                                roleFilter === 'all' && 'font-semibold text-zinc-950'
+                                            )}
+                                        >
+                                            <span>Todos los roles</span>
+                                            {roleFilter === 'all' && (
+                                                <CheckCircleIcon className="size-4 text-zinc-950 shrink-0" aria-hidden="true" />
+                                            )}
+                                        </button>
+                                    )}
+                                </MenuItem>
+                                {availableRoles.map((role) => (
+                                    <MenuItem key={role}>
+                                        {({ focus }) => (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setRoleFilter(role);
+                                                    setPage(1);
+                                                }}
+                                                className={cn(
+                                                    'w-full text-left flex items-center justify-between px-2.5 py-2 rounded-md text-xs transition-colors cursor-pointer',
+                                                    focus ? 'bg-zinc-100 text-zinc-950' : 'text-zinc-700',
+                                                    roleFilter === role && 'font-semibold text-zinc-950'
+                                                )}
+                                            >
+                                                <span>{getRoleLabel(role as Usuario['role'])}</span>
+                                                {roleFilter === role && (
+                                                    <CheckCircleIcon className="size-4 text-zinc-950 shrink-0" aria-hidden="true" />
+                                                )}
+                                            </button>
+                                        )}
+                                    </MenuItem>
+                                ))}
+                            </MenuItems>
+                        </Menu>
                     )}
-                </TableBody>
-            </Table>
-        </motion.div>
+
+                    {hasActiveFilters && (
+                        <button
+                            type="button"
+                            onClick={resetFilters}
+                            className="h-9 px-3 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 text-zinc-800 hover:text-zinc-950 text-xs font-medium transition-colors cursor-pointer"
+                        >
+                            Restablecer
+                        </button>
+                    )}
+
+                    <span className="px-1 text-xs text-zinc-600 tabular-nums">
+                        {filteredAndSortedUsers.length} de {totalCount}
+                    </span>
+                </div>
+            </div>
+
+            {/* 3. Users Table & Mobile List */}
+            <section className="rounded-lg border border-zinc-200 bg-white overflow-hidden">
+                {paginatedUsers.length === 0 ? (
+                    <div className="py-14 px-6 text-center space-y-2">
+                        <UserGroupIcon className="size-6 text-zinc-400 mx-auto" aria-hidden="true" />
+                        <p className="text-sm font-semibold text-zinc-950">
+                            {users.length === 0
+                                ? 'No hay usuarios registrados'
+                                : 'No se encontraron usuarios'}
+                        </p>
+                        <p className="text-xs text-zinc-600 max-w-sm mx-auto">
+                            {users.length === 0
+                                ? 'Registra el primer usuario para otorgar acceso al panel del hotel.'
+                                : 'Ninguna cuenta coincide con la búsqueda o los filtros activos.'}
+                        </p>
+                        {hasActiveFilters && (
+                            <button
+                                type="button"
+                                onClick={resetFilters}
+                                className="mt-2 inline-flex h-8 items-center px-3 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-900 text-xs font-medium transition-colors cursor-pointer"
+                            >
+                                Restablecer filtros
+                            </button>
+                        )}
+                    </div>
+                ) : (
+                    <>
+                        {/* Mobile Compact List (< md) */}
+                        <ul className="divide-y divide-zinc-200 md:hidden">
+                            {paginatedUsers.map((user) => {
+                                const fullName = `${user.name || ''} ${user.lastname || ''}`.trim() || user.username;
+                                const isActive = Boolean(user.is_active);
+                                const initials = getInitials(user.name, user.lastname, user.username);
+                                const tint = getAvatarTint(user.id || user.username);
+
+                                return (
+                                    <li key={user.id} className="p-4 flex items-center justify-between gap-3">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            {user.image ? (
+                                                <img
+                                                    src={user.image}
+                                                    alt={fullName}
+                                                    className="size-10 rounded-full object-cover border border-zinc-200 shrink-0"
+                                                />
+                                            ) : (
+                                                <span
+                                                    aria-hidden="true"
+                                                    className={cn(
+                                                        'size-10 rounded-full border flex items-center justify-center text-xs font-semibold shrink-0 select-none',
+                                                        tint
+                                                    )}
+                                                >
+                                                    {initials}
+                                                </span>
+                                            )}
+
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-sm font-medium text-zinc-950 truncate">
+                                                        {fullName}
+                                                    </span>
+                                                    <span
+                                                        className={cn(
+                                                            'inline-flex flex-none whitespace-nowrap items-center gap-1 px-2 py-0.5 rounded text-xs font-medium border',
+                                                            isActive
+                                                                ? 'bg-emerald-50 text-emerald-950 border-emerald-200'
+                                                                : 'bg-rose-50 text-rose-950 border-rose-200'
+                                                        )}
+                                                    >
+                                                        {isActive ? 'Activo' : 'Inactivo'}
+                                                    </span>
+                                                </div>
+                                                <p className="text-xs text-zinc-600 truncate mt-0.5">
+                                                    @{user.username} · {getRoleLabel(user.role)}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                            <Link
+                                                href={`/dashboard/administracion/usuarios/${user.id}`}
+                                                className="inline-flex h-8 items-center px-2.5 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-900 transition-colors"
+                                            >
+                                                Editar
+                                            </Link>
+                                            <Menu as="div" className="relative">
+                                                <MenuButton
+                                                    aria-label={`Más opciones para ${fullName}`}
+                                                    className="size-8 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-600 hover:text-zinc-950 inline-flex items-center justify-center cursor-pointer"
+                                                >
+                                                    <EllipsisVerticalIcon className="size-4" aria-hidden="true" />
+                                                </MenuButton>
+                                                <MenuItems
+                                                    transition
+                                                    anchor={{ to: 'bottom end', gap: 4 }}
+                                                    className="z-50 min-w-[170px] rounded-lg bg-white border border-zinc-200 p-1 shadow-lg focus:outline-none" // taste-skill-ignore
+                                                >
+                                                    {isActive ? (
+                                                        <MenuItem>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openStatusModal(user, false)}
+                                                                className="w-full text-left flex items-center gap-2 px-2.5 py-2 rounded-md text-xs text-rose-700 data-focus:bg-rose-50 cursor-pointer"
+                                                            >
+                                                                <UserMinusIcon className="size-4" aria-hidden="true" />
+                                                                Desactivar cuenta
+                                                            </button>
+                                                        </MenuItem>
+                                                    ) : (
+                                                        <MenuItem>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openStatusModal(user, true)}
+                                                                className="w-full text-left flex items-center gap-2 px-2.5 py-2 rounded-md text-xs text-emerald-800 data-focus:bg-emerald-50 cursor-pointer"
+                                                            >
+                                                                <UserPlusIcon className="size-4" aria-hidden="true" />
+                                                                Activar cuenta
+                                                            </button>
+                                                        </MenuItem>
+                                                    )}
+                                                </MenuItems>
+                                            </Menu>
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+
+                        {/* Desktop Table (>= md) */}
+                        <div className="hidden md:block overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                                <thead>
+                                    <tr className="border-b border-zinc-200 text-xs font-medium text-zinc-600">
+                                        <th className="py-3 px-4 font-medium">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleSort('name')}
+                                                className="inline-flex items-center gap-1 hover:text-zinc-950 transition-colors cursor-pointer"
+                                            >
+                                                <span>Personal</span>
+                                                {renderSortIndicator('name')}
+                                            </button>
+                                        </th>
+                                        <th className="py-3 px-4 font-medium">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleSort('role')}
+                                                className="inline-flex items-center gap-1 hover:text-zinc-950 transition-colors cursor-pointer"
+                                            >
+                                                <span>Rol</span>
+                                                {renderSortIndicator('role')}
+                                            </button>
+                                        </th>
+                                        <th className="py-3 px-4 font-medium">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleSort('email')}
+                                                className="inline-flex items-center gap-1 hover:text-zinc-950 transition-colors cursor-pointer"
+                                            >
+                                                <span>Correo electrónico</span>
+                                                {renderSortIndicator('email')}
+                                            </button>
+                                        </th>
+                                        <th className="py-3 px-4 font-medium">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleSort('status')}
+                                                className="inline-flex items-center gap-1 hover:text-zinc-950 transition-colors cursor-pointer"
+                                            >
+                                                <span>Estado</span>
+                                                {renderSortIndicator('status')}
+                                            </button>
+                                        </th>
+                                        <th className="py-3 px-4 font-medium text-right">Acciones</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody className="divide-y divide-zinc-100 text-sm">
+                                    {paginatedUsers.map((user) => {
+                                        const fullName = `${user.name || ''} ${user.lastname || ''}`.trim() || user.username;
+                                        const isActive = Boolean(user.is_active);
+                                        const initials = getInitials(user.name, user.lastname, user.username);
+                                        const tint = getAvatarTint(user.id || user.username);
+
+                                        return (
+                                            <tr key={user.id} className="hover:bg-zinc-50/80 transition-colors">
+                                                {/* Personal: Avatar + Full Name + @username */}
+                                                <td className="py-3.5 px-4">
+                                                    <div className="flex items-center gap-3 min-w-0">
+                                                        {user.image ? (
+                                                            <img
+                                                                src={user.image}
+                                                                alt={fullName}
+                                                                className="size-9 rounded-full object-cover border border-zinc-200 shrink-0"
+                                                            />
+                                                        ) : (
+                                                            <span
+                                                                aria-hidden="true"
+                                                                className={cn(
+                                                                    'size-9 rounded-full border flex items-center justify-center text-xs font-semibold shrink-0 select-none',
+                                                                    tint
+                                                                )}
+                                                            >
+                                                                {initials}
+                                                            </span>
+                                                        )}
+                                                        <div className="min-w-0">
+                                                            <div className="font-medium text-zinc-950 truncate">
+                                                                {fullName}
+                                                            </div>
+                                                            <div className="text-xs text-zinc-600 truncate">
+                                                                @{user.username}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                {/* Role */}
+                                                <td className="py-3.5 px-4">
+                                                    <span className="inline-flex flex-none whitespace-nowrap items-center px-2 py-0.5 rounded text-xs font-medium bg-zinc-100 text-zinc-800 border border-zinc-200">
+                                                        {getRoleLabel(user.role)}
+                                                    </span>
+                                                </td>
+
+                                                {/* Email */}
+                                                <td className="py-3.5 px-4 text-zinc-700">
+                                                    <span className="truncate block max-w-[260px]">
+                                                        {user.email || '-'}
+                                                    </span>
+                                                </td>
+
+                                                {/* Status */}
+                                                <td className="py-3.5 px-4">
+                                                    <span
+                                                        className={cn(
+                                                            'inline-flex flex-none whitespace-nowrap items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium border',
+                                                            isActive
+                                                                ? 'bg-emerald-50 text-emerald-950 border-emerald-200'
+                                                                : 'bg-rose-50 text-rose-950 border-rose-200'
+                                                        )}
+                                                    >
+                                                        <span
+                                                            className={cn(
+                                                                'size-1.5 rounded-full shrink-0',
+                                                                isActive ? 'bg-emerald-600' : 'bg-rose-600'
+                                                            )}
+                                                            aria-hidden="true"
+                                                        />
+                                                        <span>{isActive ? 'Activo' : 'Inactivo'}</span>
+                                                    </span>
+                                                </td>
+
+                                                {/* Actions */}
+                                                <td className="py-3.5 px-4 text-right">
+                                                    <div className="flex items-center justify-end gap-1.5">
+                                                        <Link
+                                                            href={`/dashboard/administracion/usuarios/${user.id}`}
+                                                            className="inline-flex h-8 items-center gap-1.5 px-2.5 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 text-xs font-medium text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors"
+                                                        >
+                                                            <PencilSquareIcon className="size-3.5 text-zinc-500" aria-hidden="true" />
+                                                            <span>Editar</span>
+                                                        </Link>
+
+                                                        <Menu as="div" className="relative">
+                                                            <MenuButton
+                                                                aria-label={`Más opciones para ${fullName}`}
+                                                                className="size-8 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 text-zinc-600 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 inline-flex items-center justify-center transition-colors cursor-pointer"
+                                                            >
+                                                                <EllipsisVerticalIcon className="size-4" aria-hidden="true" />
+                                                            </MenuButton>
+
+                                                            <MenuItems
+                                                                transition
+                                                                anchor={{ to: 'bottom end', gap: 4 }}
+                                                                className="z-50 min-w-[180px] rounded-lg bg-white border border-zinc-200 p-1 shadow-lg transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0 focus:outline-none" // taste-skill-ignore
+                                                            >
+                                                                <MenuItem>
+                                                                    <Link
+                                                                        href={`/dashboard/administracion/usuarios/${user.id}`}
+                                                                        className="flex items-center gap-2 rounded-md px-2.5 py-2 text-xs text-zinc-700 data-focus:bg-zinc-100 data-focus:text-zinc-950 transition-colors"
+                                                                    >
+                                                                        <PencilSquareIcon className="size-3.5 text-zinc-500" aria-hidden="true" />
+                                                                        Editar datos
+                                                                    </Link>
+                                                                </MenuItem>
+                                                                {isActive ? (
+                                                                    <MenuItem>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => openStatusModal(user, false)}
+                                                                            className="w-full text-left flex items-center gap-2 rounded-md px-2.5 py-2 text-xs text-rose-700 data-focus:bg-rose-50 data-focus:text-rose-900 transition-colors cursor-pointer"
+                                                                        >
+                                                                            <UserMinusIcon className="size-3.5" aria-hidden="true" />
+                                                                            Desactivar cuenta
+                                                                        </button>
+                                                                    </MenuItem>
+                                                                ) : (
+                                                                    <MenuItem>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => openStatusModal(user, true)}
+                                                                            className="w-full text-left flex items-center gap-2 rounded-md px-2.5 py-2 text-xs text-emerald-800 data-focus:bg-emerald-50 data-focus:text-emerald-950 transition-colors cursor-pointer"
+                                                                        >
+                                                                            <UserPlusIcon className="size-3.5" aria-hidden="true" />
+                                                                            Activar cuenta
+                                                                        </button>
+                                                                    </MenuItem>
+                                                                )}
+                                                            </MenuItems>
+                                                        </Menu>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    </>
+                )}
+
+                {/* 4. Clean Single Pagination Footer */}
+                {filteredAndSortedUsers.length > 0 && (
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 bg-zinc-50/70 border-t border-zinc-200 text-xs text-zinc-600">
+                        <div className="flex items-center gap-2">
+                            <label htmlFor="usuarios-rows" className="text-zinc-600">
+                                Filas
+                            </label>
+                            <select
+                                id="usuarios-rows"
+                                value={rowsPerPage}
+                                onChange={(e) => {
+                                    setRowsPerPage(Number(e.target.value));
+                                    setPage(1);
+                                }}
+                                className="h-8 bg-white border border-zinc-300 rounded-md px-2 text-zinc-900 text-xs focus:outline-none focus:border-zinc-900 cursor-pointer tabular-nums"
+                            >
+                                <option value={5}>5</option>
+                                <option value={10}>10</option>
+                                <option value={15}>15</option>
+                                <option value={25}>25</option>
+                            </select>
+                            <span className="tabular-nums ml-2">
+                                {(page - 1) * rowsPerPage + 1}-
+                                {Math.min(page * rowsPerPage, filteredAndSortedUsers.length)} de{' '}
+                                {filteredAndSortedUsers.length}
+                            </span>
+                        </div>
+
+                        {totalPages > 1 && (
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    disabled={page === 1}
+                                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                                    className="size-8 rounded-md border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 disabled:opacity-40 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center cursor-pointer"
+                                    aria-label="Página anterior"
+                                >
+                                    <ChevronLeftIcon className="size-4" aria-hidden="true" />
+                                </button>
+
+                                <span className="px-2 text-xs tabular-nums text-zinc-800 font-medium">
+                                    {page} / {totalPages}
+                                </span>
+
+                                <button
+                                    type="button"
+                                    disabled={page === totalPages}
+                                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                                    className="size-8 rounded-md border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 disabled:opacity-40 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center cursor-pointer"
+                                    aria-label="Página siguiente"
+                                >
+                                    <ChevronRightIcon className="size-4" aria-hidden="true" />
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </section>
+        </div>
     );
 };
 

@@ -1,27 +1,34 @@
 import db from "@/server";
+import Link from "next/link";
 import Dashboard from "../../_ui/Dashboard";
 import TablaUsuarios from "./_ui/TablaUsuarios";
-import { UserGroupIcon, ShieldCheckIcon } from "@heroicons/react/24/outline";
+import { PlusIcon } from "@heroicons/react/24/outline";
 
 export default async function UsuariosPage() {
     const users = await db.query.users.findMany({});
 
     return (
-        <Dashboard>
-            <div className="space-y-6">
-                {/* Header Banner */}
-                <header className="rounded-3xl bg-zinc-900/80 border border-zinc-800/80 p-6 sm:p-8 backdrop-blur-xl shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-lime-500/10 border border-lime-500/20 text-lime-400 text-xs font-semibold mb-3">
-                            <ShieldCheckIcon className="w-3.5 h-3.5" />
-                            <span>Módulo de Administración & Accesos</span>
-                        </div>
-                        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight bg-linear-to-r from-white via-zinc-200 to-zinc-400 bg-clip-text text-transparent">
-                            Gestión de Usuarios del Sistema
+        <Dashboard theme="light">
+            <div className="w-full max-w-6xl mx-auto space-y-6 pb-8">
+                {/* Header Row */}
+                <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-zinc-200">
+                    <div className="min-w-0">
+                        <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
+                            Usuarios del Sistema
                         </h1>
-                        <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-                            Administre cuentas de usuario, estado de accesos e información del personal habilitado.
+                        <p className="mt-1 text-sm text-zinc-600">
+                            Administra cuentas de acceso, roles y estado del personal habilitado.
                         </p>
+                    </div>
+
+                    <div className="shrink-0 self-start sm:self-end">
+                        <Link
+                            href="/dashboard/administracion/usuarios/new"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 px-3.5 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors"
+                        >
+                            <PlusIcon className="size-4 text-white" aria-hidden="true" />
+                            <span>Nuevo usuario</span>
+                        </Link>
                     </div>
                 </header>
 

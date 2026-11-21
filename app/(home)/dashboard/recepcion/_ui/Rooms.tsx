@@ -88,36 +88,40 @@ const Rooms = ({
         { id: 'todos', label: 'Todas', count: counts.todos },
         { id: 'libre', label: 'Disponibles', count: counts.libre },
         { id: 'ocupado', label: 'Ocupadas', count: counts.ocupado },
-        { id: 'reservado', label: 'Reservadas Hoy', count: counts.reservado },
+        { id: 'reservado', label: 'Reservadas hoy', count: counts.reservado },
         { id: 'limpieza', label: 'Limpieza', count: counts.limpieza },
         { id: 'mantenimiento', label: 'Mantenimiento', count: counts.mantenimiento },
     ];
 
     return (
-        <div className={`space-y-4 ${className || ''}`}>
-            {/* Filter and Search Bar */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3 rounded-xl bg-stone-900 border border-stone-800">
+        <div className={`light-form space-y-5 ${className || ''}`}>
+            {/* Underline Tabs & Search Toolbar (Framed Sheet pattern) */}
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 border-b border-zinc-200">
                 {/* Status Tabs */}
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
+                <div
+                    role="tablist"
+                    aria-label="Filtrar habitaciones por estado"
+                    className="flex items-center gap-1 overflow-x-auto -mb-px scrollbar-none"
+                >
                     {filterTabs.map((tab) => {
                         const isActive = selectedStatus === tab.id;
                         return (
                             <button
                                 key={tab.id}
+                                role="tab"
+                                aria-selected={isActive}
                                 type="button"
                                 onClick={() => setSelectedStatus(tab.id)}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors flex items-center gap-1.5 shrink-0 ${
+                                className={`inline-flex items-center gap-1.5 px-3 py-2.5 text-sm whitespace-nowrap border-b-2 transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 ${
                                     isActive
-                                        ? 'bg-stone-100 text-stone-950 font-semibold'
-                                        : 'bg-stone-950/60 text-stone-400 hover:text-stone-200 hover:bg-stone-800/80 border border-stone-800/80'
+                                        ? 'border-zinc-950 text-zinc-950 font-semibold'
+                                        : 'border-transparent text-zinc-600 hover:text-zinc-950 hover:border-zinc-300 font-medium'
                                 }`}
                             >
                                 <span>{tab.label}</span>
                                 <span
-                                    className={`text-[10px] tabular-nums px-1.5 py-0.2 rounded-full ${
-                                        isActive
-                                            ? 'bg-stone-900/15 text-stone-950 font-bold'
-                                            : 'bg-stone-800 text-stone-400'
+                                    className={`text-xs tabular-nums ${
+                                        isActive ? 'text-zinc-950 font-semibold' : 'text-zinc-500'
                                     }`}
                                 >
                                     {tab.count}
@@ -128,32 +132,36 @@ const Rooms = ({
                 </div>
 
                 {/* Search Input */}
-                <div className="relative min-w-[220px] max-w-xs shrink-0">
-                    <MagnifyingGlassIcon className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <div className="relative w-full lg:w-72 pb-2.5 shrink-0">
+                    <MagnifyingGlassIcon
+                        className="size-4 text-zinc-500 absolute left-3 top-2.5 pointer-events-none"
+                        aria-hidden="true"
+                    />
                     <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Buscar por N°, tipo o huésped..."
-                        className="w-full h-8.5 pl-9 pr-8 text-xs bg-stone-950 border border-stone-800 rounded-lg text-stone-200 placeholder:text-stone-500 focus:outline-hidden focus:border-stone-600 transition-colors"
+                        aria-label="Buscar habitación por número, tipo o huésped"
+                        placeholder="Buscar N°, tipo o huésped..."
+                        className="w-full h-9 pl-9 pr-8 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 transition-colors"
                     />
                     {searchQuery && (
                         <button
                             type="button"
                             onClick={() => setSearchQuery('')}
                             aria-label="Limpiar búsqueda"
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-200 p-0.5"
+                            className="absolute right-2.5 top-2 text-zinc-500 hover:text-zinc-950 p-0.5 rounded cursor-pointer"
                         >
-                            <XMarkIcon className="w-3.5 h-3.5" />
+                            <XMarkIcon className="size-4" aria-hidden="true" />
                         </button>
                     )}
                 </div>
             </div>
 
             {/* Subline Count */}
-            <div className="flex items-center justify-between text-xs text-stone-400 px-1">
+            <div className="flex items-center justify-between text-xs text-zinc-600">
                 <span>
-                    Mostrando <strong className="text-stone-200 tabular-nums">{filteredRooms.length}</strong> de{' '}
+                    Mostrando <strong className="font-semibold text-zinc-950 tabular-nums">{filteredRooms.length}</strong> de{' '}
                     <span className="tabular-nums">{rooms.length}</span> habitaciones
                 </span>
                 {selectedStatus !== 'todos' || searchQuery ? (
@@ -163,7 +171,7 @@ const Rooms = ({
                             setSelectedStatus('todos');
                             setSearchQuery('');
                         }}
-                        className="text-stone-400 hover:text-stone-200 text-xs underline underline-offset-4"
+                        className="text-zinc-900 hover:text-zinc-700 text-xs font-medium underline underline-offset-4 cursor-pointer"
                     >
                         Restablecer filtros
                     </button>
@@ -172,13 +180,11 @@ const Rooms = ({
 
             {/* Rooms Grid */}
             {filteredRooms.length === 0 ? (
-                <div className="p-12 text-center rounded-xl bg-stone-900/60 border border-dashed border-stone-800 space-y-3">
-                    <div className="w-10 h-10 rounded-lg bg-stone-800/80 border border-stone-700/80 flex items-center justify-center mx-auto text-stone-400">
-                        <FunnelIcon className="w-5 h-5" />
-                    </div>
+                <div className="p-10 text-center rounded-lg bg-zinc-50/70 border border-dashed border-zinc-300 space-y-3">
+                    <FunnelIcon className="size-5 text-zinc-500 mx-auto" aria-hidden="true" />
                     <div className="space-y-1">
-                        <p className="text-sm font-semibold text-stone-200">No se encontraron habitaciones</p>
-                        <p className="text-xs text-stone-400 max-w-sm mx-auto">
+                        <p className="text-sm font-semibold text-zinc-950">No se encontraron habitaciones</p>
+                        <p className="text-xs text-zinc-600 max-w-sm mx-auto">
                             No hay habitaciones que coincidan con el estado seleccionado o el término de búsqueda.
                         </p>
                     </div>
@@ -188,7 +194,7 @@ const Rooms = ({
                             setSelectedStatus('todos');
                             setSearchQuery('');
                         }}
-                        className="inline-flex items-center text-xs font-semibold px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition-colors"
+                        className="inline-flex h-8 items-center text-xs font-medium px-3 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 text-zinc-900 transition-colors cursor-pointer"
                     >
                         Ver todas las habitaciones
                     </button>

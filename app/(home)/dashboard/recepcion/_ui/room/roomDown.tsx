@@ -9,7 +9,6 @@ import {
     Button,
     Card,
     CardBody,
-    Chip,
     cn,
     Modal,
     ModalBody,
@@ -29,7 +28,6 @@ import {
     ComboboxOptions,
 } from '@headlessui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Icon } from '@iconify/react';
 import { useAction } from 'next-safe-action/hooks';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -42,7 +40,6 @@ import {
     UserCircleIcon,
     SparklesIcon,
     WrenchScrewdriverIcon,
-    CalendarDaysIcon,
     ClockIcon,
     ShoppingBagIcon,
     PlusIcon,
@@ -50,7 +47,7 @@ import {
     CheckCircleIcon,
     ChevronUpDownIcon,
 } from '@heroicons/react/24/outline';
-import { format, formatDistance } from 'date-fns';
+import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { TruckIcon } from './IconRecojo';
 
@@ -179,12 +176,12 @@ const RoomDown = ({
     const activeEstadia = room.estadias?.[0];
     const guestName = activeEstadia?.huespedes?.[0]?.nombreCompleto || activeEstadia?.huesped?.nombreCompleto || 'Huésped en habitación';
 
-    // Status pill config
+    // Status pill config (light semantic pairs >= 4.5:1)
     const getStatusPill = () => {
         if (room.estado === 'ocupado') {
             return (
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-950/70 text-rose-300 border border-rose-800/80">
-                    <span className="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0" />
+                <span className="inline-flex flex-none whitespace-nowrap items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-rose-50 text-rose-950 border border-rose-200">
+                    <span className="size-1.5 rounded-full bg-rose-600 shrink-0" aria-hidden="true" />
                     Ocupada
                 </span>
             );
@@ -192,9 +189,9 @@ const RoomDown = ({
 
         if (isReservadaHoy) {
             return (
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-950/70 text-amber-300 border border-amber-800/80">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
-                    Reserva Hoy
+                <span className="inline-flex flex-none whitespace-nowrap items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-900 border border-amber-200">
+                    <span className="size-1.5 rounded-full bg-amber-600 shrink-0" aria-hidden="true" />
+                    Reserva hoy
                 </span>
             );
         }
@@ -202,28 +199,28 @@ const RoomDown = ({
         switch (room.estado) {
             case 'libre':
                 return (
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-950/70 text-emerald-300 border border-emerald-800/80">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                    <span className="inline-flex flex-none whitespace-nowrap items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-950 border border-emerald-200">
+                        <span className="size-1.5 rounded-full bg-emerald-600 shrink-0" aria-hidden="true" />
                         Disponible
                     </span>
                 );
             case 'limpieza':
                 return (
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-sky-950/70 text-sky-300 border border-sky-800/80">
-                        <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
+                    <span className="inline-flex flex-none whitespace-nowrap items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-sky-50 text-sky-950 border border-sky-200">
+                        <span className="size-1.5 rounded-full bg-sky-600 shrink-0" aria-hidden="true" />
                         Limpieza
                     </span>
                 );
             case 'mantenimiento':
                 return (
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-orange-950/70 text-orange-300 border border-orange-800/80">
-                        <span className="w-1.5 h-1.5 rounded-full bg-orange-400 shrink-0" />
+                    <span className="inline-flex flex-none whitespace-nowrap items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-orange-50 text-orange-950 border border-orange-200">
+                        <span className="size-1.5 rounded-full bg-orange-600 shrink-0" aria-hidden="true" />
                         Mantenimiento
                     </span>
                 );
             default:
                 return (
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-stone-800 text-stone-300 border border-stone-700">
+                    <span className="inline-flex flex-none whitespace-nowrap items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium bg-zinc-100 text-zinc-800 border border-zinc-200">
                         {room.estado}
                     </span>
                 );
@@ -233,86 +230,75 @@ const RoomDown = ({
     return (
         <>
             <Card
-                className={cn(
-                    'w-full bg-stone-900 border border-stone-800 hover:border-stone-700 transition-colors rounded-xl shadow-sm flex flex-col justify-between overflow-hidden',
-                    {
-                        'border-t-2 border-t-emerald-500': room.estado === 'libre' && !isReservadaHoy,
-                        'border-t-2 border-t-amber-500': isReservadaHoy,
-                        'border-t-2 border-t-rose-500': room.estado === 'ocupado',
-                        'border-t-2 border-t-sky-500': room.estado === 'limpieza',
-                        'border-t-2 border-t-orange-500': room.estado === 'mantenimiento',
-                    }
-                )}
+                shadow="none"
+                className="relative w-full h-full bg-white border border-zinc-200 hover:border-zinc-300 transition-colors rounded-lg flex flex-col justify-between overflow-hidden"
             >
                 {/* 1. Header Row */}
-                <div className="p-3.5 pb-2.5 flex items-center justify-between gap-2 border-b border-stone-800/60 bg-stone-900/90">
-                    <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-mono text-base font-bold text-stone-100 tracking-tight shrink-0">
+                <div className="px-3.5 py-3 flex items-center justify-between gap-2 border-b border-zinc-200 bg-white">
+                    <div className="flex items-baseline gap-2 min-w-0">
+                        <span className="text-base font-semibold text-zinc-950 tracking-tight tabular-nums shrink-0">
                             N° {room.numero}
                         </span>
-                        <span className="text-xs text-stone-400 truncate font-normal">
+                        <span className="text-xs text-zinc-600 truncate">
                             {room.tipoHabitacion?.nombre || 'Habitación'}
                         </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0">
                         {getStatusPill()}
                         <button
                             type="button"
                             onClick={onOpenDetail}
-                            aria-label="Ver detalles de habitación"
-                            className="p-1 rounded-md text-stone-400 hover:text-stone-200 hover:bg-stone-800 transition-colors"
+                            aria-label={`Ver detalles de habitación ${room.numero}`}
+                            className="p-1 rounded-md text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
                         >
-                            <InformationCircleIcon className="w-4 h-4" />
+                            <InformationCircleIcon className="size-4" aria-hidden="true" />
                         </button>
                     </div>
                 </div>
 
-                {/* 2. Media & Main Content */}
-                <CardBody className="p-3.5 space-y-3">
-                    {/* Visual Photo Box */}
-                    <div className="relative h-32 w-full rounded-lg overflow-hidden bg-stone-950 border border-stone-800/80">
+                {/* 2. Media & Operational Context */}
+                <CardBody className="p-3.5 space-y-3 flex-1">
+                    {/* Clean Room Photo */}
+                    <div className="relative h-32 w-full rounded-md overflow-hidden bg-zinc-100 border border-zinc-200">
                         <Image
                             src={room.tipoHabitacion?.imagen || '/img/room-nobg.png'}
                             alt={`Habitación ${room.numero}`}
                             fill
-                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                            className="object-cover transition-transform duration-500 group-hover:scale-102"
+                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+                            className="object-cover"
                             priority={room.numero <= 104}
                         />
+                    </div>
 
-                        {/* Top Gradient Overlay */}
-                        <div className="absolute inset-0 bg-linear-to-t from-stone-950/80 via-transparent to-black/20" />
-
-                        {/* Price Tag & Capacity Overlay */}
-                        <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between text-xs">
-                            <span className="bg-stone-950/90 text-stone-200 border border-stone-800 px-2 py-0.5 rounded text-[11px] font-semibold tabular-nums">
-                                S/ {room.precio.toFixed(2)} <span className="text-[10px] font-normal text-stone-400">/ noche</span>
-                            </span>
-
-                            <span className="bg-stone-950/90 text-stone-300 border border-stone-800 px-2 py-0.5 rounded text-[10px] font-medium">
-                                {room.capacidad} {room.capacidad === 1 ? 'persona' : 'personas'}
-                            </span>
-                        </div>
+                    {/* Rate & Capacity Metadata Line */}
+                    <div className="flex items-baseline justify-between gap-2 text-xs">
+                        <span className="font-semibold text-zinc-950 tabular-nums">
+                            S/{room.precio.toFixed(2)}{' '}
+                            <span className="font-normal text-zinc-600">/ noche</span>
+                        </span>
+                        <span className="text-zinc-600 tabular-nums">
+                            {room.capacidad} {room.capacidad === 1 ? 'persona' : 'personas'}
+                        </span>
                     </div>
 
                     {/* Operational Context Area */}
                     {room.estado === 'ocupado' && activeEstadia && (
-                        <div className="p-2.5 rounded-lg bg-stone-950/80 border border-stone-800/80 space-y-1.5">
-                            <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-200">
-                                <UserCircleIcon className="w-4 h-4 text-stone-400 shrink-0" />
+                        <div className="p-2.5 rounded-md bg-zinc-50 border border-zinc-200 space-y-2">
+                            <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-950">
+                                <UserCircleIcon className="size-4 text-zinc-500 shrink-0" aria-hidden="true" />
                                 <span className="truncate">{guestName}</span>
                             </div>
-                            <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 border-t border-stone-800/60 text-stone-400 tabular-nums">
+                            <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-zinc-200 tabular-nums">
                                 <div>
-                                    <span className="text-stone-500 block text-[10px]">Entrada</span>
-                                    <span className="text-stone-300 font-medium">
+                                    <span className="text-zinc-600 block">Entrada</span>
+                                    <span className="text-zinc-950 font-medium">
                                         {format(new Date(activeEstadia.fechaEntrada), 'dd/MM/yyyy')}
                                     </span>
                                 </div>
                                 <div>
-                                    <span className="text-stone-500 block text-[10px]">Salida</span>
-                                    <span className="text-stone-300 font-medium">
+                                    <span className="text-zinc-600 block">Salida</span>
+                                    <span className="text-zinc-950 font-medium">
                                         {format(new Date(activeEstadia.fechaSalida), 'dd/MM/yyyy')}
                                     </span>
                                 </div>
@@ -321,24 +307,24 @@ const RoomDown = ({
                     )}
 
                     {isReservadaHoy && (
-                        <div className="p-2.5 rounded-lg bg-amber-950/30 border border-amber-900/40 space-y-1 text-xs">
-                            <div className="flex items-center justify-between text-amber-200 font-semibold">
+                        <div className="p-2.5 rounded-md bg-amber-50/70 border border-amber-200 space-y-1 text-xs">
+                            <div className="flex items-center justify-between gap-2 text-amber-950 font-semibold">
                                 <span className="flex items-center gap-1.5">
-                                    <ClockIcon className="w-3.5 h-3.5 text-amber-400" />
+                                    <ClockIcon className="size-3.5 text-amber-700 shrink-0" aria-hidden="true" />
                                     Llegada programada
                                 </span>
                                 {reserva?.precioRecojo && reserva.precioRecojo > 0 ? (
-                                    <span className="inline-flex items-center gap-1 text-[10px] bg-amber-900/40 text-amber-300 px-1.5 py-0.5 rounded border border-amber-800/50">
-                                        <TruckIcon className="w-3.5 h-3.5 inline text-amber-400" size={14} />
+                                    <span className="inline-flex items-center gap-1 text-xs bg-white text-amber-900 px-1.5 py-0.5 rounded border border-amber-200">
+                                        <TruckIcon className="size-3.5 inline text-amber-700" size={14} />
                                         Traslado
                                     </span>
                                 ) : null}
                             </div>
-                            <p className="text-[11px] text-stone-300 truncate">
+                            <p className="text-xs text-zinc-800 truncate">
                                 {reserva?.clienteReservante?.nombreCompleto || 'Cliente con reserva'}
                             </p>
                             {reserva?.horaRecojo && (
-                                <p className="text-[11px] text-amber-400/90 font-medium tabular-nums">
+                                <p className="text-xs text-amber-900 font-medium tabular-nums">
                                     Hora: {format(new Date(reserva.horaRecojo), 'hh:mm a')}
                                 </p>
                             )}
@@ -346,69 +332,47 @@ const RoomDown = ({
                     )}
 
                     {room.estado === 'limpieza' && (
-                        <div className="p-2.5 rounded-lg bg-sky-950/30 border border-sky-900/40 flex items-center justify-between text-xs text-sky-200">
-                            <span className="flex items-center gap-1.5">
-                                <SparklesIcon className="w-4 h-4 text-sky-400 shrink-0" />
-                                En proceso de aseo
-                            </span>
-                            <Button
-                                size="sm"
-                                variant="flat"
-                                isLoading={quickStateStatus === 'executing'}
-                                onPress={() => executeQuickState({ idRoom: room.id, estado: 'libre' })}
-                                className="h-7 text-[11px] font-semibold bg-sky-500/20 text-sky-300 hover:bg-sky-500/30 border border-sky-500/30 rounded-md"
-                            >
-                                Marcar lista
-                            </Button>
+                        <div className="p-2.5 rounded-md bg-sky-50/70 border border-sky-200 flex items-center gap-2 text-xs text-sky-950">
+                            <SparklesIcon className="size-4 text-sky-700 shrink-0" aria-hidden="true" />
+                            <span>En proceso de aseo</span>
                         </div>
                     )}
 
                     {room.estado === 'mantenimiento' && (
-                        <div className="p-2.5 rounded-lg bg-orange-950/30 border border-orange-900/40 flex items-center justify-between text-xs text-orange-200">
-                            <span className="flex items-center gap-1.5">
-                                <WrenchScrewdriverIcon className="w-4 h-4 text-orange-400 shrink-0" />
-                                En reparación técnica
-                            </span>
-                            <Button
-                                size="sm"
-                                variant="flat"
-                                isLoading={quickStateStatus === 'executing'}
-                                onPress={() => executeQuickState({ idRoom: room.id, estado: 'libre' })}
-                                className="h-7 text-[11px] font-semibold bg-orange-500/20 text-orange-300 hover:bg-orange-500/30 border border-orange-500/30 rounded-md"
-                            >
-                                Reparada
-                            </Button>
+                        <div className="p-2.5 rounded-md bg-orange-50/70 border border-orange-200 flex items-center gap-2 text-xs text-orange-950">
+                            <WrenchScrewdriverIcon className="size-4 text-orange-700 shrink-0" aria-hidden="true" />
+                            <span>En reparación técnica</span>
                         </div>
                     )}
 
                     {room.estado === 'libre' && !isReservadaHoy && (
-                        <div className="p-2 rounded-lg bg-stone-950/50 border border-stone-800/60 flex items-center justify-between text-[11px] text-stone-400">
+                        <div className="p-2.5 rounded-md bg-zinc-50 border border-zinc-200 flex items-center justify-between text-xs text-zinc-600">
                             <span>Lista para check-in directo</span>
-                            <span className="text-emerald-400 font-medium">100% limpia</span>
+                            <span className="text-emerald-800 font-medium">Limpia</span>
                         </div>
                     )}
                 </CardBody>
 
-                {/* 3. Action Footer (Always stable, no layout jumps) */}
-                <div className="p-3 border-t border-stone-800 bg-stone-950/60 shrink-0">
+                {/* 3. Action Footer */}
+                <div className="p-3 border-t border-zinc-200 bg-zinc-50/70 shrink-0">
                     <div className="flex items-center gap-2">
-                        {/* Primary state-dependent button */}
                         {room.estado === 'libre' && (
                             isReservadaHoy ? (
                                 <Button
                                     fullWidth
-                                    className="h-9 bg-amber-400 hover:bg-amber-300 text-stone-950 font-semibold text-xs rounded-lg transition-colors flex-1"
+                                    className="h-9 bg-zinc-900 hover:bg-zinc-800 text-white font-medium text-xs rounded-md transition-colors flex-1"
                                     onPress={() => {
                                         if (!activeReservaId) return;
                                         router.push(`/dashboard/recepcion/reservado?roomId=${room.id}&reservaId=${activeReservaId}`);
                                     }}
                                 >
-                                    Tomar Reserva
+                                    Tomar reserva
                                 </Button>
                             ) : (
                                 <Button
                                     fullWidth
-                                    className="h-9 bg-stone-100 hover:bg-white text-stone-950 font-semibold text-xs rounded-lg transition-colors flex-1"
+                                    variant="bordered"
+                                    className="h-9 border border-zinc-300 bg-white hover:bg-zinc-100 hover:border-zinc-400 text-zinc-950 font-medium text-xs rounded-md transition-colors flex-1"
                                     onPress={() => {
                                         router.push(`/dashboard/recepcion/new?roomId=${room.id}`);
                                     }}
@@ -421,20 +385,21 @@ const RoomDown = ({
                         {room.estado === 'ocupado' && (
                             <>
                                 <Button
-                                    className="h-9 bg-stone-100 hover:bg-white text-stone-950 font-semibold text-xs rounded-lg transition-colors flex-1"
+                                    variant="bordered"
+                                    className="h-9 border border-zinc-300 bg-white hover:bg-zinc-100 hover:border-zinc-400 text-zinc-950 font-medium text-xs rounded-md transition-colors flex-1"
                                     onPress={() => {
                                         router.push(`/dashboard/recepcion/ocupado/${room.id}`);
                                     }}
                                 >
-                                    Ver Cuenta
+                                    Ver cuenta
                                 </Button>
                                 <Button
                                     size="sm"
                                     variant="bordered"
-                                    className="h-9 border-stone-800 hover:border-stone-700 bg-stone-900 hover:bg-stone-800 text-stone-200 text-xs rounded-lg px-2.5"
+                                    className="h-9 border border-zinc-300 bg-white hover:bg-zinc-100 hover:border-zinc-400 text-zinc-800 font-medium text-xs rounded-md px-3"
                                     onPress={() => setIsExtraOpen(true)}
                                 >
-                                    <PlusIcon className="w-3.5 h-3.5 mr-1" />
+                                    <PlusIcon className="size-3.5" aria-hidden="true" />
                                     Extra
                                 </Button>
                             </>
@@ -443,22 +408,24 @@ const RoomDown = ({
                         {room.estado === 'limpieza' && (
                             <Button
                                 fullWidth
-                                className="h-9 bg-stone-100 hover:bg-white text-stone-950 font-semibold text-xs rounded-lg transition-colors flex-1"
+                                variant="bordered"
+                                className="h-9 border border-zinc-300 bg-white hover:bg-zinc-100 hover:border-zinc-400 text-zinc-950 font-medium text-xs rounded-md transition-colors flex-1"
                                 isLoading={quickStateStatus === 'executing'}
                                 onPress={() => executeQuickState({ idRoom: room.id, estado: 'libre' })}
                             >
-                                Marcar Lista
+                                Marcar disponible
                             </Button>
                         )}
 
                         {room.estado === 'mantenimiento' && (
                             <Button
                                 fullWidth
-                                className="h-9 bg-stone-100 hover:bg-white text-stone-950 font-semibold text-xs rounded-lg transition-colors flex-1"
+                                variant="bordered"
+                                className="h-9 border border-zinc-300 bg-white hover:bg-zinc-100 hover:border-zinc-400 text-zinc-950 font-medium text-xs rounded-md transition-colors flex-1"
                                 isLoading={quickStateStatus === 'executing'}
                                 onPress={() => executeQuickState({ idRoom: room.id, estado: 'libre' })}
                             >
-                                Finalizar Mantenimiento
+                                Finalizar reparación
                             </Button>
                         )}
 
@@ -472,29 +439,29 @@ const RoomDown = ({
                     </div>
                 </div>
 
-                {/* 4. Extra Consumption Full-Card Overlay (Zero layout shift on open/close) */}
+                {/* 4. Extra Consumption Full-Card Overlay */}
                 {isExtraOpen && (
-                    <div className="absolute inset-0 z-30 bg-stone-950 p-3.5 flex flex-col justify-between overflow-y-auto animate-in fade-in duration-150">
+                    <div className="light-form absolute inset-0 z-30 bg-white p-3.5 flex flex-col justify-between overflow-y-auto">
                         {/* Overlay Header */}
-                        <div className="flex items-center justify-between pb-2 border-b border-stone-800 shrink-0">
+                        <div className="flex items-center justify-between pb-2.5 border-b border-zinc-200 shrink-0">
                             <div className="flex items-center gap-2 min-w-0">
-                                <ShoppingBagIcon className="w-4 h-4 text-stone-300 shrink-0" />
-                                <span className="text-xs font-semibold text-stone-100 truncate">
-                                    Cargar Consumo • Hab. {room.numero}
+                                <ShoppingBagIcon className="size-4 text-zinc-600 shrink-0" aria-hidden="true" />
+                                <span className="text-xs font-semibold text-zinc-950 truncate tabular-nums">
+                                    Cargar consumo · Hab. {room.numero}
                                 </span>
                             </div>
                             <button
                                 type="button"
                                 onClick={handleCloseExtra}
                                 aria-label="Cerrar formulario de consumo"
-                                className="p-1 rounded-md text-stone-400 hover:text-stone-200 hover:bg-stone-800 transition-colors shrink-0"
+                                className="p-1 rounded-md text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 transition-colors shrink-0 cursor-pointer"
                             >
-                                <XMarkIcon className="w-4 h-4" />
+                                <XMarkIcon className="size-4" aria-hidden="true" />
                             </button>
                         </div>
 
                         {/* Form Body */}
-                        <form onSubmit={form.handleSubmit(onSubmitExtra)} className="flex-1 flex flex-col justify-between pt-2 space-y-2.5 min-h-0">
+                        <form onSubmit={form.handleSubmit(onSubmitExtra)} className="flex-1 flex flex-col justify-between pt-3 space-y-2.5 min-h-0">
                             <div className="space-y-2.5 overflow-y-auto pr-0.5">
                                 {/* Producto Selection */}
                                 <Controller
@@ -513,12 +480,13 @@ const RoomDown = ({
                                                 >
                                                     <div className="relative">
                                                         <ComboboxInput
-                                                            className="w-full bg-stone-900 border border-stone-800 hover:border-stone-700 focus:border-stone-600 rounded-lg pl-3 pr-14 py-2 text-xs text-stone-100 placeholder:text-stone-500 focus:outline-hidden transition-colors"
+                                                            aria-label="Seleccionar producto o snack"
+                                                            className="w-full h-9 bg-white border border-zinc-300 hover:border-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 rounded-md pl-3 pr-14 text-xs text-zinc-950 placeholder:text-zinc-500 focus:outline-none transition-colors"
                                                             displayValue={(item: Producto | null) => item?.nombre || ''}
                                                             onChange={(e) => setProductoQuery(e.target.value)}
                                                             placeholder="Buscar producto o snack..."
                                                         />
-                                                        <div className="absolute inset-y-0 right-0 flex items-center pr-2 gap-0.5">
+                                                        <div className="absolute inset-y-0 right-0 flex items-center pr-1.5 gap-0.5">
                                                             {value ? (
                                                                 <button
                                                                     type="button"
@@ -527,14 +495,18 @@ const RoomDown = ({
                                                                         onChange('');
                                                                         setProductoQuery('');
                                                                     }}
-                                                                    className="p-0.5 rounded text-stone-400 hover:text-stone-200 hover:bg-stone-800 transition-colors cursor-pointer"
+                                                                    className="p-1 rounded text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 transition-colors cursor-pointer"
                                                                     title="Quitar producto"
+                                                                    aria-label="Quitar producto"
                                                                 >
-                                                                    <XMarkIcon className="w-3.5 h-3.5" />
+                                                                    <XMarkIcon className="size-3.5" aria-hidden="true" />
                                                                 </button>
                                                             ) : null}
-                                                            <ComboboxButton className="p-0.5 rounded text-stone-400 hover:text-stone-200 hover:bg-stone-800 transition-colors cursor-pointer">
-                                                                <ChevronUpDownIcon className="w-4 h-4" />
+                                                            <ComboboxButton
+                                                                aria-label="Desplegar productos"
+                                                                className="p-1 rounded text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 transition-colors cursor-pointer"
+                                                            >
+                                                                <ChevronUpDownIcon className="size-4" aria-hidden="true" />
                                                             </ComboboxButton>
                                                         </div>
                                                     </div>
@@ -542,10 +514,10 @@ const RoomDown = ({
                                                     <ComboboxOptions
                                                         anchor={{ to: 'bottom start', gap: 4 }}
                                                         transition
-                                                        className="z-50 w-(--input-width) min-w-[260px] max-h-52 overflow-y-auto rounded-lg bg-stone-950 border border-stone-800 p-1 shadow-2xl focus:outline-hidden transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0"
+                                                        className="z-50 w-(--input-width) min-w-[260px] max-h-52 overflow-y-auto rounded-lg bg-white border border-zinc-200 p-1 shadow-lg focus:outline-none transition duration-100 ease-out data-closed:scale-95 data-closed:opacity-0" // taste-skill-ignore
                                                     >
                                                         {filteredProductos.length === 0 ? (
-                                                            <div className="px-3 py-2 text-xs text-stone-500 italic">
+                                                            <div className="px-3 py-2 text-xs text-zinc-600">
                                                                 No se encontraron productos
                                                             </div>
                                                         ) : (
@@ -559,23 +531,23 @@ const RoomDown = ({
                                                                         disabled={isOutOfStock}
                                                                         className={cn(
                                                                             'flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs cursor-pointer select-none transition-colors',
-                                                                            'data-focus:bg-stone-900 data-focus:text-white text-stone-200',
-                                                                            isOutOfStock && 'opacity-40 cursor-not-allowed'
+                                                                            'data-focus:bg-zinc-100 data-focus:text-zinc-950 text-zinc-800',
+                                                                            isOutOfStock && 'opacity-50 cursor-not-allowed'
                                                                         )}
                                                                     >
                                                                         <div className="flex items-center gap-2 min-w-0 flex-1">
                                                                             <span className="font-medium truncate">{p.nombre}</span>
                                                                         </div>
                                                                         <div className="flex items-center gap-1.5 tabular-nums shrink-0 ml-2">
-                                                                            <span className="text-stone-100 font-semibold">
-                                                                                S/ {price.toFixed(2)}
+                                                                            <span className="text-zinc-950 font-semibold">
+                                                                                S/{price.toFixed(2)}
                                                                             </span>
                                                                             <span
                                                                                 className={cn(
-                                                                                    'text-[10px]',
+                                                                                    'text-xs',
                                                                                     isOutOfStock
-                                                                                        ? 'text-rose-400 font-medium'
-                                                                                        : 'text-stone-400'
+                                                                                        ? 'text-rose-700 font-medium'
+                                                                                        : 'text-zinc-600'
                                                                                 )}
                                                                             >
                                                                                 ({p.stock} ud)
@@ -588,7 +560,7 @@ const RoomDown = ({
                                                     </ComboboxOptions>
                                                 </Combobox>
                                                 {form.formState.errors.productoId && (
-                                                    <p className="text-rose-400 text-[10px]">
+                                                    <p className="text-rose-700 text-xs">
                                                         {form.formState.errors.productoId.message}
                                                     </p>
                                                 )}
@@ -597,7 +569,7 @@ const RoomDown = ({
                                     }}
                                 />
 
-                                {/* Cantidad and Quick Stepper */}
+                                {/* Cantidad and Quick Presets */}
                                 <Controller
                                     control={form.control}
                                     name="cantidad"
@@ -614,8 +586,8 @@ const RoomDown = ({
                                                     isWheelDisabled
                                                     placeholder="1"
                                                     classNames={{
-                                                        inputWrapper: 'bg-stone-900 border-stone-800 hover:border-stone-700 min-h-9 h-9',
-                                                        input: 'text-stone-100 text-xs font-semibold tabular-nums',
+                                                        inputWrapper: 'bg-white border-zinc-300 hover:border-zinc-400 focus-within:!border-zinc-900 min-h-9 h-9 rounded-md shadow-none',
+                                                        input: 'text-zinc-950 text-xs font-semibold tabular-nums',
                                                     }}
                                                 />
                                             </div>
@@ -625,14 +597,15 @@ const RoomDown = ({
                                                         key={q}
                                                         type="button"
                                                         onClick={() => onChange(q)}
+                                                        aria-label={`Cantidad ${q}`}
                                                         className={cn(
-                                                            'px-2 py-1.5 rounded text-xs font-medium border transition-colors',
+                                                            'h-9 w-8 rounded-md text-xs font-medium border tabular-nums transition-colors cursor-pointer',
                                                             value === q
-                                                                ? 'bg-stone-100 text-stone-950 border-stone-100'
-                                                                : 'bg-stone-900 text-stone-400 border-stone-800 hover:border-stone-700 hover:text-stone-200'
+                                                                ? 'bg-zinc-900 text-white border-zinc-900'
+                                                                : 'bg-white text-zinc-700 border-zinc-300 hover:border-zinc-400 hover:text-zinc-950'
                                                         )}
                                                     >
-                                                        +{q}
+                                                        {q}
                                                     </button>
                                                 ))}
                                             </div>
@@ -658,24 +631,24 @@ const RoomDown = ({
                                                 onChange(selected ? String(selected) : '');
                                             }}
                                             classNames={{
-                                                trigger: '!bg-stone-900 border-stone-800 hover:border-stone-700 min-h-9 h-9 text-xs text-stone-200',
-                                                value: 'text-stone-200 text-xs',
+                                                trigger: '!bg-white border-zinc-300 hover:border-zinc-400 min-h-9 h-9 rounded-md text-xs text-zinc-950 shadow-none',
+                                                value: 'text-zinc-950 text-xs',
                                             }}
                                             popoverProps={{
                                                 disableAnimation: true,
                                                 classNames: {
-                                                    content: 'bg-stone-950 border border-stone-800 text-stone-100 shadow-2xl p-1',
+                                                    content: 'bg-white border border-zinc-200 text-zinc-950 shadow-lg p-1 rounded-lg', // taste-skill-ignore
                                                 },
                                             }}
                                             listboxProps={{
                                                 itemClasses: {
-                                                    base: 'data-[hover=true]:!bg-stone-900 data-[selected=true]:!bg-stone-800 bg-stone-950 text-stone-200 rounded-lg text-xs py-2',
+                                                    base: 'data-[hover=true]:!bg-zinc-100 data-[selected=true]:!bg-zinc-100 bg-white text-zinc-900 rounded-md text-xs py-2',
                                                 },
                                             }}
                                         >
                                             {(pago) => (
                                                 <SelectItem key={pago.id} textValue={pago.nombre}>
-                                                    <span className="text-xs text-stone-200 font-medium">{pago.nombre}</span>
+                                                    <span className="text-xs text-zinc-900 font-medium">{pago.nombre}</span>
                                                 </SelectItem>
                                             )}
                                         </Select>
@@ -684,11 +657,11 @@ const RoomDown = ({
                             </div>
 
                             {/* Total and Actions at bottom of overlay */}
-                            <div className="pt-2 border-t border-stone-800 shrink-0 space-y-2">
+                            <div className="pt-2.5 border-t border-zinc-200 shrink-0 space-y-2">
                                 <div className="flex items-center justify-between text-xs">
-                                    <span className="text-stone-400">Total a cargar:</span>
-                                    <span className="font-semibold text-stone-100 tabular-nums">
-                                        S/ {totalAmount.toFixed(2)}
+                                    <span className="text-zinc-600">Total a cargar</span>
+                                    <span className="font-semibold text-zinc-950 tabular-nums">
+                                        S/{totalAmount.toFixed(2)}
                                     </span>
                                 </div>
 
@@ -697,7 +670,7 @@ const RoomDown = ({
                                         type="button"
                                         size="sm"
                                         variant="bordered"
-                                        className="border-stone-800 text-stone-400 hover:text-white text-xs h-9 px-3"
+                                        className="border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 hover:text-zinc-950 text-xs h-9 px-3 rounded-md"
                                         onPress={handleCloseExtra}
                                     >
                                         Cancelar
@@ -707,9 +680,9 @@ const RoomDown = ({
                                         size="sm"
                                         isLoading={extraStatus === 'executing'}
                                         isDisabled={!selectedProducto || (selectedProducto && selectedProducto.stock < cantidad)}
-                                        className="flex-1 bg-stone-100 hover:bg-white text-stone-950 font-semibold text-xs h-9 rounded-lg transition-colors"
+                                        className="flex-1 bg-zinc-900 hover:bg-zinc-800 text-white font-medium text-xs h-9 rounded-md transition-colors"
                                     >
-                                        Confirmar Cargo
+                                        Confirmar cargo
                                     </Button>
                                 </div>
                             </div>
@@ -725,11 +698,11 @@ const RoomDown = ({
                 size="lg"
                 scrollBehavior="inside"
                 classNames={{
-                    base: 'bg-stone-950 border border-stone-800 text-stone-100 rounded-2xl shadow-2xl overflow-hidden',
-                    header: 'border-b border-stone-800 p-5 bg-stone-950',
-                    body: 'p-6 space-y-5 bg-stone-950',
-                    footer: 'border-t border-stone-800 p-4 bg-stone-950',
-                    closeButton: 'hover:bg-stone-800 text-stone-400 hover:text-white rounded-lg p-2 text-base top-4 right-4',
+                    base: 'bg-white border border-zinc-200 text-zinc-950 rounded-lg shadow-xl overflow-hidden', // taste-skill-ignore
+                    header: 'border-b border-zinc-200 p-5 bg-white',
+                    body: 'p-5 gap-4 bg-white',
+                    footer: 'border-t border-zinc-200 p-4 bg-zinc-50/70',
+                    closeButton: 'hover:bg-zinc-100 text-zinc-500 hover:text-zinc-950 rounded-md p-2 text-base top-4 right-4',
                 }}
             >
                 <ModalContent>
@@ -737,83 +710,74 @@ const RoomDown = ({
                         <>
                             <ModalHeader className="flex items-center justify-between">
                                 <div>
-                                    <div className="flex items-center gap-2">
-                                        <h2 className="text-xl font-bold text-stone-100 font-mono">
+                                    <div className="flex items-center gap-2.5">
+                                        <h2 className="text-lg font-semibold text-zinc-950 tabular-nums">
                                             Habitación {room.numero}
                                         </h2>
                                         {getStatusPill()}
                                     </div>
-                                    <p className="text-xs text-stone-400 mt-0.5">
-                                        {room.tipoHabitacion?.nombre || 'Categoría Estándar'} • Nivel {room.nivel || 1}
+                                    <p className="text-xs text-zinc-600 mt-0.5">
+                                        {room.tipoHabitacion?.nombre || 'Categoría estándar'} · Nivel {room.nivel || 1}
                                     </p>
                                 </div>
                             </ModalHeader>
 
-                            <ModalBody className="space-y-4">
-                                {/* Visual Preview */}
-                                <div className="relative h-44 w-full rounded-xl overflow-hidden border border-stone-800 bg-stone-900">
+                            <ModalBody>
+                                {/* Clean Visual Preview */}
+                                <div className="relative h-44 w-full shrink-0 rounded-md overflow-hidden border border-zinc-200 bg-zinc-100">
                                     <Image
                                         src={room.tipoHabitacion?.imagen || '/img/room-nobg.png'}
                                         alt={room.tipoHabitacion?.nombre || 'Habitación'}
                                         fill
                                         className="object-cover"
                                     />
-                                    <div className="absolute inset-0 bg-linear-to-t from-stone-950 via-stone-950/30 to-transparent" />
-                                    <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between">
-                                        <span className="text-xs text-stone-300 font-medium bg-stone-950/80 px-2.5 py-1 rounded border border-stone-800">
-                                            Capacidad: {room.capacidad} persona(s)
-                                        </span>
-                                        <span className="text-base font-semibold text-stone-100 bg-stone-950/80 px-2.5 py-1 rounded border border-stone-800 tabular-nums">
-                                            S/ {room.precio.toFixed(2)} <span className="text-xs text-stone-400 font-normal">/ noche</span>
-                                        </span>
-                                    </div>
                                 </div>
 
-                                {/* Spec Summary Well */}
-                                <div className="grid grid-cols-3 gap-2.5 text-xs">
-                                    <div className="p-3 rounded-lg bg-stone-900 border border-stone-800">
-                                        <span className="text-stone-500 block text-[11px] mb-0.5">Tarifa Base</span>
-                                        <span className="font-semibold text-stone-200 tabular-nums">
-                                            S/ {room.precio.toFixed(2)}
+                                {/* Divided Spec Summary Strip */}
+                                <div className="grid grid-cols-1 sm:grid-cols-3 shrink-0 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200 border border-zinc-200 rounded-md bg-zinc-50 text-xs">
+                                    <div className="p-3 min-w-0">
+                                        <span className="text-zinc-600 block mb-0.5">Tarifa base</span>
+                                        <span className="font-semibold text-zinc-950 tabular-nums block">
+                                            S/{room.precio.toFixed(2)}
                                         </span>
                                     </div>
-                                    <div className="p-3 rounded-lg bg-stone-900 border border-stone-800">
-                                        <span className="text-stone-500 block text-[11px] mb-0.5">Categoría</span>
-                                        <span className="font-semibold text-stone-200 truncate block">
+                                    <div className="p-3 min-w-0">
+                                        <span className="text-zinc-600 block mb-0.5">Capacidad</span>
+                                        <span className="font-semibold text-zinc-950 tabular-nums block">
+                                            {room.capacidad} {room.capacidad === 1 ? 'persona' : 'personas'}
+                                        </span>
+                                    </div>
+                                    <div className="p-3 min-w-0">
+                                        <span className="text-zinc-600 block mb-0.5">Categoría</span>
+                                        <span className="font-semibold text-zinc-950 block wrap-break-word">
                                             {room.tipoHabitacion?.nombre || 'Estándar'}
-                                        </span>
-                                    </div>
-                                    <div className="p-3 rounded-lg bg-stone-900 border border-stone-800">
-                                        <span className="text-stone-500 block text-[11px] mb-0.5">Estado Actual</span>
-                                        <span className="font-semibold text-stone-200 capitalize">
-                                            {room.estado}
                                         </span>
                                     </div>
                                 </div>
 
                                 {/* Active Stay Information if Occupied */}
                                 {room.estado === 'ocupado' && activeEstadia && (
-                                    <div className="p-3.5 rounded-lg bg-stone-900 border border-stone-800 space-y-2">
-                                        <div className="flex items-center justify-between">
-                                            <div className="flex items-center gap-2">
-                                                <UserCircleIcon className="w-5 h-5 text-stone-400" />
-                                                <span className="text-xs font-semibold text-stone-200">{guestName}</span>
+                                    <div className="shrink-0 p-3.5 rounded-md bg-zinc-50 border border-zinc-200 space-y-2.5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <UserCircleIcon className="size-4 text-zinc-500 shrink-0" aria-hidden="true" />
+                                                <span className="text-sm font-semibold text-zinc-950 truncate">{guestName}</span>
                                             </div>
-                                            <span className="text-[11px] text-stone-400 tabular-nums">
+                                            <span className="text-xs text-zinc-600 shrink-0">
                                                 Estadía activa
                                             </span>
                                         </div>
-                                        <div className="grid grid-cols-2 gap-3 pt-2 border-t border-stone-800 text-xs tabular-nums">
+                                        <div className="grid grid-cols-2 gap-3 pt-2.5 border-t border-zinc-200 text-xs tabular-nums">
                                             <div>
-                                                <span className="text-stone-500 block text-[11px]">Fecha de Entrada</span>
-                                                <span className="text-stone-200 font-medium">
-                                                    {format(new Date(activeEstadia.fechaEntrada), "dd 'de' MMMM • hh:mm a", { locale: es })}
+                                                <span className="text-zinc-600 block">Fecha de entrada</span>
+                                                <span className="text-zinc-950 font-medium">
+                                                    {format(new Date(activeEstadia.fechaEntrada), "dd 'de' MMMM · hh:mm a", { locale: es })}
                                                 </span>
                                             </div>
                                             <div>
-                                                <span className="text-stone-500 block text-[11px]">Fecha de Salida</span>
-                                                <span className="text-stone-200 font-medium">
-                                                    {format(new Date(activeEstadia.fechaSalida), "dd 'de' MMMM • hh:mm a", { locale: es })}
+                                                <span className="text-zinc-600 block">Fecha de salida</span>
+                                                <span className="text-zinc-950 font-medium">
+                                                    {format(new Date(activeEstadia.fechaSalida), "dd 'de' MMMM · hh:mm a", { locale: es })}
                                                 </span>
                                             </div>
                                         </div>
@@ -822,29 +786,29 @@ const RoomDown = ({
 
                                 {/* Room Description */}
                                 {room.descripcion && (
-                                    <div className="p-3 rounded-lg bg-stone-900/60 border border-stone-800 space-y-1">
-                                        <span className="text-[11px] font-medium text-stone-400">Descripción</span>
-                                        <p className="text-xs text-stone-300 leading-relaxed">{room.descripcion}</p>
+                                    <div className="space-y-1">
+                                        <span className="text-xs font-semibold text-zinc-900">Descripción</span>
+                                        <p className="text-sm text-zinc-600 leading-relaxed">{room.descripcion}</p>
                                     </div>
                                 )}
 
                                 {/* Amenities List */}
                                 <div className="space-y-2">
-                                    <span className="text-xs font-semibold text-stone-300">Servicios y Amenidades</span>
+                                    <span className="text-xs font-semibold text-zinc-900">Servicios y amenidades</span>
                                     {room.amenitiesHabitacion && room.amenitiesHabitacion.length > 0 ? (
                                         <div className="flex gap-1.5 flex-wrap">
                                             {room.amenitiesHabitacion.map((amenity) => (
                                                 <span
                                                     key={amenity.id}
-                                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs bg-stone-900 border border-stone-800 text-stone-300"
+                                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs bg-zinc-50 border border-zinc-200 text-zinc-800"
                                                 >
-                                                    <CheckCircleIcon className="w-3.5 h-3.5 text-stone-400" />
+                                                    <CheckCircleIcon className="size-3.5 text-zinc-500" aria-hidden="true" />
                                                     {amenity.amenities?.nombre || ''}
                                                 </span>
                                             ))}
                                         </div>
                                     ) : (
-                                        <p className="text-xs text-stone-500 italic">No hay amenidades especificadas</p>
+                                        <p className="text-xs text-zinc-600">No hay amenidades especificadas.</p>
                                     )}
                                 </div>
                             </ModalBody>
@@ -853,7 +817,7 @@ const RoomDown = ({
                                 <Button
                                     size="sm"
                                     variant="bordered"
-                                    className="border-stone-800 text-stone-300 hover:text-white text-xs h-9 px-4 rounded-lg"
+                                    className="border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 hover:text-zinc-950 text-xs font-medium h-9 px-4 rounded-md"
                                     onPress={onCloseDetail}
                                 >
                                     Cerrar

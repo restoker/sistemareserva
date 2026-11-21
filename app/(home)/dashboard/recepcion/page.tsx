@@ -110,36 +110,36 @@ export default async function RecepcionPage() {
     // Si la caja está cerrada, mostrar aviso operacional sobrio sin distracción
     if (!caja) {
         return (
-            <div className="flex h-full w-full min-w-0 max-w-full overflow-x-hidden">
-                <Dashboard>
-                    <div className="min-h-[70vh] w-full flex flex-col items-center justify-center max-w-xl mx-auto px-4 py-12">
-                        <div className="bg-stone-900 border border-stone-800 p-8 sm:p-10 rounded-2xl flex flex-col items-center text-center gap-4 w-full shadow-sm">
-                            <div className="w-12 h-12 rounded-xl bg-stone-800 border border-stone-700/80 text-amber-400 flex items-center justify-center shrink-0">
-                                <LockClosedIcon className="w-6 h-6 text-amber-400" />
+            <div className="flex h-full w-full min-w-0 max-w-full overflow-x-hidden bg-white">
+                <Dashboard theme="light">
+                    <div className="min-h-[70vh] w-full flex flex-col items-center justify-center max-w-lg mx-auto px-4 py-12">
+                        <section className="bg-white border border-zinc-200 p-6 sm:p-8 rounded-lg w-full space-y-5">
+                            <div className="flex items-start gap-3">
+                                <LockClosedIcon className="size-5 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                                <div className="space-y-1.5">
+                                    <h1 className="text-xl font-semibold tracking-tight text-zinc-950">
+                                        Caja de turno cerrada
+                                    </h1>
+                                    <p className="text-sm text-zinc-600 leading-relaxed">
+                                        No hay ninguna caja abierta en este momento. Abre la caja del turno para registrar hospedajes, consumos adicionales y gestionar pagos en recepción.
+                                    </p>
+                                </div>
                             </div>
-                            <div className="space-y-1.5">
-                                <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-100">
-                                    Caja de Turno Cerrada
-                                </h2>
-                                <p className="text-xs sm:text-sm text-stone-400 max-w-md leading-relaxed">
-                                    No hay ninguna caja abierta en este momento. Es necesario aperturar la caja del turno para registrar hospedajes, consumos adicionales y gestionar pagos en recepción.
-                                </p>
-                            </div>
-                            <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
+                            <div className="flex flex-wrap items-center gap-2.5 pt-1">
                                 <Link
                                     href="/dashboard/caja"
-                                    className="bg-stone-100 hover:bg-white text-stone-950 px-5 py-2.5 rounded-lg font-semibold text-xs transition-colors"
+                                    className="inline-flex h-9 items-center justify-center rounded-md bg-zinc-900 hover:bg-zinc-800 text-white px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors"
                                 >
-                                    Abrir Caja de Turno
+                                    Abrir caja de turno
                                 </Link>
                                 <Link
                                     href="/dashboard"
-                                    className="border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 px-4 py-2.5 rounded-lg font-medium text-xs transition-colors"
+                                    className="inline-flex h-9 items-center justify-center rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 text-zinc-800 px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors"
                                 >
-                                    Volver al Panel
+                                    Volver al panel
                                 </Link>
                             </div>
-                        </div>
+                        </section>
                     </div>
                 </Dashboard>
             </div>
@@ -147,9 +147,9 @@ export default async function RecepcionPage() {
     }
 
     return (
-        <div className="flex h-full w-full min-w-0 max-w-full overflow-x-hidden">
-            <Dashboard>
-                <div className="w-full min-w-0 max-w-full space-y-6 px-3 py-4 sm:px-6 sm:py-6 overflow-x-hidden">
+        <div className="flex h-full w-full min-w-0 max-w-full overflow-x-hidden bg-white">
+            <Dashboard theme="light">
+                <div className="w-full min-w-0 max-w-full space-y-6 px-1 sm:px-2 pb-6 overflow-x-hidden">
                     <ResepcionLayout
                         rooms={habitaciones}
                         reservasHoyCount={reservasDelDia.length}

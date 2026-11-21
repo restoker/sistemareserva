@@ -36,7 +36,7 @@ export default async function FilterRoomPage() {
     habitaciones.sort((a, b) => a.numero - b.numero);
     // console.log(habitaciones);
     return (
-        <Dashboard>
+        <Dashboard theme="light">
             <FilterPage rooms={habitaciones} />
         </Dashboard>
     );

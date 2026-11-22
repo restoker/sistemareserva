@@ -85,41 +85,41 @@ export default async function ClientesPage({
     } = paginatedData;
 
     return (
-        <Dashboard>
+        <Dashboard theme="light">
             <div
                 data-ui="clientes-directory"
-                className="w-full min-h-svh text-zinc-100 pb-16"
+                className="w-full min-h-svh text-zinc-950 pb-12"
             >
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 flex flex-col gap-6">
+                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-2 flex flex-col gap-6">
                     {/* Top Page Title & Context Row */}
-                    <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-zinc-800">
+                    <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-zinc-200">
                         <div>
                             <div className="flex flex-wrap items-center gap-2.5">
-                                <h1 className="text-xl sm:text-2xl font-bold text-zinc-100 tracking-tight">
-                                    Padrón de Huéspedes
+                                <h1 className="text-xl sm:text-2xl font-semibold text-zinc-950 tracking-tight">
+                                    Padrón de huéspedes
                                 </h1>
-                                <span className="text-xs font-medium tabular-nums text-zinc-400 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
+                                <span className="text-xs font-medium tabular-nums text-zinc-700 bg-zinc-100 px-2.5 py-0.5 rounded-full border border-zinc-200">
                                     {summary.total.toLocaleString("es-PE")}{" "}
                                     {summary.total === 1 ? "registro" : "registros"}
                                 </span>
                                 {summary.conEstadia > 0 && (
-                                    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded bg-[#1b2828] text-[#5fc39c] tabular-nums">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-[#5fc39c]" />
+                                    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-950 border border-emerald-200 tabular-nums">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                                         {summary.conEstadia.toLocaleString("es-PE")} con habitación asignada
                                     </span>
                                 )}
                             </div>
-                            <p className="text-xs text-zinc-400 mt-1">
+                            <p className="text-xs text-zinc-600 mt-1">
                                 {empresa?.nombre || "Hotel Sol del Oriente"} ·{" "}
-                                <span className="tabular-nums font-medium text-zinc-300">
+                                <span className="tabular-nums font-medium text-zinc-900">
                                     {summary.nacionales.toLocaleString("es-PE")}
                                 </span>{" "}
                                 nacionales y{" "}
-                                <span className="tabular-nums font-medium text-zinc-300">
+                                <span className="tabular-nums font-medium text-zinc-900">
                                     {summary.extranjeros.toLocaleString("es-PE")}
                                 </span>{" "}
                                 extranjeros de{" "}
-                                <span className="tabular-nums font-medium text-zinc-300">
+                                <span className="tabular-nums font-medium text-zinc-900">
                                     {summary.paisesUnicos.toLocaleString("es-PE")}
                                 </span>{" "}
                                 {summary.paisesUnicos === 1
@@ -131,9 +131,9 @@ export default async function ClientesPage({
                         <div className="flex items-center gap-2.5 self-start sm:self-auto">
                             <Link
                                 href="/dashboard/clientes/filtro"
-                                className="h-9 px-3.5 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-zinc-200 text-xs font-medium transition-colors flex items-center gap-2"
+                                className="h-9 px-3.5 rounded-md bg-white hover:bg-zinc-50 border border-zinc-300 text-zinc-900 text-xs font-medium transition-colors inline-flex items-center gap-2"
                             >
-                                <CalendarDaysIcon className="w-4 h-4 text-zinc-400" />
+                                <CalendarDaysIcon className="w-4 h-4 text-zinc-600" />
                                 <span>Consulta por fechas</span>
                             </Link>
                         </div>

@@ -7,7 +7,7 @@ export default async function FiltroPage() {
     const paises = await db.query.pais.findMany();
 
     return (
-        <Dashboard>
+        <Dashboard theme="light">
             <FiltroClientes empresa={empresa ?? null} paises={paises ?? []} />
         </Dashboard>
     );

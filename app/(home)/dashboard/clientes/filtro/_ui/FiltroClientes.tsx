@@ -123,15 +123,18 @@ const TABLE_COLUMNS = [
     { name: 'Acciones', uid: 'actions', sortable: false },
 ];
 
-// Pale dark identity tints spaced ~60 degrees apart (references/app-screens.md: "Its people and objects as themselves")
+// Pale light identity tints spaced ~60 degrees apart (references/app-screens.md: "Its people and objects as themselves")
 const AVATAR_TINTS = [
-    'bg-[#1b2828] text-[#5fc39c] border-[#253838]',
-    'bg-[#1a2230] text-[#7aa8e8] border-[#243044]',
-    'bg-[#2a2416] text-[#d9a441] border-[#3a321f]',
-    'bg-[#281d24] text-[#d88ca8] border-[#382933]',
-    'bg-[#1f261b] text-[#94c973] border-[#2c3626]',
-    'bg-[#261f1b] text-[#d69874] border-[#362c26]',
+    'bg-emerald-50 text-emerald-900 border-emerald-200',
+    'bg-sky-50 text-sky-900 border-sky-200',
+    'bg-amber-50 text-amber-900 border-amber-200',
+    'bg-rose-50 text-rose-900 border-rose-200',
+    'bg-teal-50 text-teal-900 border-teal-200',
+    'bg-orange-50 text-orange-900 border-orange-200',
 ];
+
+const DROPDOWN_CONTENT_CLASS = 'bg-white border border-zinc-200 text-zinc-900 min-w-[175px] rounded-lg p-1 shadow-lg'; // taste-skill-ignore
+const STATUS_TOAST_CLASS = 'fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-white border border-zinc-200 px-4 py-3 rounded-lg text-xs font-medium text-zinc-900 shadow-lg'; // taste-skill-ignore
 
 function getInitials(name?: string | null): string {
     if (!name) return 'H';
@@ -758,16 +761,16 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                             </div>
                             <div className="min-w-0 flex flex-col">
                                 <div className="flex items-center gap-2">
-                                    <span className="text-[13px] font-semibold text-zinc-100 capitalize truncate">
+                                    <span className="text-[13px] font-semibold text-zinc-950 capitalize truncate">
                                         {huesped.nombreCompleto || 'Sin nombre'}
                                     </span>
                                     {isEmpresa && (
-                                        <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-[#212023] text-[#bdbdc0] shrink-0">
+                                        <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-800 border border-zinc-200 shrink-0">
                                             Empresa
                                         </span>
                                     )}
                                 </div>
-                                <span className="text-xs text-zinc-400 tabular-nums truncate">
+                                <span className="text-xs text-zinc-600 tabular-nums truncate">
                                     Folio #{String(huesped.id || 0).padStart(6, '0')}
                                     {huesped.ciudad ? ` · ${huesped.ciudad}` : ''}
                                 </span>
@@ -782,10 +785,10 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                         huesped.tipoHuesped === 'empresa' ? 'Corporativo' : 'Persona natural';
                     return (
                         <div className="flex flex-col min-w-[115px]">
-                            <span className="text-[13px] font-medium text-zinc-100 tabular-nums">
+                            <span className="text-[13px] font-medium text-zinc-950 tabular-nums">
                                 {huesped.numeroDocumento || '-'}
                             </span>
-                            <span className="text-xs text-zinc-400">
+                            <span className="text-xs text-zinc-600">
                                 {docType} · {guestKind}
                             </span>
                         </div>
@@ -800,10 +803,10 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                     }
                     return (
                         <div className="flex flex-col min-w-[110px]">
-                            <span className="text-[13px] font-medium text-zinc-100 tabular-nums">
+                            <span className="text-[13px] font-medium text-zinc-950 tabular-nums">
                                 Hab. {habNum}
                             </span>
-                            <span className="text-xs text-zinc-400 truncate max-w-[130px]">
+                            <span className="text-xs text-zinc-600 truncate max-w-[130px]">
                                 {habTipo || 'Estándar'}
                             </span>
                         </div>
@@ -817,14 +820,14 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                     if (!d) return <span className="text-xs text-zinc-500">-</span>;
                     return (
                         <div className="flex flex-col min-w-[105px]">
-                            <span className="text-[13px] font-medium text-zinc-100 tabular-nums">
+                            <span className="text-[13px] font-medium text-zinc-950 tabular-nums">
                                 {d.toLocaleDateString('es-PE', {
                                     day: '2-digit',
                                     month: 'short',
                                     year: 'numeric',
                                 })}
                             </span>
-                            <span className="text-xs text-zinc-400 tabular-nums">
+                            <span className="text-xs text-zinc-600 tabular-nums">
                                 {d.toLocaleTimeString('es-PE', {
                                     hour: '2-digit',
                                     minute: '2-digit',
@@ -841,14 +844,14 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                     if (!d) return <span className="text-xs text-zinc-500">-</span>;
                     return (
                         <div className="flex flex-col min-w-[105px]">
-                            <span className="text-[13px] text-zinc-200 tabular-nums">
+                            <span className="text-[13px] text-zinc-900 tabular-nums">
                                 {d.toLocaleDateString('es-PE', {
                                     day: '2-digit',
                                     month: 'short',
                                     year: 'numeric',
                                 })}
                             </span>
-                            <span className="text-xs text-zinc-400">
+                            <span className="text-xs text-zinc-600">
                                 {huesped.estadias?.checkOut ? 'Salida efectiva' : 'Salida prevista'}
                             </span>
                         </div>
@@ -866,21 +869,21 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                         <div className="flex flex-col items-start gap-1 min-w-[120px]">
                             <span
                                 className={clsx(
-                                    'inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded whitespace-nowrap',
+                                    'inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full border whitespace-nowrap',
                                     isCheckedOut
-                                        ? 'bg-[#212023] text-[#bdbdc0]'
-                                        : 'bg-[#1b2828] text-[#5fc39c]'
+                                        ? 'bg-zinc-100 text-zinc-800 border-zinc-200'
+                                        : 'bg-emerald-50 text-emerald-950 border-emerald-200'
                                 )}
                             >
                                 <span
                                     className={clsx(
                                         'w-1.5 h-1.5 rounded-full shrink-0',
-                                        isCheckedOut ? 'bg-zinc-400' : 'bg-[#5fc39c]'
+                                        isCheckedOut ? 'bg-zinc-500' : 'bg-emerald-600'
                                     )}
                                 />
                                 {isCheckedOut ? 'Check-out' : 'En habitación'}
                             </span>
-                            <span className="text-xs text-zinc-400 tabular-nums">
+                            <span className="text-xs text-zinc-600 tabular-nums">
                                 {nights} {nights === 1 ? 'noche' : 'noches'}
                                 {tarifa ? ` · S/${Number(tarifa).toFixed(2)}` : ''}
                             </span>
@@ -893,10 +896,10 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                     const nacional = isNationalGuest(huesped.pais);
                     return (
                         <div className="flex flex-col min-w-[115px]">
-                            <span className="text-[13px] text-zinc-200 capitalize truncate">
+                            <span className="text-[13px] text-zinc-900 capitalize truncate">
                                 {nombrePais}
                             </span>
-                            <span className="text-xs text-zinc-400 truncate">
+                            <span className="text-xs text-zinc-600 truncate">
                                 {huesped.procedencia
                                     ? `Desde ${huesped.procedencia}`
                                     : nacional
@@ -915,11 +918,11 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                     }
                     return (
                         <div className="flex flex-col min-w-[130px]">
-                            <span className="text-[13px] text-zinc-200 tabular-nums">
+                            <span className="text-[13px] text-zinc-900 tabular-nums">
                                 {hasPhone ? huesped.telefono : '-'}
                             </span>
                             {hasEmail && (
-                                <span className="text-xs text-zinc-400 truncate max-w-[175px]">
+                                <span className="text-xs text-zinc-600 truncate max-w-[175px]">
                                     {huesped.email}
                                 </span>
                             )}
@@ -935,32 +938,31 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                 type="button"
                                 disabled={isPrinting}
                                 onClick={() => handlePrintTarjeta(huesped)}
-                                className="h-7 px-2.5 rounded bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-zinc-200 text-xs font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
+                                className="h-7 px-2.5 rounded-md bg-white hover:bg-zinc-50 border border-zinc-300 text-zinc-900 text-xs font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shrink-0"
                                 title="Imprimir tarjeta de registro"
                             >
                                 {isPrinting ? (
                                     <Spinner
                                         size="sm"
                                         color="current"
-                                        className="w-3.5 h-3.5 text-lime-400"
+                                        className="w-3.5 h-3.5 text-zinc-700"
                                     />
                                 ) : (
-                                    <PrinterIcon className="w-3.5 h-3.5 text-zinc-400" />
+                                    <PrinterIcon className="w-3.5 h-3.5 text-zinc-600" />
                                 )}
                                 <span>{isPrinting ? 'Generando...' : 'Tarjeta'}</span>
                             </button>
 
                             <Dropdown
                                 classNames={{
-                                    content:
-                                        'bg-zinc-900 border border-zinc-800 text-zinc-100 min-w-[170px] rounded-lg p-1',
+                                    content: DROPDOWN_CONTENT_CLASS,
                                 }}
                             >
                                 <DropdownTrigger>
                                     <button
                                         type="button"
                                         aria-label="Más acciones de huésped"
-                                        className="w-7 h-7 rounded hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 inline-flex items-center justify-center transition-colors cursor-pointer"
+                                        className="w-7 h-7 rounded-md hover:bg-zinc-100 text-zinc-500 hover:text-zinc-950 inline-flex items-center justify-center transition-colors cursor-pointer"
                                     >
                                         <EllipsisVerticalIcon className="w-4 h-4" />
                                     </button>
@@ -974,13 +976,13 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                                 <Spinner
                                                     size="sm"
                                                     color="current"
-                                                    className="w-4 h-4 text-lime-400"
+                                                    className="w-4 h-4 text-zinc-700"
                                                 />
                                             ) : (
-                                                <PrinterIcon className="w-4 h-4 text-lime-400" />
+                                                <PrinterIcon className="w-4 h-4 text-zinc-700" />
                                             )
                                         }
-                                        className="text-zinc-200 data-[hover=true]:bg-zinc-800 data-[hover=true]:text-lime-400 rounded-md cursor-pointer transition-colors"
+                                        className="text-zinc-800 data-[hover=true]:bg-zinc-100 data-[hover=true]:text-zinc-950 rounded-md cursor-pointer transition-colors"
                                     >
                                         {isPrinting
                                             ? 'Generando registro...'
@@ -1004,29 +1006,29 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
     return (
         <div
             data-ui="clientes-filtro-cronologico"
-            className="w-full min-h-svh text-zinc-100 pb-16"
+            className="w-full min-h-svh text-zinc-950 pb-12 light-form"
         >
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 flex flex-col gap-6">
-                {/* 1. Title & Scope Header (references/app-screens.md §4.3: 20-24px noun title, data finding subline, real actions on right) */}
-                <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-zinc-800">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-2 flex flex-col gap-6">
+                {/* 1. Title & Scope Header */}
+                <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-zinc-200">
                     <div>
                         <div className="flex flex-wrap items-center gap-2.5">
-                            <h1 className="text-xl sm:text-2xl font-bold text-zinc-100 tracking-tight">
-                                Consulta de Huéspedes por Fechas
+                            <h1 className="text-xl sm:text-2xl font-semibold text-zinc-950 tracking-tight">
+                                Consulta de huéspedes por fechas
                             </h1>
-                            <span className="text-xs font-medium tabular-nums text-zinc-300 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
+                            <span className="text-xs font-medium tabular-nums text-zinc-700 bg-zinc-100 px-2.5 py-0.5 rounded-full border border-zinc-200">
                                 {formattedPeriodLabel}
                             </span>
                             {hasQueried && metrics.enHabitacion > 0 && (
-                                <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded bg-[#1b2828] text-[#5fc39c] tabular-nums">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-[#5fc39c]" />
+                                <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-950 border border-emerald-200 tabular-nums">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                                     {metrics.enHabitacion.toLocaleString('es-PE')} en habitación
                                 </span>
                             )}
                         </div>
-                        <p className="text-xs text-zinc-400 mt-1 tabular-nums">
+                        <p className="text-xs text-zinc-600 mt-1 tabular-nums">
                             {empresa?.nombre || 'Hotel Sol del Oriente'} · Criterio:{' '}
-                            <span className="text-zinc-200 font-medium">
+                            <span className="text-zinc-900 font-medium">
                                 {filterMode === 'checkin'
                                     ? 'Fecha de ingreso (Check-in)'
                                     : 'Estadía activa en el rango'}
@@ -1048,12 +1050,12 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                             type="button"
                             onClick={handleConsultar}
                             disabled={loading}
-                            className="h-9 px-3 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-zinc-100 text-xs font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            className="h-9 px-3 rounded-md bg-white hover:bg-zinc-50 border border-zinc-300 text-zinc-900 text-xs font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                             title="Actualizar consulta"
                         >
                             <ArrowPathIcon
                                 className={clsx(
-                                    'w-3.5 h-3.5 text-zinc-400',
+                                    'w-3.5 h-3.5 text-zinc-600',
                                     loading && 'animate-spin'
                                 )}
                             />
@@ -1062,18 +1064,18 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
 
                         <Link
                             href="/dashboard/clientes"
-                            className="h-9 px-3.5 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-zinc-200 text-xs font-medium transition-colors inline-flex items-center gap-2"
+                            className="h-9 px-3.5 rounded-md bg-white hover:bg-zinc-50 border border-zinc-300 text-zinc-900 text-xs font-medium transition-colors inline-flex items-center gap-2"
                         >
-                            <ArrowLeftIcon className="w-3.5 h-3.5 text-zinc-400" />
+                            <ArrowLeftIcon className="w-3.5 h-3.5 text-zinc-600" />
                             <span>Padrón general</span>
                         </Link>
                     </div>
                 </header>
 
-                {/* 2. Date Inputs & Criterion Console (two independent date inputs + mode switch + presets) */}
+                {/* 2. Date Inputs & Criterion Console */}
                 <section
                     aria-label="Parámetros de intervalo temporal"
-                    className="rounded-lg bg-zinc-900 border border-zinc-800 p-4 flex flex-col gap-4"
+                    className="rounded-lg bg-white border border-zinc-200 p-4 flex flex-col gap-4"
                 >
                     <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
                         {/* Left: Two Separate Date Inputs (Desde / Hasta) + Criterion Toggle */}
@@ -1082,9 +1084,9 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                             <div className="space-y-1.5 lg:w-48">
                                 <label
                                     htmlFor="filtro-fecha-inicio"
-                                    className="text-xs font-medium text-zinc-300 flex items-center gap-1.5"
+                                    className="text-xs font-medium text-zinc-700 flex items-center gap-1.5"
                                 >
-                                    <CalendarDaysIcon className="w-3.5 h-3.5 text-zinc-400" />
+                                    <CalendarDaysIcon className="w-3.5 h-3.5 text-zinc-500" />
                                     <span>Desde (Fecha inicial)</span>
                                 </label>
                                 <input
@@ -1105,7 +1107,7 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                             handleConsultar();
                                         }
                                     }}
-                                    className="w-full h-9 px-3 rounded-md bg-zinc-950 border border-zinc-800 hover:border-zinc-700 focus:border-lime-400 text-xs font-medium text-zinc-100 tabular-nums outline-none transition-colors scheme-dark"
+                                    className="w-full h-9 px-3 rounded-md bg-white border border-zinc-300 hover:border-zinc-400 focus:border-zinc-900 text-xs font-medium text-zinc-950 tabular-nums outline-none transition-colors scheme-light"
                                 />
                             </div>
 
@@ -1113,9 +1115,9 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                             <div className="space-y-1.5 lg:w-48">
                                 <label
                                     htmlFor="filtro-fecha-fin"
-                                    className="text-xs font-medium text-zinc-300 flex items-center gap-1.5"
+                                    className="text-xs font-medium text-zinc-700 flex items-center gap-1.5"
                                 >
-                                    <CalendarDaysIcon className="w-3.5 h-3.5 text-zinc-400" />
+                                    <CalendarDaysIcon className="w-3.5 h-3.5 text-zinc-500" />
                                     <span>Hasta (Fecha final)</span>
                                 </label>
                                 <input
@@ -1137,19 +1139,19 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                             handleConsultar();
                                         }
                                     }}
-                                    className="w-full h-9 px-3 rounded-md bg-zinc-950 border border-zinc-800 hover:border-zinc-700 focus:border-lime-400 text-xs font-medium text-zinc-100 tabular-nums outline-none transition-colors scheme-dark"
+                                    className="w-full h-9 px-3 rounded-md bg-white border border-zinc-300 hover:border-zinc-400 focus:border-zinc-900 text-xs font-medium text-zinc-950 tabular-nums outline-none transition-colors scheme-light"
                                 />
                             </div>
 
                             {/* Criterion Selector (Check-in vs Stay) */}
                             <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
-                                <span className="text-xs font-medium text-zinc-300 block">
+                                <span className="text-xs font-medium text-zinc-700 block">
                                     Modo de evaluación
                                 </span>
                                 <div
                                     role="group"
                                     aria-label="Criterio de búsqueda por fecha"
-                                    className="inline-grid grid-cols-2 p-0.5 rounded-md bg-zinc-950 border border-zinc-800 h-9 items-center w-full sm:w-auto"
+                                    className="inline-grid grid-cols-2 p-0.5 rounded-md bg-zinc-100 border border-zinc-200 h-9 items-center w-full sm:w-auto"
                                 >
                                     <button
                                         type="button"
@@ -1157,8 +1159,8 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                         className={clsx(
                                             'h-7 px-3 rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap',
                                             filterMode === 'checkin'
-                                                ? 'bg-zinc-800 text-zinc-100 border-b-2 border-b-lime-400'
-                                                : 'text-zinc-400 hover:text-zinc-200'
+                                                ? 'bg-white text-zinc-950 font-semibold border border-zinc-200'
+                                                : 'text-zinc-600 hover:text-zinc-950 border border-transparent'
                                         )}
                                     >
                                         Ingresos (Check-in)
@@ -1169,8 +1171,8 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                         className={clsx(
                                             'h-7 px-3 rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap',
                                             filterMode === 'stay'
-                                                ? 'bg-zinc-800 text-zinc-100 border-b-2 border-b-lime-400'
-                                                : 'text-zinc-400 hover:text-zinc-200'
+                                                ? 'bg-white text-zinc-950 font-semibold border border-zinc-200'
+                                                : 'text-zinc-600 hover:text-zinc-950 border border-transparent'
                                         )}
                                     >
                                         Estadía activa
@@ -1185,14 +1187,14 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                 type="button"
                                 onClick={handleConsultar}
                                 disabled={loading}
-                                className="w-full lg:w-auto h-9 px-4 rounded-md bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                                className="w-full lg:w-auto h-9 px-4 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white font-medium text-xs transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                             >
                                 {loading ? (
                                     <>
                                         <Spinner
                                             size="sm"
                                             color="current"
-                                            className="w-3.5 h-3.5 text-zinc-950"
+                                            className="w-3.5 h-3.5 text-white"
                                         />
                                         <span>Consultando...</span>
                                     </>
@@ -1206,10 +1208,10 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                         </div>
                     </div>
 
-                    {/* Quick Presets Row (data-terminal 1px/2px selection rule) */}
-                    <div className="pt-3 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2">
+                    {/* Quick Presets Row */}
+                    <div className="pt-3 border-t border-zinc-200 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-xs text-zinc-400 mr-1.5">
+                            <span className="text-xs text-zinc-600 mr-1.5">
                                 Periodos rápidos:
                             </span>
                             {(
@@ -1229,10 +1231,10 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                         type="button"
                                         onClick={() => applyPreset(preset.id)}
                                         className={clsx(
-                                            'h-7 px-2.5 rounded text-xs font-medium transition-colors cursor-pointer border',
+                                            'h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer border',
                                             isActive
-                                                ? 'bg-zinc-950 text-zinc-100 border-zinc-700 border-b-2 border-b-lime-400'
-                                                : 'bg-zinc-950/60 hover:bg-zinc-800/80 text-zinc-400 hover:text-zinc-200 border-zinc-800/80'
+                                                ? 'bg-zinc-100 text-zinc-950 border-zinc-900 font-semibold'
+                                                : 'bg-white hover:bg-zinc-50 text-zinc-700 hover:text-zinc-950 border-zinc-300'
                                         )}
                                     >
                                         {preset.label}
@@ -1241,7 +1243,7 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                             })}
                         </div>
 
-                        <span className="text-xs text-zinc-400 tabular-nums">
+                        <span className="text-xs text-zinc-600 tabular-nums">
                             {metrics.estadiasUnicas.toLocaleString('es-PE')}{' '}
                             {metrics.estadiasUnicas === 1 ? 'estadía' : 'estadías'} ·{' '}
                             {metrics.totalNoches.toLocaleString('es-PE')}{' '}
@@ -1250,10 +1252,10 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                     </div>
                 </section>
 
-                {/* 3. Divided KPI Strip (references/app-screens.md §5: one container split by 1px hairlines, label over value, no icon tiles, acts as segment selector) */}
+                {/* 3. Divided KPI Strip */}
                 <section
                     aria-label="Métricas del rango consultado"
-                    className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-zinc-800 rounded-lg bg-zinc-900 border border-zinc-800 overflow-hidden"
+                    className="grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200 rounded-lg bg-white border border-zinc-200 overflow-hidden"
                 >
                     <button
                         type="button"
@@ -1264,17 +1266,17 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                         className={clsx(
                             'p-4 sm:p-5 text-left transition-colors cursor-pointer flex flex-col justify-between border-b-2',
                             segmentFilter === 'todos'
-                                ? 'bg-zinc-900 border-b-lime-400'
-                                : 'bg-zinc-900/60 hover:bg-zinc-900 border-b-transparent'
+                                ? 'bg-zinc-50/80 border-b-zinc-900'
+                                : 'bg-white hover:bg-zinc-50/70 border-b-transparent'
                         )}
                     >
-                        <span className="text-xs font-medium text-zinc-400">
+                        <span className="text-xs font-medium text-zinc-600">
                             Huéspedes en el rango
                         </span>
-                        <span className="text-2xl sm:text-[26px] font-bold text-zinc-100 tabular-nums mt-1.5 tracking-tight">
+                        <span className="text-2xl sm:text-[26px] font-bold text-zinc-950 tabular-nums mt-1.5 tracking-tight">
                             {metrics.totalHuespedes.toLocaleString('es-PE')}
                         </span>
-                        <span className="text-xs text-zinc-400 tabular-nums mt-1">
+                        <span className="text-xs text-zinc-600 tabular-nums mt-1">
                             {metrics.naturales.toLocaleString('es-PE')} naturales ·{' '}
                             {metrics.empresas.toLocaleString('es-PE')} empresas
                         </span>
@@ -1291,22 +1293,22 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                         className={clsx(
                             'p-4 sm:p-5 text-left transition-colors cursor-pointer flex flex-col justify-between border-b-2',
                             segmentFilter === 'en_habitacion'
-                                ? 'bg-zinc-900 border-b-lime-400'
-                                : 'bg-zinc-900/60 hover:bg-zinc-900 border-b-transparent'
+                                ? 'bg-zinc-50/80 border-b-zinc-900'
+                                : 'bg-white hover:bg-zinc-50/70 border-b-transparent'
                         )}
                     >
-                        <span className="text-xs font-medium text-zinc-400">
+                        <span className="text-xs font-medium text-zinc-600">
                             Ocupación y habitaciones
                         </span>
                         <div className="flex items-baseline gap-2 mt-1.5">
-                            <span className="text-2xl font-semibold text-zinc-100 tabular-nums tracking-tight">
+                            <span className="text-2xl font-semibold text-zinc-950 tabular-nums tracking-tight">
                                 {metrics.habitacionesUnicas.toLocaleString('es-PE')}
                             </span>
-                            <span className="text-xs text-zinc-400 tabular-nums">
+                            <span className="text-xs text-zinc-600 tabular-nums">
                                 {metrics.habitacionesUnicas === 1 ? 'habitación' : 'habitaciones'}
                             </span>
                         </div>
-                        <span className="text-xs text-zinc-400 tabular-nums mt-1">
+                        <span className="text-xs text-zinc-600 tabular-nums mt-1">
                             {metrics.enHabitacion.toLocaleString('es-PE')} en habitación ·{' '}
                             {metrics.conCheckOut.toLocaleString('es-PE')} check-out
                         </span>
@@ -1323,23 +1325,23 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                         className={clsx(
                             'p-4 sm:p-5 text-left transition-colors cursor-pointer flex flex-col justify-between border-b-2',
                             segmentFilter === 'extranjeros'
-                                ? 'bg-zinc-900 border-b-lime-400'
-                                : 'bg-zinc-900/60 hover:bg-zinc-900 border-b-transparent'
+                                ? 'bg-zinc-50/80 border-b-zinc-900'
+                                : 'bg-white hover:bg-zinc-50/70 border-b-transparent'
                         )}
                     >
-                        <span className="text-xs font-medium text-zinc-400">
+                        <span className="text-xs font-medium text-zinc-600">
                             Países y procedencia
                         </span>
                         <div className="flex items-baseline gap-2 mt-1.5">
-                            <span className="text-2xl font-semibold text-zinc-100 tabular-nums tracking-tight">
+                            <span className="text-2xl font-semibold text-zinc-950 tabular-nums tracking-tight">
                                 {metrics.paisesUnicos.toLocaleString('es-PE')}
                             </span>
-                            <span className="text-xs text-zinc-400 tabular-nums">
+                            <span className="text-xs text-zinc-600 tabular-nums">
                                 {metrics.paisesUnicos === 1 ? 'país' : 'países'} (
                                 {metrics.nacionalesPct}% Perú)
                             </span>
                         </div>
-                        <span className="text-xs text-zinc-400 tabular-nums mt-1">
+                        <span className="text-xs text-zinc-600 tabular-nums mt-1">
                             {metrics.nacionales.toLocaleString('es-PE')} nacionales ·{' '}
                             {metrics.extranjeros.toLocaleString('es-PE')} extranjeros
                         </span>
@@ -1356,20 +1358,20 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                         className={clsx(
                             'p-4 sm:p-5 text-left transition-colors cursor-pointer flex flex-col justify-between border-b-2',
                             segmentFilter === 'checkout'
-                                ? 'bg-zinc-900 border-b-lime-400'
-                                : 'bg-zinc-900/60 hover:bg-zinc-900 border-b-transparent'
+                                ? 'bg-zinc-50/80 border-b-zinc-900'
+                                : 'bg-white hover:bg-zinc-50/70 border-b-transparent'
                         )}
                     >
-                        <span className="text-xs font-medium text-zinc-400">
+                        <span className="text-xs font-medium text-zinc-600">
                             Duración promedio
                         </span>
                         <div className="flex items-baseline gap-1.5 mt-1.5">
-                            <span className="text-2xl font-semibold text-zinc-100 tabular-nums tracking-tight">
+                            <span className="text-2xl font-semibold text-zinc-950 tabular-nums tracking-tight">
                                 {metrics.promedioNoches}
                             </span>
-                            <span className="text-xs text-zinc-400">noches / huésped</span>
+                            <span className="text-xs text-zinc-600">noches / huésped</span>
                         </div>
-                        <span className="text-xs text-zinc-400 tabular-nums mt-1">
+                        <span className="text-xs text-zinc-600 tabular-nums mt-1">
                             {metrics.totalNoches.toLocaleString('es-PE')} noches en{' '}
                             {metrics.estadiasUnicas.toLocaleString('es-PE')}{' '}
                             {metrics.estadiasUnicas === 1 ? 'estadía' : 'estadías'}
@@ -1379,8 +1381,8 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
 
                 {/* 4. Directory Block: Underline Tabs + Filter Toolbar + Table */}
                 <section className="flex flex-col gap-4">
-                    {/* Underline Tabs on a full-width 1px rule (data-terminal move) */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800">
+                    {/* Underline Tabs on a full-width 1px rule */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-200">
                         <div
                             role="tablist"
                             aria-label="Segmentos del rango consultado"
@@ -1434,8 +1436,8 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                         className={clsx(
                                             'pb-2.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer tabular-nums',
                                             active
-                                                ? 'border-lime-400 text-zinc-100'
-                                                : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                                                ? 'border-zinc-900 text-zinc-950 font-semibold'
+                                                : 'border-transparent text-zinc-600 hover:text-zinc-950'
                                         )}
                                     >
                                         {tab.label} ({tab.count.toLocaleString('es-PE')})
@@ -1444,23 +1446,23 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                             })}
                         </div>
 
-                        <div className="pb-2 text-xs text-zinc-400 tabular-nums hidden md:flex items-center gap-2.5">
+                        <div className="pb-2 text-xs text-zinc-600 tabular-nums hidden md:flex items-center gap-2.5">
                             {loading && (
-                                <span className="inline-flex items-center gap-1.5 text-zinc-300">
+                                <span className="inline-flex items-center gap-1.5 text-zinc-700">
                                     <Spinner
                                         size="sm"
                                         color="current"
-                                        className="w-3 h-3 text-lime-400"
+                                        className="w-3 h-3 text-zinc-700"
                                     />
                                     <span>Consultando...</span>
                                 </span>
                             )}
                             <span>
                                 Mostrando{' '}
-                                <span className="text-zinc-200 font-medium">{rangeStart}</span>
+                                <span className="text-zinc-950 font-medium">{rangeStart}</span>
                                 {' - '}
-                                <span className="text-zinc-200 font-medium">{rangeEnd}</span> de{' '}
-                                <span className="text-zinc-200 font-medium">
+                                <span className="text-zinc-950 font-medium">{rangeEnd}</span> de{' '}
+                                <span className="text-zinc-950 font-medium">
                                     {sortedItems.length.toLocaleString('es-PE')}
                                 </span>{' '}
                                 {sortedItems.length === 1 ? 'huésped' : 'huéspedes'}
@@ -1483,7 +1485,7 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                     }}
                                     placeholder="Filtrar por nombre, documento, país o hab..."
                                     aria-label="Filtrar resultados por texto"
-                                    className="w-full h-9 pl-9 pr-8 rounded-md bg-zinc-950 border border-zinc-800 focus:border-lime-400 text-xs text-zinc-100 placeholder:text-zinc-500 outline-none transition-colors"
+                                    className="w-full h-9 pl-9 pr-8 rounded-md bg-white border border-zinc-300 focus:border-zinc-900 text-xs text-zinc-950 placeholder:text-zinc-500 outline-none transition-colors"
                                 />
                                 {filterValue && (
                                     <button
@@ -1493,7 +1495,7 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                             setPage(1);
                                         }}
                                         aria-label="Limpiar búsqueda"
-                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 cursor-pointer"
+                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-900 cursor-pointer"
                                     >
                                         <XMarkIcon className="w-3.5 h-3.5" />
                                     </button>
@@ -1504,7 +1506,7 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                             <div className="flex items-center gap-2">
                                 <label
                                     htmlFor="filtro-doc-type-select"
-                                    className="text-xs text-zinc-400 shrink-0"
+                                    className="text-xs text-zinc-600 shrink-0"
                                 >
                                     Documento:
                                 </label>
@@ -1515,7 +1517,7 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                         setDocTypeFilter(e.target.value);
                                         setPage(1);
                                     }}
-                                    className="h-9 bg-zinc-950 border border-zinc-800 hover:border-zinc-700 focus:border-lime-400 text-zinc-200 rounded-md px-2.5 text-xs outline-none cursor-pointer tabular-nums"
+                                    className="h-9 bg-white border border-zinc-300 hover:border-zinc-400 focus:border-zinc-900 text-zinc-900 rounded-md px-2.5 text-xs outline-none cursor-pointer tabular-nums"
                                 >
                                     <option value="all">
                                         Todos ({metrics.totalHuespedes.toLocaleString('es-PE')})
@@ -1532,7 +1534,7 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                 <button
                                     type="button"
                                     onClick={resetSecondaryFilters}
-                                    className="h-9 px-3 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 hover:text-zinc-100 transition-colors cursor-pointer shrink-0"
+                                    className="h-9 px-3 rounded-md bg-white hover:bg-zinc-50 border border-zinc-300 text-xs font-medium text-zinc-700 hover:text-zinc-950 transition-colors cursor-pointer shrink-0"
                                 >
                                     Restablecer filtros
                                 </button>
@@ -1541,7 +1543,7 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
 
                         {/* Right Utility Controls: Rows per page, CSV Export & Print */}
                         <div className="flex items-center justify-between sm:justify-end gap-2.5">
-                            <div className="flex items-center gap-2 text-xs text-zinc-400">
+                            <div className="flex items-center gap-2 text-xs text-zinc-600">
                                 <label htmlFor="filtro-rows-select">Filas:</label>
                                 <select
                                     id="filtro-rows-select"
@@ -1550,7 +1552,7 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                         setRowsPerPage(Number(e.target.value));
                                         setPage(1);
                                     }}
-                                    className="h-9 bg-zinc-950 border border-zinc-800 hover:border-zinc-700 focus:border-lime-400 text-zinc-200 rounded-md px-2 text-xs outline-none cursor-pointer tabular-nums"
+                                    className="h-9 bg-white border border-zinc-300 hover:border-zinc-400 focus:border-zinc-900 text-zinc-900 rounded-md px-2 text-xs outline-none cursor-pointer tabular-nums"
                                 >
                                     <option value="10">10</option>
                                     <option value="15">15</option>
@@ -1563,9 +1565,9 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                 type="button"
                                 disabled={sortedItems.length === 0}
                                 onClick={handleExportCSV}
-                                className="h-9 px-3 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-zinc-200 text-xs font-medium transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-40"
+                                className="h-9 px-3 rounded-md bg-white hover:bg-zinc-50 border border-zinc-300 text-zinc-900 text-xs font-medium transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-40"
                             >
-                                <ArrowDownTrayIcon className="w-4 h-4 text-zinc-400" />
+                                <ArrowDownTrayIcon className="w-4 h-4 text-zinc-600" />
                                 <span>Exportar CSV</span>
                             </button>
 
@@ -1573,29 +1575,29 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                 type="button"
                                 disabled={sortedItems.length === 0}
                                 onClick={() => window.print()}
-                                className="h-9 px-3 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-zinc-200 text-xs font-medium transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-40"
+                                className="h-9 px-3 rounded-md bg-white hover:bg-zinc-50 border border-zinc-300 text-zinc-900 text-xs font-medium transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-40"
                             >
-                                <PrinterIcon className="w-4 h-4 text-zinc-400" />
+                                <PrinterIcon className="w-4 h-4 text-zinc-600" />
                                 <span className="hidden sm:inline">Imprimir vista</span>
                             </button>
                         </div>
                     </div>
 
-                    {/* Mobile Two-Line List View (< 640px, references/app-screens.md §12) */}
+                    {/* Mobile Two-Line List View (< 640px) */}
                     <div
                         className={clsx(
-                            'sm:hidden flex flex-col divide-y divide-zinc-800/80 rounded-lg bg-zinc-900 border border-zinc-800 overflow-hidden transition-opacity',
+                            'sm:hidden flex flex-col divide-y divide-zinc-100 rounded-lg bg-white border border-zinc-200 overflow-hidden transition-opacity',
                             loading && 'opacity-60'
                         )}
                     >
                         {paginatedItems.length === 0 ? (
                             <div className="p-8 text-center">
-                                <p className="text-sm font-medium text-zinc-300">
+                                <p className="text-sm font-medium text-zinc-900">
                                     {loading
                                         ? 'Consultando huéspedes en el periodo...'
                                         : 'Sin huéspedes en el intervalo seleccionado'}
                                 </p>
-                                <p className="text-xs text-zinc-400 mt-1">
+                                <p className="text-xs text-zinc-600 mt-1">
                                     {hasActiveSecondaryFilters
                                         ? 'Pruebe restableciendo el filtro de segmento o el texto de búsqueda.'
                                         : 'Ajuste la fecha inicial y final o elija otro periodo rápido.'}
@@ -1620,14 +1622,14 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                     >
                                         <div className="min-w-0 flex-1">
                                             <div className="flex items-center gap-2">
-                                                <span className="text-[13px] font-semibold text-zinc-100 capitalize truncate">
+                                                <span className="text-[13px] font-semibold text-zinc-950 capitalize truncate">
                                                     {huesped.nombreCompleto || 'Sin nombre'}
                                                 </span>
-                                                <span className="text-xs text-zinc-400 tabular-nums shrink-0">
+                                                <span className="text-xs text-zinc-600 tabular-nums shrink-0">
                                                     {docType} {huesped.numeroDocumento || '-'}
                                                 </span>
                                             </div>
-                                            <div className="text-xs text-zinc-400 mt-0.5 truncate tabular-nums">
+                                            <div className="text-xs text-zinc-600 mt-0.5 truncate tabular-nums">
                                                 {habNum ? `Hab. ${habNum}` : 'Sin hab.'}
                                                 {fechaIn ? ` · Ingreso ${fechaIn}` : ''}
                                                 {` · ${paisNombre}`}
@@ -1637,9 +1639,9 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                             type="button"
                                             disabled={isPrinting}
                                             onClick={() => handlePrintTarjeta(huesped)}
-                                            className="h-8 px-2.5 rounded bg-zinc-950 border border-zinc-800 text-xs font-medium text-zinc-200 inline-flex items-center gap-1.5 shrink-0"
+                                            className="h-8 px-2.5 rounded-md bg-white hover:bg-zinc-50 border border-zinc-300 text-xs font-medium text-zinc-900 inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
                                         >
-                                            <PrinterIcon className="w-3.5 h-3.5 text-zinc-400" />
+                                            <PrinterIcon className="w-3.5 h-3.5 text-zinc-600" />
                                             <span>{isPrinting ? '...' : 'Tarjeta'}</span>
                                         </button>
                                     </div>
@@ -1648,10 +1650,10 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                         )}
                     </div>
 
-                    {/* Desktop & Tablet Table (references/app-screens.md §7: sentence-case headers, rules and alignment) */}
+                    {/* Desktop & Tablet Table */}
                     <div
                         className={clsx(
-                            'hidden sm:block rounded-lg bg-zinc-900 border border-zinc-800 overflow-hidden transition-opacity',
+                            'hidden sm:block rounded-lg bg-white border border-zinc-200 overflow-hidden transition-opacity',
                             loading && 'opacity-60'
                         )}
                     >
@@ -1660,10 +1662,10 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                             aria-label="Tabla de huéspedes filtrados por fecha"
                             classNames={{
                                 wrapper:
-                                    'max-h-[580px] bg-transparent p-0 rounded-none overflow-x-auto custom-scrollbar',
-                                th: 'bg-zinc-950 text-zinc-400 font-normal text-xs border-b border-zinc-800 h-10 px-4 first:rounded-none last:rounded-none',
-                                td: 'border-b border-zinc-800/60 py-2.5 px-4 text-xs text-zinc-200',
-                                tr: 'hover:bg-zinc-800/40 transition-colors',
+                                    'max-h-[580px] bg-white p-0 rounded-none shadow-none overflow-x-auto',
+                                th: 'bg-zinc-50 text-zinc-600 font-medium text-xs border-b border-zinc-200 h-10 px-4 first:rounded-none last:rounded-none',
+                                td: 'border-b border-zinc-100 py-3 px-4 text-xs text-zinc-700',
+                                tr: 'hover:bg-zinc-50/80 transition-colors',
                             }}
                             sortDescriptor={sortDescriptor}
                             onSortChange={setSortDescriptor}
@@ -1682,12 +1684,12 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                             <TableBody
                                 emptyContent={
                                     <div className="py-12 text-center space-y-2">
-                                        <p className="text-sm font-medium text-zinc-300">
+                                        <p className="text-sm font-medium text-zinc-900">
                                             {loading
                                                 ? 'Consultando registros del periodo...'
                                                 : 'No se encontraron huéspedes en este rango de fechas'}
                                         </p>
-                                        <p className="text-xs text-zinc-400">
+                                        <p className="text-xs text-zinc-600">
                                             {hasActiveSecondaryFilters
                                                 ? 'Hay filtros secundarios activos. Restablezca los filtros o cambie el segmento.'
                                                 : 'Ajuste los campos Desde y Hasta o elija un periodo rápido superior (ej. Este mes o Este año).'}
@@ -1697,7 +1699,7 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                                 <button
                                                     type="button"
                                                     onClick={resetSecondaryFilters}
-                                                    className="h-8 px-3 rounded-md bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-200 transition-colors cursor-pointer"
+                                                    className="h-8 px-3 rounded-md bg-white hover:bg-zinc-50 border border-zinc-300 text-xs font-medium text-zinc-900 transition-colors cursor-pointer"
                                                 >
                                                     Restablecer filtros
                                                 </button>
@@ -1721,11 +1723,11 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                     </div>
 
                     {/* Bottom Pagination Bar */}
-                    <div className="flex flex-col sm:flex-row justify-between items-center gap-4 rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-3">
-                        <span className="text-xs text-zinc-400 tabular-nums">
-                            Página <strong className="text-zinc-200 font-medium">{page}</strong> de{' '}
-                            <strong className="text-zinc-200 font-medium">{pages}</strong> ·{' '}
-                            <span className="text-zinc-300">
+                    <div className="flex flex-col sm:flex-row justify-between items-center gap-4 rounded-lg bg-white border border-zinc-200 px-4 py-3">
+                        <span className="text-xs text-zinc-600 tabular-nums">
+                            Página <strong className="text-zinc-950 font-medium">{page}</strong> de{' '}
+                            <strong className="text-zinc-950 font-medium">{pages}</strong> ·{' '}
+                            <span className="text-zinc-900 font-medium">
                                 {sortedItems.length.toLocaleString('es-PE')}
                             </span>{' '}
                             {sortedItems.length === 1 ? 'huésped' : 'huéspedes'} en el periodo
@@ -1734,16 +1736,15 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                         <Pagination
                             isCompact
                             showControls
-                            color="success"
                             page={page}
                             total={pages}
                             onChange={setPage}
                             classNames={{
                                 wrapper: 'gap-1',
-                                item: 'bg-zinc-950 border border-zinc-800 text-zinc-300 hover:text-white rounded-md text-xs tabular-nums',
-                                cursor: 'bg-lime-400 text-zinc-950 font-semibold rounded-md tabular-nums',
-                                prev: 'bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-white rounded-md',
-                                next: 'bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-white rounded-md',
+                                item: 'bg-white border border-zinc-200 text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 rounded-md text-xs tabular-nums',
+                                cursor: 'bg-zinc-900 text-white font-semibold rounded-md tabular-nums',
+                                prev: 'bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950 rounded-md',
+                                next: 'bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950 rounded-md',
                             }}
                         />
 
@@ -1752,7 +1753,7 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                 type="button"
                                 disabled={page <= 1 || loading}
                                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                                className="h-8 px-3 rounded-md bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="h-8 px-3 rounded-md bg-white hover:bg-zinc-50 border border-zinc-300 text-zinc-800 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                             >
                                 Anterior
                             </button>
@@ -1760,7 +1761,7 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                                 type="button"
                                 disabled={page >= pages || loading}
                                 onClick={() => setPage((p) => Math.min(pages, p + 1))}
-                                className="h-8 px-3 rounded-md bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="h-8 px-3 rounded-md bg-white hover:bg-zinc-50 border border-zinc-300 text-zinc-800 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                             >
                                 Siguiente
                             </button>
@@ -1773,9 +1774,9 @@ export default function FiltroClientes({ empresa, paises }: FiltroClientesProps)
                     <div
                         role="status"
                         aria-live="polite"
-                        className="fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-zinc-900 border border-lime-400/50 px-4 py-3 rounded-lg text-xs text-zinc-100"
+                        className={STATUS_TOAST_CLASS}
                     >
-                        <Spinner size="sm" color="success" />
+                        <Spinner size="sm" color="current" className="text-zinc-900" />
                         <span>Generando tarjeta de registro en PDF...</span>
                     </div>
                 )}

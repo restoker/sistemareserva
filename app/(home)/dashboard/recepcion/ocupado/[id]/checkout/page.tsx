@@ -62,7 +62,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
     // console.log(recojo);
 
     return (
-        <Dashboard>
+        <Dashboard theme="light">
             <TablePreorder
                 habitacion={habitacion!}
                 extrasHabitacion={extrasHabitacion || []}

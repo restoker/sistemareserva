@@ -1,19 +1,23 @@
 'use client';
 
+import Link from "next/link";
 import TablaProducto from "./TablaProducto";
 import TablaHabitacion from "./TablaHabitacion";
-import { AdelantoRoom, Adicional, Habitacion, Hospedaje, Recojo, TipoComprobante, TipoDocumento, TipoPago } from "@/interfaces";
+import ModalCheckoutPayment from "./ModalCheckoutPayment";
+import {
+    AdelantoRoom,
+    Adicional,
+    Habitacion,
+    Hospedaje,
+    Recojo,
+    TipoComprobante,
+    TipoDocumento,
+    TipoPago,
+} from "@/interfaces";
 import { usePreOrderStore } from "@/store/preOrderStore";
 import { useEffect, useState } from "react";
 import formatPrice from "@/lib/format-price";
-import { Chip } from "@heroui/react";
-import {
-    ReceiptPercentIcon,
-    BanknotesIcon,
-    CalculatorIcon,
-    ScaleIcon,
-    SparklesIcon,
-} from "@heroicons/react/24/outline";
+import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 
 export interface DataNormalizada {
     id: number;
@@ -46,7 +50,6 @@ const TablePreorder = ({
     estadia,
     tiposDePago,
     tiposDocumento,
-    adelantos,
     tipoComprobante,
     recojo,
 }: TableProOrderProps) => {
@@ -66,11 +69,10 @@ const TablePreorder = ({
     useEffect(() => {
         const total = extrasHabitacion.reduce((acc, data) => acc + data.total!, 0);
         setGoblaTotal(() => total + estadia.pago);
-    }, [extrasHabitacion]);
+    }, [extrasHabitacion, estadia.pago]);
 
     const calculateExtraFee = (fechaSalida: Date): number => {
         const horaSalida = fechaSalida.getHours();
-        // console.log(hour);
         const actuallTime = new Date().getHours();
         if (horaSalida > actuallTime) {
             return 0;
@@ -144,111 +146,113 @@ const TablePreorder = ({
         setInitalDataRoom(habitacionNormalizada);
     }, []);
 
-    const saldoPendiente = goblaTotal - (estadia.adelanto || 0);
+    const adelantoTotal = Number(estadia.adelanto || 0);
+    const saldoPendiente = goblaTotal - adelantoTotal;
 
     return (
-        <div className="flex flex-col gap-8 max-w-7xl mx-auto w-full pb-16">
-            {/* Header Section */}
-            <div className="relative bg-zinc-900/90 border border-zinc-800 p-6 md:p-8 rounded-3xl shadow-2xl backdrop-blur-xl overflow-hidden">
-                <div className="absolute -top-24 -right-24 w-72 h-72 bg-lime-500/10 rounded-full blur-3xl pointer-events-none" />
-                <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="flex flex-col gap-6 max-w-7xl mx-auto w-full pb-12">
+            <ModalCheckoutPayment
+                tiposDePago={tiposDePago}
+                tiposDocumento={tiposDocumento}
+                idRoom={habitacion.id}
+                tipoComprobante={tipoComprobante}
+            />
 
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div className="flex flex-col gap-2">
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-lime-500/10 border border-lime-500/20 text-lime-400 flex items-center justify-center">
-                                <ReceiptPercentIcon className="w-5 h-5" />
-                            </div>
-                            <div>
-                                <span className="text-xs font-semibold text-lime-400 uppercase tracking-widest">
-                                    Resumen de Cuenta & Checkout
+            {/* Header Section */}
+            <header className="flex flex-col gap-4">
+                <div>
+                    <Link
+                        href={`/dashboard/recepcion/ocupado/${habitacion.id}`}
+                        className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600 hover:text-zinc-950 transition-colors"
+                    >
+                        <ArrowLeftIcon className="size-4" />
+                        <span>Volver a habitación N° {habitacion.numero}</span>
+                    </Link>
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-zinc-200">
+                    <div className="flex flex-col gap-1">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
+                                Pre-cuenta habitación N° {habitacion.numero}
+                            </h1>
+                            {habitacion.tipoHabitacion?.nombre && (
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-zinc-100 text-zinc-800 border border-zinc-200">
+                                    {habitacion.tipoHabitacion.nombre}
                                 </span>
-                                <h1 className="text-2xl md:text-3xl font-extrabold bg-linear-to-r from-lime-300 via-emerald-200 to-teal-300 bg-clip-text text-transparent">
-                                    Pre-Cuenta Habitación N° {habitacion.numero}
-                                </h1>
-                            </div>
+                            )}
                         </div>
-                        <p className="text-xs md:text-sm text-zinc-400 font-normal">
-                            Verifique los cargos acumulados, adelantos abonados y cancele el saldo neto pendiente para realizar el Checkout.
+                        <p className="text-sm text-zinc-600">
+                            Verifique los cargos acumulados, adelantos abonados y liquide el saldo neto pendiente para completar el checkout.
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-3 shrink-0">
-                        <Chip
-                            color="success"
-                            variant="shadow"
-                            className="bg-lime-500 text-zinc-950 font-bold px-3 py-1 shadow-lg shadow-lime-500/20"
-                        >
-                            Habitación {habitacion.numero}
-                        </Chip>
-                    </div>
+                    <span
+                        className={`inline-flex items-center self-start sm:self-auto px-3 py-1 rounded-full text-xs font-medium border ${
+                            saldoPendiente <= 0
+                                ? 'bg-emerald-50 text-emerald-950 border-emerald-200'
+                                : 'bg-amber-50 text-amber-900 border-amber-200'
+                        }`}
+                    >
+                        {saldoPendiente <= 0 ? 'Saldo cubierto' : 'Pendiente de liquidación'}
+                    </span>
+                </div>
+            </header>
+
+            {/* Divided Financial Summary Strip */}
+            <section
+                aria-label="Resumen financiero de pre-cuenta"
+                className="rounded-lg border border-zinc-200 bg-white overflow-hidden grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-zinc-200"
+            >
+                <div className="p-5 flex flex-col justify-between gap-1">
+                    <span className="text-xs font-medium text-zinc-600">
+                        Deuda generada
+                    </span>
+                    <span className="text-2xl font-semibold text-zinc-950 tabular-nums tracking-tight mt-1">
+                        {formatPrice(goblaTotal)}
+                    </span>
+                    <span className="text-xs text-zinc-600">
+                        Hospedaje y adicionales
+                    </span>
                 </div>
 
-                {/* Financial Summary Metric Pillars */}
-                <div className="relative z-10 mt-6 pt-6 border-t border-zinc-800/80 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    {/* Deuda Generada */}
-                    <div className="bg-zinc-950/80 border border-zinc-800 p-4 rounded-2xl flex flex-col gap-1 shadow-md">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold text-zinc-400 flex items-center gap-1.5">
-                                <CalculatorIcon className="w-4 h-4 text-zinc-500" />
-                                Deuda Generada
-                            </span>
-                            <span className="w-2 h-2 rounded-full bg-zinc-400" />
-                        </div>
-                        <span className="text-2xl font-black text-zinc-100 font-mono mt-1">
-                            {formatPrice(goblaTotal)}
-                        </span>
-                        <span className="text-[11px] text-zinc-500">Hospedaje + Adicionales</span>
-                    </div>
-
-                    {/* Adelantos Registrados */}
-                    <div className="bg-zinc-950/80 border border-zinc-800 p-4 rounded-2xl flex flex-col gap-1 shadow-md">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold text-rose-400 flex items-center gap-1.5">
-                                <BanknotesIcon className="w-4 h-4 text-rose-400" />
-                                Adelantos Abonados
-                            </span>
-                            <span className="w-2 h-2 rounded-full bg-rose-400" />
-                        </div>
-                        <span className="text-2xl font-black text-rose-400 font-mono mt-1">
-                            -{formatPrice(estadia.adelanto || 0)}
-                        </span>
-                        <span className="text-[11px] text-zinc-500">Pagos parciales a cuenta</span>
-                    </div>
-
-                    {/* Saldo Neto a Pagar */}
-                    <div className="bg-emerald-500/10 border border-emerald-500/30 p-4 rounded-2xl flex flex-col gap-1 shadow-lg relative overflow-hidden">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5 uppercase tracking-wider">
-                                <ScaleIcon className="w-4 h-4 text-emerald-400" />
-                                Saldo Neto Pendiente
-                            </span>
-                            <SparklesIcon className="w-4 h-4 text-emerald-400 animate-pulse" />
-                        </div>
-                        <span className="text-2xl font-black text-emerald-300 font-mono mt-1">
-                            {formatPrice(saldoPendiente)}
-                        </span>
-                        <span className="text-[11px] text-emerald-400/80 font-medium">Monto final requerido para Checkout</span>
-                    </div>
+                <div className="p-5 flex flex-col justify-between gap-1">
+                    <span className="text-xs font-medium text-zinc-600">
+                        Adelantos abonados
+                    </span>
+                    <span
+                        className={`text-2xl font-semibold tabular-nums tracking-tight mt-1 ${
+                            adelantoTotal > 0 ? 'text-emerald-800' : 'text-zinc-950'
+                        }`}
+                    >
+                        {adelantoTotal > 0 ? `-${formatPrice(adelantoTotal)}` : formatPrice(0)}
+                    </span>
+                    <span className="text-xs text-zinc-600">
+                        Pagos parciales aplicados a cuenta
+                    </span>
                 </div>
-            </div>
+
+                <div className="p-5 bg-zinc-50/70 flex flex-col justify-between gap-1">
+                    <span className="text-xs font-medium text-zinc-700">
+                        Saldo neto pendiente
+                    </span>
+                    <span
+                        className={`text-2xl sm:text-3xl font-bold tabular-nums tracking-tight mt-0.5 ${
+                            saldoPendiente > 0 ? 'text-zinc-950' : 'text-emerald-800'
+                        }`}
+                    >
+                        {formatPrice(saldoPendiente)}
+                    </span>
+                    <span className="text-xs text-zinc-600">
+                        Monto final requerido para checkout
+                    </span>
+                </div>
+            </section>
 
             {/* Tables Container */}
             <div className="flex flex-col gap-6">
-                <TablaHabitacion
-                    saldoPendiente={saldoPendiente}
-                    estadia={estadia}
-                    tipoComprobante={tipoComprobante}
-                    idRoom={habitacion.id}
-                    tiposDePago={tiposDePago}
-                    tiposDocumento={tiposDocumento}
-                />
-                <TablaProducto
-                    tipoComprobante={tipoComprobante}
-                    idRoom={habitacion.id}
-                    tiposDePago={tiposDePago}
-                    tiposDocumento={tiposDocumento}
-                />
+                <TablaHabitacion estadia={estadia} />
+                <TablaProducto />
             </div>
         </div>
     );

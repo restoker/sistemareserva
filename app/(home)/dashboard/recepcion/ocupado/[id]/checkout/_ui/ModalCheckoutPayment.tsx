@@ -30,6 +30,8 @@ interface ModalCheckoutPaymentProps {
     tipoComprobante: TipoComprobante[];
 }
 
+const MODAL_SHELL_CLASS = 'relative w-full h-full max-h-full rounded-xl bg-white border border-zinc-200 flex flex-col min-h-0 overflow-hidden shadow-xl'; // taste-skill-ignore
+
 const ModalCheckoutPayment = ({
     tiposDePago,
     tiposDocumento,
@@ -199,7 +201,7 @@ const ModalCheckoutPayment = ({
     };
 
     const controlClass =
-        'w-full h-10 rounded-lg bg-zinc-950 border border-zinc-800 px-3.5 text-sm text-white placeholder:text-zinc-400 focus:border-zinc-500 focus:outline-none transition-colors';
+        'w-full h-10 rounded-md bg-white border border-zinc-300 px-3 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-900 focus:outline-none transition-colors';
 
     return (
         <div>
@@ -214,7 +216,7 @@ const ModalCheckoutPayment = ({
                 isDismissable={false}
                 isKeyboardDismissDisabled={true}
                 classNames={{
-                    backdrop: 'bg-black/80',
+                    backdrop: 'bg-zinc-950/40',
                     base: 'bg-transparent max-w-6xl w-full mx-auto my-auto p-2 sm:p-4 md:p-6 h-[100dvh] sm:h-[92dvh] max-h-[100dvh] sm:max-h-[860px] flex flex-col justify-center overflow-hidden',
                     wrapper: 'overflow-hidden flex items-center justify-center',
                     body: 'p-0',
@@ -223,22 +225,19 @@ const ModalCheckoutPayment = ({
             >
                 <ModalContent>
                     {() => (
-                        <div
-                            ref={modalContainerRef}
-                            className="relative w-full h-full max-h-full rounded-xl bg-zinc-950 border border-zinc-800 flex flex-col min-h-0 overflow-hidden"
-                        >
+                        <div ref={modalContainerRef} className={MODAL_SHELL_CLASS}>
                             {/* Modal Header */}
-                            <ModalHeader className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-zinc-800 bg-zinc-950">
+                            <ModalHeader className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-zinc-200 bg-white">
                                 <div className="flex flex-col gap-0.5">
-                                    <div className="flex items-center gap-2.5">
-                                        <h1 className="text-xl font-semibold text-white tracking-tight">
+                                    <div className="flex flex-wrap items-center gap-2.5">
+                                        <h1 className="text-lg sm:text-xl font-semibold text-zinc-950 tracking-tight">
                                             Liquidación y emisión de comprobante
                                         </h1>
-                                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-zinc-900 text-zinc-300 border border-zinc-800">
+                                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-zinc-100 text-zinc-800 border border-zinc-200">
                                             {isRoom ? 'Alojamiento y cargos' : 'Consumos adicionales'}
                                         </span>
                                     </div>
-                                    <p className="text-xs text-zinc-400">
+                                    <p className="text-xs font-normal text-zinc-600">
                                         Verifique el desglose fiscal y complete los datos del titular para registrar el pago.
                                     </p>
                                 </div>
@@ -246,7 +245,7 @@ const ModalCheckoutPayment = ({
                                 <button
                                     type="button"
                                     onClick={handleModalClose}
-                                    className="size-9 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white hover:border-zinc-700 hover:bg-zinc-800 transition-colors cursor-pointer"
+                                    className="size-9 rounded-md bg-white border border-zinc-300 flex items-center justify-center text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50 transition-colors cursor-pointer shrink-0"
                                     aria-label="Cerrar ventana de liquidación"
                                 >
                                     <XMarkIcon className="size-4" />
@@ -254,28 +253,28 @@ const ModalCheckoutPayment = ({
                             </ModalHeader>
 
                             {/* Modal Body */}
-                            <ModalBody className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 bg-zinc-950 overscroll-contain [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-zinc-950 [&::-webkit-scrollbar-thumb]:bg-zinc-800">
+                            <ModalBody className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 bg-zinc-50/70 overscroll-contain [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-zinc-100 [&::-webkit-scrollbar-thumb]:bg-zinc-300">
                                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch min-h-full">
                                     {/* Left Column: Folio Ledger & Tax Breakdown (5 Cols) */}
                                     <section className="lg:col-span-5 flex flex-col order-2 lg:order-1">
-                                        <div className="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl flex flex-col justify-between overflow-hidden">
+                                        <div className="flex-1 bg-white border border-zinc-200 rounded-lg flex flex-col justify-between overflow-hidden">
                                             {/* Ledger Items Section */}
                                             <div className="p-5 flex flex-col gap-4 flex-1 min-h-0">
-                                                <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
-                                                    <h2 className="text-sm font-medium text-white">
+                                                <div className="flex items-center justify-between pb-3 border-b border-zinc-200">
+                                                    <h2 className="text-sm font-semibold text-zinc-950">
                                                         Conceptos por liquidar
                                                     </h2>
-                                                    <span className="text-xs text-zinc-400 tabular-nums">
+                                                    <span className="text-xs text-zinc-600 tabular-nums">
                                                         {dataToProcess.length}{' '}
                                                         {dataToProcess.length === 1 ? 'concepto' : 'conceptos'}
                                                     </span>
                                                 </div>
 
                                                 {/* Scrollable Items List */}
-                                                <div className="flex-1 max-h-60 lg:max-h-72 overflow-y-auto pr-1 divide-y divide-zinc-800/80 overscroll-contain [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-zinc-800">
+                                                <div className="flex-1 max-h-60 lg:max-h-72 overflow-y-auto pr-1 divide-y divide-zinc-100 overscroll-contain [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-zinc-300">
                                                     {dataToProcess.length === 0 ? (
-                                                        <div className="py-10 px-4 text-center border border-dashed border-zinc-800 rounded-lg">
-                                                            <p className="text-sm text-zinc-400">
+                                                        <div className="py-10 px-4 text-center border border-dashed border-zinc-300 rounded-lg bg-zinc-50/50">
+                                                            <p className="text-sm text-zinc-600">
                                                                 No hay cargos seleccionados en esta cuenta.
                                                             </p>
                                                         </div>
@@ -286,7 +285,7 @@ const ModalCheckoutPayment = ({
                                                                 className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
                                                             >
                                                                 <div className="flex items-center gap-3 min-w-0">
-                                                                    <div className="size-9 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-center shrink-0 overflow-hidden text-zinc-400">
+                                                                    <div className="size-9 rounded-md bg-zinc-50 border border-zinc-200 flex items-center justify-center shrink-0 overflow-hidden text-zinc-600">
                                                                         {item.imagen ? (
                                                                             <img
                                                                                 src={item.imagen}
@@ -303,10 +302,10 @@ const ModalCheckoutPayment = ({
                                                                         )}
                                                                     </div>
                                                                     <div className="min-w-0">
-                                                                        <p className="text-sm font-medium text-white truncate">
+                                                                        <p className="text-sm font-medium text-zinc-950 truncate">
                                                                             {item.nombre}
                                                                         </p>
-                                                                        <p className="text-xs text-zinc-400 tabular-nums mt-0.5">
+                                                                        <p className="text-xs text-zinc-600 tabular-nums mt-0.5">
                                                                             {item.cantidad}{' '}
                                                                             {item.id === 0 ? 'noches' : 'und.'} ×{' '}
                                                                             {formatPrice(Number(item.precioUnidad))}
@@ -315,7 +314,7 @@ const ModalCheckoutPayment = ({
                                                                 </div>
 
                                                                 <div className="text-right shrink-0">
-                                                                    <span className="text-sm font-medium text-white tabular-nums">
+                                                                    <span className="text-sm font-semibold text-zinc-950 tabular-nums">
                                                                         {formatPrice(Number(item.total))}
                                                                     </span>
                                                                 </div>
@@ -326,22 +325,22 @@ const ModalCheckoutPayment = ({
                                             </div>
 
                                             {/* Integrated Discount & Financial Footer */}
-                                            <div className="border-t border-zinc-800 bg-zinc-950/60 p-5 flex flex-col gap-4">
+                                            <div className="border-t border-zinc-200 bg-zinc-50/70 p-5 flex flex-col gap-4 light-form">
                                                 {/* Commercial Discount Control */}
-                                                <div className="flex flex-col gap-2 pb-4 border-b border-zinc-800">
+                                                <div className="flex flex-col gap-2 pb-4 border-b border-zinc-200">
                                                     <div className="flex items-center justify-between">
                                                         <label
                                                             htmlFor="discount"
-                                                            className="text-xs font-medium text-zinc-300"
+                                                            className="text-xs font-medium text-zinc-800"
                                                         >
                                                             Descuento comercial
                                                         </label>
-                                                        <span className="text-xs text-zinc-400">Opcional</span>
+                                                        <span className="text-xs text-zinc-600">Opcional</span>
                                                     </div>
 
                                                     <div className="flex items-center">
                                                         <div className="relative flex-1">
-                                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-zinc-400 pointer-events-none">
+                                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-medium text-zinc-600 pointer-events-none">
                                                                 S/
                                                             </span>
                                                             <input
@@ -356,7 +355,7 @@ const ModalCheckoutPayment = ({
                                                                     const val = parseFloat(e.target.value);
                                                                     handleDiscountApply(isNaN(val) ? 0 : val);
                                                                 }}
-                                                                className="w-full h-9 pl-8 pr-3 rounded-l-lg bg-zinc-950 border border-zinc-800 text-white tabular-nums text-sm focus:border-zinc-500 focus:outline-none transition-colors placeholder:text-zinc-400"
+                                                                className="w-full h-9 pl-8 pr-3 rounded-l-md bg-white border border-zinc-300 text-zinc-950 tabular-nums text-sm focus:border-zinc-900 focus:outline-none transition-colors placeholder:text-zinc-500"
                                                             />
                                                         </div>
                                                         <button
@@ -367,7 +366,7 @@ const ModalCheckoutPayment = ({
                                                                 );
                                                                 handleDiscountApply(val);
                                                             }}
-                                                            className="h-9 px-3.5 rounded-r-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-white border border-l-0 border-zinc-800 transition-colors cursor-pointer"
+                                                            className="h-9 px-3.5 rounded-r-md bg-white hover:bg-zinc-100 text-xs font-medium text-zinc-900 border border-l-0 border-zinc-300 transition-colors cursor-pointer"
                                                         >
                                                             Aplicar
                                                         </button>
@@ -376,24 +375,24 @@ const ModalCheckoutPayment = ({
 
                                                 {/* Tax & Subtotal Rows */}
                                                 <div className="flex flex-col gap-2 text-xs">
-                                                    <div className="flex items-center justify-between text-zinc-400">
-                                                        <span>Op. gravada (Base imponible)</span>
-                                                        <span className="text-zinc-300 tabular-nums font-medium">
+                                                    <div className="flex items-center justify-between text-zinc-600">
+                                                        <span>Op. gravada (base imponible)</span>
+                                                        <span className="text-zinc-900 tabular-nums font-medium">
                                                             {formatPrice(subtotalCalculado)}
                                                         </span>
                                                     </div>
 
-                                                    <div className="flex items-center justify-between text-zinc-400">
+                                                    <div className="flex items-center justify-between text-zinc-600">
                                                         <span>I.G.V. (18%)</span>
-                                                        <span className="text-zinc-300 tabular-nums font-medium">
+                                                        <span className="text-zinc-900 tabular-nums font-medium">
                                                             {formatPrice(igvCalculado)}
                                                         </span>
                                                     </div>
 
                                                     {descuento > 0 && (
-                                                        <div className="flex items-center justify-between text-rose-400">
+                                                        <div className="flex items-center justify-between text-emerald-800">
                                                             <span>Descuento aplicado</span>
-                                                            <span className="tabular-nums font-medium">
+                                                            <span className="tabular-nums font-semibold">
                                                                 -{formatPrice(descuento)}
                                                             </span>
                                                         </div>
@@ -401,16 +400,16 @@ const ModalCheckoutPayment = ({
                                                 </div>
 
                                                 {/* Lead Answer Figure: Total to Pay */}
-                                                <div className="pt-3 border-t border-zinc-800 flex items-baseline justify-between gap-4">
+                                                <div className="pt-3 border-t border-zinc-200 flex items-baseline justify-between gap-4">
                                                     <div>
-                                                        <span className="text-sm font-medium text-white block">
+                                                        <span className="text-sm font-semibold text-zinc-950 block">
                                                             Total a cancelar
                                                         </span>
-                                                        <span className="text-xs text-zinc-400">
+                                                        <span className="text-xs text-zinc-600">
                                                             Soles peruanos (PEN)
                                                         </span>
                                                     </div>
-                                                    <span className="text-2xl sm:text-3xl font-bold text-lime-400 tabular-nums tracking-tight">
+                                                    <span className="text-2xl sm:text-3xl font-bold text-zinc-950 tabular-nums tracking-tight">
                                                         {formatPrice(totalFinal)}
                                                     </span>
                                                 </div>
@@ -420,13 +419,13 @@ const ModalCheckoutPayment = ({
 
                                     {/* Right Column: Billing Data & Payment Form (7 Cols) */}
                                     <section className="lg:col-span-7 flex flex-col order-1 lg:order-2">
-                                        <div className="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl p-5 sm:p-6 flex flex-col justify-between">
+                                        <div className="flex-1 bg-white border border-zinc-200 rounded-lg p-5 sm:p-6 flex flex-col justify-between">
                                             <div>
-                                                <div className="pb-4 mb-5 border-b border-zinc-800">
-                                                    <h2 className="text-base font-semibold text-white">
+                                                <div className="pb-4 mb-5 border-b border-zinc-200">
+                                                    <h2 className="text-base font-semibold text-zinc-950">
                                                         Datos de facturación y medio de pago
                                                     </h2>
-                                                    <p className="text-xs text-zinc-400 mt-0.5">
+                                                    <p className="text-xs text-zinc-600 mt-0.5">
                                                         Consulte el padrón oficial con DNI o RUC para completar los datos del cliente.
                                                     </p>
                                                 </div>
@@ -434,17 +433,17 @@ const ModalCheckoutPayment = ({
                                                 <form
                                                     id="checkout-payment-form"
                                                     onSubmit={form.handleSubmit(onSubmit)}
-                                                    className="space-y-5"
+                                                    className="space-y-5 light-form"
                                                 >
                                                     {/* Group 1: Voucher & Payment Method */}
                                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                         {/* Tipo de Comprobante */}
-                                                        <div className="flex flex-col gap-2">
+                                                        <div className="flex flex-col gap-1.5">
                                                             <label
                                                                 htmlFor="tipoComprobanteId"
-                                                                className="text-sm font-medium text-zinc-300"
+                                                                className="text-sm font-medium text-zinc-800"
                                                             >
-                                                                Tipo de comprobante <span className="text-lime-400">*</span>
+                                                                Tipo de comprobante <span className="text-rose-700">*</span>
                                                             </label>
                                                             <Controller
                                                                 control={form.control}
@@ -458,12 +457,14 @@ const ModalCheckoutPayment = ({
                                                                             onChange={onChange}
                                                                             className={cn(
                                                                                 controlClass,
-                                                                                'appearance-none pr-9 cursor-pointer'
+                                                                                'appearance-none pr-9 cursor-pointer',
+                                                                                form.formState.errors.tipoComprobanteId &&
+                                                                                    'border-rose-500'
                                                                             )}
                                                                         >
                                                                             <option
                                                                                 value=""
-                                                                                className="bg-zinc-900 text-zinc-400"
+                                                                                className="bg-white text-zinc-500"
                                                                             >
                                                                                 Seleccione comprobante
                                                                             </option>
@@ -471,30 +472,30 @@ const ModalCheckoutPayment = ({
                                                                                 <option
                                                                                     key={tipo.id}
                                                                                     value={tipo.id}
-                                                                                    className="bg-zinc-900 text-white"
+                                                                                    className="bg-white text-zinc-950"
                                                                                 >
                                                                                     {tipo.nombre}
                                                                                 </option>
                                                                             ))}
                                                                         </select>
-                                                                        <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
+                                                                        <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500" />
                                                                     </div>
                                                                 )}
                                                             />
                                                             {form.formState.errors.tipoComprobanteId && (
-                                                                <p className="text-rose-400 text-xs">
+                                                                <p className="text-rose-700 text-xs">
                                                                     {form.formState.errors.tipoComprobanteId.message}
                                                                 </p>
                                                             )}
                                                         </div>
 
                                                         {/* Metodo de Pago */}
-                                                        <div className="flex flex-col gap-2">
+                                                        <div className="flex flex-col gap-1.5">
                                                             <label
                                                                 htmlFor="metodoPagoId"
-                                                                className="text-sm font-medium text-zinc-300"
+                                                                className="text-sm font-medium text-zinc-800"
                                                             >
-                                                                Método de pago <span className="text-lime-400">*</span>
+                                                                Método de pago <span className="text-rose-700">*</span>
                                                             </label>
                                                             <Controller
                                                                 control={form.control}
@@ -508,12 +509,14 @@ const ModalCheckoutPayment = ({
                                                                             onChange={onChange}
                                                                             className={cn(
                                                                                 controlClass,
-                                                                                'appearance-none pr-9 cursor-pointer'
+                                                                                'appearance-none pr-9 cursor-pointer',
+                                                                                form.formState.errors.metodoPagoId &&
+                                                                                    'border-rose-500'
                                                                             )}
                                                                         >
                                                                             <option
                                                                                 value=""
-                                                                                className="bg-zinc-900 text-zinc-400"
+                                                                                className="bg-white text-zinc-500"
                                                                             >
                                                                                 Seleccione medio de pago
                                                                             </option>
@@ -521,18 +524,18 @@ const ModalCheckoutPayment = ({
                                                                                 <option
                                                                                     key={method.id}
                                                                                     value={method.id}
-                                                                                    className="bg-zinc-900 text-white"
+                                                                                    className="bg-white text-zinc-950"
                                                                                 >
                                                                                     {method.nombre}
                                                                                 </option>
                                                                             ))}
                                                                         </select>
-                                                                        <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
+                                                                        <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500" />
                                                                     </div>
                                                                 )}
                                                             />
                                                             {form.formState.errors.metodoPagoId && (
-                                                                <p className="text-rose-400 text-xs">
+                                                                <p className="text-rose-700 text-xs">
                                                                     {form.formState.errors.metodoPagoId.message}
                                                                 </p>
                                                             )}
@@ -540,14 +543,14 @@ const ModalCheckoutPayment = ({
                                                     </div>
 
                                                     {/* Group 2: Document Lookup */}
-                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 border-t border-zinc-800/70">
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-zinc-200">
                                                         {/* Tipo de Documento */}
-                                                        <div className="flex flex-col gap-2">
+                                                        <div className="flex flex-col gap-1.5">
                                                             <label
                                                                 htmlFor="tipoDocumentoId"
-                                                                className="text-sm font-medium text-zinc-300"
+                                                                className="text-sm font-medium text-zinc-800"
                                                             >
-                                                                Tipo de documento <span className="text-lime-400">*</span>
+                                                                Tipo de documento <span className="text-rose-700">*</span>
                                                             </label>
                                                             <Controller
                                                                 control={form.control}
@@ -561,12 +564,14 @@ const ModalCheckoutPayment = ({
                                                                             onChange={onChange}
                                                                             className={cn(
                                                                                 controlClass,
-                                                                                'appearance-none pr-9 cursor-pointer'
+                                                                                'appearance-none pr-9 cursor-pointer',
+                                                                                form.formState.errors.tipoDocumentoId &&
+                                                                                    'border-rose-500'
                                                                             )}
                                                                         >
                                                                             <option
                                                                                 value=""
-                                                                                className="bg-zinc-900 text-zinc-400"
+                                                                                className="bg-white text-zinc-500"
                                                                             >
                                                                                 Seleccione documento
                                                                             </option>
@@ -574,30 +579,30 @@ const ModalCheckoutPayment = ({
                                                                                 <option
                                                                                     key={tipo.id}
                                                                                     value={tipo.id}
-                                                                                    className="bg-zinc-900 text-white"
+                                                                                    className="bg-white text-zinc-950"
                                                                                 >
                                                                                     {tipo.nombre}
                                                                                 </option>
                                                                             ))}
                                                                         </select>
-                                                                        <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-400" />
+                                                                        <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500" />
                                                                     </div>
                                                                 )}
                                                             />
                                                             {form.formState.errors.tipoDocumentoId && (
-                                                                <p className="text-rose-400 text-xs">
+                                                                <p className="text-rose-700 text-xs">
                                                                     {form.formState.errors.tipoDocumentoId.message}
                                                                 </p>
                                                             )}
                                                         </div>
 
                                                         {/* Numero de Documento con Busqueda */}
-                                                        <div className="flex flex-col gap-2">
+                                                        <div className="flex flex-col gap-1.5">
                                                             <label
                                                                 htmlFor="numeroDocumento"
-                                                                className="text-sm font-medium text-zinc-300"
+                                                                className="text-sm font-medium text-zinc-800"
                                                             >
-                                                                Número de documento <span className="text-lime-400">*</span>
+                                                                Número de documento <span className="text-rose-700">*</span>
                                                             </label>
                                                             <div className="flex items-center">
                                                                 <Controller
@@ -622,7 +627,11 @@ const ModalCheckoutPayment = ({
                                                                                 }
                                                                                 onChange(e.target.value);
                                                                             }}
-                                                                            className="w-full h-10 rounded-l-lg bg-zinc-950 border border-zinc-800 px-3.5 text-sm tabular-nums text-white placeholder:text-zinc-400 focus:border-zinc-500 focus:outline-none transition-colors"
+                                                                            className={cn(
+                                                                                'w-full h-10 rounded-l-md bg-white border border-zinc-300 px-3 text-sm tabular-nums text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-900 focus:outline-none transition-colors',
+                                                                                form.formState.errors.numeroDocumento &&
+                                                                                    'border-rose-500'
+                                                                            )}
                                                                         />
                                                                     )}
                                                                 />
@@ -652,19 +661,19 @@ const ModalCheckoutPayment = ({
                                                                         }
                                                                         await searchDocument(tId, nDoc);
                                                                     }}
-                                                                    className="h-10 px-3.5 rounded-r-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-60 text-xs font-medium text-white border border-l-0 border-zinc-800 transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
+                                                                    className="h-10 px-3.5 rounded-r-md bg-zinc-50 hover:bg-zinc-100 disabled:opacity-60 text-xs font-medium text-zinc-900 border border-l-0 border-zinc-300 transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
                                                                     title="Consultar datos en padrón oficial"
                                                                 >
                                                                     {loading ? (
                                                                         <Spinner size="sm" color="current" />
                                                                     ) : (
-                                                                        <MagnifyingGlassIcon className="size-4 text-zinc-300" />
+                                                                        <MagnifyingGlassIcon className="size-4 text-zinc-600" />
                                                                     )}
                                                                     <span>{loading ? 'Buscando' : 'Consultar'}</span>
                                                                 </button>
                                                             </div>
                                                             {form.formState.errors.numeroDocumento && (
-                                                                <p className="text-rose-400 text-xs">
+                                                                <p className="text-rose-700 text-xs">
                                                                     {form.formState.errors.numeroDocumento.message}
                                                                 </p>
                                                             )}
@@ -672,15 +681,15 @@ const ModalCheckoutPayment = ({
                                                     </div>
 
                                                     {/* Group 3: Holder Details */}
-                                                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 pt-1 border-t border-zinc-800/70">
+                                                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 pt-4 border-t border-zinc-200">
                                                         {/* Nombre Completo / Razon Social */}
-                                                        <div className="sm:col-span-12 flex flex-col gap-2">
+                                                        <div className="sm:col-span-12 flex flex-col gap-1.5">
                                                             <label
                                                                 htmlFor="nombreCompleto"
-                                                                className="text-sm font-medium text-zinc-300"
+                                                                className="text-sm font-medium text-zinc-800"
                                                             >
                                                                 Nombre completo o razón social{' '}
-                                                                <span className="text-lime-400">*</span>
+                                                                <span className="text-rose-700">*</span>
                                                             </label>
                                                             <Controller
                                                                 control={form.control}
@@ -693,22 +702,26 @@ const ModalCheckoutPayment = ({
                                                                         value={value}
                                                                         onChange={onChange}
                                                                         placeholder="Nombres y apellidos o denominación social"
-                                                                        className={controlClass}
+                                                                        className={cn(
+                                                                            controlClass,
+                                                                            form.formState.errors.nombreCompleto &&
+                                                                                'border-rose-500'
+                                                                        )}
                                                                     />
                                                                 )}
                                                             />
                                                             {form.formState.errors.nombreCompleto && (
-                                                                <p className="text-rose-400 text-xs">
+                                                                <p className="text-rose-700 text-xs">
                                                                     {form.formState.errors.nombreCompleto.message}
                                                                 </p>
                                                             )}
                                                         </div>
 
                                                         {/* Direccion */}
-                                                        <div className="sm:col-span-7 flex flex-col gap-2">
+                                                        <div className="sm:col-span-7 flex flex-col gap-1.5">
                                                             <label
                                                                 htmlFor="direccion"
-                                                                className="text-sm font-medium text-zinc-300"
+                                                                className="text-sm font-medium text-zinc-800"
                                                             >
                                                                 Dirección fiscal o domicilio
                                                             </label>
@@ -730,13 +743,13 @@ const ModalCheckoutPayment = ({
                                                         </div>
 
                                                         {/* Telefono */}
-                                                        <div className="sm:col-span-5 flex flex-col gap-2">
+                                                        <div className="sm:col-span-5 flex flex-col gap-1.5">
                                                             <label
                                                                 htmlFor="telefono"
-                                                                className="text-sm font-medium text-zinc-300"
+                                                                className="text-sm font-medium text-zinc-800"
                                                             >
                                                                 Teléfono de contacto{' '}
-                                                                <span className="text-lime-400">*</span>
+                                                                <span className="text-rose-700">*</span>
                                                             </label>
                                                             <Controller
                                                                 control={form.control}
@@ -749,12 +762,17 @@ const ModalCheckoutPayment = ({
                                                                         value={value || ''}
                                                                         onChange={onChange}
                                                                         placeholder="987 654 321"
-                                                                        className={cn(controlClass, 'tabular-nums')}
+                                                                        className={cn(
+                                                                            controlClass,
+                                                                            'tabular-nums',
+                                                                            form.formState.errors.telefono &&
+                                                                                'border-rose-500'
+                                                                        )}
                                                                     />
                                                                 )}
                                                             />
                                                             {form.formState.errors.telefono && (
-                                                                <p className="text-rose-400 text-xs">
+                                                                <p className="text-rose-700 text-xs">
                                                                     {form.formState.errors.telefono.message}
                                                                 </p>
                                                             )}
@@ -762,11 +780,11 @@ const ModalCheckoutPayment = ({
                                                     </div>
 
                                                     {/* Primary Action Footer */}
-                                                    <div className="pt-4 border-t border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+                                                    <div className="pt-4 border-t border-zinc-200 flex flex-col sm:flex-row items-center justify-between gap-3">
                                                         <button
                                                             type="button"
                                                             onClick={handleModalClose}
-                                                            className="w-full sm:w-auto h-11 px-5 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-sm font-medium text-zinc-300 border border-zinc-800 transition-colors cursor-pointer"
+                                                            className="w-full sm:w-auto h-10 px-5 rounded-md bg-white hover:bg-zinc-50 text-sm font-medium text-zinc-800 border border-zinc-300 transition-colors cursor-pointer"
                                                         >
                                                             Cancelar
                                                         </button>
@@ -775,10 +793,10 @@ const ModalCheckoutPayment = ({
                                                             type="submit"
                                                             disabled={isSubmitting || dataToProcess.length === 0}
                                                             className={cn(
-                                                                'w-full sm:w-auto flex-1 sm:max-w-md h-11 px-5 rounded-lg font-semibold text-sm flex items-center justify-between gap-4 transition-colors select-none cursor-pointer',
+                                                                'w-full sm:w-auto flex-1 sm:max-w-md h-10 px-5 rounded-md font-medium text-sm flex items-center justify-between gap-4 transition-colors select-none cursor-pointer',
                                                                 isSubmitting || dataToProcess.length === 0
-                                                                    ? 'bg-zinc-800 text-zinc-400 border border-zinc-700 cursor-not-allowed'
-                                                                    : 'bg-lime-400 hover:bg-lime-300 text-zinc-950'
+                                                                    ? 'bg-zinc-100 text-zinc-500 border border-zinc-200 cursor-not-allowed'
+                                                                    : 'bg-zinc-900 hover:bg-zinc-800 text-white'
                                                             )}
                                                         >
                                                             <span className="flex items-center gap-2">
@@ -792,7 +810,7 @@ const ModalCheckoutPayment = ({
                                                                 </span>
                                                             </span>
 
-                                                            <span className="flex items-center gap-2 tabular-nums font-bold">
+                                                            <span className="flex items-center gap-2 tabular-nums font-semibold">
                                                                 <span>{formatPrice(totalFinal)}</span>
                                                                 <ArrowRightIcon className="size-4" />
                                                             </span>

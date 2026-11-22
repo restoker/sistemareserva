@@ -1,26 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import {
-    Button,
-    Card,
-    CardBody,
-    CardHeader,
-    Input,
-    Select,
-    SelectItem,
-    Tabs,
-    Tab,
-    Chip,
-    Spinner,
-} from "@heroui/react";
+import Link from "next/link";
 import {
     PrinterIcon,
     ArrowLeftIcon,
     ArrowDownTrayIcon,
     DocumentTextIcon,
-    SparklesIcon,
     UserIcon,
 } from "@heroicons/react/24/outline";
 import {
@@ -30,6 +16,7 @@ import {
 } from "./tarjetaRegistroPdf";
 import { Pais, TipoPago } from "@/interfaces";
 import { getNationality as resolveNationality } from "@/lib/nacionalidades";
+import formatPrice from "@/lib/format-price";
 
 export interface Guest {
     id?: number | string;
@@ -44,7 +31,7 @@ export interface Guest {
     tipoDocumento?: {
         nombre?: string | null;
     } | null;
-    facurarNumeroDocumento?: string | null;//el ruc de la empresa, si es que es empresa
+    facurarNumeroDocumento?: string | null;
     facurarRazonSocial?: string | null;
     facurarDireccion?: string | null;
     facurarEmail?: string | null;
@@ -52,7 +39,7 @@ export interface Guest {
     firma?: string | null;
     firmaRecepcionista?: string | null;
     documentoEscaneado?: string | null;
-    [key: string]: any;
+    [key: string]: unknown;
 }
 
 export interface Hospedaje {
@@ -68,7 +55,7 @@ export interface Hospedaje {
         } | null;
     } | null;
     huespedes?: Guest[] | null;
-    [key: string]: any;
+    [key: string]: unknown;
 }
 
 export interface Empresa {
@@ -86,43 +73,59 @@ export interface Empresa {
 interface TarjetaHuespedProps {
     hospedaje: Hospedaje | null;
     empresa: Empresa | null;
+    roomId?: string;
     roomNumber?: string | number | null;
     paises: Pais[] | null;
     tipoPagos?: TipoPago[] | null;
 }
 
+const SEXO_LABELS: Record<string, string> = {
+    M: "Masculino",
+    F: "Femenino",
+    O: "Otro",
+};
+
+const MOTIVO_LABELS: Record<string, string> = {
+    turismo: "Turismo",
+    negocios: "Negocios",
+    otros: "Otros",
+};
+
+const MISSING_VALUE = "-";
+
 export default function TarjetaHuesped({
     hospedaje,
     empresa,
+    roomId,
     roomNumber,
     paises,
     tipoPagos,
 }: TarjetaHuespedProps) {
-    const router = useRouter();
-    const guests = hospedaje?.huespedes && hospedaje.huespedes.length > 0
-        ? hospedaje.huespedes
-        : [
-            {
-                id: "guest-default",
-                edad: null,
-                genero: "M" as const,
-                nombreCompleto: "Huésped General",
-                numeroDocumento: "",
-                direccion: "",
-                telefono: "",
-                pais: "Perú",
-            },
-        ];
+    const guests =
+        hospedaje?.huespedes && hospedaje.huespedes.length > 0
+            ? hospedaje.huespedes
+            : [
+                  {
+                      id: "guest-default",
+                      edad: null,
+                      genero: "M" as const,
+                      nombreCompleto: "Huésped General",
+                      numeroDocumento: "",
+                      direccion: "",
+                      telefono: "",
+                      pais: "Perú",
+                  },
+              ];
 
     const [selectedGuestIndex, setSelectedGuestIndex] = useState<number>(0);
     const currentGuest = guests[selectedGuestIndex] || guests[0];
 
-    // Form state per guest ID
     const [formDataMap, setFormDataMap] = useState<Record<string, GuestCardData>>({});
     const [pdfBase64, setPdfBase64] = useState<string>("");
     const [loadingPdf, setLoadingPdf] = useState<boolean>(true);
 
-    const guestKey = currentGuest?.id != null ? String(currentGuest.id) : `guest-${selectedGuestIndex}`;
+    const guestKey =
+        currentGuest?.id != null ? String(currentGuest.id) : `guest-${selectedGuestIndex}`;
 
     const getNombrePais = (abreviatura?: string | null): string => {
         if (!abreviatura) return "";
@@ -134,24 +137,15 @@ export default function TarjetaHuesped({
         return paisEncontrado ? paisEncontrado.nombre : abreviatura;
     };
 
-    const getNationality = (
-        abreviatura?: string | null,
-        genero?: "M" | "F" | "O" | string | null
-    ): string => {
-        return resolveNationality(abreviatura, genero);
-    };
-
     const getInitialGuestData = (guest: Guest, index: number): GuestCardData => {
-        //console.log(guest);
         const docTipoName = guest.tipoDocumento?.nombre || "DNI";
         const habNumero = roomNumber || hospedaje?.habitacion?.numero || "";
         const habTipo = hospedaje?.habitacion?.tipoHabitacion?.nombre || "";
         const formattedEdad = guest.edad != null ? String(guest.edad) : "";
         const paisNombre = getNombrePais(guest.pais);
         const defaultGentilicio = guest.genero === "F" ? "Peruana" : "Peruano";
-        const nacionalidad = getNationality(guest.pais, guest.genero) || defaultGentilicio;
+        const nacionalidad = resolveNationality(guest.pais, guest.genero) || defaultGentilicio;
 
-        // Tipo de pago from estadia or default to Efectivo
         const matchingTipoPago = tipoPagos?.find((t) => t.id === hospedaje?.tipoPagoId);
         const defaultTipoPago =
             matchingTipoPago ||
@@ -161,7 +155,6 @@ export default function TarjetaHuesped({
         const initialFormaPagoNombre = defaultTipoPago ? defaultTipoPago.nombre : "Efectivo";
 
         return {
-            // Guest data
             nombreCompleto: guest.nombreCompleto || "",
             numeroDocumento: guest.numeroDocumento || "",
             tipoDocumentoNombre: docTipoName,
@@ -176,7 +169,7 @@ export default function TarjetaHuesped({
             medioTransporte2: "",
             procedencia: "",
             destino: "",
-            nacionalidad: nacionalidad,
+            nacionalidad,
             fechaLugarNacimiento: "",
             estadoCivil: "Soltero(a)",
             profesion: "",
@@ -189,16 +182,14 @@ export default function TarjetaHuesped({
             tarjetaCreditoNumero: "",
             contactoEmergencia: guest.telefono || "",
 
-            // Stay data
             fechaEntrada: hospedaje?.fechaEntrada || new Date(),
             fechaSalida: hospedaje?.fechaSalida || new Date(),
             horaEntrada: "",
             precioAcordado: hospedaje?.precioAcordado || 0,
             numeroHabitacion: habNumero,
             tipoHabitacion: habTipo,
-            numeroFolio: String(currentGuest.id).padStart(6, "0"),
+            numeroFolio: String(guest.id ?? index + 1).padStart(6, "0"),
 
-            // Hotel Info
             empresaImagen: empresa?.logo || "",
             empresaNombre: empresa?.nombre || 'HOTEL "SOL DEL ORIENTE"',
             empresaRazonSocial: empresa?.razonSocial || "SOL DEL CUSCO PERÚ S.R.L.",
@@ -210,9 +201,9 @@ export default function TarjetaHuesped({
         };
     };
 
-    const currentFormData = formDataMap[guestKey] || getInitialGuestData(currentGuest, selectedGuestIndex);
+    const currentFormData =
+        formDataMap[guestKey] || getInitialGuestData(currentGuest, selectedGuestIndex);
 
-    // Initialize state map if empty
     useEffect(() => {
         const initialMap: Record<string, GuestCardData> = {};
         guests.forEach((g, idx) => {
@@ -222,8 +213,7 @@ export default function TarjetaHuesped({
         setFormDataMap(initialMap);
     }, [hospedaje, empresa, paises, tipoPagos]);
 
-    // Update current guest data field
-    const handleFieldChange = (field: keyof GuestCardData, value: any) => {
+    const handleFieldChange = (field: keyof GuestCardData, value: string) => {
         setFormDataMap((prev) => ({
             ...prev,
             [guestKey]: {
@@ -233,7 +223,6 @@ export default function TarjetaHuesped({
         }));
     };
 
-    // Regenerate PDF preview whenever currentFormData changes
     useEffect(() => {
         let isMounted = true;
         setLoadingPdf(true);
@@ -260,7 +249,6 @@ export default function TarjetaHuesped({
         };
     }, [currentFormData]);
 
-    // Actions
     const handlePrint = async () => {
         try {
             await printTarjetaPdf(currentFormData);
@@ -279,374 +267,308 @@ export default function TarjetaHuesped({
         document.body.removeChild(link);
     };
 
+    const resolvedRoomNumber = roomNumber || hospedaje?.habitacion?.numero || "";
+    const backHref = roomId
+        ? `/dashboard/recepcion/ocupado/${roomId}`
+        : "/dashboard/recepcion";
+    const resolvedPrice =
+        currentFormData.precioAcordado != null && currentFormData.precioAcordado !== ""
+            ? formatPrice(Number(currentFormData.precioAcordado) || 0)
+            : MISSING_VALUE;
+
     return (
-        <div className="flex flex-col gap-6 py-6 px-2 sm:px-6 max-w-7xl mx-auto text-slate-100">
-            {/* Top Navigation Bar */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-900/80 backdrop-blur-md p-4 rounded-2xl border border-slate-800 shadow-xl">
-                <div className="flex items-center gap-3">
-                    <Button
-                        isIconOnly
-                        variant="flat"
-                        color="secondary"
-                        aria-label="Volver"
-                        className="rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700"
-                        onPress={() => router.back()}
+        <div className="light-form flex flex-col gap-6 px-1 sm:px-2 pb-10 max-w-7xl mx-auto w-full">
+            {/* 1. Header Row */}
+            <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-zinc-200">
+                <div className="space-y-1.5 min-w-0">
+                    <Link
+                        href={backHref}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors"
                     >
-                        <ArrowLeftIcon className="w-5 h-5" />
-                    </Button>
-                    <div>
-                        <div className="flex items-center gap-2">
-                            <h1 className="text-xl sm:text-2xl font-bold bg-linear-to-r from-lime-100 via-lime-100 to-lime-100 bg-clip-text text-transparent">
-                                Tarjeta de Registro de Huésped
-                            </h1>
-                            <Chip size="sm" color="success" variant="shadow" className="font-semibold">
-                                Habitación {roomNumber || hospedaje?.habitacion?.numero || ""}
-                            </Chip>
-                        </div>
-                        <p className="text-xs text-slate-400 mt-0.5">
-                            Vista previa oficial en PDF con biblioteca pdfmake.
-                        </p>
+                        <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
+                        <span>
+                            {resolvedRoomNumber
+                                ? `Volver a Habitación N° ${resolvedRoomNumber}`
+                                : "Volver a recepción"}
+                        </span>
+                    </Link>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
+                            Tarjeta de Registro de Huésped
+                        </h1>
+                        {resolvedRoomNumber && (
+                            <span className="inline-flex flex-none whitespace-nowrap items-center px-2 py-0.5 rounded text-xs font-medium bg-zinc-100 text-zinc-800 border border-zinc-200 tabular-nums">
+                                Habitación {resolvedRoomNumber}
+                            </span>
+                        )}
                     </div>
+
+                    <p className="text-sm text-zinc-600">
+                        Revisa los datos registrados del huésped y genera la ficha oficial de ingreso para imprimir o descargar.
+                    </p>
                 </div>
 
-                <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                    <Button
-                        color="primary"
-                        variant="solid"
-                        startContent={<PrinterIcon className="w-5 h-5" />}
-                        className="font-semibold shadow-lg shadow-lime-500/20 rounded-xl"
-                        onPress={handlePrint}
-                        isDisabled={loadingPdf || !pdfBase64}
+                <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-end">
+                    <button
+                        type="button"
+                        onClick={handleDownload}
+                        disabled={loadingPdf || !pdfBase64}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 px-3.5 text-sm font-medium text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
-                        Imprimir Tarjeta
-                    </Button>
-                    <Button
-                        color="secondary"
-                        variant="flat"
-                        startContent={<ArrowDownTrayIcon className="w-5 h-5" />}
-                        className="font-semibold bg-zinc-800 text-slate-200 hover:bg-zinc-700 rounded-xl"
-                        onPress={handleDownload}
-                        isDisabled={loadingPdf || !pdfBase64}
-                    >
-                        Descargar PDF
-                    </Button>
-                </div>
-            </div>
+                        <ArrowDownTrayIcon className="size-4 text-zinc-600" aria-hidden="true" />
+                        <span>Descargar PDF</span>
+                    </button>
 
-            {/* Guest Selector Tabs (if multiple guests) */}
+                    <button
+                        type="button"
+                        onClick={handlePrint}
+                        disabled={loadingPdf || !pdfBase64}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 px-4 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                        <PrinterIcon className="size-4 text-white" aria-hidden="true" />
+                        <span>Imprimir tarjeta</span>
+                    </button>
+                </div>
+            </header>
+
+            {/* 2. Guest Selector Tabs (if multiple guests) */}
             {guests.length > 1 && (
-                <div className="flex items-center gap-2 bg-zinc-900/60 p-2 rounded-xl border border-slate-800 overflow-x-auto">
-                    <span className="text-xs font-semibold text-slate-400 px-2 flex items-center gap-1 shrink-0">
-                        <UserIcon className="w-4 h-4 text-lime-400" /> Huéspedes:
+                <div className="flex items-center gap-3 border-b border-zinc-200 overflow-x-auto">
+                    <span className="text-xs font-medium text-zinc-600 pb-2.5 flex items-center gap-1.5 shrink-0">
+                        <UserIcon className="size-3.5 text-zinc-500" aria-hidden="true" />
+                        Huéspedes
                     </span>
-                    <Tabs
-                        selectedKey={String(selectedGuestIndex)}
-                        onSelectionChange={(key) => setSelectedGuestIndex(Number(key))}
-                        color="primary"
-                        variant="bordered"
-                        radius="full"
-                        aria-label="Seleccionar Huésped"
+                    <div
+                        role="tablist"
+                        aria-label="Seleccionar huésped"
+                        className="flex items-center gap-1 -mb-px"
                     >
-                        {guests.map((g, idx) => (
-                            <Tab
-                                key={String(idx)}
-                                title={
-                                    <div className="flex items-center gap-1.5 px-1">
-                                        <span>{g.nombreCompleto || `Huésped ${idx + 1}`}</span>
-                                        <Chip size="sm" variant="dot" color="primary" className="text-[10px]" />
-                                    </div>
-                                }
-                            />
-                        ))}
-                    </Tabs>
+                        {guests.map((g, idx) => {
+                            const isActive = selectedGuestIndex === idx;
+                            return (
+                                <button
+                                    key={g.id != null ? String(g.id) : `guest-${idx}`}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={isActive}
+                                    onClick={() => setSelectedGuestIndex(idx)}
+                                    className={`px-3 py-2.5 text-sm whitespace-nowrap border-b-2 transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 ${
+                                        isActive
+                                            ? "border-zinc-950 text-zinc-950 font-semibold"
+                                            : "border-transparent text-zinc-600 hover:text-zinc-950 hover:border-zinc-300 font-medium"
+                                    }`}
+                                >
+                                    {g.nombreCompleto || `Huésped ${idx + 1}`}
+                                </button>
+                            );
+                        })}
+                    </div>
                 </div>
             )}
 
-            {/* Main Content: Split Screen Editor & Live PDF Preview */}
+            {/* 3. Main Content: Guest Summary & Editable Field (Left) + Live PDF Preview (Right) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {/* Left Side: Dynamic Controls Panel */}
-                <Card className="lg:col-span-5 bg-slate-900/90 border border-slate-800 shadow-2xl rounded-2xl max-h-[850px] overflow-y-auto">
-                    <CardHeader className="flex items-center gap-2 px-5 pt-5 pb-2 border-b border-slate-800/80 sticky top-0 bg-slate-900/95 z-10">
-                        <SparklesIcon className="w-5 h-5 text-amber-400" />
-                        <h2 className="text-sm font-semibold text-slate-200 uppercase tracking-wider">
-                            Datos de Tarjeta de Registro
+                {/* Left Side: Registration Data Panel */}
+                <section className="lg:col-span-5 rounded-lg border border-zinc-200 bg-white overflow-hidden">
+                    <div className="px-5 py-3.5 border-b border-zinc-200 bg-zinc-50/70 flex items-center justify-between gap-2">
+                        <h2 className="text-sm font-semibold text-zinc-950">
+                            Datos de la tarjeta
                         </h2>
-                    </CardHeader>
+                        <span className="text-xs text-zinc-600 tabular-nums">
+                            Folio N° {currentFormData.numeroFolio || MISSING_VALUE}
+                        </span>
+                    </div>
 
-                    <CardBody className="p-5 flex flex-col gap-4 text-slate-200">
-                        {/* Section 1: Personal Info */}
-                        <div className="flex flex-col gap-3">
-                            <span className="text-xs font-bold text-lime-400 uppercase tracking-wider">
-                                1. Datos Personales
-                            </span>
-                            <Input
-                                isDisabled
-                                label="Nombre Completo"
-                                placeholder="Nombre del huésped"
-                                size="sm"
-                                variant="bordered"
-                                value={currentFormData.nombreCompleto ?? ""}
-                                onChange={(e) => handleFieldChange("nombreCompleto", e.target.value)}
-                            />
-
-                            <div className="grid grid-cols-2 gap-3">
-                                <Input
-                                    isDisabled
-                                    label="N° Documento"
-                                    size="sm"
-                                    variant="bordered"
-                                    value={currentFormData.numeroDocumento ?? ""}
-                                    onChange={(e) => handleFieldChange("numeroDocumento", e.target.value)}
-                                />
-                                <Input
-                                    isDisabled
-                                    label="Edad"
-                                    placeholder="Ej: 32"
-                                    size="sm"
-                                    variant="bordered"
-                                    value={currentFormData.edad ?? ""}
-                                    onChange={(e) => handleFieldChange("edad", e.target.value)}
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-3">
-                                <Select
-                                    isDisabled
-                                    label="Sexo"
-                                    size="sm"
-                                    variant="bordered"
-                                    selectedKeys={new Set([currentFormData.sexo || "M"])}
-                                    onChange={(e) => handleFieldChange("sexo", e.target.value)}
-                                >
-                                    <SelectItem key="M">Masculino (M)</SelectItem>
-                                    <SelectItem key="F">Femenino (F)</SelectItem>
-                                    <SelectItem key="O">Otros (O)</SelectItem>
-                                </Select>
-
-                                <Input
-                                    isDisabled
-                                    label="País"
-                                    size="sm"
-                                    variant="bordered"
-                                    value={currentFormData.pais ?? ""}
-                                    onChange={(e) => handleFieldChange("pais", e.target.value)}
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-3">
-                                <Input
-                                    isDisabled
-                                    label="Nacionalidad"
-                                    size="sm"
-                                    variant="bordered"
-                                    value={currentFormData.nacionalidad ?? ""}
-                                    onChange={(e) => handleFieldChange("nacionalidad", e.target.value)}
-                                />
-                                <Input
-                                    isDisabled
-                                    label="Estado Civil"
-                                    size="sm"
-                                    variant="bordered"
-                                    value={currentFormData.estadoCivil ?? ""}
-                                    onChange={(e) => handleFieldChange("estadoCivil", e.target.value)}
-                                />
-                            </div>
-
-                            <Input
-                                label="Profesión / Ocupación"
-                                size="sm"
-                                variant="bordered"
+                    <div className="p-5 space-y-6">
+                        {/* Editable Field Highlighted Cleanly */}
+                        <div className="p-4 rounded-md border border-zinc-200 bg-zinc-50/70 space-y-2">
+                            <label
+                                htmlFor="tarjeta-profesion"
+                                className="block text-sm font-medium text-zinc-900"
+                            >
+                                Profesión u ocupación
+                            </label>
+                            <input
+                                id="tarjeta-profesion"
+                                type="text"
                                 value={currentFormData.profesion ?? ""}
                                 onChange={(e) => handleFieldChange("profesion", e.target.value)}
+                                placeholder="Ej. Ingeniero, Docente, Empresario..."
+                                aria-describedby="profesion-help"
+                                className="h-10 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-500 focus:border-zinc-900 focus:outline-none focus:ring-1 focus:ring-zinc-900 transition-colors"
                             />
+                            <p id="profesion-help" className="text-xs text-zinc-600">
+                                Campo opcional editable; actualiza la vista previa en tiempo real antes de imprimir.
+                            </p>
                         </div>
 
-                        {/* Section 2: Address & Travel */}
-                        <div className="flex flex-col gap-3 pt-2 border-t border-zinc-800">
-                            <span className="text-xs font-bold text-lime-400 uppercase tracking-wider">
-                                2. Domicilio & Procedencia
-                            </span>
-                            <Input
-                                isDisabled
-                                label="Domicilio / Dirección"
-                                size="sm"
-                                variant="bordered"
-                                value={currentFormData.direccion ?? ""}
-                                onChange={(e) => handleFieldChange("direccion", e.target.value)}
-                            />
-
-                            <div className="grid grid-cols-2 gap-3">
-                                <Input
-                                    isDisabled
-                                    label="Procedencia"
-                                    placeholder="Ej: Lima"
-                                    size="sm"
-                                    variant="bordered"
-                                    value={currentFormData.procedencia ?? ""}
-                                    onChange={(e) => handleFieldChange("procedencia", e.target.value)}
-                                />
-                                <Input
-                                    isDisabled
-                                    label="Destino"
-                                    placeholder="Ej: Machu Picchu"
-                                    size="sm"
-                                    variant="bordered"
-                                    value={currentFormData.destino ?? ""}
-                                    onChange={(e) => handleFieldChange("destino", e.target.value)}
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-3">
-                                <Select
-                                    isDisabled
-                                    label="Motivo de Viaje"
-                                    size="sm"
-                                    variant="bordered"
-                                    selectedKeys={new Set([currentFormData.motivoViaje || "turismo"])}
-                                    onChange={(e) => handleFieldChange("motivoViaje", e.target.value)}
-                                >
-                                    <SelectItem key="turismo">Turismo / Tourism</SelectItem>
-                                    <SelectItem key="negocios">Negocios / Business</SelectItem>
-                                    <SelectItem key="otros">Otros / Others</SelectItem>
-                                </Select>
-
-                                <Select
-                                    isDisabled
-                                    label="Forma de Pago"
-                                    size="sm"
-                                    variant="bordered"
-                                    selectedKeys={
-                                        (() => {
-                                            const currentKey =
-                                                tipoPagos?.find(
-                                                    (t) =>
-                                                        t.id === currentFormData.formaPago ||
-                                                        t.nombre.toLowerCase() === (currentFormData.formaPago || "").toLowerCase()
-                                                )?.id || currentFormData.formaPago || "";
-                                            return currentKey ? new Set([currentKey]) : new Set([]);
-                                        })()
-                                    }
-                                    onChange={(e) => {
-                                        const selectedId = e.target.value;
-                                        const matched = tipoPagos?.find((t) => t.id === selectedId);
-                                        setFormDataMap((prev) => ({
-                                            ...prev,
-                                            [guestKey]: {
-                                                ...currentFormData,
-                                                formaPago: selectedId,
-                                                formaPagoNombre: matched ? matched.nombre : selectedId,
-                                            },
-                                        }));
-                                    }}
-                                >
-                                    {tipoPagos && tipoPagos.length > 0 ? (
-                                        tipoPagos.map((tipo) => (
-                                            <SelectItem key={tipo.id} textValue={tipo.nombre}>
-                                                {tipo.nombre}
-                                            </SelectItem>
-                                        ))
-                                    ) : (
-                                        <SelectItem key="efectivo" textValue="Efectivo">
-                                            Efectivo / Cash
-                                        </SelectItem>
-                                    )}
-                                </Select>
-                            </div>
+                        {/* Section: Datos personales */}
+                        <div className="space-y-3">
+                            <h3 className="text-xs font-semibold text-zinc-900 pb-2 border-b border-zinc-200">
+                                Datos personales
+                            </h3>
+                            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                                <div className="col-span-2">
+                                    <dt className="text-xs text-zinc-600">Nombre completo</dt>
+                                    <dd className="mt-0.5 font-medium text-zinc-950">
+                                        {currentFormData.nombreCompleto || MISSING_VALUE}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-zinc-600">
+                                        {currentFormData.tipoDocumentoNombre || "Documento"}
+                                    </dt>
+                                    <dd className="mt-0.5 font-medium text-zinc-950 tabular-nums">
+                                        {currentFormData.numeroDocumento || MISSING_VALUE}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-zinc-600">Edad y sexo</dt>
+                                    <dd className="mt-0.5 text-zinc-900 tabular-nums">
+                                        {currentFormData.edad ? `${currentFormData.edad} años` : MISSING_VALUE}
+                                        {" · "}
+                                        {SEXO_LABELS[currentFormData.sexo || ""] || MISSING_VALUE}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-zinc-600">País</dt>
+                                    <dd className="mt-0.5 text-zinc-900">
+                                        {currentFormData.pais || MISSING_VALUE}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-zinc-600">Nacionalidad</dt>
+                                    <dd className="mt-0.5 text-zinc-900">
+                                        {currentFormData.nacionalidad || MISSING_VALUE}
+                                    </dd>
+                                </div>
+                                <div className="col-span-2">
+                                    <dt className="text-xs text-zinc-600">Estado civil</dt>
+                                    <dd className="mt-0.5 text-zinc-900">
+                                        {currentFormData.estadoCivil || MISSING_VALUE}
+                                    </dd>
+                                </div>
+                            </dl>
                         </div>
 
-                        {/* Section 3: Billing & Stay Details */}
-                        <div className="flex flex-col gap-3 pt-2 border-t border-slate-800">
-                            <span className="text-xs font-bold text-lime-400 uppercase tracking-wider">
-                                3. Facturación & Folio
-                            </span>
-                            <div className="grid grid-cols-2 gap-3">
-                                <Input
-                                    isDisabled
-                                    label="Facturar a"
-                                    size="sm"
-                                    variant="bordered"
-                                    value={currentFormData.facturarA ?? ""}
-                                    onChange={(e) => handleFieldChange("facturarA", e.target.value)}
-                                />
-                                <Input
-                                    isDisabled
-                                    label="RUC Factura"
-                                    size="sm"
-                                    variant="bordered"
-                                    value={currentFormData.facturarRuc ?? ""}
-                                    onChange={(e) => handleFieldChange("facturarRuc", e.target.value)}
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-3">
-                                <Input
-                                    isDisabled
-                                    readOnly
-                                    label="N° Folio / Tarjeta"
-                                    size="sm"
-                                    variant="bordered"
-                                    value={currentFormData.numeroFolio ?? ""}
-                                    onChange={(e) => handleFieldChange("numeroFolio", e.target.value)}
-                                />
-                                <Input
-                                    isDisabled
-                                    label="Tarifa / Precio (S/)"
-                                    size="sm"
-                                    variant="bordered"
-                                    value={currentFormData.precioAcordado != null ? String(currentFormData.precioAcordado) : ""}
-                                    onChange={(e) => handleFieldChange("precioAcordado", e.target.value)}
-                                />
-                            </div>
-
-                            <Input
-                                isDisabled
-                                label="Teléfono / Emergencia"
-                                size="sm"
-                                variant="bordered"
-                                value={currentFormData.contactoEmergencia ?? ""}
-                                onChange={(e) => handleFieldChange("contactoEmergencia", e.target.value)}
-                            />
+                        {/* Section: Domicilio y viaje */}
+                        <div className="space-y-3">
+                            <h3 className="text-xs font-semibold text-zinc-900 pb-2 border-b border-zinc-200">
+                                Domicilio y viaje
+                            </h3>
+                            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                                <div className="col-span-2">
+                                    <dt className="text-xs text-zinc-600">Domicilio / dirección</dt>
+                                    <dd className="mt-0.5 text-zinc-900 leading-relaxed">
+                                        {currentFormData.direccion || MISSING_VALUE}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-zinc-600">Procedencia</dt>
+                                    <dd className="mt-0.5 text-zinc-900">
+                                        {currentFormData.procedencia || MISSING_VALUE}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-zinc-600">Destino</dt>
+                                    <dd className="mt-0.5 text-zinc-900">
+                                        {currentFormData.destino || MISSING_VALUE}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-zinc-600">Motivo de viaje</dt>
+                                    <dd className="mt-0.5 text-zinc-900">
+                                        {MOTIVO_LABELS[currentFormData.motivoViaje || ""] ||
+                                            currentFormData.motivoViaje ||
+                                            MISSING_VALUE}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-zinc-600">Forma de pago</dt>
+                                    <dd className="mt-0.5 text-zinc-900">
+                                        {currentFormData.formaPagoNombre || MISSING_VALUE}
+                                    </dd>
+                                </div>
+                            </dl>
                         </div>
-                    </CardBody>
-                </Card>
+
+                        {/* Section: Facturación y contacto */}
+                        <div className="space-y-3">
+                            <h3 className="text-xs font-semibold text-zinc-900 pb-2 border-b border-zinc-200">
+                                Facturación y contacto
+                            </h3>
+                            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                                <div>
+                                    <dt className="text-xs text-zinc-600">Facturar a</dt>
+                                    <dd className="mt-0.5 text-zinc-900">
+                                        {currentFormData.facturarA || MISSING_VALUE}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-zinc-600">RUC factura</dt>
+                                    <dd className="mt-0.5 text-zinc-900 tabular-nums">
+                                        {currentFormData.facturarRuc || MISSING_VALUE}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-zinc-600">Tarifa acordada</dt>
+                                    <dd className="mt-0.5 font-medium text-zinc-950 tabular-nums">
+                                        {resolvedPrice}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-zinc-600">Teléfono / emergencia</dt>
+                                    <dd className="mt-0.5 text-zinc-900 tabular-nums">
+                                        {currentFormData.contactoEmergencia || MISSING_VALUE}
+                                    </dd>
+                                </div>
+                            </dl>
+                        </div>
+                    </div>
+                </section>
 
                 {/* Right Side: Live PDF Preview */}
-                <Card className="lg:col-span-7 bg-slate-900/90 border border-slate-800 shadow-2xl rounded-2xl overflow-hidden min-h-[750px] flex flex-col">
-                    <CardHeader className="flex items-center justify-between px-5 py-3 border-b border-slate-800 bg-slate-950/60">
+                <section className="lg:col-span-7 rounded-lg border border-zinc-200 bg-white overflow-hidden min-h-[750px] flex flex-col">
+                    <div className="px-5 py-3.5 border-b border-zinc-200 bg-zinc-50/70 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                            <DocumentTextIcon className="w-5 h-5 text-lime-400" />
-                            <h2 className="text-sm font-semibold text-slate-200 uppercase tracking-wider">
-                                Vista Previa del PDF
+                            <DocumentTextIcon className="size-4 text-zinc-600" aria-hidden="true" />
+                            <h2 className="text-sm font-semibold text-zinc-950">
+                                Vista previa del documento
                             </h2>
                         </div>
-                        {loadingPdf && (
-                            <div className="flex items-center gap-2 text-xs text-lime-400">
-                                <Spinner size="sm" color="primary" /> Generando documento...
-                            </div>
-                        )}
-                    </CardHeader>
+                        {loadingPdf ? (
+                            <span className="inline-flex items-center gap-2 text-xs text-zinc-600">
+                                <span className="size-3.5 rounded-full border-2 border-zinc-300 border-t-zinc-900 animate-spin" />
+                                Generando documento...
+                            </span>
+                        ) : pdfBase64 ? (
+                            <span className="text-xs text-zinc-600">Listo para imprimir</span>
+                        ) : null}
+                    </div>
 
-                    <CardBody className="p-0 flex-1 relative bg-slate-950 flex items-center justify-center">
+                    <div className="flex-1 relative bg-zinc-100 flex items-center justify-center">
                         {loadingPdf && !pdfBase64 ? (
-                            <div className="flex flex-col items-center gap-3 p-12 text-slate-400">
-                                <Spinner size="lg" color="primary" />
-                                <span className="text-sm font-medium">Cargando PDF con pdfmake...</span>
+                            <div className="flex flex-col items-center gap-3 p-12 text-zinc-600">
+                                <div className="size-7 rounded-full border-2 border-zinc-300 border-t-zinc-900 animate-spin" />
+                                <span className="text-sm font-medium text-zinc-700">
+                                    Generando vista previa del documento...
+                                </span>
                             </div>
                         ) : pdfBase64 ? (
                             <iframe
                                 title="Vista previa Tarjeta de Registro"
                                 src={`data:application/pdf;base64,${pdfBase64}`}
-                                className="w-full h-[780px] border-none bg-slate-900"
+                                className="w-full h-[780px] border-0 bg-zinc-100"
                             />
                         ) : (
-                            <div className="text-slate-500 text-sm p-8 text-center">
-                                No se pudo generar la vista previa del PDF.
+                            <div className="text-zinc-600 text-sm p-8 text-center">
+                                No se pudo generar la vista previa del documento.
                             </div>
                         )}
-                    </CardBody>
-                </Card>
+                    </div>
+                </section>
             </div>
         </div>
     );
 }
-

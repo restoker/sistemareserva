@@ -26,10 +26,11 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
     const empresa = await db.query.empresa.findFirst();
     //console.log(paises);
     return (
-        <Dashboard>
+        <Dashboard theme="light">
             <TarjetaHuesped
                 hospedaje={hospedaje ?? null}
                 empresa={empresa ?? null}
+                roomId={id}
                 roomNumber={hospedaje?.habitacion?.numero}
                 paises={paises}
                 tipoPagos={tipoPagos}

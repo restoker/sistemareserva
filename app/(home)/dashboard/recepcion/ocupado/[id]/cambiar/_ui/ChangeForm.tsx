@@ -1,28 +1,36 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import Link from 'next/link';
 import { Habitacion } from '@/interfaces';
+import formatPrice from '@/lib/format-price';
 import CardElement from './CardElement';
 import {
+    ArrowLeftIcon,
     MagnifyingGlassIcon,
-    ArrowsRightLeftIcon,
     BuildingOfficeIcon,
-    FunnelIcon,
     XMarkIcon,
 } from '@heroicons/react/24/outline';
-import { Chip, Input, Button } from '@heroui/react';
+
+interface CurrentRoomSummary {
+    numero: number;
+    nivel: number | null;
+    precio: number;
+    tipoNombre: string | null;
+}
 
 interface ChangeFormProps {
     habitaciones: Habitacion[];
     roomId: string;
     hospedajeId: string;
+    currentRoom?: CurrentRoomSummary;
 }
 
-const ChangeForm = ({ habitaciones, roomId, hospedajeId }: ChangeFormProps) => {
+const ChangeForm = ({ habitaciones, roomId, hospedajeId, currentRoom }: ChangeFormProps) => {
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
-    // Extract unique categories
+    // Extract unique sorted categories
     const categories = useMemo(() => {
         const set = new Set<string>();
         habitaciones.forEach((h) => {
@@ -30,18 +38,19 @@ const ChangeForm = ({ habitaciones, roomId, hospedajeId }: ChangeFormProps) => {
                 set.add(h.tipoHabitacion.nombre);
             }
         });
-        return Array.from(set);
+        return Array.from(set).sort((a, b) => a.localeCompare(b, 'es'));
     }, [habitaciones]);
 
     // Filter rooms by search query and category
     const filteredHabitaciones = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
         return habitaciones.filter((room) => {
             const matchesSearch =
-                searchQuery === '' ||
-                (room.nombre && room.nombre.toLowerCase().includes(searchQuery.toLowerCase())) ||
-                String(room.numero).includes(searchQuery) ||
+                q === '' ||
+                (room.nombre && room.nombre.toLowerCase().includes(q)) ||
+                String(room.numero).includes(q) ||
                 (room.tipoHabitacion?.nombre &&
-                    room.tipoHabitacion.nombre.toLowerCase().includes(searchQuery.toLowerCase()));
+                    room.tipoHabitacion.nombre.toLowerCase().includes(q));
 
             const matchesCategory =
                 selectedCategory === 'all' ||
@@ -51,143 +60,190 @@ const ChangeForm = ({ habitaciones, roomId, hospedajeId }: ChangeFormProps) => {
         });
     }, [habitaciones, searchQuery, selectedCategory]);
 
+    const hasActiveFilters = searchQuery.trim().length > 0 || selectedCategory !== 'all';
+
     return (
-        <div className="flex flex-col gap-8 max-w-7xl mx-auto w-full pb-16">
-            {/* Header Section */}
-            <div className="relative bg-zinc-900/90 border border-zinc-800 p-6 md:p-8 rounded-3xl shadow-2xl backdrop-blur-xl overflow-hidden">
-                {/* Background Ambient Glow */}
-                <div className="absolute -top-24 -right-24 w-72 h-72 bg-lime-500/10 rounded-full blur-3xl pointer-events-none" />
-                <div className="absolute -bottom-24 -left-24 w-72 h-72 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="light-form flex flex-col gap-6 max-w-7xl mx-auto w-full px-1 sm:px-2 pb-10">
+            {/* Header Row */}
+            <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-zinc-200">
+                <div className="space-y-1.5 min-w-0">
+                    <Link
+                        href={`/dashboard/recepcion/ocupado/${roomId}`}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors"
+                    >
+                        <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
+                        <span>
+                            {currentRoom ? `Volver a Habitación N° ${currentRoom.numero}` : 'Volver a la habitación'}
+                        </span>
+                    </Link>
 
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div className="flex flex-col gap-2 max-w-2xl">
-                        <div className="flex items-center gap-2">
-                            <div className="w-10 h-10 rounded-xl bg-lime-500/10 border border-lime-500/20 text-lime-400 flex items-center justify-center">
-                                <ArrowsRightLeftIcon className="w-5 h-5" />
-                            </div>
-                            <h1 className="text-2xl md:text-3xl font-extrabold bg-linear-to-r from-lime-300 via-emerald-200 to-teal-300 bg-clip-text text-transparent">
-                                Cambio de Habitación
-                            </h1>
-                        </div>
-                        <p className="text-xs md:text-sm text-zinc-200 font-normal leading-relaxed">
-                            Seleccione una habitación disponible para realizar el traslado inmediato del huésped alojado.
-                        </p>
-                    </div>
+                    <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
+                        Cambio de habitación
+                    </h1>
 
-                    <div className="flex items-center gap-3 shrink-0">
-                        <Chip
-                            color="success"
-                            variant="shadow"
-                            className="bg-lime-500 text-zinc-950 font-bold px-3 py-1 shadow-lg shadow-lime-500/20"
-                        >
-                            {habitaciones.length} Disponibles
-                        </Chip>
-                    </div>
+                    <p className="text-sm text-zinc-600 tabular-nums">
+                        {currentRoom ? (
+                            <>
+                                Traslado desde{' '}
+                                <strong className="font-medium text-zinc-950">Hab. N° {currentRoom.numero}</strong>
+                                {currentRoom.tipoNombre ? ` (${currentRoom.tipoNombre})` : ''} ·{' '}
+                                {formatPrice(currentRoom.precio)} / noche. Selecciona la nueva unidad disponible.
+                            </>
+                        ) : (
+                            'Selecciona una habitación disponible para trasladar de inmediato la estadía activa.'
+                        )}
+                    </p>
                 </div>
 
-                {/* Filter and Search Controls */}
-                <div className="relative z-10 mt-6 pt-6 border-t border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    {/* Search Input */}
-                    <div className="relative w-full sm:w-80">
-                        <Input
-                            type="text"
-                            placeholder="Buscar por número o tipo..."
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            startContent={<MagnifyingGlassIcon className="w-4 h-4 text-zinc-400" />}
-                            endContent={
-                                searchQuery && (
-                                    <button
-                                        onClick={() => setSearchQuery('')}
-                                        className="text-zinc-500 hover:text-zinc-300 transition-colors"
-                                    >
-                                        <XMarkIcon className="w-4 h-4" />
-                                    </button>
-                                )
-                            }
-                            size="sm"
-                            variant="bordered"
-                            classNames={{
-                                inputWrapper:
-                                    'bg-zinc-950 border-zinc-800 hover:border-zinc-700 focus-within:!border-lime-500 rounded-xl',
-                                input: 'text-zinc-100 placeholder:text-zinc-500 text-xs',
-                            }}
-                        />
-                    </div>
+                <div className="shrink-0 self-start sm:self-end">
+                    <span className="text-sm text-zinc-600 tabular-nums">
+                        <strong className="font-semibold text-zinc-950">{habitaciones.length}</strong>{' '}
+                        {habitaciones.length === 1 ? 'habitación disponible' : 'habitaciones disponibles'}
+                    </span>
+                </div>
+            </header>
 
-                    {/* Filter Chips */}
-                    {categories.length > 0 && (
-                        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
-                            <span className="text-xs text-zinc-500 font-semibold flex items-center gap-1 shrink-0">
-                                <FunnelIcon className="w-3.5 h-3.5" /> Filtrar:
-                            </span>
+            {/* Underline Category Tabs & Search Input */}
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 border-b border-zinc-200">
+                <div
+                    role="tablist"
+                    aria-label="Filtrar habitaciones por categoría"
+                    className="flex items-center gap-1 overflow-x-auto -mb-px scrollbar-none"
+                >
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={selectedCategory === 'all'}
+                        onClick={() => setSelectedCategory('all')}
+                        className={`inline-flex items-center gap-1.5 px-3 py-2.5 text-sm whitespace-nowrap border-b-2 transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 ${
+                            selectedCategory === 'all'
+                                ? 'border-zinc-950 text-zinc-950 font-semibold'
+                                : 'border-transparent text-zinc-600 hover:text-zinc-950 hover:border-zinc-300 font-medium'
+                        }`}
+                    >
+                        <span>Todas</span>
+                        <span
+                            className={`text-xs tabular-nums ${
+                                selectedCategory === 'all' ? 'text-zinc-950 font-semibold' : 'text-zinc-500'
+                            }`}
+                        >
+                            {habitaciones.length}
+                        </span>
+                    </button>
+
+                    {categories.map((cat) => {
+                        const count = habitaciones.filter(
+                            (h) => h.tipoHabitacion?.nombre === cat
+                        ).length;
+                        const isActive = selectedCategory === cat;
+                        return (
                             <button
-                                onClick={() => setSelectedCategory('all')}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 cursor-pointer ${selectedCategory === 'all'
-                                        ? 'bg-lime-500 text-zinc-950 shadow-md shadow-lime-500/20'
-                                        : 'bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
-                                    }`}
+                                key={cat}
+                                type="button"
+                                role="tab"
+                                aria-selected={isActive}
+                                onClick={() => setSelectedCategory(cat)}
+                                className={`inline-flex items-center gap-1.5 px-3 py-2.5 text-sm whitespace-nowrap border-b-2 transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 ${
+                                    isActive
+                                        ? 'border-zinc-950 text-zinc-950 font-semibold'
+                                        : 'border-transparent text-zinc-600 hover:text-zinc-950 hover:border-zinc-300 font-medium'
+                                }`}
                             >
-                                Todas ({habitaciones.length})
+                                <span>{cat}</span>
+                                <span
+                                    className={`text-xs tabular-nums ${
+                                        isActive ? 'text-zinc-950 font-semibold' : 'text-zinc-500'
+                                    }`}
+                                >
+                                    {count}
+                                </span>
                             </button>
-                            {categories.map((cat) => {
-                                const count = habitaciones.filter(
-                                    (h) => h.tipoHabitacion?.nombre === cat
-                                ).length;
-                                return (
-                                    <button
-                                        key={cat}
-                                        onClick={() => setSelectedCategory(cat)}
-                                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 cursor-pointer ${selectedCategory === cat
-                                                ? 'bg-lime-500 text-zinc-950 shadow-md shadow-lime-500/20'
-                                                : 'bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:border-zinc-700'
-                                            }`}
-                                    >
-                                        {cat} ({count})
-                                    </button>
-                                );
-                            })}
-                        </div>
+                        );
+                    })}
+                </div>
+
+                {/* Search Input */}
+                <div className="relative w-full lg:w-72 pb-2.5 shrink-0">
+                    <MagnifyingGlassIcon
+                        className="size-4 text-zinc-500 absolute left-3 top-2.5 pointer-events-none"
+                        aria-hidden="true"
+                    />
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        aria-label="Buscar habitación disponible por número o tipo"
+                        placeholder="Buscar por número o tipo..."
+                        className="w-full h-9 pl-9 pr-8 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 transition-colors"
+                    />
+                    {searchQuery && (
+                        <button
+                            type="button"
+                            onClick={() => setSearchQuery('')}
+                            aria-label="Limpiar búsqueda"
+                            className="absolute right-2.5 top-2 p-0.5 rounded text-zinc-500 hover:text-zinc-950 transition-colors cursor-pointer"
+                        >
+                            <XMarkIcon className="size-4" aria-hidden="true" />
+                        </button>
                     )}
                 </div>
             </div>
 
-            {/* Bento Grid / Room List */}
+            {/* Subline Count */}
+            <div className="flex items-center justify-between text-xs text-zinc-600">
+                <span>
+                    Mostrando <strong className="font-semibold text-zinc-950 tabular-nums">{filteredHabitaciones.length}</strong> de{' '}
+                    <span className="tabular-nums">{habitaciones.length}</span> habitaciones disponibles
+                </span>
+                {hasActiveFilters && (
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setSearchQuery('');
+                            setSelectedCategory('all');
+                        }}
+                        className="text-zinc-900 hover:text-zinc-700 font-medium underline underline-offset-4 cursor-pointer"
+                    >
+                        Restablecer filtros
+                    </button>
+                )}
+            </div>
+
+            {/* Room Grid / Empty State */}
             {filteredHabitaciones.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 grid-flow-dense">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                     {filteredHabitaciones.map((room) => (
                         <CardElement
                             key={room.id}
                             room={room}
                             estadiaId={hospedajeId}
                             currentRoomId={roomId}
+                            currentRoomPrice={currentRoom?.precio}
                         />
                     ))}
                 </div>
             ) : (
-                <div className="flex flex-col items-center justify-center p-12 bg-zinc-900/60 border border-zinc-800 rounded-3xl text-center gap-3">
-                    <div className="w-14 h-14 rounded-2xl bg-zinc-800/80 border border-zinc-700/60 text-zinc-400 flex items-center justify-center">
-                        <BuildingOfficeIcon className="w-7 h-7" />
-                    </div>
-                    <h3 className="text-lg font-bold text-zinc-200">No se encontraron habitaciones</h3>
-                    <p className="text-xs text-zinc-400 max-w-md">
-                        {searchQuery || selectedCategory !== 'all'
-                            ? 'No hay habitaciones que coincidan con la búsqueda o filtro seleccionado.'
-                            : 'Actualmente no hay habitaciones desocupadas ("libres") para realizar el cambio.'}
+                <div className="flex flex-col items-center justify-center p-10 bg-zinc-50/70 border border-dashed border-zinc-300 rounded-lg text-center gap-2.5">
+                    <BuildingOfficeIcon className="size-6 text-zinc-500" aria-hidden="true" />
+                    <h2 className="text-base font-semibold text-zinc-950">
+                        No se encontraron habitaciones disponibles
+                    </h2>
+                    <p className="text-xs text-zinc-600 max-w-md">
+                        {hasActiveFilters
+                            ? 'Ninguna habitación disponible coincide con la búsqueda o categoría seleccionada.'
+                            : 'Actualmente no hay habitaciones libres para realizar el cambio.'}
                     </p>
-                    {(searchQuery || selectedCategory !== 'all') && (
-                        <Button
-                            size="sm"
-                            variant="flat"
-                            color="success"
+                    {hasActiveFilters && (
+                        <button
+                            type="button"
                             onClick={() => {
                                 setSearchQuery('');
                                 setSelectedCategory('all');
                             }}
-                            className="mt-2 text-xs font-semibold rounded-xl text-lime-400 border border-lime-500/30 bg-lime-500/10"
+                            className="mt-2 inline-flex h-8 items-center px-3 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 text-xs font-medium text-zinc-900 transition-colors cursor-pointer"
                         >
-                            Limpiar Filtros
-                        </Button>
+                            Ver todas las disponibles
+                        </button>
                     )}
                 </div>
             )}

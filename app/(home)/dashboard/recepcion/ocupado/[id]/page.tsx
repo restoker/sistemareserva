@@ -1,7 +1,7 @@
 import db from "@/server";
 import Dashboard from "../../../_ui/Dashboard";
 import Administration from "./_ui/Administration";
-import { redirect, RedirectType } from "next/navigation";
+import { redirect } from "next/navigation";
 
 export default async function HabitacionPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
@@ -44,7 +44,7 @@ export default async function HabitacionPage({ params }: { params: Promise<{ id:
     }
 
     return (
-        <Dashboard>
+        <Dashboard theme="light">
             <Administration
                 room={room}
                 hospedaje={hospedaje!}

@@ -41,68 +41,70 @@ const ModalDeleteEstadia = ({ open, setOpen, hospedaje, room }: { open: boolean,
 
     return (
         <>
-            {status === 'executing' ? <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
-                <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white"></div>
-            </div> : null}
-            <Dialog open={open} onClose={setOpen} className="relative z-10">
+            {status === 'executing' ? (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-white/75">
+                    <div className="size-8 rounded-full border-2 border-zinc-300 border-t-zinc-900 animate-spin" />
+                </div>
+            ) : null}
+
+            <Dialog open={open} onClose={setOpen} className="relative z-50">
                 <DialogBackdrop
                     transition
-                    className="fixed inset-0 bg-zinc-950/5 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in dark:bg-zinc-950/5 backdrop-blur-xl"
+                    className="fixed inset-0 bg-zinc-950/40 transition-opacity duration-200 ease-out data-closed:opacity-0"
                 />
                 <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-                    <div className="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+                    <div className="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
                         <DialogPanel
                             transition
-                            className="relative transform overflow-hidden rounded-lg bg-white px-4 pt-5 pb-4 text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:my-8 sm:w-full sm:max-w-lg sm:p-6 data-closed:sm:translate-y-0 data-closed:sm:scale-95 dark:bg-gray-800 dark:outline dark:-outline-offset-1 dark:outline-white/10"
+                            className="relative w-full max-w-md transform overflow-hidden rounded-lg border border-zinc-200 bg-white p-6 text-left shadow-lg transition-[opacity,transform] duration-200 ease-out data-closed:scale-95 data-closed:opacity-0" // taste-skill-ignore
                         >
-                            <div className="absolute top-0 right-0 hidden pt-4 pr-4 sm:block">
-                                <button
-                                    type="button"
-                                    onClick={() => setOpen(false)}
-                                    className="rounded-md bg-white text-gray-400 hover:text-gray-500 focus:outline-2 focus:outline-offset-2 focus:outline-indigo-600 dark:bg-gray-800 dark:hover:text-gray-300 dark:focus:outline-white"
-                                >
-                                    <span className="sr-only">Close</span>
-                                    <XMarkIcon aria-hidden="true" className="size-6" />
-                                </button>
-                            </div>
-                            <div className="sm:flex sm:items-start">
-                                <div className="mx-auto flex size-12 shrink-0 items-center justify-center rounded-full bg-red-100 sm:mx-0 sm:size-10 dark:bg-red-500/5 backdrop-blur-lg">
-                                    <ExclamationTriangleIcon aria-hidden="true" className="size-6 text-red-600 dark:text-red-400" />
-                                </div>
-                                <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
-                                    <DialogTitle as="h3" className="text-base font-semibold text-gray-900 dark:text-white">
-                                        Cancelar Hospedaje - <span className="text-zinc-950 font-bold">Habitación {room.numero}</span>
+                            <button
+                                type="button"
+                                onClick={() => setOpen(false)}
+                                aria-label="Cerrar diálogo"
+                                className="absolute top-4 right-4 p-1 rounded-md text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                            >
+                                <XMarkIcon aria-hidden="true" className="size-4" />
+                            </button>
+
+                            <div className="flex items-start gap-3 pr-6">
+                                <ExclamationTriangleIcon
+                                    aria-hidden="true"
+                                    className="size-5 text-rose-700 shrink-0 mt-0.5"
+                                />
+                                <div className="flex-1">
+                                    <DialogTitle as="h3" className="text-base font-semibold text-zinc-950">
+                                        Cancelar hospedaje · Habitación {room.numero}
                                     </DialogTitle>
-                                    <div className="mt-2">
-                                        <p className="text-sm text-gray-500 dark:text-gray-400">
-                                            Un hospedaje cancelado, no se podra recuperar, si desea continuar presione "Eliminar hospedaje" o "Cancelar" para volver.
-                                        </p>
-                                    </div>
+                                    <p className="mt-1.5 text-sm text-zinc-600 leading-relaxed">
+                                        Un hospedaje eliminado no se podrá recuperar y la habitación quedará disponible de inmediato. Confirma si deseas continuar.
+                                    </p>
                                 </div>
                             </div>
-                            <div className="mt-5 sm:mt-4 sm:flex sm:flex-row-reverse">
-                                <button
-                                    type="button"
-                                    onClick={() => handleDelete(hospedaje.id, room.id)}
-                                    className="inline-flex w-full justify-center rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-red-500 sm:ml-3 sm:w-auto dark:bg-red-500 dark:shadow-none dark:hover:bg-red-400"
-                                >
-                                    Eliminar hospedaje
-                                </button>
+
+                            <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
                                 <button
                                     type="button"
                                     onClick={() => setOpen(false)}
-                                    className="mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-xs inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 sm:mt-0 sm:w-auto dark:bg-white/10 dark:text-white dark:shadow-none dark:inset-ring-white/5 dark:hover:bg-white/20"
+                                    className="inline-flex h-9 items-center justify-center rounded-md border border-zinc-300 bg-white px-3.5 text-sm font-medium text-zinc-800 hover:bg-zinc-50 hover:border-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
                                 >
                                     Cancelar
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={status === 'executing'}
+                                    onClick={() => handleDelete(hospedaje.id, room.id)}
+                                    className="inline-flex h-9 items-center justify-center rounded-md bg-rose-700 px-3.5 text-sm font-medium text-white hover:bg-rose-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 transition-colors cursor-pointer"
+                                >
+                                    Eliminar hospedaje
                                 </button>
                             </div>
                         </DialogPanel>
                     </div>
                 </div>
             </Dialog>
-
         </>
-    )
+    );
 }
 
 export default ModalDeleteEstadia

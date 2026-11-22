@@ -19,6 +19,7 @@ import {
     ChevronRightIcon,
     ArrowLeftIcon,
 } from '@heroicons/react/24/outline';
+import { useSession } from 'next-auth/react';
 
 const Administration = ({
     room,
@@ -31,6 +32,7 @@ const Administration = ({
     tiposPago: TipoPago[];
     tipoComprobantes: TipoComprobante[];
 }) => {
+    const session = useSession();
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
     const [open, setOpen] = useState(false);
     const router = useRouter();
@@ -72,19 +74,18 @@ const Administration = ({
     const operationalActions = [
         {
             id: 'precuenta',
-            title: 'Pre cuenta y Checkout',
+            title: 'Pre cuenta y check-out',
             subtitle:
                 'Revisar consumos adicionales, liquidar saldo pendiente, emitir comprobante y cerrar la estadía.',
-            metaLabel: 'Liquidación',
             metaValue:
                 deudaPendiente > 0
                     ? `Por cobrar: ${formatPrice(deudaPendiente)}`
                     : 'Cuenta al día',
             metaTone:
                 deudaPendiente > 0
-                    ? 'bg-amber-950/70 text-amber-300 border-amber-800/80'
-                    : 'bg-emerald-950/70 text-emerald-300 border-emerald-800/80',
-            cta: 'Ir a Pre cuenta y Checkout',
+                    ? 'bg-amber-50 text-amber-900 border-amber-200'
+                    : 'bg-emerald-50 text-emerald-950 border-emerald-200',
+            cta: 'Ir a pre cuenta y check-out',
             icon: ReceiptPercentIcon,
             isPrimaryHighlight: true,
             onClick: () =>
@@ -95,9 +96,8 @@ const Administration = ({
             title: 'Registrar adelanto',
             subtitle:
                 'Ingresar un abono o pago parcial a la cuenta de alojamiento con medio de pago y comprobante.',
-            metaLabel: 'Abonos',
             metaValue: `Abonado: ${formatPrice(adelantoAbonado)} (${pctPagado}%)`,
-            metaTone: 'bg-zinc-800 text-zinc-200 border-zinc-700',
+            metaTone: 'bg-zinc-100 text-zinc-800 border-zinc-200',
             cta: 'Registrar abono parcial',
             icon: BanknotesIcon,
             isPrimaryHighlight: false,
@@ -108,11 +108,10 @@ const Administration = ({
             title: 'Tarjeta de registro',
             subtitle:
                 'Completar datos de los huéspedes titulares o acompañantes y generar la ficha oficial en PDF.',
-            metaLabel: 'Documento',
             metaValue: hospedaje.numeroPersonas
                 ? `${hospedaje.numeroPersonas} ${hospedaje.numeroPersonas === 1 ? 'huésped' : 'huéspedes'}`
                 : 'Ficha PDF',
-            metaTone: 'bg-zinc-800 text-zinc-200 border-zinc-700',
+            metaTone: 'bg-zinc-100 text-zinc-800 border-zinc-200',
             cta: 'Abrir tarjeta de registro',
             icon: IdentificationIcon,
             isPrimaryHighlight: false,
@@ -124,9 +123,8 @@ const Administration = ({
             title: 'Cambiar de habitación',
             subtitle:
                 'Trasladar la estadía activa y sus registros asociados a otra habitación disponible.',
-            metaLabel: 'Reasignación',
-            metaValue: `Actual: Hab. ${room.numero} · Piso ${room.nivel}`,
-            metaTone: 'bg-zinc-800 text-zinc-200 border-zinc-700',
+            metaValue: `Hab. ${room.numero} · Piso ${room.nivel}`,
+            metaTone: 'bg-zinc-100 text-zinc-800 border-zinc-200',
             cta: 'Cambiar de habitación',
             icon: ArrowsRightLeftIcon,
             isPrimaryHighlight: false,
@@ -154,70 +152,69 @@ const Administration = ({
                 room={room}
             />
 
-            <div className="w-full max-w-6xl mx-auto px-2 sm:px-4 py-4 sm:py-6 space-y-6">
-                {/* 1. TITLE ROW & PRIMARY ACTIONS */}
-                <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                    <div className="space-y-1.5">
-                        <div className="flex items-center gap-2 text-xs text-zinc-400">
+            <div className="w-full max-w-6xl mx-auto px-1 sm:px-2 pb-8 space-y-6">
+                {/* 1. TITLE ROW & STATUS */}
+                <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between pb-5 border-b border-zinc-200">
+                    <div className="space-y-2 min-w-0">
+                        <nav aria-label="Ruta de navegación" className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-600">
                             <Link
                                 href="/dashboard/recepcion"
-                                className="inline-flex items-center gap-1.5 text-zinc-400 hover:text-zinc-200 transition-colors"
+                                className="inline-flex items-center gap-1 text-zinc-600 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors"
                             >
-                                <ArrowLeftIcon className="w-3.5 h-3.5" />
+                                <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
                                 <span>Recepción</span>
                             </Link>
-                            <span className="text-zinc-600">/</span>
-                            <span className="text-zinc-300">Piso {room.nivel}</span>
-                            <span className="text-zinc-600">/</span>
-                            <span className="text-zinc-300">{tipoNombre}</span>
-                        </div>
+                            <span className="text-zinc-400" aria-hidden="true">/</span>
+                            <span>Piso {room.nivel}</span>
+                            <span className="text-zinc-400" aria-hidden="true">/</span>
+                            <span className="text-zinc-900 font-medium">{tipoNombre}</span>
+                        </nav>
 
                         <div className="flex flex-wrap items-center gap-2.5">
-                            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white tabular-nums">
+                            <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums">
                                 Habitación N° {room.numero}
                                 {room.nombre ? ` · ${room.nombre}` : ''}
                             </h1>
 
-                            {/* <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-950/70 text-rose-300 border border-rose-800/80">
-                                <span className="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0" />
-                                Ocupada
-                            </span> */}
-
                             <span
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${deudaPendiente > 0
-                                    ? 'bg-amber-950/60 text-amber-300 border-amber-800/70'
-                                    : 'bg-emerald-950/60 text-emerald-300 border-emerald-800/70'
+                                className={`inline-flex flex-none whitespace-nowrap items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-medium border tabular-nums ${deudaPendiente > 0
+                                    ? 'bg-amber-50 text-amber-900 border-amber-200'
+                                    : 'bg-emerald-50 text-emerald-950 border-emerald-200'
                                     }`}
                             >
+                                <span
+                                    className={`size-1.5 rounded-full shrink-0 ${deudaPendiente > 0 ? 'bg-amber-600' : 'bg-emerald-600'
+                                        }`}
+                                    aria-hidden="true"
+                                />
                                 {deudaPendiente > 0
                                     ? `Saldo pendiente: ${formatPrice(deudaPendiente)}`
                                     : 'Hospedaje saldado'}
                             </span>
                         </div>
 
-                        <p className="text-xs sm:text-sm text-zinc-400 tabular-nums">
+                        <p className="text-sm text-zinc-600 tabular-nums">
                             Estadía del {entradaCorta} al {salidaCorta} ({nochesCalculadas}{' '}
                             {nochesCalculadas === 1 ? 'noche' : 'noches'}) · Tarifa acordada{' '}
-                            {formatPrice(precioAcordado)} por noche
+                            {formatPrice(precioAcordado)} / noche
                         </p>
                     </div>
-
-                </div>
+                </header>
 
                 {/* 2. DIVIDED KPI LEDGER STRIP */}
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-zinc-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-zinc-200 border border-zinc-200 rounded-lg overflow-hidden">
                     {/* Lead Figure: Saldo Pendiente */}
-                    <div className="p-4 sm:p-5 space-y-1">
-                        <span className="text-xs font-medium text-zinc-400 block">
+                    <div className="bg-white p-4 sm:p-5 space-y-1">
+                        <span className="text-xs font-medium text-zinc-600 block">
                             Saldo pendiente de hospedaje
                         </span>
                         <div
-                            className={`text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums ${deudaPendiente > 0 ? 'text-amber-300' : 'text-emerald-400'
+                            className={`text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums ${deudaPendiente > 0 ? 'text-amber-900' : 'text-emerald-800'
                                 }`}
                         >
                             {formatPrice(deudaPendiente)}
                         </div>
-                        <p className="text-xs text-zinc-400 tabular-nums">
+                        <p className="text-xs text-zinc-600 tabular-nums">
                             {deudaPendiente > 0
                                 ? `Falta cubrir ${100 - pctPagado}% del alojamiento`
                                 : 'Alojamiento cubierto al 100%'}
@@ -225,28 +222,31 @@ const Administration = ({
                     </div>
 
                     {/* Total de Estadía */}
-                    <div className="p-4 sm:p-5 space-y-1">
-                        <span className="text-xs font-medium text-zinc-400 block">
+                    <div className="bg-zinc-50/70 p-4 sm:p-5 space-y-1">
+                        <span className="text-xs font-medium text-zinc-600 block">
                             Importe total de estadía
                         </span>
-                        <div className="text-xl sm:text-2xl font-semibold text-white tracking-tight tabular-nums">
+                        <div className="text-xl sm:text-2xl font-semibold text-zinc-950 tracking-tight tabular-nums">
                             {formatPrice(totalHospedaje)}
                         </div>
-                        <p className="text-xs text-zinc-400 tabular-nums">
+                        <p className="text-xs text-zinc-600 tabular-nums">
                             {nochesCalculadas} {nochesCalculadas === 1 ? 'noche' : 'noches'} ×{' '}
                             {formatPrice(precioAcordado)}
                         </p>
                     </div>
 
                     {/* Adelanto Abonado */}
-                    <div className="p-4 sm:p-5 space-y-1">
-                        <span className="text-xs font-medium text-zinc-400 block">
+                    <div className="bg-zinc-50/70 p-4 sm:p-5 space-y-1">
+                        <span className="text-xs font-medium text-zinc-600 block">
                             Adelantos abonados
                         </span>
-                        <div className="text-xl sm:text-2xl font-semibold text-emerald-400 tracking-tight tabular-nums">
+                        <div
+                            className={`text-xl sm:text-2xl font-semibold tracking-tight tabular-nums ${adelantoAbonado > 0 ? 'text-emerald-800' : 'text-zinc-950'
+                                }`}
+                        >
                             {formatPrice(adelantoAbonado)}
                         </div>
-                        <p className="text-xs text-zinc-400 tabular-nums">
+                        <p className="text-xs text-zinc-600 tabular-nums">
                             {adelantoAbonado > 0
                                 ? `${pctPagado}% abonado a cuenta`
                                 : 'Sin pagos parciales registrados'}
@@ -254,38 +254,33 @@ const Administration = ({
                     </div>
 
                     {/* Periodo y Ocupación */}
-                    <div className="p-4 sm:p-5 space-y-1">
-                        <span className="text-xs font-medium text-zinc-400 block">
+                    <div className="bg-zinc-50/70 p-4 sm:p-5 space-y-1">
+                        <span className="text-xs font-medium text-zinc-600 block">
                             Periodo de ocupación
                         </span>
-                        <div className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums">
+                        <div className="text-xl sm:text-2xl font-semibold text-zinc-950 tracking-tight tabular-nums">
                             {nochesCalculadas} {nochesCalculadas === 1 ? 'noche' : 'noches'}
                         </div>
-                        <p className="text-xs text-zinc-400 tabular-nums">
+                        <p className="text-xs text-zinc-600 tabular-nums">
                             {entradaCorta} → {salidaCorta}
                         </p>
                     </div>
                 </div>
 
                 {/* 3. MAIN WORKSPACE: OPERATIONS (LEFT) & STAY LEDGER DETAILS (RIGHT) */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                    {/* Left Column: 2x2 High-Contrast Operations Grid */}
-                    <div className="lg:col-span-7 bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden flex flex-col">
-                        <div className="px-5 py-4 border-b border-zinc-800 bg-zinc-900 flex items-center justify-between gap-2">
-                            <div>
-                                <h2 className="text-base font-semibold text-white tracking-tight">
-                                    Operaciones de la estadía
-                                </h2>
-                                <p className="text-xs text-zinc-300 mt-0.5">
-                                    Seleccione una operación para gestionar cobros, ficha de huéspedes o traslado
-                                </p>
-                            </div>
-                            <span className="text-xs font-medium text-zinc-200 bg-zinc-800 border border-zinc-700 px-2.5 py-1 rounded-md tabular-nums shrink-0">
-                                4 módulos
-                            </span>
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                    {/* Left Column: 2x2 Operations Grid */}
+                    <section className="lg:col-span-7 bg-white border border-zinc-200 rounded-lg overflow-hidden flex flex-col">
+                        <div className="px-5 py-4 border-b border-zinc-200 bg-zinc-50/70">
+                            <h2 className="text-base font-semibold text-zinc-950 tracking-tight">
+                                Operaciones de la estadía
+                            </h2>
+                            <p className="text-xs text-zinc-600 mt-0.5">
+                                Gestiona cobros, abonos parciales, ficha de huéspedes o traslado de habitación.
+                            </p>
                         </div>
 
-                        <div className="p-4 flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-zinc-950">
+                        <div className="p-4 flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-white">
                             {operationalActions.map((action) => {
                                 const Icon = action.icon;
                                 return (
@@ -293,70 +288,66 @@ const Administration = ({
                                         key={action.id}
                                         type="button"
                                         onClick={action.onClick}
-                                        className={`group text-left rounded-xl p-4 sm:p-5 border transition-colors cursor-pointer flex flex-col justify-between gap-4 ${action.isPrimaryHighlight
-                                                ? 'bg-zinc-900 hover:bg-zinc-800/90 border-zinc-600 hover:border-zinc-400'
-                                                : 'bg-zinc-900/90 hover:bg-zinc-800/80 border-zinc-700/90 hover:border-zinc-500'
+                                        className={`group text-left rounded-lg p-4 border transition-colors cursor-pointer flex flex-col justify-between gap-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 ${action.isPrimaryHighlight
+                                            ? 'bg-zinc-50/80 hover:bg-zinc-50 border-zinc-300 hover:border-zinc-400'
+                                            : 'bg-white hover:bg-zinc-50/70 border-zinc-200 hover:border-zinc-300'
                                             }`}
                                     >
-                                        <div className="space-y-3">
-                                            {/* Card Top Row: Neutral Icon Box + Status Pill */}
+                                        <div className="space-y-2.5">
+                                            {/* Status Pill Row */}
                                             <div className="flex items-center justify-between gap-2">
-                                                <div
-                                                    className={`w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${action.isPrimaryHighlight
-                                                            ? 'bg-zinc-100 text-zinc-950 border-white'
-                                                            : 'bg-zinc-800 group-hover:bg-zinc-700 text-zinc-100 border-zinc-700 group-hover:border-zinc-600'
-                                                        }`}
-                                                >
-                                                    <Icon className="w-5 h-5" />
+                                                <div className="flex items-center gap-2 min-w-0">
+                                                    <Icon className="size-4 text-zinc-600 shrink-0" aria-hidden="true" />
+                                                    <h3 className="text-sm font-semibold text-zinc-950 tracking-tight truncate">
+                                                        {action.title}
+                                                    </h3>
                                                 </div>
-
-                                                <span
-                                                    className={`px-2.5 py-1 rounded-md text-xs font-medium border tabular-nums truncate ${action.metaTone}`}
-                                                >
-                                                    {action.metaValue}
-                                                </span>
                                             </div>
 
-                                            {/* Title & Description */}
-                                            <div className="space-y-1">
-                                                <h3 className="text-base font-bold text-white tracking-tight">
-                                                    {action.title}
-                                                </h3>
-                                                <p className="text-xs text-zinc-300 leading-relaxed">
-                                                    {action.subtitle}
-                                                </p>
-                                            </div>
+                                            <span
+                                                className={`inline-flex max-w-full px-2 py-0.5 rounded text-xs font-medium border tabular-nums truncate ${action.metaTone}`}
+                                            >
+                                                {action.metaValue}
+                                            </span>
+
+                                            <p className="text-xs text-zinc-600 leading-relaxed">
+                                                {action.subtitle}
+                                            </p>
                                         </div>
 
-                                        {/* Explicit Tactile Action Button Bar */}
+                                        {/* Explicit Tactile Action Bar */}
                                         <div
-                                            className={`w-full h-9 px-3.5 rounded-lg flex items-center justify-between text-xs font-semibold transition-colors ${action.isPrimaryHighlight
-                                                    ? 'bg-zinc-100 group-hover:bg-white text-zinc-950'
-                                                    : 'bg-zinc-800 group-hover:bg-zinc-700 text-zinc-100 border border-zinc-700 group-hover:border-zinc-500'
+                                            className={`w-full h-9 px-3 rounded-md flex items-center justify-between text-xs font-medium transition-colors ${action.isPrimaryHighlight
+                                                ? 'bg-zinc-900 group-hover:bg-zinc-800 text-white'
+                                                : 'bg-white group-hover:bg-zinc-100 text-zinc-900 border border-zinc-300 group-hover:border-zinc-400'
                                                 }`}
                                         >
                                             <span>{action.cta}</span>
-                                            <ChevronRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                                            <ChevronRightIcon
+                                                className={`size-4 transition-transform duration-150 group-hover:translate-x-0.5 ${action.isPrimaryHighlight ? 'text-white' : 'text-zinc-500'
+                                                    }`}
+                                                aria-hidden="true"
+                                            />
                                         </div>
                                     </button>
                                 );
                             })}
                         </div>
-                    </div>
+                    </section>
 
                     {/* Right Column: Stay & Financial Detail Panel */}
-                    <div className="lg:col-span-5 bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden flex flex-col justify-between">
+                    <section className="lg:col-span-5 bg-white border border-zinc-200 rounded-lg overflow-hidden flex flex-col justify-between">
                         <div>
-                            <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between gap-2">
+                            <div className="px-5 py-4 border-b border-zinc-200 bg-zinc-50/70 flex items-center justify-between gap-2">
                                 <div>
-                                    <h2 className="text-sm font-semibold text-white tracking-tight">
+                                    <h2 className="text-base font-semibold text-zinc-950 tracking-tight">
                                         Detalle de cuenta y habitación
                                     </h2>
-                                    <p className="text-xs text-zinc-400 mt-0.5">
-                                        Cobertura de pago y parámetros del hospedaje activo
+                                    <p className="text-xs text-zinc-600 mt-0.5">
+                                        Cobertura de pago y parámetros del hospedaje activo.
                                     </p>
                                 </div>
-                                <span className="text-xs font-medium text-zinc-300 bg-zinc-800 px-2 py-0.5 rounded tabular-nums shrink-0">
+                                <span className="text-xs font-medium text-zinc-800 bg-white border border-zinc-200 px-2 py-0.5 rounded tabular-nums shrink-0">
                                     {pctPagado}% cubierto
                                 </span>
                             </div>
@@ -365,77 +356,74 @@ const Administration = ({
                                 {/* True-ratio progress bar with both ends labelled */}
                                 <div className="space-y-1.5">
                                     <div className="flex items-center justify-between text-xs tabular-nums">
-                                        <span className="text-zinc-300 font-medium">
+                                        <span className="text-zinc-600">
                                             Abonado:{' '}
-                                            <strong className="text-emerald-400">
+                                            <strong className="font-semibold text-emerald-800">
                                                 {formatPrice(adelantoAbonado)}
                                             </strong>
                                         </span>
-                                        <span className="text-zinc-400">
+                                        <span className="text-zinc-600">
                                             Total:{' '}
-                                            <strong className="text-zinc-200">
+                                            <strong className="font-semibold text-zinc-950">
                                                 {formatPrice(totalHospedaje)}
                                             </strong>
                                         </span>
                                     </div>
-                                    <div className="w-full h-2 rounded-full bg-zinc-800 overflow-hidden">
+                                    <div className="w-full h-2 rounded-full bg-zinc-200 overflow-hidden">
                                         {pctPagado > 0 && (
                                             <div
                                                 style={{ width: `${pctPagado}%` }}
-                                                className="h-full bg-emerald-400 transition-[width] duration-300"
+                                                className="h-full bg-emerald-600 transition-[width] duration-300"
                                             />
                                         )}
                                     </div>
                                 </div>
 
                                 {/* Key-Value Specifications List */}
-                                <dl className="divide-y divide-zinc-800/80 text-xs">
+                                <dl className="divide-y divide-zinc-100 text-xs">
                                     <div className="py-2.5 flex items-center justify-between gap-4">
-                                        <dt className="text-zinc-400">Categoría de habitación</dt>
-                                        <dd className="text-zinc-200 font-medium text-right">
+                                        <dt className="text-zinc-600">Categoría de habitación</dt>
+                                        <dd className="text-zinc-950 font-medium text-right">
                                             {tipoNombre}
                                         </dd>
                                     </div>
 
                                     <div className="py-2.5 flex items-center justify-between gap-4">
-                                        <dt className="text-zinc-400">Ubicación y aforo</dt>
-                                        <dd className="text-zinc-200 font-medium text-right tabular-nums">
+                                        <dt className="text-zinc-600">Ubicación y aforo</dt>
+                                        <dd className="text-zinc-950 font-medium text-right tabular-nums">
                                             Piso {room.nivel} · {room.capacidad}{' '}
                                             {room.capacidad === 1 ? 'persona' : 'personas'}
                                         </dd>
                                     </div>
 
                                     <div className="py-2.5 flex items-center justify-between gap-4">
-                                        <dt className="text-zinc-400">Huéspedes en estadía</dt>
-                                        <dd className="text-zinc-200 font-medium text-right tabular-nums">
+                                        <dt className="text-zinc-600">Huéspedes en estadía</dt>
+                                        <dd className="text-zinc-950 font-medium text-right tabular-nums">
                                             {hospedaje.numeroPersonas
-                                                ? `${hospedaje.numeroPersonas} ${hospedaje.numeroPersonas === 1
-                                                    ? 'persona'
-                                                    : 'personas'
+                                                ? `${hospedaje.numeroPersonas} ${hospedaje.numeroPersonas === 1 ? 'persona' : 'personas'
                                                 }`
                                                 : '-'}
                                         </dd>
                                     </div>
 
                                     <div className="py-2.5 flex items-center justify-between gap-4">
-                                        <dt className="text-zinc-400">Check-in registrado</dt>
-                                        <dd className="text-zinc-200 font-medium text-right tabular-nums">
+                                        <dt className="text-zinc-600">Check-in registrado</dt>
+                                        <dd className="text-zinc-950 font-medium text-right tabular-nums">
                                             {entradaCompleta}
                                         </dd>
                                     </div>
 
                                     <div className="py-2.5 flex items-center justify-between gap-4">
-                                        <dt className="text-zinc-400">Check-out programado</dt>
-                                        <dd className="text-zinc-200 font-medium text-right tabular-nums">
+                                        <dt className="text-zinc-600">Check-out programado</dt>
+                                        <dd className="text-zinc-950 font-medium text-right tabular-nums">
                                             {salidaCompleta}
                                         </dd>
                                     </div>
 
                                     <div className="py-2.5 flex items-center justify-between gap-4">
-                                        <dt className="text-zinc-400">Observaciones</dt>
-                                        <dd className="text-zinc-300 text-right max-w-[220px] truncate">
-                                            {hospedaje.observation &&
-                                                hospedaje.observation.trim() !== ''
+                                        <dt className="text-zinc-600">Observaciones</dt>
+                                        <dd className="text-zinc-800 text-right max-w-[220px] truncate">
+                                            {hospedaje.observation && hospedaje.observation.trim() !== ''
                                                 ? hospedaje.observation
                                                 : '-'}
                                         </dd>
@@ -444,38 +432,38 @@ const Administration = ({
                             </div>
                         </div>
 
-                        <div className="px-5 py-3 border-t border-zinc-800 bg-zinc-950/50 flex items-center justify-between text-xs tabular-nums">
-                            <span className="text-zinc-400">Saldo por cobrar en checkout</span>
+                        <div className="px-5 py-3 border-t border-zinc-200 bg-zinc-50/70 flex items-center justify-between text-xs tabular-nums">
+                            <span className="text-zinc-600">Saldo por cobrar en check-out</span>
                             <span
-                                className={`font-semibold ${deudaPendiente > 0 ? 'text-amber-300' : 'text-emerald-400'
+                                className={`font-semibold ${deudaPendiente > 0 ? 'text-amber-900' : 'text-emerald-800'
                                     }`}
                             >
                                 {formatPrice(deudaPendiente)}
                             </span>
                         </div>
-                    </div>
+                    </section>
                 </div>
 
-                {/* 4. DESTRUCTIVE ACTION SECTION (ISOLATED AT BOTTOM PER HOUSE RULES) */}
-                <div className="bg-zinc-900/70 border border-zinc-800 rounded-xl p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                {/* 4. DESTRUCTIVE ACTION SECTION (ISOLATED AT BOTTOM) */}
+                <section className="bg-zinc-50/70 border border-zinc-200 rounded-lg p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-0.5">
-                        <h2 className="text-xs font-semibold text-zinc-200">
+                        <h2 className="text-sm font-semibold text-zinc-950">
                             Anular registro de hospedaje
                         </h2>
-                        <p className="text-xs text-zinc-400">
-                            Elimina permanentemente la estadía activa de la Habitación N° {room.numero} y libera la unidad. Use esta opción solo si el ingreso fue registrado por error.
+                        <p className="text-xs text-zinc-600 leading-relaxed">
+                            Elimina permanentemente la estadía activa de la Habitación N° {room.numero} y libera la unidad. Usa esta opción solo si el ingreso se registró por error.
                         </p>
                     </div>
 
-                    <button
+                    {session && session.data && session.data.user.role === "admin" && <button
                         type="button"
                         onClick={() => setOpen(true)}
-                        className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg border border-rose-900/80 bg-rose-950/40 hover:bg-rose-950/80 text-rose-300 hover:text-rose-200 text-xs font-medium transition-colors shrink-0 cursor-pointer self-start sm:self-center"
+                        className="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-md border border-rose-300 bg-white hover:bg-rose-50 hover:border-rose-400 text-rose-700 hover:text-rose-800 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 transition-colors shrink-0 cursor-pointer self-start sm:self-center"
                     >
-                        <TrashIcon className="w-4 h-4 text-rose-400" />
+                        <TrashIcon className="size-4 text-rose-700" aria-hidden="true" />
                         <span>Eliminar hospedaje</span>
-                    </button>
-                </div>
+                    </button>}
+                </section>
             </div>
         </>
     );

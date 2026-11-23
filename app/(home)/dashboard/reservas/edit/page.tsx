@@ -128,9 +128,8 @@ export default async function EditReservationPage({ searchParams }: { searchPara
     // console.log(idReserva);
     // console.log(room);
     return (
-        <Dashboard>
-            <div className="p-4 max-w-5xl mx-auto">
-                <h1 className="text-3xl font-bold text-lime-400">Editar Reserva</h1>
+        <Dashboard theme="light">
+            <div className="light-form w-full max-w-7xl mx-auto pb-8">
                 <FormReservation
                     reservas={reservas}
                     tiposDocumento={tiposDocumento}
@@ -141,7 +140,6 @@ export default async function EditReservationPage({ searchParams }: { searchPara
                     reserva={reserva}
                     roomId={room}
                     tiposComprobantePago={tiposComprobantePago}
-                //dataUnAvailable={dataUnAvailable}
                 />
             </div>
         </Dashboard>

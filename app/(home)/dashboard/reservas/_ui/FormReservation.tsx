@@ -1,46 +1,36 @@
 'use client';
 
 import React, { FC, useEffect, useRef, useState } from 'react';
-import { getLocalTimeZone, now, parseAbsoluteToLocal, today, ZonedDateTime } from '@internationalized/date';
+import { now, parseAbsoluteToLocal, today } from '@internationalized/date';
 import {
     addToast,
     cn,
     DateRangePicker,
-    Input,
     Radio,
     RadioGroup,
     Switch,
     TimeInput,
-    Tooltip
+    Tooltip,
 } from '@heroui/react';
 import { Empresa, Reserva, TipoDocumento, TipoPago, Habitacion, TipoComprobante } from '@/interfaces';
 import { Ocupacion } from '@/interfaces/ocupation';
 import { reservationStore } from '@/store/reservationStore';
 import {
-    CheckCircleIcon,
-    ChevronDownIcon,
-    MagnifyingGlassIcon,
-    // PencilIcon,
-    PrinterIcon,
-    // UsersIcon,
-    XCircleIcon,
+    ArrowLeftIcon,
+    ArrowPathIcon,
     CalendarDaysIcon,
+    ChevronDownIcon,
     CreditCardIcon,
-    // CurrencyDollarIcon,
+    DocumentTextIcon,
     IdentificationIcon,
-    MapPinIcon,
-    PhoneIcon,
-    SparklesIcon,
     LockClosedIcon,
     LockOpenIcon,
-    ArrowPathIcon,
-    DocumentTextIcon,
+    MagnifyingGlassIcon,
+    MapPinIcon,
+    PhoneIcon,
+    PrinterIcon,
     TagIcon,
     UserIcon,
-    ArrowRightIcon,
-    // ShieldCheckIcon,
-    // ArrowUturnLeftIcon,
-    // TrashIcon,
 } from '@heroicons/react/24/outline';
 import { Controller, FormProvider, useForm } from 'react-hook-form';
 import { CrearReservaInput, crearReservaSchema } from '@/types/crear-reserva-schema';
@@ -51,44 +41,36 @@ import { crearReservaAction } from '@/server/actions/crear-reservation-action';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getReservaAction } from '@/server/actions/get-reserva-action';
 import Compact from '@uiw/react-color-compact';
-// import clsx from 'clsx';
+import Link from 'next/link';
 import ModalDeleteReservation from './ModalDeleteReservation';
 import { priceBaseOnDate } from '@/lib/priceBaseOnDate';
-import Image from 'next/image';
 import { validatCodeAction } from '@/server/actions/validate-code-for-action';
 import ModalValidCode from './ModalValidCode';
 import ModalRecivo from '../edit/_ui/ModalRecivo';
 import { TruckIcon } from '@/components/IconRecojo';
 import ModalPagarRecojo from './ModalPagarRecojo';
 import FormReingreso from './FormReingreso';
-// import { useGSAP } from '@gsap/react';
-// import gsap from 'gsap';
-
-const sides = [
-    { id: 1, name: 'Sin Recojo ni Traslado', desc: 'El huésped se traslada por cuenta propia' },
-    { id: 2, name: 'Con Recojo y/o Traslado', desc: 'Servicio exclusivo al aeropuerto o terminal terrestre' },
-];
 
 const trasladoOption = [
     {
         id: 'recojo',
-        title: 'Solo Recojo',
-        description: 'Llegada desde aeropuerto o terminal hacia el hotel',
+        title: 'Solo recojo',
+        description: 'Llegada desde aeropuerto o terminal hacia el hotel.',
     },
     {
         id: 'traslado',
-        title: 'Solo Traslado',
-        description: 'Salida desde el hotel hacia aeropuerto o terminal',
+        title: 'Solo traslado',
+        description: 'Salida desde el hotel hacia aeropuerto o terminal.',
     },
     {
         id: 'ambos',
-        title: 'Recojo y Traslado',
-        description: 'Servicio completo de ida y retorno coordinado',
+        title: 'Recojo y traslado',
+        description: 'Servicio completo de ida y retorno coordinado.',
     },
 ];
 
 export interface ReservaAux {
-    estado: "no-confirmado" | "confirmado" | "confirmado-recojo" | "cancelado" | "tomado" | "finalizado" | null;
+    estado: 'no-confirmado' | 'confirmado' | 'confirmado-recojo' | 'cancelado' | 'tomado' | 'finalizado' | null;
     id: string;
     userId: string;
     color: string | null;
@@ -160,6 +142,10 @@ interface FormReservationProps {
     tiposComprobantePago: TipoComprobante[];
 }
 
+const DEFAULT_CALENDAR_COLOR = '#047857';
+
+const formatTwoDigits = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+
 const FormReservation: FC<FormReservationProps> = ({
     tiposDocumento,
     tiposPago,
@@ -180,7 +166,6 @@ const FormReservation: FC<FormReservationProps> = ({
     const [openPagarRecojoModal, setOpenPagarRecojoModal] = useState(false);
     const [duracion, setDuracion] = useState(0);
     const [duracionReingreso, setDuracionReingreso] = useState(0);
-    const [chargeReserva, setChargeReserva] = useState(false);
     const [isEditable, setIsEditable] = useState(false);
     const [recojo, setRecojo] = useState(false);
 
@@ -200,18 +185,13 @@ const FormReservation: FC<FormReservationProps> = ({
     const searchParams = useSearchParams();
     const editMode = searchParams.get('id');
 
-    // Elite GSAP Choreography (fluid mass entrance)
-    // useGSAP(() => {
-    //     if (!containerRef.current) return;
-    //     gsap.from('.doppel-card', {
-    //         opacity: 0,
-    //         y: 32,
-    //         duration: 0.75,
-    //         stagger: 0.09,
-    //         ease: 'power3.out',
-    //         clearProps: 'all',
-    //     });
-    // }, { scope: containerRef });
+    const resolvedRoomId = currentIdRoom || roomId || '';
+    const currentRoom = habitaciones.find((h) => h.id === (roomId || currentIdRoom));
+    const displayRoomNumber =
+        roomNumber || currentRoom?.numero || reserva?.habitacion?.numero || roomId || 'Principal';
+    const displayRoomCategory = currentRoom?.tipoHabitacion?.nombre || null;
+    const initialPrice = precio || currentRoom?.precio || 0;
+
     const dataUnViableOcupation = ocupacion.map((item) => {
         const fechaEntrada = parseAbsoluteToLocal(new Date(item.fechaEntrada).toISOString());
         const fechaSalida = parseAbsoluteToLocal(new Date(item.fechaSalida).toISOString()).add({ days: -1 });
@@ -225,6 +205,11 @@ const FormReservation: FC<FormReservationProps> = ({
     });
     dataUnAvailable.push(...dataUnViableOcupation);
 
+    const defaultComprobanteId =
+        tiposComprobantePago.find((t) => t.nombre.toLowerCase().includes('ticket'))?.id.toString() ||
+        tiposComprobantePago[0]?.id.toString() ||
+        '';
+
     const form = useForm<CrearReservaInput>({
         mode: 'onChange',
         resolver: zodResolver(crearReservaSchema),
@@ -233,10 +218,10 @@ const FormReservation: FC<FormReservationProps> = ({
                 start: now('America/Lima'),
                 end: now('America/Lima').add({ minutes: 1 }),
             },
-            habitacionId: currentIdRoom,
+            habitacionId: resolvedRoomId,
             tipoDocumentoId: '',
             tipoPagoId: '',
-            total: precio,
+            total: initialPrice,
             numeroDocumento: '',
             nombreCompleto: '',
             precioRecojo: 0,
@@ -247,9 +232,9 @@ const FormReservation: FC<FormReservationProps> = ({
             observation: '',
             agenciaViaje: '',
             horaRecojo: undefined,
-            precioHabitacion: precio,
+            precioHabitacion: initialPrice,
             servicioMobilidad: undefined,
-            color: '#10b981',
+            color: DEFAULT_CALENDAR_COLOR,
             tipoPagoRecojoId: '',
             esConReingreso: false,
             totalReingreso: 0,
@@ -263,7 +248,7 @@ const FormReservation: FC<FormReservationProps> = ({
             observacionReingreso: '',
             tipoPagoRecojoReingresoId: '',
             servicioMobilidadReingreso: undefined,
-            comprobantePagoId: tiposComprobantePago.find((t) => t.nombre.toLowerCase().includes('ticket'))?.id.toString() || tiposComprobantePago[0].id.toString(),
+            comprobantePagoId: defaultComprobanteId,
         },
     });
 
@@ -274,14 +259,15 @@ const FormReservation: FC<FormReservationProps> = ({
                 {...otherProps}
                 classNames={{
                     base: cn(
-                        "flex-none m-0 h-8.5 px-3.5 bg-slate-900/90 hover:bg-slate-800/90 items-center justify-center transition-all duration-200 ease-out",
-                        "cursor-pointer rounded-xl border border-slate-700/60 text-slate-200 hover:text-white hover:border-lime-500/40 shadow-xs active:scale-95 select-none",
-                        "data-[selected=true]:border-lime-300 data-[selected=true]:bg-linear-to-r data-[selected=true]:from-lime-400 data-[selected=true]:via-emerald-400 data-[selected=true]:to-teal-400 data-[selected=true]:text-slate-950 data-[selected=true]:font-extrabold data-[selected=true]:shadow-[0_4px_16px_rgba(132,204,22,0.4)] data-[selected=true]:scale-[1.02]",
-                        "data-[disabled=true]:opacity-40 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:hover:bg-slate-900/90 data-[disabled=true]:hover:border-slate-700/60 data-[disabled=true]:hover:text-slate-200 data-[disabled=true]:active:scale-100"
+                        'group flex-none m-0 h-8 px-3 items-center justify-center rounded-md border border-transparent bg-transparent transition-colors select-none cursor-pointer',
+                        'hover:bg-white hover:text-zinc-950',
+                        'data-[selected=true]:bg-zinc-900 data-[selected=true]:border-zinc-900',
+                        'data-[disabled=true]:opacity-45 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:hover:bg-transparent'
                     ),
-                    label: "text-xs font-bold tracking-tight select-none",
-                    labelWrapper: "px-0.5 m-0",
-                    wrapper: "hidden",
+                    label:
+                        'text-xs font-medium text-zinc-700 group-data-[selected=true]:text-white select-none whitespace-nowrap',
+                    labelWrapper: 'm-0 ms-0 px-0.5',
+                    wrapper: 'hidden',
                 }}
             >
                 {children}
@@ -298,9 +284,11 @@ const FormReservation: FC<FormReservationProps> = ({
                 return;
             }
             if (response.ok && response.isDNI) {
-                form.setValue('nombreCompleto', `${response.data.nombres} ${response.data.apellidos}`, { shouldValidate: true });
+                form.setValue('nombreCompleto', `${response.data.nombres} ${response.data.apellidos}`, {
+                    shouldValidate: true,
+                });
                 addToast({
-                    title: 'DNI Verificado',
+                    title: 'DNI verificado',
                     description: `${response.data.nombres} ${response.data.apellidos}`,
                     color: 'success',
                 });
@@ -308,7 +296,7 @@ const FormReservation: FC<FormReservationProps> = ({
                 form.setValue('nombreCompleto', response.data.name, { shouldValidate: true });
                 form.setValue('direccion', response.data.address || '', { shouldValidate: true });
                 addToast({
-                    title: 'RUC Verificado',
+                    title: 'RUC verificado',
                     description: response.data.name,
                     color: 'success',
                 });
@@ -318,7 +306,7 @@ const FormReservation: FC<FormReservationProps> = ({
                 form.setValue('email', response.data.email || '', { shouldValidate: true });
                 form.setValue('telefono', response.data.telefono || '', { shouldValidate: true });
                 addToast({
-                    title: 'Huésped Habitual Reconocido',
+                    title: 'Huésped habitual reconocido',
                     description: response.data.nombreCompleto,
                     color: 'success',
                 });
@@ -344,10 +332,7 @@ const FormReservation: FC<FormReservationProps> = ({
         setLoading(true);
         if (editMode) {
             setCurrentReservation(editMode);
-            setChargeReserva(true);
             const { ok, data: reservaData, msg } = await getReservaAction(editMode);
-            console.log(reservaData);
-            setChargeReserva(false);
             if (!ok) {
                 addToast({
                     title: 'Error',
@@ -376,7 +361,7 @@ const FormReservation: FC<FormReservationProps> = ({
                     form.setValue('horaRecojo', parseAbsoluteToLocal(new Date(reservaData.horaRecojo).toISOString()));
                 }
                 form.setValue('id', editMode);
-                form.setValue('color', reservaData.color ?? '#10b981');
+                form.setValue('color', reservaData.color ?? DEFAULT_CALENDAR_COLOR);
                 form.setValue('duracion', reservaData.duracion!);
                 if (reservaData?.recojo && Object.keys(reservaData.recojo).length > 0) {
                     setRecojo(true);
@@ -396,9 +381,10 @@ const FormReservation: FC<FormReservationProps> = ({
                     form.setValue('tipoPagoRecojoId', reservaData.recojo.tipoPagoRecojoId || '');
                     form.setValue('conTraslado', reservaData.recojo.traslado || false);
                 }
-                // if (reservaData.comprobantePagoId) {
-                form.setValue('comprobantePagoId', reservaData.comprobantePago ? reservaData.comprobantePago.tipoComprobantePago.id.toString() : '');
-                // }
+                form.setValue(
+                    'comprobantePagoId',
+                    reservaData.comprobantePago ? reservaData.comprobantePago.tipoComprobantePago.id.toString() : ''
+                );
                 if (reservaData.duracion) setDuracion(reservaData.duracion);
             }
         }
@@ -432,7 +418,7 @@ const FormReservation: FC<FormReservationProps> = ({
             if (data) {
                 if (data.ok) {
                     addToast({
-                        title: 'Operación Exitosa',
+                        title: 'Operación exitosa',
                         description: data.msg,
                         color: 'success',
                     });
@@ -461,35 +447,6 @@ const FormReservation: FC<FormReservationProps> = ({
         if (!editMode) return;
         checkReserva();
     }, [editMode]);
-
-    // useEffect(() => {
-    //     if (!editMode && tiposComprobantePago && tiposComprobantePago.length > 0) {
-    //         const currentVal = form.getValues('comprobantePagoId');
-    //         if (!currentVal) {
-    //             const ticket = tiposComprobantePago.find((t) => t.nombre.toLowerCase().includes('ticket'));
-    //             const defaultId = ticket ? ticket.id.toString() : tiposComprobantePago[0].id.toString();
-    //             form.setValue('comprobantePagoId', defaultId);
-    //         }
-    //     }
-    // }, [tiposComprobantePago, editMode, form]);
-
-    // habilitar estas lineas si quieres que se bloqueen las fechas que ya se han seleccionado en form reingreso
-    // useEffect(() => {
-    //     if (!roomId) return;
-    //     const { unsubscribe } = form.watch((value, { name, type }) => {
-    //         if (name === 'dataRange') {
-    //             console.log(value.dataRange);
-    //             const start = value.dataRange?.start;
-    //             const end = value.dataRange?.end !== undefined ? value.dataRange.end : null;
-    //             if (start && end) {
-    //                 dataUnAvailable.push([start, (end as any).add({ days: -1 })]);
-    //             }
-    //         }
-    //     })
-    //     return () => {
-    //         unsubscribe();
-    //     }
-    // }, [form.watch]);
 
     const onSubmit = (data: CrearReservaInput) => {
         setLoading(true);
@@ -606,22 +563,29 @@ const FormReservation: FC<FormReservationProps> = ({
     };
 
     // Live financial computations
-    const watchedTotal = form.watch('total') || 0;
-    const watchedAdelanto = form.watch('adelanto') || 0;
-    const watchedRecojoPrecio = form.watch('esConRecojo') ? form.watch('precioRecojo') || 0 : 0;
-    const grandTotal = Number(watchedTotal) + Number(watchedRecojoPrecio);
-    const balancePending = Math.max(0, grandTotal - Number(watchedAdelanto));
-    const currentColor = form.watch('color') || '#10b981';
+    const watchedTotal = Number(form.watch('total') || 0);
+    const watchedAdelanto = Number(form.watch('adelanto') || 0);
+    const watchedRecojoPrecio = form.watch('esConRecojo') ? Number(form.watch('precioRecojo') || 0) : 0;
+    const grandTotal = watchedTotal + watchedRecojoPrecio;
+    const balancePending = Math.max(0, grandTotal - watchedAdelanto);
+    const currentColor = form.watch('color') || DEFAULT_CALENDAR_COLOR;
+
+    const fieldInputClass =
+        'h-10 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-500 hover:border-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 focus:outline-none transition-colors';
+
+    const selectClass =
+        'h-10 w-full appearance-none rounded-md border border-zinc-300 bg-white pl-3 pr-9 text-sm text-zinc-950 hover:border-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 focus:outline-none transition-colors cursor-pointer';
 
     return (
         <FormProvider {...form}>
             {loading && (
-                <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-zinc-950/80 backdrop-blur-2xl transition-all duration-500">
-                    <div className="relative flex items-center justify-center">
-                        <div className="absolute h-24 w-24 rounded-full border-2 border-lime-400/20 animate-ping" />
-                        <div className="h-16 w-16 rounded-full border-2 border-lime-400 border-t-transparent animate-spin" />
-                    </div>
-                    <p className="mt-6 text-xs font-semibold tracking-[0.2em] text-lime-400 uppercase">
+                <div
+                    role="status"
+                    aria-live="polite"
+                    className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-white/80 transition-opacity"
+                >
+                    <div className="size-8 rounded-full border-2 border-zinc-300 border-t-zinc-900 animate-spin" />
+                    <p className="mt-3 text-xs font-medium text-zinc-700">
                         Sincronizando información...
                     </p>
                 </div>
@@ -657,146 +621,293 @@ const FormReservation: FC<FormReservationProps> = ({
                 />
             ) : null}
 
-            <main className="overflow-x-hidden w-full max-w-full">
+            <div className="w-full max-w-full" data-ui="reservation-form">
                 <form
                     onSubmit={form.handleSubmit(onSubmit)}
                     ref={containerRef}
-                    className="w-full max-w-6xl mx-auto space-y-6"
+                    className="w-full space-y-6"
                 >
-                    {/* HERO CHAPTER: DOUBLE-BEZEL MACHINE-FINISHED CONTAINER */}
-                    <div className="doppel-card rounded-4xl bg-white/3 p-1.5 ring-1 ring-white/8 shadow-2xl backdrop-blur-2xl">
-                        <div className="relative overflow-hidden rounded-[calc(2rem-0.375rem)] bg-linear-to-br from-zinc-900/95 via-zinc-900/80 to-zinc-950 p-6 md:p-8 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]">
-                            <div className="absolute top-0 right-0 -mr-20 -mt-20 h-64 w-64 rounded-full bg-lime-400/10 blur-3xl pointer-events-none" />
-                            <div className="absolute bottom-0 left-0 -ml-20 -mb-20 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
+                    {/* Page Header */}
+                    <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-zinc-200">
+                        <div className="space-y-1.5 min-w-0">
+                            <Link
+                                href="/dashboard/reservas"
+                                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors"
+                            >
+                                <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
+                                <span>Volver al calendario de reservas</span>
+                            </Link>
 
-                            <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                                <div className="flex items-center gap-5">
-                                    <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-zinc-950 border border-white/10 shadow-inner group">
-                                        <div
-                                            className="absolute inset-0 rounded-2xl opacity-40 blur-md transition-opacity duration-500 group-hover:opacity-100"
-                                            style={{ backgroundColor: currentColor }}
-                                        />
-                                        <Image
-                                            height={36}
-                                            width={36}
-                                            src="/img/logo.svg"
-                                            alt="Logo"
-                                            className="relative z-10 h-9 w-9 object-contain"
-                                        />
-                                    </div>
+                            <div className="flex flex-wrap items-center gap-2.5">
+                                <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
+                                    {editMode ? 'Editar reserva' : 'Nueva reserva'} · Habitación {displayRoomNumber}
+                                </h1>
+                                <span
+                                    className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-xs font-medium text-zinc-700"
+                                    title="Color asignado en el calendario"
+                                >
+                                    <span
+                                        className="size-2.5 rounded-full shrink-0"
+                                        style={{ backgroundColor: currentColor }}
+                                        aria-hidden="true"
+                                    />
+                                    <span className="tabular-nums">
+                                        {duracion} {duracion === 1 ? 'noche' : 'noches'}
+                                    </span>
+                                </span>
+                            </div>
 
-                                    <div className="space-y-1">
-                                        <div className="inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-0.5 text-[10px] font-semibold tracking-[0.2em] uppercase text-lime-400 border border-lime-400/20">
-                                            <SparklesIcon className="h-3 w-3" />
-                                            <span>{editMode ? 'Gestión de Reserva' : 'Nueva Reservación'}</span>
-                                        </div>
-                                        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white max-w-3xl">
-                                            Habitación {roomNumber || roomId || 'Principal'}
-                                        </h1>
-                                        <p className="text-xs sm:text-sm text-zinc-400">
-                                            Configure periodo de hospedaje, perfil del huésped y servicios adicionales.
-                                        </p>
+                            <p className="text-sm text-zinc-600">
+                                {displayRoomCategory ? `${displayRoomCategory} · ` : ''}
+                                Configure fechas de hospedaje, datos del huésped, movilidad y registro de pago.
+                            </p>
+                        </div>
+
+                        {editMode && (
+                            <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-end">
+                                {reserva?.comprobantePago && (
+                                    <Tooltip content="Imprimir comprobante" placement="bottom">
+                                        <button
+                                            type="button"
+                                            onClick={() => setOpenTicketModal(true)}
+                                            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 px-3 text-xs font-medium text-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                                        >
+                                            <PrinterIcon className="size-4 text-zinc-600" aria-hidden="true" />
+                                            <span>Imprimir comprobante</span>
+                                        </button>
+                                    </Tooltip>
+                                )}
+
+                                {reserva && !reserva.recojoPagado && reserva.recojo !== null && (
+                                    <Tooltip content="Registrar pago de movilidad" placement="bottom">
+                                        <button
+                                            type="button"
+                                            onClick={() => setOpenPagarRecojoModal(true)}
+                                            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-amber-300 bg-amber-50 hover:bg-amber-100 px-3 text-xs font-medium text-amber-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                                        >
+                                            <TruckIcon className="size-4 text-amber-700" aria-hidden="true" />
+                                            <span>Cobrar movilidad</span>
+                                        </button>
+                                    </Tooltip>
+                                )}
+                            </div>
+                        )}
+                    </header>
+
+                    {/* 12-column grid: 8 main workflow + 4 sticky settlement rail (closes grid, avoids ragged rows) */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        {/* MAIN COLUMN (8 cols) */}
+                        <div className="lg:col-span-8 space-y-6 min-w-0">
+                            {/* SECTION 1: STAY DATES & TARIFF */}
+                            <section className="rounded-lg border border-zinc-200 bg-white p-5 sm:p-6 space-y-5">
+                                <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-zinc-200">
+                                    <div className="flex items-center gap-2">
+                                        <CalendarDaysIcon className="size-4 text-zinc-500 shrink-0" aria-hidden="true" />
+                                        <h2 className="text-base font-semibold text-zinc-950">
+                                            Fechas y tarifa de estadía
+                                        </h2>
                                     </div>
+                                    <span className="text-xs text-zinc-600 tabular-nums">
+                                        Zona horaria: Lima (UTC-5)
+                                    </span>
                                 </div>
 
-                                {/* Header Island Action Bar */}
-                                <div className="flex items-center gap-3 self-end md:self-center">
-                                    {editMode && reserva && reserva.comprobantePago && (
-                                        <Tooltip content="Imprimir Comprobante" placement="bottom">
-                                            <button
-                                                type="button"
-                                                onClick={() => setOpenTicketModal(true)}
-                                                className="group flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-800/80 border border-white/10 text-zinc-300 hover:text-lime-400 hover:border-lime-400/40 hover:bg-zinc-800 transition-all duration-300 shadow-md cursor-pointer"
-                                            >
-                                                <PrinterIcon className="h-4.5 w-4.5 transition-transform duration-300 group-hover:scale-110" />
-                                            </button>
-                                        </Tooltip>
-                                    )}
-
-                                    {editMode && reserva && !reserva.recojoPagado && reserva.recojo !== null ? (
-                                        <Tooltip content="Registrar Pago de Movilidad" placement="bottom">
-                                            <button
-                                                type="button"
-                                                onClick={() => setOpenPagarRecojoModal(true)}
-                                                className="group flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 hover:bg-amber-500/20 transition-all duration-300 shadow-md cursor-pointer"
-                                            >
-                                                <TruckIcon className="h-5 w-5 transition-transform duration-300 group-hover:scale-110" />
-                                            </button>
-                                        </Tooltip>
-                                    ) : null}
-
-                                    <div className="flex items-center gap-2 rounded-xl bg-zinc-950/80 border border-white/10 px-3 py-2">
-                                        <span
-                                            className="h-3 w-3 rounded-full shadow-sm"
-                                            style={{ backgroundColor: currentColor }}
-                                        />
-                                        <span className="text-[11px] font-mono font-medium text-zinc-300">
-                                            {currentColor.toUpperCase()}
+                                {/* Date Range Picker */}
+                                <div className="space-y-2">
+                                    <div className="flex items-baseline justify-between gap-2">
+                                        <label className="block text-sm font-medium text-zinc-800">
+                                            Periodo de hospedaje <span className="text-rose-700">*</span>
+                                        </label>
+                                        <span className="text-xs font-medium text-zinc-600 tabular-nums">
+                                            {duracion} {duracion === 1 ? 'noche' : 'noches'}
                                         </span>
                                     </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
 
-                    {/* ASYMMETRICAL BENTO GRID WITH DOUBLE-BEZEL ARCHITECTURE */}
-                    <div className="grid grid-cols-12 gap-6 grid-flow-dense">
-                        {/* BENTO 1: STAY CALENDAR & DURATION (7 cols) */}
-                        <div className="doppel-card col-span-12 lg:col-span-7 rounded-4xl bg-white/3 p-1.5 ring-1 ring-white/8 shadow-xl backdrop-blur-xl">
-                            <div className="flex h-full flex-col justify-between rounded-[calc(2rem-0.375rem)] bg-zinc-900/90 p-6 md:p-7 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]">
-                                <div>
-                                    <div className="flex items-center justify-between pb-5 border-b border-white/10">
-                                        <div className="flex items-center gap-3">
-                                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime-400/10 border border-lime-400/20 text-lime-400">
-                                                <CalendarDaysIcon className="h-5 w-5" />
-                                            </div>
-                                            <div>
-                                                <div className="text-[10px] font-semibold tracking-[0.15em] uppercase text-lime-400">
-                                                    Cronograma
-                                                </div>
-                                                <h2 className="text-base font-bold text-white tracking-wide">
-                                                    Fechas de Estadía
-                                                </h2>
-                                            </div>
-                                        </div>
+                                    <Controller
+                                        control={form.control}
+                                        name="dataRange"
+                                        rules={{ required: true }}
+                                        render={({ field: { value, onChange } }) => (
+                                            <div className="space-y-3">
+                                                <DateRangePicker
+                                                    className="w-full"
+                                                    value={value}
+                                                    labelPlacement="outside-top"
+                                                    pageBehavior="single"
+                                                    aria-label="Seleccionar fechas de hospedaje"
+                                                    hideTimeZone
+                                                    granularity="minute"
+                                                    isDateUnavailable={(date) =>
+                                                        dataUnAvailable.some(
+                                                            (interval) =>
+                                                                date.compare(interval[0]) >= 0 &&
+                                                                date.compare(interval[1]) <= 0
+                                                        )
+                                                    }
+                                                    onChange={(range) => {
+                                                        if (range && range.start && range.end) {
+                                                            onChange({
+                                                                start: range.start || '',
+                                                                end: range.end || '',
+                                                            });
+                                                            const days = daysBetween(
+                                                                new Date(
+                                                                    `${range.start.year}-${range.start.month}-${range.start.day}`
+                                                                ),
+                                                                new Date(
+                                                                    `${range.end.year}-${range.end.month}-${range.end.day}`
+                                                                )
+                                                            );
+                                                            setDuracion(days);
+                                                            calculatePrice(days);
+                                                        }
+                                                    }}
+                                                    classNames={{
+                                                        base: 'w-full min-w-0',
+                                                        label: 'hidden',
+                                                        inputWrapper:
+                                                            '!bg-white border border-zinc-300 hover:!bg-white hover:border-zinc-400 focus-within:!border-zinc-900 focus-within:!ring-1 focus-within:!ring-zinc-900 rounded-md min-h-10 h-10 transition-colors',
+                                                        innerWrapper: 'text-zinc-950 min-w-0',
+                                                        segment:
+                                                            '!text-zinc-900 font-medium tabular-nums data-[editable=true]:!text-zinc-950 data-[placeholder=true]:!text-zinc-500 data-[invalid=true]:!text-rose-700 focus:!bg-zinc-900 focus:!text-white rounded-sm',
+                                                        separator: '!text-zinc-500 px-1',
+                                                        selectorButton: 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100',
+                                                        popoverContent:
+                                                            'bg-white text-zinc-950 border border-zinc-200 rounded-lg p-0 overflow-hidden',
+                                                        bottomContent: 'gap-0 bg-white',
+                                                        timeInputWrapper:
+                                                            'w-full border-t border-zinc-200 px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-zinc-50',
+                                                    }}
+                                                    calendarProps={{
+                                                        className: 'bg-white text-zinc-950',
+                                                        color: 'foreground',
+                                                        showShadow: false,
+                                                        classNames: {
+                                                            base: 'bg-white text-zinc-950',
+                                                            headerWrapper: 'bg-white border-b border-zinc-200 py-2.5',
+                                                            title: 'text-zinc-950 font-semibold text-sm',
+                                                            gridWrapper: 'bg-white',
+                                                            gridHeader: 'bg-white border-b border-zinc-100',
+                                                            gridHeaderRow: 'px-4 py-2 text-zinc-500',
+                                                            gridBody: 'bg-white',
+                                                            cellButton:
+                                                                'text-zinc-800 data-[hover=true]:bg-zinc-100 data-[hover=true]:text-zinc-950 data-[selected=true]:data-[range-selection=true]:before:!bg-zinc-200 data-[selected=true]:data-[range-selection=true]:!text-zinc-950 data-[selected=true]:data-[selection-start=true]:!bg-zinc-900 data-[selected=true]:data-[selection-start=true]:!text-white data-[selected=true]:data-[selection-start=true]:font-semibold data-[selected=true]:data-[selection-end=true]:!bg-zinc-900 data-[selected=true]:data-[selection-end=true]:!text-white data-[selected=true]:data-[selection-end=true]:font-semibold data-[unavailable=true]:text-zinc-300 data-[unavailable=true]:line-through data-[disabled=true]:text-zinc-300',
+                                                            prevButton: 'text-zinc-600 hover:bg-zinc-100',
+                                                            nextButton: 'text-zinc-600 hover:bg-zinc-100',
+                                                        },
+                                                    }}
+                                                    timeInputProps={{
+                                                        labelPlacement: 'outside',
+                                                        classNames: {
+                                                            base: '!flex !flex-col justify-between gap-1.5 bg-white border border-zinc-200 p-2.5 rounded-md w-full',
+                                                            label: '!text-zinc-700 text-xs font-medium select-none whitespace-nowrap mb-0',
+                                                            inputWrapper:
+                                                                '!bg-white !border !border-zinc-300 hover:!border-zinc-400 focus-within:!border-zinc-900 focus-within:!ring-1 focus-within:!ring-zinc-900 rounded-md h-9 px-2.5 w-full transition-colors flex items-center justify-center !text-zinc-950',
+                                                            input: '!text-zinc-950 font-medium tabular-nums text-xs sm:text-sm flex items-center justify-center w-full whitespace-nowrap',
+                                                            innerWrapper:
+                                                                '!text-zinc-950 gap-1 justify-center items-center w-full',
+                                                            segment:
+                                                                '!text-zinc-950 data-[editable=true]:!text-zinc-950 data-[placeholder=true]:!text-zinc-500 font-medium tabular-nums text-xs sm:text-sm px-1 py-0.5 rounded focus:!bg-zinc-900 focus:!text-white whitespace-nowrap transition-colors',
+                                                        },
+                                                    }}
+                                                    minValue={today('America/Lima')}
+                                                    visibleMonths={2}
+                                                    CalendarBottomContent={
+                                                        <div className="w-full border-t border-zinc-200 bg-white px-4 py-3">
+                                                            <RadioGroup
+                                                                onChange={(e) => asignDateRange(Number(e.target.value))}
+                                                                aria-label="Accesos directos de estadía"
+                                                                classNames={{
+                                                                    base: 'w-full',
+                                                                    wrapper:
+                                                                        'flex-nowrap overflow-x-auto gap-1 rounded-md border border-zinc-200 bg-zinc-100 p-1',
+                                                                }}
+                                                                defaultValue="exact_dates"
+                                                                orientation="horizontal"
+                                                            >
+                                                                <CustomRadio value="exact_dates" isDisabled>
+                                                                    Personalizada
+                                                                </CustomRadio>
+                                                                <CustomRadio value="1">1 día</CustomRadio>
+                                                                <CustomRadio value="2">2 días</CustomRadio>
+                                                                <CustomRadio value="3">3 días</CustomRadio>
+                                                                <CustomRadio value="7">7 días</CustomRadio>
+                                                                <CustomRadio value="14">14 días</CustomRadio>
+                                                            </RadioGroup>
+                                                        </div>
+                                                    }
+                                                />
 
-                                        <div className="flex items-center gap-1.5 rounded-full bg-zinc-950 border border-white/10 px-3 py-1 text-xs font-semibold text-zinc-200">
-                                            <span className="text-lime-400 font-black text-sm">{duracion}</span>
-                                            <span className="text-zinc-400">noches</span>
-                                        </div>
-                                    </div>
+                                                {/* Check-in / Check-out Confirmation Strip */}
+                                                {value?.start && value?.end && (
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-px rounded-md border border-zinc-200 bg-zinc-200 overflow-hidden">
+                                                        <div className="bg-zinc-50 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                                                            <span className="text-xs font-medium text-zinc-600">
+                                                                Check-in
+                                                            </span>
+                                                            <span className="text-xs font-semibold text-zinc-950 tabular-nums">
+                                                                {formatTwoDigits(value.start.day)}/
+                                                                {formatTwoDigits(value.start.month)}/
+                                                                {value.start.year} ·{' '}
+                                                                {formatTwoDigits(value.start.hour || 0)}:
+                                                                {formatTwoDigits(value.start.minute || 0)} hrs
+                                                            </span>
+                                                        </div>
 
-                                    {/* Tariff & Price Matrix */}
-                                    <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                        <div className="rounded-2xl bg-zinc-950/60 border border-white/5 p-4">
-                                            <div className="flex items-center justify-between">
-                                                <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                                                    Tarifa por Noche
-                                                </span>
-                                                {!isEditable ? (
-                                                    <Tooltip content="Desbloquear edición con código">
-                                                        <button
-                                                            type="button"
-                                                            onClick={(e) => {
-                                                                e.preventDefault();
-                                                                sendVerificationCode(true);
-                                                            }}
-                                                            className="flex items-center gap-1 text-[10px] font-medium text-amber-400 hover:text-amber-300 transition-colors"
-                                                        >
-                                                            <LockClosedIcon className="h-3 w-3" />
-                                                            <span>Bloqueado</span>
-                                                        </button>
-                                                    </Tooltip>
-                                                ) : (
-                                                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-lime-400">
-                                                        <LockOpenIcon className="h-3 w-3" />
-                                                        <span>Editable</span>
-                                                    </span>
+                                                        <div className="bg-zinc-50 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                                                            <span className="text-xs font-medium text-zinc-600">
+                                                                Check-out
+                                                            </span>
+                                                            <span className="text-xs font-semibold text-zinc-950 tabular-nums">
+                                                                {formatTwoDigits(value.end.day)}/
+                                                                {formatTwoDigits(value.end.month)}/
+                                                                {value.end.year} ·{' '}
+                                                                {formatTwoDigits(value.end.hour || 0)}:
+                                                                {formatTwoDigits(value.end.minute || 0)} hrs
+                                                            </span>
+                                                        </div>
+                                                    </div>
                                                 )}
                                             </div>
+                                        )}
+                                    />
+                                </div>
 
-                                            <div className="mt-2.5 flex items-center gap-2">
-                                                <span className="text-sm font-bold text-zinc-500">S/</span>
+                                {/* Tariff & Subtotal */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                                    <div>
+                                        <div className="flex items-center justify-between mb-2">
+                                            <label
+                                                htmlFor="precioHabitacion"
+                                                className="block text-sm font-medium text-zinc-800"
+                                            >
+                                                Tarifa por noche
+                                            </label>
+                                            {isEditable ? (
+                                                <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                                                    <LockOpenIcon className="size-3.5" aria-hidden="true" />
+                                                    <span>Editable</span>
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1 text-xs text-zinc-500">
+                                                    <LockClosedIcon className="size-3.5" aria-hidden="true" />
+                                                    <span>Tarifa base</span>
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-stretch">
+                                            <div
+                                                className={cn(
+                                                    'h-10 flex items-center flex-1 min-w-0 border border-zinc-300 px-3 transition-colors',
+                                                    isEditable
+                                                        ? 'bg-white rounded-md focus-within:border-zinc-900 focus-within:ring-1 focus-within:ring-zinc-900'
+                                                        : 'bg-zinc-50 rounded-l-md border-r-0'
+                                                )}
+                                            >
+                                                <span className="text-xs font-medium text-zinc-500 mr-1.5 select-none">
+                                                    S/
+                                                </span>
                                                 <Controller
                                                     control={form.control}
                                                     name="precioHabitacion"
@@ -826,785 +937,559 @@ const FormReservation: FC<FormReservationProps> = ({
                                                             readOnly={!isEditable}
                                                             placeholder="0.00"
                                                             className={cn(
-                                                                "w-full bg-transparent text-xl font-black text-white focus:outline-none placeholder:text-zinc-600",
-                                                                !isEditable && "cursor-not-allowed opacity-80"
+                                                                'w-full bg-transparent text-sm font-semibold tabular-nums focus:outline-none placeholder:text-zinc-500',
+                                                                isEditable
+                                                                    ? 'text-zinc-950'
+                                                                    : 'text-zinc-700 cursor-not-allowed'
                                                             )}
                                                         />
                                                     )}
                                                 />
                                             </div>
-                                        </div>
 
-                                        <div className="rounded-2xl bg-zinc-950/60 border border-white/5 p-4 flex flex-col justify-between">
-                                            <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                                                Subtotal Hospedaje
-                                            </span>
-                                            <div className="flex items-baseline gap-1 mt-2">
-                                                <span className="text-xs font-bold text-zinc-500">S/</span>
-                                                <span className="text-2xl font-black text-lime-400 tracking-tight">
-                                                    {Number(watchedTotal).toFixed(2)}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Date Range Picker with Luxury Shortcuts */}
-                                    <div className="mt-5 space-y-3">
-                                        <div className="flex items-center justify-between">
-                                            <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
-                                                Periodo de Hospedaje <span className="text-lime-400">*</span>
-                                            </label>
-                                            <span className="text-[10px] text-zinc-400 font-mono">
-                                                Zona Horaria: Lima (UTC-5)
-                                            </span>
-                                        </div>
-
-                                        <Controller
-                                            control={form.control}
-                                            name="dataRange"
-                                            rules={{ required: true }}
-                                            render={({ field: { value, onChange } }) => (
-                                                <div className="space-y-3">
-                                                    <DateRangePicker
-                                                        className="dark w-full"
-                                                        value={value}
-                                                        labelPlacement="outside-top"
-                                                        pageBehavior="single"
-                                                        aria-label="Seleccionar fechas"
-                                                        hideTimeZone
-                                                        granularity="minute"
-                                                        isDateUnavailable={(date) =>
-                                                            dataUnAvailable.some(
-                                                                (interval) =>
-                                                                    date.compare(interval[0]) >= 0 &&
-                                                                    date.compare(interval[1]) <= 0
-                                                            )
-                                                        }
-                                                        onChange={(range) => {
-                                                            if (range && range.start && range.end) {
-                                                                onChange({
-                                                                    start: range.start || '',
-                                                                    end: range.end || '',
-                                                                });
-                                                                const days = daysBetween(
-                                                                    new Date(
-                                                                        `${range.start.year}-${range.start.month}-${range.start.day}`
-                                                                    ),
-                                                                    new Date(
-                                                                        `${range.end.year}-${range.end.month}-${range.end.day}`
-                                                                    )
-                                                                );
-                                                                setDuracion(days);
-                                                                calculatePrice(days);
-                                                            }
-                                                        }}
-                                                        classNames={{
-                                                            label: "hidden",
-                                                            inputWrapper: "!bg-slate-900 border border-slate-700/80 !text-white hover:border-slate-600 focus-within:!border-lime-500 focus-within:!ring-1 text-black rounded-xl [&_*]:!text-white [&_span]:!text-white",
-                                                            innerWrapper: "!text-white [&_*]:!text-white",
-                                                            segment: "!text-white font-medium [&_*]:!text-white",
-                                                            separator: "!text-white font-bold [&_*]:!text-white",
-                                                            timeInputWrapper: "w-full pt-3 pb-2 px-2 border-t border-zinc-200 mt-2 grid grid-cols-2 gap-4 items-stretch",
-                                                        }}
-                                                        timeInputProps={{
-                                                            labelPlacement: "outside",
-                                                            classNames: {
-                                                                base: "!flex !flex-col justify-between gap-1 bg-zinc-100/90 border border-zinc-200 p-2.5 rounded-xl transition-all w-full shadow-xs",
-                                                                label: "!text-zinc-700 text-[11px] font-bold uppercase tracking-wider select-none whitespace-nowrap mb-0 flex items-center gap-1.5",
-                                                                inputWrapper:
-                                                                    "!bg-white !border !border-zinc-300 hover:!border-lime-500 focus-within:!border-lime-500 focus-within:!ring-1 focus-within:!ring-lime-500/30 rounded-lg h-9 px-2.5 w-full transition-all flex items-center justify-center shadow-xs !text-zinc-950",
-                                                                input: "!text-zinc-950 font-mono font-bold text-xs sm:text-sm flex items-center justify-center w-full whitespace-nowrap",
-                                                                innerWrapper: "!text-zinc-950 gap-1 justify-center items-center w-full",
-                                                                segment:
-                                                                    "!text-zinc-950 data-[editable=true]:!text-zinc-950 data-[placeholder=true]:!text-zinc-400 font-mono font-bold text-xs sm:text-sm px-1 py-0.5 rounded focus:!bg-lime-400 focus:!text-zinc-950 whitespace-nowrap transition-colors",
-                                                            },
-                                                        }}
-                                                        minValue={today('America/Lima')}
-                                                        visibleMonths={2}
-                                                        CalendarBottomContent={
-                                                            <RadioGroup
-                                                                onChange={(e) =>
-                                                                    asignDateRange(Number(e.target.value))
-                                                                }
-                                                                aria-label="Accesos directos de estadia"
-                                                                classNames={{
-                                                                    base: "w-full pt-2 pb-1 border-t border-slate-800/80 mt-2 [&_*]:!text-white",
-                                                                    wrapper:
-                                                                        "-my-1 py-1 px-2 gap-2 flex-nowrap overflow-x-auto bg-slate-950/90 p-1.5 rounded-2xl border border-lime-500/30 backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.6)]",
-                                                                }}
-                                                                defaultValue="exact_dates"
-                                                                orientation="horizontal"
-                                                            >
-                                                                <CustomRadio value="exact_dates" isDisabled>Personalizada</CustomRadio>
-                                                                <CustomRadio value="1">1 día</CustomRadio>
-                                                                <CustomRadio value="2">2 días</CustomRadio>
-                                                                <CustomRadio value="3">3 días</CustomRadio>
-                                                                <CustomRadio value="7">7 días</CustomRadio>
-                                                                <CustomRadio value="14">14 días</CustomRadio>
-                                                            </RadioGroup>
-                                                        }
-                                                    />
-
-                                                    {/* Live Visual Date & Hour Confirmation Matrix */}
-                                                    {value?.start && value?.end && (
-                                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                                                            <div className="flex items-center gap-2.5 rounded-xl bg-zinc-950/80 border border-white/10 px-3.5 py-2">
-                                                                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-bold">
-                                                                    IN
-                                                                </div>
-                                                                <div className="min-w-0">
-                                                                    <div className="text-[10px] uppercase font-semibold text-zinc-400 tracking-wider">
-                                                                        Check-in
-                                                                    </div>
-                                                                    <div className="text-xs font-mono font-bold text-zinc-100 truncate">
-                                                                        {String(value.start.day).padStart(2, '0')}/
-                                                                        {String(value.start.month).padStart(2, '0')}/
-                                                                        {value.start.year} • {String(value.start.hour || 0).padStart(2, '0')}:{String(value.start.minute || 0).padStart(2, '0')} hrs
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-
-                                                            <div className="flex items-center gap-2.5 rounded-xl bg-zinc-950/80 border border-white/10 px-3.5 py-2">
-                                                                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-lime-500/10 text-lime-400 border border-lime-500/20 text-xs font-bold">
-                                                                    OUT
-                                                                </div>
-                                                                <div className="min-w-0">
-                                                                    <div className="text-[10px] uppercase font-semibold text-zinc-400 tracking-wider">
-                                                                        Check-out
-                                                                    </div>
-                                                                    <div className="text-xs font-mono font-bold text-zinc-100 truncate">
-                                                                        {String(value.end.day).padStart(2, '0')}/
-                                                                        {String(value.end.month).padStart(2, '0')}/
-                                                                        {value.end.year} • {String(value.end.hour || 0).padStart(2, '0')}:{String(value.end.minute || 0).padStart(2, '0')} hrs
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            )}
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* BENTO 2: GUEST PROFILE & IDENTIFICATION (5 cols) */}
-                        <div className="doppel-card col-span-12 lg:col-span-5 rounded-4xl bg-white/3 p-1.5 ring-1 ring-white/8 shadow-xl backdrop-blur-xl">
-                            <div className="flex h-full flex-col justify-between rounded-[calc(2rem-0.375rem)] bg-zinc-900/90 p-6 md:p-7 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]">
-                                <div>
-                                    <div className="flex items-center justify-between pb-5 border-b border-white/10">
-                                        <div className="flex items-center gap-3">
-                                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
-                                                <IdentificationIcon className="h-5 w-5" />
-                                            </div>
-                                            <div>
-                                                <div className="text-[10px] font-semibold tracking-[0.15em] uppercase text-cyan-400">
-                                                    Huésped
-                                                </div>
-                                                <h2 className="text-base font-bold text-white tracking-wide">
-                                                    Datos de Contacto
-                                                </h2>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="mt-5 space-y-4">
-                                        {/* Doc Type & Search Input */}
-                                        <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-                                            <div className="sm:col-span-2">
-                                                <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                                                    Tipo Doc <span className="text-red-400">*</span>
-                                                </label>
-                                                <Controller
-                                                    control={form.control}
-                                                    name="tipoDocumentoId"
-                                                    render={({ field: { value, onChange } }) => (
-                                                        <div className="relative">
-                                                            <select
-                                                                value={value}
-                                                                onChange={onChange}
-                                                                className="w-full appearance-none rounded-xl bg-zinc-950/80 border border-white/10 px-3 py-2.5 text-xs sm:text-sm font-medium text-white hover:border-zinc-700 focus:border-lime-400 focus:outline-none transition-all cursor-pointer"
-                                                            >
-                                                                <option value="" className="bg-zinc-900 text-zinc-400">
-                                                                    Tipo
-                                                                </option>
-                                                                {tiposDocumento.map((tipo) => (
-                                                                    <option
-                                                                        key={tipo.id}
-                                                                        value={tipo.id}
-                                                                        className="bg-zinc-900 text-white"
-                                                                    >
-                                                                        {tipo.nombre}
-                                                                    </option>
-                                                                ))}
-                                                            </select>
-                                                            <ChevronDownIcon className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
-                                                        </div>
-                                                    )}
-                                                />
-                                            </div>
-
-                                            <div className="sm:col-span-3">
-                                                <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                                                    N° Documento <span className="text-red-400">*</span>
-                                                </label>
-                                                <div className="relative flex rounded-xl border border-white/10 bg-zinc-950/80 focus-within:border-lime-400 transition-all">
-                                                    <Controller
-                                                        control={form.control}
-                                                        name="numeroDocumento"
-                                                        render={({ field: { value, onChange } }) => (
-                                                            <input
-                                                                value={value}
-                                                                onChange={(v) => {
-                                                                    if (form.watch('tipoDocumentoId') === '') {
-                                                                        addToast({
-                                                                            title: 'Documento Requerido',
-                                                                            description:
-                                                                                'Seleccione primero el tipo de documento.',
-                                                                            color: 'warning',
-                                                                        });
-                                                                        onChange('');
-                                                                        return;
-                                                                    }
-                                                                    onChange(v.target.value);
-                                                                }}
-                                                                id="numeroDocumento"
-                                                                type="text"
-                                                                placeholder="N° Identificación"
-                                                                className="w-full bg-transparent py-2.5 pl-3 pr-2 text-xs sm:text-sm font-medium text-white placeholder:text-zinc-600 focus:outline-none"
-                                                            />
-                                                        )}
-                                                    />
+                                            {!isEditable && (
+                                                <Tooltip content="Desbloquear edición con código de autorización">
                                                     <button
                                                         type="button"
-                                                        onClick={async () => {
-                                                            const tipoDoc = form.watch('tipoDocumentoId');
-                                                            const numDoc = form.watch('numeroDocumento');
-                                                            if (!tipoDoc || tipoDoc === '') {
-                                                                addToast({
-                                                                    title: 'Atención',
-                                                                    description: 'Seleccione un tipo de documento.',
-                                                                    color: 'warning',
-                                                                });
-                                                                return;
-                                                            }
-                                                            if (!numDoc || numDoc.trim() === '') {
-                                                                addToast({
-                                                                    title: 'Atención',
-                                                                    description: 'Ingrese el número de documento.',
-                                                                    color: 'warning',
-                                                                });
-                                                                return;
-                                                            }
-                                                            await searchDocument(tipoDoc, numDoc);
+                                                        onClick={(e) => {
+                                                            e.preventDefault();
+                                                            sendVerificationCode(true);
                                                         }}
-                                                        disabled={searchingDoc}
-                                                        className="flex items-center justify-center px-3 text-zinc-400 hover:text-lime-400 transition-colors disabled:opacity-50"
+                                                        className="h-10 inline-flex items-center gap-1.5 rounded-r-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 px-3 text-xs font-medium text-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer shrink-0"
                                                     >
-                                                        {searchingDoc ? (
-                                                            <ArrowPathIcon className="h-4 w-4 animate-spin text-lime-400" />
-                                                        ) : (
-                                                            <MagnifyingGlassIcon className="h-4 w-4" />
-                                                        )}
+                                                        <LockClosedIcon className="size-3.5 text-zinc-500" aria-hidden="true" />
+                                                        <span>Desbloquear</span>
                                                     </button>
-                                                </div>
-                                                {form.formState.errors.numeroDocumento && (
-                                                    <p className="mt-1 text-[10px] text-red-400">
-                                                        {form.formState.errors.numeroDocumento.message}
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        {/* Full Name */}
-                                        <div>
-                                            <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                                                Nombre Completo <span className="text-red-400">*</span>
-                                            </label>
-                                            <div className="relative flex items-center rounded-xl border border-white/10 bg-zinc-950/80 focus-within:border-lime-400 transition-all">
-                                                <UserIcon className="absolute left-3.5 h-4 w-4 text-zinc-500" />
-                                                <Controller
-                                                    control={form.control}
-                                                    name="nombreCompleto"
-                                                    render={({ field: { value, onChange } }) => (
-                                                        <input
-                                                            value={String(value || '')}
-                                                            onChange={onChange}
-                                                            id="nombreCompleto"
-                                                            type="text"
-                                                            placeholder="Nombres y Apellidos"
-                                                            className="w-full bg-transparent py-2.5 pl-10 pr-3 text-xs sm:text-sm font-medium text-white placeholder:text-zinc-600 focus:outline-none"
-                                                        />
-                                                    )}
-                                                />
-                                            </div>
-                                        </div>
-
-                                        {/* Phone & City/Address */}
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                            <div>
-                                                <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                                                    Teléfono <span className="text-red-400">*</span>
-                                                </label>
-                                                <div className="relative flex items-center rounded-xl border border-white/10 bg-zinc-950/80 focus-within:border-lime-400 transition-all">
-                                                    <PhoneIcon className="absolute left-3.5 h-4 w-4 text-zinc-500" />
-                                                    <Controller
-                                                        control={form.control}
-                                                        name="telefono"
-                                                        render={({ field: { value, onChange } }) => (
-                                                            <input
-                                                                value={value ? String(value) : ''}
-                                                                onChange={onChange}
-                                                                id="telefono"
-                                                                type="tel"
-                                                                placeholder="9XXXXXXXX"
-                                                                className="w-full bg-transparent py-2.5 pl-10 pr-3 text-xs sm:text-sm font-medium text-white placeholder:text-zinc-600 focus:outline-none"
-                                                            />
-                                                        )}
-                                                    />
-                                                </div>
-                                                {form.formState.errors.telefono && (
-                                                    <p className="mt-1 text-[10px] text-red-400">
-                                                        {form.formState.errors.telefono.message}
-                                                    </p>
-                                                )}
-                                            </div>
-
-                                            <div>
-                                                <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                                                    Procedencia / Dirección
-                                                </label>
-                                                <div className="relative flex items-center rounded-xl border border-white/10 bg-zinc-950/80 focus-within:border-lime-400 transition-all">
-                                                    <MapPinIcon className="absolute left-3.5 h-4 w-4 text-zinc-500" />
-                                                    <Controller
-                                                        control={form.control}
-                                                        name="direccion"
-                                                        render={({ field: { value, onChange } }) => (
-                                                            <input
-                                                                value={String(value || '')}
-                                                                onChange={onChange}
-                                                                id="direccion"
-                                                                type="text"
-                                                                placeholder="Ciudad o dirección"
-                                                                className="w-full bg-transparent py-2.5 pl-10 pr-3 text-xs sm:text-sm font-medium text-white placeholder:text-zinc-600 focus:outline-none"
-                                                            />
-                                                        )}
-                                                    />
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* Color Tag Indicator */}
-                                        <div className="pt-2">
-                                            <div className="flex items-center justify-between mb-2">
-                                                <label className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-                                                    <TagIcon className="h-3.5 w-3.5 text-lime-400" />
-                                                    <span>Distintivo en Calendario</span>
-                                                </label>
-                                                <span
-                                                    className="h-3.5 w-3.5 rounded-full border border-white/20 shadow-md"
-                                                    style={{ backgroundColor: currentColor }}
-                                                />
-                                            </div>
-                                            <Controller
-                                                control={form.control}
-                                                name="color"
-                                                render={({ field: { value, onChange } }) => (
-                                                    <div className="rounded-2xl bg-zinc-950/80 border border-white/10 p-3 overflow-x-auto">
-                                                        <Compact
-                                                            color={value}
-                                                            style={{
-                                                                backgroundColor: 'transparent',
-                                                                boxShadow: 'none',
-                                                            }}
-                                                            onChange={(col) => onChange(col.hex)}
-                                                        />
-                                                    </div>
-                                                )}
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* BENTO 3: MOBILITY & TRANSFERS (7 cols) */}
-                        <div className="doppel-card col-span-12 lg:col-span-7 rounded-4xl bg-white/3 p-1.5 ring-1 ring-white/8 shadow-xl backdrop-blur-xl">
-                            <div className="flex h-full flex-col justify-between rounded-[calc(2rem-0.375rem)] bg-zinc-900/90 p-6 md:p-7 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]">
-                                <div>
-                                    <div className="flex items-center justify-between pb-5 border-b border-white/10">
-                                        <div className="flex items-center gap-3">
-                                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
-                                                <TruckIcon className="h-5 w-5" />
-                                            </div>
-                                            <div>
-                                                <div className="text-[10px] font-semibold tracking-[0.15em] uppercase text-amber-400">
-                                                    Logística
-                                                </div>
-                                                <h2 className="text-base font-bold text-white tracking-wide">
-                                                    Servicio de Movilidad
-                                                </h2>
-                                            </div>
-                                        </div>
-
-                                        <Controller
-                                            control={form.control}
-                                            name="esConRecojo"
-                                            render={({ field: { value, onChange } }) => (
-                                                <Switch
-                                                    isSelected={value}
-                                                    onValueChange={(val) => {
-                                                        setRecojo(val);
-                                                        onChange(val);
-                                                    }}
-                                                    color="success"
-                                                    thumbIcon={({ isSelected }) =>
-                                                        isSelected ? (
-                                                            <CheckCircleIcon className="h-4 w-4 text-zinc-950" />
-                                                        ) : (
-                                                            <XCircleIcon className="h-4 w-4 text-zinc-500" />
-                                                        )
-                                                    }
-                                                    classNames={{
-                                                        base: "m-0",
-                                                        label: "text-xs font-semibold text-zinc-300",
-                                                    }}
-                                                >
-                                                    {value ? 'Activo' : 'Inactivo'}
-                                                </Switch>
+                                                </Tooltip>
                                             )}
-                                        />
+                                        </div>
                                     </div>
 
-                                    {recojo && (
-                                        <div className="mt-5 space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
-                                            {/* 3-Way Service Options */}
-                                            <Controller
-                                                name="servicioMobilidad"
-                                                control={form.control}
-                                                render={({ field: { value, onChange } }) => (
-                                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                                        {trasladoOption.map((option) => {
-                                                            const isSelected = value === option.id;
-                                                            return (
-                                                                <button
-                                                                    type="button"
-                                                                    key={option.id}
-                                                                    onClick={() =>
-                                                                        onChange(
-                                                                            option.id as 'recojo' | 'traslado' | 'ambos'
-                                                                        )
-                                                                    }
-                                                                    className={cn(
-                                                                        "relative flex flex-col justify-between p-4 rounded-2xl border text-left transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] cursor-pointer group",
-                                                                        isSelected
-                                                                            ? "bg-lime-400/10 border-lime-400 text-white shadow-lg shadow-lime-400/5 ring-1 ring-lime-400/40"
-                                                                            : "bg-zinc-950/60 border-white/5 text-zinc-400 hover:border-white/20 hover:text-zinc-200"
-                                                                    )}
-                                                                >
-                                                                    <div className="flex items-center justify-between w-full mb-2">
-                                                                        <span className="text-xs font-bold text-white">
-                                                                            {option.title}
-                                                                        </span>
-                                                                        <div
-                                                                            className={cn(
-                                                                                "h-4 w-4 rounded-full border flex items-center justify-center transition-colors",
-                                                                                isSelected
-                                                                                    ? "border-lime-400 bg-lime-400"
-                                                                                    : "border-zinc-600 bg-transparent"
-                                                                            )}
-                                                                        >
-                                                                            {isSelected && (
-                                                                                <span className="h-1.5 w-1.5 rounded-full bg-zinc-950" />
-                                                                            )}
-                                                                        </div>
-                                                                    </div>
-                                                                    <span className="text-[11px] leading-relaxed text-zinc-400">
-                                                                        {option.description}
-                                                                    </span>
-                                                                </button>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                )}
-                                            />
-
-                                            {/* Price, Payment & Pickup Time */}
-                                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                                <div>
-                                                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                                                        Costo Servicio
-                                                    </label>
-                                                    <div className="flex items-center rounded-xl border border-white/10 bg-zinc-950/80 px-3 py-2 focus-within:border-lime-400 transition-all">
-                                                        <span className="text-xs font-bold text-zinc-500 mr-1.5">S/</span>
-                                                        <Controller
-                                                            control={form.control}
-                                                            name="precioRecojo"
-                                                            render={({ field: { value, onChange } }) => (
-                                                                <input
-                                                                    value={value || ''}
-                                                                    onChange={(e) =>
-                                                                        onChange(Number(e.target.value) || 0)
-                                                                    }
-                                                                    id="precioRecojo"
-                                                                    type="number"
-                                                                    step="0.1"
-                                                                    min="0"
-                                                                    placeholder="0.00"
-                                                                    className="w-full bg-transparent text-sm font-semibold text-white placeholder:text-zinc-600 focus:outline-none"
-                                                                />
-                                                            )}
-                                                        />
-                                                    </div>
-                                                    {form.formState.errors.precioRecojo && (
-                                                        <p className="mt-1 text-[10px] text-red-400">
-                                                            {form.formState.errors.precioRecojo.message}
-                                                        </p>
-                                                    )}
-                                                </div>
-
-                                                <div>
-                                                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                                                        Medio de Pago
-                                                    </label>
-                                                    <Controller
-                                                        control={form.control}
-                                                        name="tipoPagoRecojoId"
-                                                        render={({ field: { value, onChange } }) => (
-                                                            <div className="relative">
-                                                                <select
-                                                                    value={value || ''}
-                                                                    onChange={onChange}
-                                                                    className="w-full appearance-none rounded-xl bg-zinc-950/80 border border-white/10 px-3 py-2 text-xs sm:text-sm font-medium text-white hover:border-zinc-700 focus:border-lime-400 focus:outline-none transition-all cursor-pointer"
-                                                                >
-                                                                    <option value="" className="bg-zinc-900 text-zinc-400">
-                                                                        Seleccione
-                                                                    </option>
-                                                                    {tiposPago.map((tipo) => (
-                                                                        <option
-                                                                            key={tipo.id}
-                                                                            value={tipo.id}
-                                                                            className="bg-zinc-900 text-white"
-                                                                        >
-                                                                            {tipo.nombre}
-                                                                        </option>
-                                                                    ))}
-                                                                </select>
-                                                                <ChevronDownIcon className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
-                                                            </div>
-                                                        )}
-                                                    />
-                                                </div>
-
-                                                <div>
-                                                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                                                        Hora Coordinada
-                                                    </label>
-                                                    <Controller
-                                                        control={form.control}
-                                                        name="horaRecojo"
-                                                        render={({ field: { value, onChange } }) => (
-                                                            <TimeInput
-                                                                value={value}
-                                                                onChange={onChange}
-                                                                aria-label="Hora de recojo o traslado"
-                                                                classNames={{
-                                                                    base: "w-full dark",
-                                                                    inputWrapper:
-                                                                        "!bg-zinc-950 border border-white/20 hover:border-white/40 focus-within:!border-lime-400 focus-within:!ring-2 focus-within:!ring-lime-400/20 text-white rounded-xl h-[38px] px-3 shadow-inner transition-all",
-                                                                    input: "!text-white font-bold text-xs sm:text-sm",
-                                                                    segment:
-                                                                        "!text-white data-[editable=true]:!text-white data-[placeholder=true]:!text-zinc-400 font-mono font-bold text-xs sm:text-sm px-1 py-0.5 rounded focus:!bg-lime-400 focus:!text-zinc-950 focus:!outline-none transition-colors",
-                                                                }}
-                                                            />
-                                                        )}
-                                                    />
-                                                </div>
-                                            </div>
-
-                                            {/* Notes / Flight Reference */}
-                                            <div>
-                                                <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                                                    Detalles de Vuelo / Referencia
-                                                </label>
-                                                <Controller
-                                                    control={form.control}
-                                                    name="observation"
-                                                    render={({ field: { value, onChange } }) => (
-                                                        <textarea
-                                                            value={value || ''}
-                                                            onChange={onChange}
-                                                            id="observation"
-                                                            rows={2}
-                                                            placeholder="Ej. Vuelo SKY 5120 llega a las 15:40 hrs. Pasajero solicita chofer con cartel identificador."
-                                                            className="w-full rounded-2xl border border-white/10 bg-zinc-950/80 p-3 text-xs sm:text-sm font-medium text-white placeholder:text-zinc-600 focus:border-lime-400 focus:outline-none transition-all resize-none"
-                                                        />
-                                                    )}
-                                                />
-                                            </div>
+                                    <div>
+                                        <span className="block text-sm font-medium text-zinc-800 mb-2">
+                                            Subtotal de hospedaje
+                                        </span>
+                                        <div className="h-10 rounded-md border border-zinc-200 bg-zinc-50 px-3 flex items-center justify-between">
+                                            <span className="text-xs text-zinc-500">
+                                                {duracion} {duracion === 1 ? 'noche' : 'noches'}
+                                            </span>
+                                            <span className="text-base font-semibold text-zinc-950 tabular-nums">
+                                                S/{watchedTotal.toFixed(2)}
+                                            </span>
                                         </div>
-                                    )}
+                                    </div>
                                 </div>
-                            </div>
-                        </div>
+                            </section>
 
-                        {/* BENTO 4: FINANCIAL SETTLEMENT MATRIX (5 cols) */}
-                        <div className="doppel-card col-span-12 lg:col-span-5 rounded-4xl bg-white/3 p-1.5 ring-1 ring-white/8 shadow-xl backdrop-blur-xl">
-                            <div className="flex h-full flex-col justify-between rounded-[calc(2rem-0.375rem)] bg-linear-to-br from-zinc-900/95 via-zinc-900/80 to-zinc-950 p-6 md:p-7 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]">
-                                <div>
-                                    <div className="flex items-center justify-between pb-5 border-b border-white/10">
-                                        <div className="flex items-center gap-3">
-                                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-                                                <CreditCardIcon className="h-5 w-5" />
-                                            </div>
-                                            <div>
-                                                <div className="text-[10px] font-semibold tracking-[0.15em] uppercase text-emerald-400">
-                                                    Liquidación
-                                                </div>
-                                                <h2 className="text-base font-bold text-white tracking-wide">
-                                                    Resumen y Pago
-                                                </h2>
-                                            </div>
-                                        </div>
-                                    </div>
+                            {/* SECTION 2: GUEST INFORMATION */}
+                            <section className="rounded-lg border border-zinc-200 bg-white p-5 sm:p-6 space-y-5">
+                                <div className="flex items-center gap-2 pb-4 border-b border-zinc-200">
+                                    <IdentificationIcon className="size-4 text-zinc-500 shrink-0" aria-hidden="true" />
+                                    <h2 className="text-base font-semibold text-zinc-950">
+                                        Datos del huésped
+                                    </h2>
+                                </div>
 
-                                    <div className="mt-5 space-y-4">
-                                        {/* Main Payment Method */}
-                                        <div>
-                                            <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                                                Medio de Pago Principal <span className="text-red-400">*</span>
+                                <div className="space-y-4">
+                                    {/* Document Type & Searchable Number */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                                        <div className="sm:col-span-5">
+                                            <label
+                                                htmlFor="tipoDocumentoId"
+                                                className="block text-sm font-medium text-zinc-800 mb-2"
+                                            >
+                                                Tipo de documento <span className="text-rose-700">*</span>
                                             </label>
                                             <Controller
                                                 control={form.control}
-                                                name="tipoPagoId"
+                                                name="tipoDocumentoId"
                                                 render={({ field: { value, onChange } }) => (
                                                     <div className="relative">
                                                         <select
+                                                            id="tipoDocumentoId"
                                                             value={value}
                                                             onChange={onChange}
-                                                            id="tipoPagoId"
-                                                            className="w-full appearance-none rounded-xl bg-zinc-950/90 border border-white/10 px-3.5 py-2.5 text-xs sm:text-sm font-medium text-white hover:border-zinc-700 focus:border-lime-400 focus:outline-none transition-all cursor-pointer"
+                                                            className={selectClass}
                                                         >
-                                                            <option value="" className="bg-zinc-900 text-zinc-400">
-                                                                Seleccionar forma de pago
-                                                            </option>
-                                                            {tiposPago.map((tipo) => (
-                                                                <option
-                                                                    key={tipo.id}
-                                                                    value={tipo.id}
-                                                                    className="bg-zinc-900 text-white"
-                                                                >
+                                                            <option value="">Seleccionar tipo</option>
+                                                            {tiposDocumento.map((tipo) => (
+                                                                <option key={tipo.id} value={tipo.id}>
                                                                     {tipo.nombre}
                                                                 </option>
                                                             ))}
                                                         </select>
-                                                        <ChevronDownIcon className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                                                        <ChevronDownIcon
+                                                            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500"
+                                                            aria-hidden="true"
+                                                        />
                                                     </div>
                                                 )}
                                             />
                                         </div>
 
-                                        {/* Advance Received */}
-                                        <div>
-                                            <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-                                                Adelanto / Depósito Recibido
+                                        <div className="sm:col-span-7">
+                                            <label
+                                                htmlFor="numeroDocumento"
+                                                className="block text-sm font-medium text-zinc-800 mb-2"
+                                            >
+                                                N° de documento <span className="text-rose-700">*</span>
                                             </label>
-                                            <div className="flex items-center rounded-xl border border-white/10 bg-zinc-950/90 px-3.5 py-2.5 focus-within:border-lime-400 transition-all">
-                                                <span className="text-sm font-bold text-zinc-500 mr-2">S/</span>
+                                            <div className="flex items-stretch">
                                                 <Controller
                                                     control={form.control}
-                                                    name="adelanto"
+                                                    name="numeroDocumento"
                                                     render={({ field: { value, onChange } }) => (
                                                         <input
                                                             value={value}
-                                                            onChange={(e) => {
-                                                                const tipoPagoId = form.watch('tipoPagoId');
-                                                                if (!tipoPagoId || tipoPagoId.length === 0) {
+                                                            onChange={(v) => {
+                                                                if (form.watch('tipoDocumentoId') === '') {
                                                                     addToast({
-                                                                        title: 'Medio Requerido',
+                                                                        title: 'Documento requerido',
                                                                         description:
-                                                                            'Seleccione un tipo de pago antes de ingresar el adelanto.',
+                                                                            'Seleccione primero el tipo de documento.',
                                                                         color: 'warning',
                                                                     });
+                                                                    onChange('');
                                                                     return;
                                                                 }
-                                                                onChange(Number(e.target.value) || 0);
+                                                                onChange(v.target.value);
                                                             }}
-                                                            id="adelanto"
-                                                            type="number"
-                                                            step="0.1"
-                                                            min="0"
-                                                            placeholder="0.00"
-                                                            className="w-full bg-transparent text-base font-bold text-white placeholder:text-zinc-600 focus:outline-none"
+                                                            id="numeroDocumento"
+                                                            type="text"
+                                                            placeholder="Ingrese número de documento"
+                                                            className="h-10 flex-1 min-w-0 rounded-l-md border border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-500 hover:border-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 focus:z-10 focus:outline-none transition-colors tabular-nums"
+                                                        />
+                                                    )}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={async () => {
+                                                        const tipoDoc = form.watch('tipoDocumentoId');
+                                                        const numDoc = form.watch('numeroDocumento');
+                                                        if (!tipoDoc || tipoDoc === '') {
+                                                            addToast({
+                                                                title: 'Atención',
+                                                                description: 'Seleccione un tipo de documento.',
+                                                                color: 'warning',
+                                                            });
+                                                            return;
+                                                        }
+                                                        if (!numDoc || numDoc.trim() === '') {
+                                                            addToast({
+                                                                title: 'Atención',
+                                                                description: 'Ingrese el número de documento.',
+                                                                color: 'warning',
+                                                            });
+                                                            return;
+                                                        }
+                                                        await searchDocument(tipoDoc, numDoc);
+                                                    }}
+                                                    disabled={searchingDoc}
+                                                    aria-label="Buscar datos del documento"
+                                                    className="h-10 inline-flex items-center gap-1.5 rounded-r-md border border-l-0 border-zinc-300 bg-zinc-50 hover:bg-zinc-100 hover:border-zinc-400 px-3.5 text-xs font-medium text-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+                                                >
+                                                    {searchingDoc ? (
+                                                        <ArrowPathIcon
+                                                            className="size-4 animate-spin text-zinc-700"
+                                                            aria-hidden="true"
+                                                        />
+                                                    ) : (
+                                                        <MagnifyingGlassIcon
+                                                            className="size-4 text-zinc-600"
+                                                            aria-hidden="true"
+                                                        />
+                                                    )}
+                                                    <span>{searchingDoc ? 'Buscando' : 'Buscar'}</span>
+                                                </button>
+                                            </div>
+                                            {form.formState.errors.numeroDocumento && (
+                                                <p className="mt-1.5 text-xs text-rose-700">
+                                                    {form.formState.errors.numeroDocumento.message}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Full Name */}
+                                    <div>
+                                        <label
+                                            htmlFor="nombreCompleto"
+                                            className="block text-sm font-medium text-zinc-800 mb-2"
+                                        >
+                                            Nombre completo <span className="text-rose-700">*</span>
+                                        </label>
+                                        <div className="relative flex items-center">
+                                            <UserIcon
+                                                className="pointer-events-none absolute left-3 size-4 text-zinc-500"
+                                                aria-hidden="true"
+                                            />
+                                            <Controller
+                                                control={form.control}
+                                                name="nombreCompleto"
+                                                render={({ field: { value, onChange } }) => (
+                                                    <input
+                                                        value={String(value || '')}
+                                                        onChange={onChange}
+                                                        id="nombreCompleto"
+                                                        type="text"
+                                                        placeholder="Nombres y apellidos o razón social"
+                                                        className={`${fieldInputClass} pl-9`}
+                                                    />
+                                                )}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* Phone & Address */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <label
+                                                htmlFor="telefono"
+                                                className="block text-sm font-medium text-zinc-800 mb-2"
+                                            >
+                                                Teléfono <span className="text-rose-700">*</span>
+                                            </label>
+                                            <div className="relative flex items-center">
+                                                <PhoneIcon
+                                                    className="pointer-events-none absolute left-3 size-4 text-zinc-500"
+                                                    aria-hidden="true"
+                                                />
+                                                <Controller
+                                                    control={form.control}
+                                                    name="telefono"
+                                                    render={({ field: { value, onChange } }) => (
+                                                        <input
+                                                            value={value ? String(value) : ''}
+                                                            onChange={onChange}
+                                                            id="telefono"
+                                                            type="tel"
+                                                            placeholder="9XXXXXXXX"
+                                                            className={`${fieldInputClass} pl-9 tabular-nums`}
+                                                        />
+                                                    )}
+                                                />
+                                            </div>
+                                            {form.formState.errors.telefono && (
+                                                <p className="mt-1.5 text-xs text-rose-700">
+                                                    {form.formState.errors.telefono.message}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div>
+                                            <label
+                                                htmlFor="direccion"
+                                                className="block text-sm font-medium text-zinc-800 mb-2"
+                                            >
+                                                Procedencia o dirección
+                                            </label>
+                                            <div className="relative flex items-center">
+                                                <MapPinIcon
+                                                    className="pointer-events-none absolute left-3 size-4 text-zinc-500"
+                                                    aria-hidden="true"
+                                                />
+                                                <Controller
+                                                    control={form.control}
+                                                    name="direccion"
+                                                    render={({ field: { value, onChange } }) => (
+                                                        <input
+                                                            value={String(value || '')}
+                                                            onChange={onChange}
+                                                            id="direccion"
+                                                            type="text"
+                                                            placeholder="Ciudad o dirección"
+                                                            className={`${fieldInputClass} pl-9`}
+                                                        />
+                                                    )}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Calendar Color Identifier */}
+                                    <div className="pt-1">
+                                        <div className="flex items-center justify-between mb-2">
+                                            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-800">
+                                                <TagIcon className="size-4 text-zinc-500" aria-hidden="true" />
+                                                <span>Distintivo en calendario</span>
+                                            </span>
+                                            <span className="inline-flex items-center gap-1.5 text-xs text-zinc-600 tabular-nums">
+                                                <span
+                                                    className="size-3 rounded-full border border-zinc-300"
+                                                    style={{ backgroundColor: currentColor }}
+                                                    aria-hidden="true"
+                                                />
+                                                <span>{currentColor.toUpperCase()}</span>
+                                            </span>
+                                        </div>
+                                        <Controller
+                                            control={form.control}
+                                            name="color"
+                                            render={({ field: { value, onChange } }) => (
+                                                <div className="rounded-md border border-zinc-200 bg-zinc-50 p-3 overflow-x-auto">
+                                                    <Compact
+                                                        color={value}
+                                                        style={{
+                                                            backgroundColor: 'transparent',
+                                                            boxShadow: 'none',
+                                                        }}
+                                                        onChange={(col) => onChange(col.hex)}
+                                                    />
+                                                </div>
+                                            )}
+                                        />
+                                    </div>
+                                </div>
+                            </section>
+
+                            {/* SECTION 3: MOBILITY & TRANSFERS */}
+                            <section className="rounded-lg border border-zinc-200 bg-white p-5 sm:p-6">
+                                <div
+                                    className={cn(
+                                        'flex flex-wrap items-center justify-between gap-3',
+                                        recojo && 'pb-4 border-b border-zinc-200'
+                                    )}
+                                >
+                                    <div className="space-y-0.5">
+                                        <div className="flex items-center gap-2">
+                                            <TruckIcon className="size-4 text-zinc-500 shrink-0" aria-hidden="true" />
+                                            <h2 className="text-base font-semibold text-zinc-950">
+                                                Servicio de movilidad
+                                            </h2>
+                                        </div>
+                                        <p className="text-xs text-zinc-600">
+                                            Coordinación de recojo o traslado al aeropuerto o terminal terrestre.
+                                        </p>
+                                    </div>
+
+                                    <Controller
+                                        control={form.control}
+                                        name="esConRecojo"
+                                        render={({ field: { value, onChange } }) => (
+                                            <Switch
+                                                isSelected={value}
+                                                onValueChange={(val) => {
+                                                    setRecojo(val);
+                                                    onChange(val);
+                                                }}
+                                                size="sm"
+                                                classNames={{
+                                                    base: 'm-0',
+                                                    wrapper: 'bg-zinc-200 group-data-[selected=true]:bg-zinc-900',
+                                                    label: 'text-xs font-medium text-zinc-700',
+                                                }}
+                                            >
+                                                {value ? 'Incluido' : 'Sin movilidad'}
+                                            </Switch>
+                                        )}
+                                    />
+                                </div>
+
+                                {recojo && (
+                                    <div className="mt-5 space-y-5">
+                                        {/* 3-Way Service Options */}
+                                        <Controller
+                                            name="servicioMobilidad"
+                                            control={form.control}
+                                            render={({ field: { value, onChange } }) => (
+                                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                                    {trasladoOption.map((option) => {
+                                                        const isSelected = value === option.id;
+                                                        return (
+                                                            <button
+                                                                type="button"
+                                                                key={option.id}
+                                                                aria-pressed={isSelected}
+                                                                onClick={() =>
+                                                                    onChange(
+                                                                        option.id as 'recojo' | 'traslado' | 'ambos'
+                                                                    )
+                                                                }
+                                                                className={cn(
+                                                                    'flex flex-col justify-between p-3.5 rounded-md border text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900',
+                                                                    isSelected
+                                                                        ? 'border-zinc-900 bg-zinc-50 ring-1 ring-zinc-900'
+                                                                        : 'border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50/50'
+                                                                )}
+                                                            >
+                                                                <div className="flex items-center justify-between w-full mb-1.5">
+                                                                    <span className="text-sm font-medium text-zinc-950">
+                                                                        {option.title}
+                                                                    </span>
+                                                                    <span
+                                                                        className={cn(
+                                                                            'size-4 rounded-full border flex items-center justify-center shrink-0',
+                                                                            isSelected
+                                                                                ? 'border-zinc-900 bg-zinc-900'
+                                                                                : 'border-zinc-300 bg-white'
+                                                                        )}
+                                                                        aria-hidden="true"
+                                                                    >
+                                                                        {isSelected && (
+                                                                            <span className="size-1.5 rounded-full bg-white" />
+                                                                        )}
+                                                                    </span>
+                                                                </div>
+                                                                <span className="text-xs leading-relaxed text-zinc-600">
+                                                                    {option.description}
+                                                                </span>
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            )}
+                                        />
+
+                                        {/* Price, Payment & Pickup Time */}
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                            <div>
+                                                <label
+                                                    htmlFor="precioRecojo"
+                                                    className="block text-sm font-medium text-zinc-800 mb-2"
+                                                >
+                                                    Costo del servicio
+                                                </label>
+                                                <div className="h-10 flex items-center rounded-md border border-zinc-300 bg-white px-3 hover:border-zinc-400 focus-within:border-zinc-900 focus-within:ring-1 focus-within:ring-zinc-900 transition-colors">
+                                                    <span className="text-xs font-medium text-zinc-500 mr-1.5 select-none">
+                                                        S/
+                                                    </span>
+                                                    <Controller
+                                                        control={form.control}
+                                                        name="precioRecojo"
+                                                        render={({ field: { value, onChange } }) => (
+                                                            <input
+                                                                value={value || ''}
+                                                                onChange={(e) =>
+                                                                    onChange(Number(e.target.value) || 0)
+                                                                }
+                                                                id="precioRecojo"
+                                                                type="number"
+                                                                step="0.1"
+                                                                min="0"
+                                                                placeholder="0.00"
+                                                                className="w-full bg-transparent text-sm font-medium text-zinc-950 placeholder:text-zinc-500 focus:outline-none tabular-nums"
+                                                            />
+                                                        )}
+                                                    />
+                                                </div>
+                                                {form.formState.errors.precioRecojo && (
+                                                    <p className="mt-1.5 text-xs text-rose-700">
+                                                        {form.formState.errors.precioRecojo.message}
+                                                    </p>
+                                                )}
+                                            </div>
+
+                                            <div>
+                                                <label
+                                                    htmlFor="tipoPagoRecojoId"
+                                                    className="block text-sm font-medium text-zinc-800 mb-2"
+                                                >
+                                                    Medio de pago
+                                                </label>
+                                                <Controller
+                                                    control={form.control}
+                                                    name="tipoPagoRecojoId"
+                                                    render={({ field: { value, onChange } }) => (
+                                                        <div className="relative">
+                                                            <select
+                                                                id="tipoPagoRecojoId"
+                                                                value={value || ''}
+                                                                onChange={onChange}
+                                                                className={selectClass}
+                                                            >
+                                                                <option value="">Seleccione</option>
+                                                                {tiposPago.map((tipo) => (
+                                                                    <option key={tipo.id} value={tipo.id}>
+                                                                        {tipo.nombre}
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                            <ChevronDownIcon
+                                                                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500"
+                                                                aria-hidden="true"
+                                                            />
+                                                        </div>
+                                                    )}
+                                                />
+                                            </div>
+
+                                            <div>
+                                                <label className="block text-sm font-medium text-zinc-800 mb-2">
+                                                    Hora coordinada
+                                                </label>
+                                                <Controller
+                                                    control={form.control}
+                                                    name="horaRecojo"
+                                                    render={({ field: { value, onChange } }) => (
+                                                        <TimeInput
+                                                            value={value}
+                                                            onChange={onChange}
+                                                            aria-label="Hora de recojo o traslado"
+                                                            classNames={{
+                                                                base: 'w-full',
+                                                                inputWrapper:
+                                                                    '!bg-white border border-zinc-300 hover:!bg-white hover:border-zinc-400 focus-within:!border-zinc-900 focus-within:!ring-1 focus-within:!ring-zinc-900 text-zinc-950 rounded-md h-10 min-h-10 px-3 transition-colors',
+                                                                input: '!text-zinc-950 font-medium text-sm tabular-nums',
+                                                                segment:
+                                                                    '!text-zinc-950 data-[editable=true]:!text-zinc-950 data-[placeholder=true]:!text-zinc-500 font-medium tabular-nums text-sm px-1 py-0.5 rounded focus:!bg-zinc-900 focus:!text-white focus:!outline-none transition-colors',
+                                                            }}
                                                         />
                                                     )}
                                                 />
                                             </div>
                                         </div>
 
-                                        {/* Financial Breakdown Table */}
-                                        <div className="rounded-2xl bg-zinc-950/80 border border-white/10 p-4 space-y-2.5">
-                                            <div className="flex items-center justify-between text-xs text-zinc-400">
-                                                <span>Subtotal Habitación</span>
-                                                <span className="font-mono font-medium text-zinc-200">
-                                                    S/ {Number(watchedTotal).toFixed(2)}
-                                                </span>
-                                            </div>
-
-                                            {recojo && (
-                                                <div className="flex items-center justify-between text-xs text-zinc-400">
-                                                    <span>Movilidad</span>
-                                                    <span className="font-mono font-medium text-amber-400">
-                                                        + S/ {Number(watchedRecojoPrecio).toFixed(2)}
-                                                    </span>
-                                                </div>
-                                            )}
-
-                                            <div className="flex items-center justify-between text-xs text-zinc-400">
-                                                <span>Adelanto Registrado</span>
-                                                <span className="font-mono font-medium text-lime-400">
-                                                    - S/ {Number(watchedAdelanto).toFixed(2)}
-                                                </span>
-                                            </div>
-
-                                            <div className="border-t border-white/10 pt-3 flex items-baseline justify-between">
-                                                <div>
-                                                    <span className="text-xs font-bold uppercase tracking-wider text-zinc-300 block">
-                                                        Saldo Pendiente
-                                                    </span>
-                                                    <span className="text-[10px] text-zinc-500">
-                                                        Cobro al realizar check-in
-                                                    </span>
-                                                </div>
-                                                <div className="text-right">
-                                                    <span className="text-xl font-black text-white tracking-tight">
-                                                        S/ {balancePending.toFixed(2)}
-                                                    </span>
-                                                </div>
-                                            </div>
+                                        {/* Notes / Flight Reference */}
+                                        <div>
+                                            <label
+                                                htmlFor="observation"
+                                                className="block text-sm font-medium text-zinc-800 mb-2"
+                                            >
+                                                Detalles de vuelo o referencia
+                                            </label>
+                                            <Controller
+                                                control={form.control}
+                                                name="observation"
+                                                render={({ field: { value, onChange } }) => (
+                                                    <textarea
+                                                        value={value || ''}
+                                                        onChange={onChange}
+                                                        id="observation"
+                                                        rows={2}
+                                                        placeholder="Ej. Vuelo SKY 5120 llega a las 15:40 hrs. Pasajero solicita chofer con cartel."
+                                                        className="w-full rounded-md border border-zinc-300 bg-white p-3 text-sm text-zinc-950 placeholder:text-zinc-500 hover:border-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 focus:outline-none transition-colors resize-none"
+                                                    />
+                                                )}
+                                            />
                                         </div>
                                     </div>
-                                </div>
-                            </div>
-                        </div>
+                                )}
+                            </section>
 
-                        {/* BENTO 5: REINGRESO SUB-SYSTEM (12 cols) */}
-                        {!editMode && (
-                            <div className="doppel-card col-span-12 rounded-4xl bg-white/3 p-1.5 ring-1 ring-white/8 shadow-xl backdrop-blur-xl">
-                                <div className="rounded-[calc(2rem-0.375rem)] bg-zinc-900/90 p-6 md:p-7 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]">
-                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
-                                        <div>
-                                            <div className="text-[10px] font-semibold tracking-[0.15em] uppercase text-lime-400">
-                                                Continuidad de Estadía
+                            {/* SECTION 4: REINGRESO SUB-SYSTEM (only on new reservation) */}
+                            {!editMode && (
+                                <section className="rounded-lg border border-zinc-200 bg-white p-5 sm:p-6">
+                                    <div
+                                        className={cn(
+                                            'flex flex-wrap items-center justify-between gap-3',
+                                            form.watch('esConReingreso') && 'pb-4 border-b border-zinc-200'
+                                        )}
+                                    >
+                                        <div className="space-y-0.5">
+                                            <div className="flex items-center gap-2">
+                                                <ArrowPathIcon
+                                                    className="size-4 text-zinc-500 shrink-0"
+                                                    aria-hidden="true"
+                                                />
+                                                <h2 className="text-base font-semibold text-zinc-950">
+                                                    Programar reingreso de huésped
+                                                </h2>
                                             </div>
-                                            <h2 className="text-base font-bold text-white tracking-wide">
-                                                Programar Reingreso de Huésped
-                                            </h2>
-                                            <p className="text-xs text-zinc-400">
-                                                Active esta opción si el pasajero saldrá temporalmente a un tour y reingresará.
+                                            <p className="text-xs text-zinc-600">
+                                                Active esta opción si el pasajero saldrá temporalmente a un tour y regresará.
                                             </p>
                                         </div>
+
                                         <Controller
                                             control={form.control}
                                             name="esConReingreso"
@@ -1612,27 +1497,21 @@ const FormReservation: FC<FormReservationProps> = ({
                                                 <Switch
                                                     isSelected={value}
                                                     onValueChange={onChange}
-                                                    color="success"
-                                                    thumbIcon={({ isSelected }) =>
-                                                        isSelected ? (
-                                                            <CheckCircleIcon className="h-4 w-4 text-zinc-950" />
-                                                        ) : (
-                                                            <XCircleIcon className="h-4 w-4 text-zinc-500" />
-                                                        )
-                                                    }
+                                                    size="sm"
                                                     classNames={{
-                                                        base: "m-0",
-                                                        label: "text-xs font-semibold text-zinc-300",
+                                                        base: 'm-0',
+                                                        wrapper: 'bg-zinc-200 group-data-[selected=true]:bg-zinc-900',
+                                                        label: 'text-xs font-medium text-zinc-700',
                                                     }}
                                                 >
-                                                    {value ? 'Reingreso Habilitado' : 'Sin Reingreso'}
+                                                    {value ? 'Con reingreso' : 'Sin reingreso'}
                                                 </Switch>
                                             )}
                                         />
                                     </div>
 
                                     {form.watch('esConReingreso') && (
-                                        <div className="mt-5 pt-2">
+                                        <div className="mt-5">
                                             <FormReingreso
                                                 durarionReingreso={duracionReingreso}
                                                 roomId={roomId!}
@@ -1645,117 +1524,233 @@ const FormReservation: FC<FormReservationProps> = ({
                                             />
                                         </div>
                                     )}
-                                </div>
-                            </div>
-                        )}
-                    </div>
+                                </section>
+                            )}
+                        </div>
 
-                    {/* TIPO DE COMPROBANTE DE PAGO */}
-                    <div className="doppel-card rounded-4xl bg-white/3 p-1.5 ring-1 ring-white/8 shadow-xl backdrop-blur-xl">
-                        <div className="rounded-[calc(2rem-0.375rem)] bg-zinc-900/90 p-5 sm:p-6 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)] flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-                            <div className="flex items-center gap-3.5">
-                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-lime-400/10 border border-lime-400/20 text-lime-400">
-                                    <DocumentTextIcon className="h-6 w-6" />
-                                </div>
-                                <div>
-                                    <div className="text-[10px] font-semibold tracking-[0.15em] uppercase text-lime-400">
-                                        Facturación y Emisión
-                                    </div>
-                                    <h2 className="text-base font-bold text-white tracking-wide">
-                                        Tipo de Comprobante de Pago <span className="text-red-400">*</span>
+                        {/* RIGHT STICKY RAIL: PAYMENT, BILLING & SUMMARY (4 cols) */}
+                        <aside className="lg:col-span-4 lg:sticky lg:top-6 space-y-6 min-w-0">
+                            <section className="rounded-lg border border-zinc-200 bg-white p-5 sm:p-6 space-y-5">
+                                <div className="flex items-center gap-2 pb-4 border-b border-zinc-200">
+                                    <CreditCardIcon className="size-4 text-zinc-500 shrink-0" aria-hidden="true" />
+                                    <h2 className="text-base font-semibold text-zinc-950">
+                                        Pago y comprobante
                                     </h2>
-                                    <p className="text-xs text-zinc-400">
-                                        Seleccione el tipo de comprobante que se generará para esta reservación.
+                                </div>
+
+                                <div className="space-y-4">
+                                    {/* Main Payment Method */}
+                                    <div>
+                                        <label
+                                            htmlFor="tipoPagoId"
+                                            className="block text-sm font-medium text-zinc-800 mb-2"
+                                        >
+                                            Medio de pago principal <span className="text-rose-700">*</span>
+                                        </label>
+                                        <Controller
+                                            control={form.control}
+                                            name="tipoPagoId"
+                                            render={({ field: { value, onChange } }) => (
+                                                <div className="relative">
+                                                    <select
+                                                        value={value}
+                                                        onChange={onChange}
+                                                        id="tipoPagoId"
+                                                        className={selectClass}
+                                                    >
+                                                        <option value="">Seleccionar forma de pago</option>
+                                                        {tiposPago.map((tipo) => (
+                                                            <option key={tipo.id} value={tipo.id}>
+                                                                {tipo.nombre}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                    <ChevronDownIcon
+                                                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500"
+                                                        aria-hidden="true"
+                                                    />
+                                                </div>
+                                            )}
+                                        />
+                                    </div>
+
+                                    {/* Advance Received */}
+                                    <div>
+                                        <label
+                                            htmlFor="adelanto"
+                                            className="block text-sm font-medium text-zinc-800 mb-2"
+                                        >
+                                            Adelanto recibido
+                                        </label>
+                                        <div className="h-10 flex items-center rounded-md border border-zinc-300 bg-white px-3 hover:border-zinc-400 focus-within:border-zinc-900 focus-within:ring-1 focus-within:ring-zinc-900 transition-colors">
+                                            <span className="text-xs font-medium text-zinc-500 mr-1.5 select-none">
+                                                S/
+                                            </span>
+                                            <Controller
+                                                control={form.control}
+                                                name="adelanto"
+                                                render={({ field: { value, onChange } }) => (
+                                                    <input
+                                                        value={value}
+                                                        onChange={(e) => {
+                                                            const tipoPagoId = form.watch('tipoPagoId');
+                                                            if (!tipoPagoId || tipoPagoId.length === 0) {
+                                                                addToast({
+                                                                    title: 'Medio requerido',
+                                                                    description:
+                                                                        'Seleccione un tipo de pago antes de ingresar el adelanto.',
+                                                                    color: 'warning',
+                                                                });
+                                                                return;
+                                                            }
+                                                            onChange(Number(e.target.value) || 0);
+                                                        }}
+                                                        id="adelanto"
+                                                        type="number"
+                                                        step="0.1"
+                                                        min="0"
+                                                        placeholder="0.00"
+                                                        className="w-full bg-transparent text-sm font-semibold text-zinc-950 placeholder:text-zinc-500 focus:outline-none tabular-nums"
+                                                    />
+                                                )}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* Receipt / Comprobante Type */}
+                                    <div>
+                                        <label
+                                            htmlFor="comprobantePagoId"
+                                            className="flex items-center gap-1.5 text-sm font-medium text-zinc-800 mb-2"
+                                        >
+                                            <DocumentTextIcon
+                                                className="size-4 text-zinc-500 shrink-0"
+                                                aria-hidden="true"
+                                            />
+                                            <span>
+                                                Comprobante de pago <span className="text-rose-700">*</span>
+                                            </span>
+                                        </label>
+                                        <Controller
+                                            control={form.control}
+                                            name="comprobantePagoId"
+                                            render={({ field: { value, onChange } }) => (
+                                                <div className="relative">
+                                                    <select
+                                                        value={value || ''}
+                                                        onChange={onChange}
+                                                        id="comprobantePagoId"
+                                                        className={selectClass}
+                                                    >
+                                                        <option value="">Seleccionar comprobante</option>
+                                                        {tiposComprobantePago?.map((tipo) => (
+                                                            <option key={tipo.id} value={tipo.id.toString()}>
+                                                                {tipo.nombre} {tipo.serie ? `(${tipo.serie})` : ''}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                    <ChevronDownIcon
+                                                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500"
+                                                        aria-hidden="true"
+                                                    />
+                                                </div>
+                                            )}
+                                        />
+                                    </div>
+
+                                    {/* Financial Ledger Breakdown */}
+                                    <div className="rounded-md border border-zinc-200 bg-zinc-50 p-4 space-y-2.5">
+                                        <div className="flex items-center justify-between text-sm text-zinc-600">
+                                            <span>Subtotal habitación</span>
+                                            <span className="font-medium text-zinc-900 tabular-nums text-right">
+                                                S/{watchedTotal.toFixed(2)}
+                                            </span>
+                                        </div>
+
+                                        {recojo && (
+                                            <div className="flex items-center justify-between text-sm text-zinc-600">
+                                                <span>Movilidad</span>
+                                                <span className="font-medium text-zinc-900 tabular-nums text-right">
+                                                    +S/{watchedRecojoPrecio.toFixed(2)}
+                                                </span>
+                                            </div>
+                                        )}
+
+                                        <div className="flex items-center justify-between text-sm text-zinc-600">
+                                            <span>Adelanto registrado</span>
+                                            <span
+                                                className={cn(
+                                                    'font-medium tabular-nums text-right',
+                                                    watchedAdelanto > 0 ? 'text-emerald-700' : 'text-zinc-600'
+                                                )}
+                                            >
+                                                -S/{watchedAdelanto.toFixed(2)}
+                                            </span>
+                                        </div>
+
+                                        <div className="border-t border-zinc-200 pt-3 flex items-baseline justify-between gap-2">
+                                            <div>
+                                                <span className="block text-sm font-semibold text-zinc-950">
+                                                    Saldo pendiente
+                                                </span>
+                                                <span className="block text-xs text-zinc-500">
+                                                    Por cobrar al check-in
+                                                </span>
+                                            </div>
+                                            <span className="text-2xl font-semibold text-zinc-950 tracking-tight tabular-nums text-right">
+                                                S/{balancePending.toFixed(2)}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {/* Submit & Secondary Actions */}
+                                    <div className="pt-1 space-y-2.5">
+                                        <button
+                                            type="submit"
+                                            className="w-full h-10 inline-flex items-center justify-center rounded-md bg-zinc-900 hover:bg-zinc-800 px-4 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                                        >
+                                            {editMode ? 'Actualizar reserva' : 'Confirmar reserva'}
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                cleanCurrentRoom();
+                                                cleanRoomNumber();
+                                                cleanPrecio();
+                                                setOpenForm(false);
+                                                router.back();
+                                            }}
+                                            className="w-full h-10 inline-flex items-center justify-center rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 px-4 text-sm font-medium text-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                                        >
+                                            Regresar
+                                        </button>
+
+                                        {editMode && (
+                                            <div className="pt-2 border-t border-zinc-200">
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.preventDefault();
+                                                        sendVerificationCode(false);
+                                                    }}
+                                                    className="w-full h-10 inline-flex items-center justify-center rounded-md border border-rose-200 bg-white hover:bg-rose-50 hover:border-rose-300 px-4 text-sm font-medium text-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 transition-colors cursor-pointer"
+                                                >
+                                                    Cancelar reservación
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <p className="text-xs text-zinc-500">
+                                        Los campos marcados con <span className="text-rose-700 font-medium">*</span> son obligatorios.
                                     </p>
                                 </div>
-                            </div>
-
-                            <div className="w-full sm:w-80 shrink-0">
-                                <Controller
-                                    control={form.control}
-                                    name="comprobantePagoId"
-                                    render={({ field: { value, onChange } }) => (
-                                        <div className="relative">
-                                            <select
-                                                value={value || ''}
-                                                onChange={onChange}
-                                                id="comprobantePagoId"
-                                                className="w-full appearance-none rounded-2xl bg-zinc-950/90 border border-white/10 px-4 py-3 text-xs sm:text-sm font-semibold text-white hover:border-zinc-700 focus:border-lime-400 focus:outline-none transition-all cursor-pointer shadow-inner pr-10"
-                                            >
-                                                <option value="" className="bg-zinc-900 text-zinc-400">
-                                                    Seleccionar comprobante
-                                                </option>
-                                                {tiposComprobantePago?.map((tipo) => (
-                                                    <option
-                                                        key={tipo.id}
-                                                        value={tipo.id.toString()}
-                                                        className="bg-zinc-900 text-white font-medium"
-                                                    >
-                                                        {tipo.nombre} {tipo.serie ? `(${tipo.serie})` : ''}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            <ChevronDownIcon className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-                                        </div>
-                                    )}
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* NESTED DOCK ACTIONS: DOUBLE-BEZEL & BUTTON-IN-BUTTON PATTERN */}
-                    <div className="doppel-card rounded-4xl bg-white/3 p-1.5 ring-1 ring-white/8 shadow-2xl backdrop-blur-2xl">
-                        <div className="rounded-[calc(2rem-0.375rem)] bg-zinc-900/95 p-4 sm:p-6 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)] flex flex-col sm:flex-row items-center justify-between gap-4">
-                            <div className="flex items-center gap-3 text-xs text-zinc-400">
-                                <DocumentTextIcon className="h-5 w-5 text-lime-400 shrink-0" />
-                                <span>
-                                    Los campos marcados con (<span className="text-red-400 font-bold">*</span>) son requeridos para la confirmación de la reserva.
-                                </span>
-                            </div>
-
-                            <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        cleanCurrentRoom();
-                                        cleanRoomNumber();
-                                        cleanPrecio();
-                                        setOpenForm(false);
-                                        router.back();
-                                    }}
-                                    className="flex-1 sm:flex-none px-5 py-3 rounded-full border border-white/10 bg-zinc-800/80 text-xs sm:text-sm font-semibold text-zinc-300 hover:bg-zinc-800 hover:text-white transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98] cursor-pointer"
-                                >
-                                    Regresar
-                                </button>
-
-                                {editMode ? (
-                                    <button
-                                        type="button"
-                                        onClick={(e) => {
-                                            e.preventDefault();
-                                            sendVerificationCode(false);
-                                        }}
-                                        className="flex-1 sm:flex-none px-5 py-3 rounded-full border border-red-500/30 bg-red-500/10 text-xs sm:text-sm font-semibold text-red-400 hover:bg-red-500/20 transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98] cursor-pointer"
-                                    >
-                                        Cancelar Reservación
-                                    </button>
-                                ) : null}
-
-                                {/* High-End Nested Island CTA Button */}
-                                <button
-                                    type="submit"
-                                    className="group flex-1 sm:flex-none inline-flex items-center justify-between gap-3.5 rounded-full bg-lime-400 hover:bg-lime-300 pl-6 pr-2.5 py-2 text-xs sm:text-sm font-black tracking-wide uppercase text-zinc-950 shadow-lg shadow-lime-400/20 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98] cursor-pointer"
-                                >
-                                    <span>{editMode ? 'Actualizar Reserva' : 'Confirmar Reserva'}</span>
-                                    <div className="flex h-7 w-7 items-center justify-center rounded-full bg-black/15 transition-transform duration-500 group-hover:scale-110 group-hover:translate-x-0.5">
-                                        <ArrowRightIcon className="h-3.5 w-3.5 text-zinc-950" />
-                                    </div>
-                                </button>
-                            </div>
-                        </div>
+                            </section>
+                        </aside>
                     </div>
                 </form>
-            </main>
+            </div>
         </FormProvider>
     );
 };

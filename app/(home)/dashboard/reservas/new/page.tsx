@@ -2,7 +2,7 @@ import db from "@/server";
 import Dashboard from "../../_ui/Dashboard";
 import FormReservation from "../_ui/FormReservation";
 import Link from "next/link";
-import { LockClosedIcon, ArrowRightIcon, SparklesIcon } from "@heroicons/react/24/outline";
+import { LockClosedIcon, ArrowRightIcon, ArrowLeftIcon } from "@heroicons/react/24/outline";
 import { notFound } from "next/navigation";
 
 export default async function NewReservation({
@@ -60,48 +60,50 @@ export default async function NewReservation({
 
     if (!caja) {
         return (
-            <Dashboard>
-                <div className="min-h-[70dvh] w-full flex items-center justify-center p-4">
-                    {/* Double-Bezel Architecture for Closed Cashier Alert */}
-                    <div className="w-full max-w-lg rounded-4xl bg-white/3 p-2 ring-1 ring-white/8 shadow-2xl backdrop-blur-xl">
-                        <div className="rounded-3xl bg-zinc-900/95 p-8 text-center shadow-[inset_0_1px_1px_rgba(255,255,255,0.08)]">
-                            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-amber-400/10 border border-amber-400/20 text-amber-400 mb-6">
-                                <LockClosedIcon className="h-7 w-7" />
-                            </div>
+            <Dashboard theme="light">
+                <div className="light-form min-h-[70dvh] w-full flex items-center justify-center p-4">
+                    <section className="w-full max-w-md rounded-lg border border-zinc-200 bg-white p-6 sm:p-8">
+                        <div className="flex items-center gap-2.5 text-amber-800 mb-4">
+                            <LockClosedIcon className="size-5 shrink-0" aria-hidden="true" />
+                            <span className="text-xs font-medium bg-amber-50 border border-amber-200 text-amber-900 px-2.5 py-0.5 rounded-md">
+                                Turno de caja cerrado
+                            </span>
+                        </div>
 
-                            <div className="inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-1 text-[10px] font-semibold tracking-[0.2em] uppercase text-amber-300 border border-amber-400/20 mb-3">
-                                <SparklesIcon className="h-3 w-3" />
-                                <span>Atención Requerida</span>
-                            </div>
+                        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-950">
+                            Caja principal cerrada
+                        </h1>
 
-                            <h2 className="text-2xl font-black tracking-tight text-white mb-2">
-                                Caja Principal Cerrada
-                            </h2>
+                        <p className="mt-2 text-sm text-zinc-600 leading-relaxed">
+                            Para registrar nuevas reservaciones y procesar adelantos o comprobantes de pago, primero debe abrir un turno de caja activo.
+                        </p>
 
-                            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed mb-8 max-w-sm mx-auto">
-                                Para registrar nuevas reservaciones y procesar pagos o adelantos, es necesario iniciar un turno de caja activo.
-                            </p>
-
-                            {/* Nested Island CTA Button */}
+                        <div className="mt-6 pt-5 border-t border-zinc-200 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5">
                             <Link
-                                href={'/dashboard/caja'}
-                                className="group inline-flex items-center justify-between gap-4 rounded-full bg-lime-400 hover:bg-lime-300 px-6 py-3 text-xs sm:text-sm font-black tracking-wide uppercase text-zinc-950 shadow-lg shadow-lime-400/20 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]"
+                                href="/dashboard/reservas"
+                                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 px-4 text-sm font-medium text-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors"
                             >
-                                <span>Aperturar Turno de Caja</span>
-                                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-black/15 transition-transform duration-500 group-hover:scale-110 group-hover:translate-x-0.5">
-                                    <ArrowRightIcon className="h-3.5 w-3.5 text-zinc-950" />
-                                </div>
+                                <ArrowLeftIcon className="size-4 text-zinc-500" aria-hidden="true" />
+                                <span>Volver a reservas</span>
+                            </Link>
+
+                            <Link
+                                href="/dashboard/caja"
+                                className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-zinc-900 hover:bg-zinc-800 px-4 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors"
+                            >
+                                <span>Abrir turno de caja</span>
+                                <ArrowRightIcon className="size-4" aria-hidden="true" />
                             </Link>
                         </div>
-                    </div>
+                    </section>
                 </div>
             </Dashboard>
         );
     }
 
     return (
-        <Dashboard>
-            <div className="w-full max-w-6xl mx-auto py-2">
+        <Dashboard theme="light">
+            <div className="light-form w-full max-w-7xl mx-auto pb-8">
                 <FormReservation
                     reservas={reservas}
                     tiposDocumento={tiposDocumento}

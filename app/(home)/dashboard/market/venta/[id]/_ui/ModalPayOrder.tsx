@@ -199,24 +199,28 @@ const ModalPayOrder = ({
     };
 
     const quickCashPills = [
-        { label: `Exacto (S/ ${total.toFixed(2)})`, amount: Number(total.toFixed(2)) },
-        { label: 'S/ 10', amount: 10 },
-        { label: 'S/ 20', amount: 20 },
-        { label: 'S/ 50', amount: 50 },
-        { label: 'S/ 100', amount: 100 },
-        { label: 'S/ 200', amount: 200 },
-        { label: `S/ ${Math.ceil(total + 5)}`, amount: Math.ceil(total + 5) },
-        { label: `S/ ${Math.ceil(total + 10)}`, amount: Math.ceil(total + 10) },
+        { label: `Exacto (S/${total.toFixed(2)})`, amount: Number(total.toFixed(2)) },
+        { label: 'S/10', amount: 10 },
+        { label: 'S/20', amount: 20 },
+        { label: 'S/50', amount: 50 },
+        { label: 'S/100', amount: 100 },
+        { label: 'S/200', amount: 200 },
+        { label: `S/${Math.ceil(total + 5)}`, amount: Math.ceil(total + 5) },
+        { label: `S/${Math.ceil(total + 10)}`, amount: Math.ceil(total + 10) },
     ];
 
     return (
         <div>
             {/* Loading Overlay */}
             {(status === 'executing' || loading) && (
-                <div className="fixed inset-0 bg-zinc-950/90 flex items-center justify-center z-50 h-full w-full">
-                    <div className="flex flex-col items-center gap-3 p-6 rounded-xl bg-zinc-900 border border-zinc-800">
-                        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-lime-400"></div>
-                        <p className="text-xs font-semibold text-zinc-200">Procesando cobro de comanda…</p>
+                <div
+                    role="status"
+                    aria-live="polite"
+                    className="fixed inset-0 bg-white/80 flex items-center justify-center z-50 h-full w-full"
+                >
+                    <div className="flex flex-col items-center gap-3 p-6 rounded-lg bg-white border border-zinc-200">
+                        <div className="animate-spin rounded-full size-8 border-2 border-zinc-300 border-t-zinc-900" />
+                        <p className="text-xs font-medium text-zinc-700">Procesando cobro de comanda…</p>
                     </div>
                 </div>
             )}
@@ -239,7 +243,7 @@ const ModalPayOrder = ({
                         >
                             <div
                                 aria-hidden="true"
-                                className="fixed inset-0 bg-zinc-950/85 transition-opacity"
+                                className="fixed inset-0 bg-zinc-950/35 transition-opacity"
                                 onClick={() => setOpenmodal(false)}
                             />
                         </TransitionChild>
@@ -253,25 +257,27 @@ const ModalPayOrder = ({
                             leaveFrom="opacity-100 scale-100"
                             leaveTo="opacity-0 scale-95"
                         >
-                            <DialogPanel className="relative z-10 w-full max-w-4xl my-8 text-left transform">
-                                <div className="relative rounded-xl bg-zinc-900 border border-zinc-800 p-5 sm:p-7">
+                            <DialogPanel className="light-form relative z-10 w-full max-w-4xl my-8 text-left transform">
+                                <div
+                                    className="relative rounded-lg bg-white border border-zinc-200 shadow-lg p-5 sm:p-7" /* taste-skill-ignore */
+                                >
                                     {/* Modal Header */}
-                                    <div className="flex items-center justify-between pb-5 mb-6 border-b border-zinc-800">
+                                    <div className="flex items-start justify-between pb-5 mb-6 border-b border-zinc-200">
                                         <div>
-                                            <span className="text-xs font-medium text-zinc-400 block mb-0.5">
-                                                Emisión de comprobante y registro en caja
-                                            </span>
-                                            <h2 className="text-xl sm:text-2xl font-bold text-zinc-100 tracking-tight">
-                                                Liquidar Comanda
+                                            <h2 className="text-xl sm:text-2xl font-semibold text-zinc-950 tracking-tight">
+                                                Liquidar comanda
                                             </h2>
+                                            <p className="text-xs text-zinc-600 mt-0.5">
+                                                Emisión de comprobante y registro del ingreso en caja.
+                                            </p>
                                         </div>
 
                                         <button
                                             type="button"
-                                            className="flex items-center justify-center w-8 h-8 rounded-md bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-zinc-100 transition-colors cursor-pointer"
+                                            className="flex items-center justify-center w-8 h-8 rounded-md bg-white hover:bg-zinc-100 border border-zinc-300 text-zinc-600 hover:text-zinc-950 transition-colors cursor-pointer"
                                             onClick={() => setOpenmodal(false)}
                                         >
-                                            <XMarkIcon className="h-4 w-4" />
+                                            <XMarkIcon className="h-4 w-4" aria-hidden="true" />
                                             <span className="sr-only">Cerrar</span>
                                         </button>
                                     </div>
@@ -282,15 +288,15 @@ const ModalPayOrder = ({
                                             {/* Left Column: Payment Amount & Document Details */}
                                             <div className="lg:col-span-7 space-y-5">
                                                 {/* Payment Amount Card */}
-                                                <div className="p-4 rounded-lg bg-zinc-950 border border-zinc-800">
+                                                <div className="p-4 rounded-lg bg-zinc-50/70 border border-zinc-200">
                                                     <label
                                                         htmlFor="pago-monto"
-                                                        className="block text-xs font-medium text-zinc-300 mb-2"
+                                                        className="block text-sm font-medium text-zinc-800 mb-2"
                                                     >
                                                         Monto recibido (efectivo o digital)
                                                     </label>
                                                     <div className="relative flex items-center">
-                                                        <span className="absolute left-3.5 text-base font-semibold text-zinc-400">
+                                                        <span className="absolute left-3.5 text-sm font-semibold text-zinc-500">
                                                             S/
                                                         </span>
                                                         <input
@@ -300,13 +306,13 @@ const ModalPayOrder = ({
                                                             value={pago || ''}
                                                             onChange={handlePayment}
                                                             placeholder="0.00"
-                                                            className="w-full bg-zinc-900 border border-zinc-800 rounded-lg pl-10 pr-4 py-2.5 text-lg font-bold text-zinc-100 tabular-nums placeholder:text-zinc-600 focus:outline-none focus:border-lime-400 transition-colors"
+                                                            className="w-full h-11 bg-white border border-zinc-300 hover:border-zinc-400 rounded-md pl-10 pr-4 text-lg font-semibold text-zinc-950 tabular-nums placeholder:text-zinc-400 focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 transition-colors"
                                                         />
                                                     </div>
 
                                                     {/* Quick Payment Shortcuts */}
                                                     <div className="mt-3.5">
-                                                        <span className="text-xs text-zinc-400 block mb-2">
+                                                        <span className="text-xs text-zinc-600 block mb-2">
                                                             Importes rápidos:
                                                         </span>
                                                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -322,8 +328,8 @@ const ModalPayOrder = ({
                                                                     className={clsx(
                                                                         'py-1.5 px-2.5 rounded-md border text-xs font-medium tabular-nums transition-colors cursor-pointer text-center truncate',
                                                                         pago === pill.amount
-                                                                            ? 'bg-zinc-900 border-lime-400 text-lime-400'
-                                                                            : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-800 text-zinc-200'
+                                                                            ? 'bg-zinc-900 border-zinc-900 text-white'
+                                                                            : 'bg-white hover:bg-zinc-100 border-zinc-300 text-zinc-800'
                                                                     )}
                                                                 >
                                                                     {pill.label}
@@ -349,7 +355,7 @@ const ModalPayOrder = ({
 
                                                                 return (
                                                                     <div>
-                                                                        <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                                                        <label className="block text-sm font-medium text-zinc-800 mb-1.5">
                                                                             Tipo de comprobante
                                                                         </label>
                                                                         <Listbox
@@ -360,17 +366,17 @@ const ModalPayOrder = ({
                                                                             <div className="relative">
                                                                                 <ListboxButton
                                                                                     className={clsx(
-                                                                                        'relative w-full h-10 rounded-lg bg-zinc-950 border border-zinc-800 pl-3.5 pr-10 text-left text-xs font-medium transition-colors focus:outline-none focus:border-lime-400',
+                                                                                        'relative w-full h-10 rounded-md border pl-3.5 pr-10 text-left text-sm font-medium transition-colors focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900',
                                                                                         isLocked
-                                                                                            ? 'opacity-60 cursor-not-allowed text-zinc-400'
-                                                                                            : 'hover:border-zinc-700 cursor-pointer text-zinc-100'
+                                                                                            ? 'bg-zinc-50 border-zinc-200 cursor-not-allowed text-zinc-500'
+                                                                                            : 'bg-white border-zinc-300 hover:border-zinc-400 cursor-pointer text-zinc-950'
                                                                                     )}
                                                                                 >
                                                                                     <span
                                                                                         className={clsx(
                                                                                             'block truncate',
                                                                                             selectedComprobante
-                                                                                                ? 'text-zinc-100'
+                                                                                                ? 'text-zinc-950'
                                                                                                 : 'text-zinc-500'
                                                                                         )}
                                                                                     >
@@ -380,23 +386,23 @@ const ModalPayOrder = ({
                                                                                     </span>
                                                                                     <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
                                                                                         <ChevronUpDownIcon
-                                                                                            className="h-4 w-4 text-zinc-400"
+                                                                                            className="h-4 w-4 text-zinc-500"
                                                                                             aria-hidden="true"
                                                                                         />
                                                                                     </span>
                                                                                 </ListboxButton>
 
-                                                                                <ListboxOptions className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-lg bg-zinc-900 border border-zinc-800 py-1 text-xs focus:outline-none">
+                                                                                <ListboxOptions className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md bg-white border border-zinc-200 py-1 text-sm focus:outline-none">
                                                                                     {tiposComprobantes.map((comprobante) => (
                                                                                         <ListboxOption
                                                                                             key={comprobante.id}
                                                                                             value={String(comprobante.id)}
-                                                                                            className="group relative cursor-pointer select-none py-2 pl-3.5 pr-9 text-zinc-200 data-focus:bg-zinc-800 data-focus:text-lime-400 data-selected:bg-zinc-800/60 data-selected:text-lime-400"
+                                                                                            className="group relative cursor-pointer select-none py-2 pl-3.5 pr-9 text-zinc-800 data-focus:bg-zinc-100 data-focus:text-zinc-950 data-selected:bg-zinc-100 data-selected:text-zinc-950"
                                                                                         >
                                                                                             <span className="block truncate font-medium group-data-selected:font-semibold">
                                                                                                 {comprobante.nombre}
                                                                                             </span>
-                                                                                            <span className="absolute inset-y-0 right-0 hidden items-center pr-3 text-lime-400 group-data-selected:flex">
+                                                                                            <span className="absolute inset-y-0 right-0 hidden items-center pr-3 text-zinc-900 group-data-selected:flex">
                                                                                                 <CheckIcon
                                                                                                     className="h-4 w-4"
                                                                                                     aria-hidden="true"
@@ -412,7 +418,7 @@ const ModalPayOrder = ({
                                                             }}
                                                         />
                                                         {form.formState.errors.tipoComprobanteId && (
-                                                            <p className="text-[#e5566f] text-xs mt-1 font-medium">
+                                                            <p className="text-rose-700 text-xs mt-1.5 font-medium">
                                                                 {form.formState.errors.tipoComprobanteId.message}
                                                             </p>
                                                         )}
@@ -432,7 +438,7 @@ const ModalPayOrder = ({
 
                                                                 return (
                                                                     <div>
-                                                                        <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                                                        <label className="block text-sm font-medium text-zinc-800 mb-1.5">
                                                                             Método de pago
                                                                         </label>
                                                                         <Listbox
@@ -443,17 +449,17 @@ const ModalPayOrder = ({
                                                                             <div className="relative">
                                                                                 <ListboxButton
                                                                                     className={clsx(
-                                                                                        'relative w-full h-10 rounded-lg bg-zinc-950 border border-zinc-800 pl-3.5 pr-10 text-left text-xs font-medium transition-colors focus:outline-none focus:border-lime-400',
+                                                                                        'relative w-full h-10 rounded-md border pl-3.5 pr-10 text-left text-sm font-medium transition-colors focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900',
                                                                                         isLocked
-                                                                                            ? 'opacity-60 cursor-not-allowed text-zinc-400'
-                                                                                            : 'hover:border-zinc-700 cursor-pointer text-zinc-100'
+                                                                                            ? 'bg-zinc-50 border-zinc-200 cursor-not-allowed text-zinc-500'
+                                                                                            : 'bg-white border-zinc-300 hover:border-zinc-400 cursor-pointer text-zinc-950'
                                                                                     )}
                                                                                 >
                                                                                     <span
                                                                                         className={clsx(
                                                                                             'block truncate',
                                                                                             selectedTipoPago
-                                                                                                ? 'text-zinc-100'
+                                                                                                ? 'text-zinc-950'
                                                                                                 : 'text-zinc-500'
                                                                                         )}
                                                                                     >
@@ -463,13 +469,13 @@ const ModalPayOrder = ({
                                                                                     </span>
                                                                                     <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
                                                                                         <ChevronUpDownIcon
-                                                                                            className="h-4 w-4 text-zinc-400"
+                                                                                            className="h-4 w-4 text-zinc-500"
                                                                                             aria-hidden="true"
                                                                                         />
                                                                                     </span>
                                                                                 </ListboxButton>
 
-                                                                                <ListboxOptions className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-lg bg-zinc-900 border border-zinc-800 py-1 text-xs focus:outline-none">
+                                                                                <ListboxOptions className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md bg-white border border-zinc-200 py-1 text-sm focus:outline-none">
                                                                                     {tiposDePago.map((tipo) => {
                                                                                         const isOptionDisabled =
                                                                                             habitacionId.length === 0 &&
@@ -482,14 +488,14 @@ const ModalPayOrder = ({
                                                                                                 className={clsx(
                                                                                                     'group relative select-none py-2 pl-3.5 pr-9',
                                                                                                     isOptionDisabled
-                                                                                                        ? 'opacity-40 cursor-not-allowed text-zinc-500'
-                                                                                                        : 'cursor-pointer text-zinc-200 data-focus:bg-zinc-800 data-focus:text-lime-400 data-selected:bg-zinc-800/60 data-selected:text-lime-400'
+                                                                                                        ? 'opacity-45 cursor-not-allowed text-zinc-400'
+                                                                                                        : 'cursor-pointer text-zinc-800 data-focus:bg-zinc-100 data-focus:text-zinc-950 data-selected:bg-zinc-100 data-selected:text-zinc-950'
                                                                                                 )}
                                                                                             >
                                                                                                 <span className="block truncate font-medium group-data-selected:font-semibold">
                                                                                                     {tipo.nombre}
                                                                                                 </span>
-                                                                                                <span className="absolute inset-y-0 right-0 hidden items-center pr-3 text-lime-400 group-data-selected:flex">
+                                                                                                <span className="absolute inset-y-0 right-0 hidden items-center pr-3 text-zinc-900 group-data-selected:flex">
                                                                                                     <CheckIcon
                                                                                                         className="h-4 w-4"
                                                                                                         aria-hidden="true"
@@ -506,7 +512,7 @@ const ModalPayOrder = ({
                                                             }}
                                                         />
                                                         {form.formState.errors.tipoDePagoId && (
-                                                            <p className="text-[#e5566f] text-xs mt-1 font-medium">
+                                                            <p className="text-rose-700 text-xs mt-1.5 font-medium">
                                                                 {form.formState.errors.tipoDePagoId.message}
                                                             </p>
                                                         )}
@@ -514,7 +520,7 @@ const ModalPayOrder = ({
 
                                                     {/* Document Type & DNI / RUC Search */}
                                                     {tipocliente === 'natural' && (
-                                                        <div className="space-y-3 pt-2">
+                                                        <div className="space-y-3 pt-2 border-t border-zinc-200">
                                                             <Controller
                                                                 control={form.control}
                                                                 name="tipoDeDocumentoId"
@@ -524,7 +530,7 @@ const ModalPayOrder = ({
                                                                     );
                                                                     return (
                                                                         <div>
-                                                                            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                                                            <label className="block text-sm font-medium text-zinc-800 mb-1.5">
                                                                                 Tipo de documento
                                                                             </label>
                                                                             <Listbox
@@ -532,12 +538,12 @@ const ModalPayOrder = ({
                                                                                 onChange={(val: string) => onChange(val)}
                                                                             >
                                                                                 <div className="relative">
-                                                                                    <ListboxButton className="relative w-full h-10 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-zinc-700 pl-3.5 pr-10 text-left text-xs font-medium text-zinc-100 transition-colors cursor-pointer focus:outline-none focus:border-lime-400">
+                                                                                    <ListboxButton className="relative w-full h-10 rounded-md bg-white border border-zinc-300 hover:border-zinc-400 pl-3.5 pr-10 text-left text-sm font-medium text-zinc-950 transition-colors cursor-pointer focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900">
                                                                                         <span
                                                                                             className={clsx(
                                                                                                 'block truncate',
                                                                                                 selectedDoc
-                                                                                                    ? 'text-zinc-100'
+                                                                                                    ? 'text-zinc-950'
                                                                                                     : 'text-zinc-500'
                                                                                             )}
                                                                                         >
@@ -547,23 +553,23 @@ const ModalPayOrder = ({
                                                                                         </span>
                                                                                         <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
                                                                                             <ChevronUpDownIcon
-                                                                                                className="h-4 w-4 text-zinc-400"
+                                                                                                className="h-4 w-4 text-zinc-500"
                                                                                                 aria-hidden="true"
                                                                                             />
                                                                                         </span>
                                                                                     </ListboxButton>
 
-                                                                                    <ListboxOptions className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-lg bg-zinc-900 border border-zinc-800 py-1 text-xs focus:outline-none">
+                                                                                    <ListboxOptions className="absolute z-50 mt-1 max-h-60 w-full overflow-auto rounded-md bg-white border border-zinc-200 py-1 text-sm focus:outline-none">
                                                                                         {tiposDocumentos.map((tipo) => (
                                                                                             <ListboxOption
                                                                                                 key={tipo.id}
                                                                                                 value={tipo.id}
-                                                                                                className="group relative cursor-pointer select-none py-2 pl-3.5 pr-9 text-zinc-200 data-focus:bg-zinc-800 data-focus:text-lime-400 data-selected:bg-zinc-800/60 data-selected:text-lime-400"
+                                                                                                className="group relative cursor-pointer select-none py-2 pl-3.5 pr-9 text-zinc-800 data-focus:bg-zinc-100 data-focus:text-zinc-950 data-selected:bg-zinc-100 data-selected:text-zinc-950"
                                                                                             >
                                                                                                 <span className="block truncate font-medium group-data-selected:font-semibold">
                                                                                                     {tipo.nombre}
                                                                                                 </span>
-                                                                                                <span className="absolute inset-y-0 right-0 hidden items-center pr-3 text-lime-400 group-data-selected:flex">
+                                                                                                <span className="absolute inset-y-0 right-0 hidden items-center pr-3 text-zinc-900 group-data-selected:flex">
                                                                                                     <CheckIcon
                                                                                                         className="h-4 w-4"
                                                                                                         aria-hidden="true"
@@ -584,16 +590,16 @@ const ModalPayOrder = ({
                                                                 name="numeroDocumento"
                                                                 render={({ field: { onChange, value } }) => (
                                                                     <div>
-                                                                        <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                                                        <label className="block text-sm font-medium text-zinc-800 mb-1.5">
                                                                             Número de documento
                                                                         </label>
-                                                                        <div className="relative flex items-center">
+                                                                        <div className="flex items-stretch">
                                                                             <input
                                                                                 type="text"
                                                                                 name="numeroDocumento"
                                                                                 value={value || ''}
                                                                                 placeholder="Número de DNI o RUC..."
-                                                                                className="w-full h-10 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-zinc-700 pl-3.5 pr-10 text-xs font-medium text-zinc-100 tabular-nums placeholder:text-zinc-500 focus:outline-none focus:border-lime-400 transition-colors"
+                                                                                className="flex-1 min-w-0 h-10 rounded-l-md bg-white border border-r-0 border-zinc-300 hover:border-zinc-400 px-3 text-sm text-zinc-950 tabular-nums placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 focus:z-10 transition-colors"
                                                                                 onChange={(val) => {
                                                                                     const tipoDocumento =
                                                                                         form.watch('tipoDeDocumentoId');
@@ -612,7 +618,7 @@ const ModalPayOrder = ({
                                                                             <button
                                                                                 type="button"
                                                                                 aria-label="Consultar documento"
-                                                                                className="absolute right-2 p-1.5 rounded-md text-lime-400 hover:bg-zinc-800 transition-colors cursor-pointer"
+                                                                                className="h-10 px-3.5 inline-flex items-center gap-1.5 rounded-r-md border border-zinc-300 bg-zinc-50 hover:bg-zinc-100 hover:border-zinc-400 text-xs font-medium text-zinc-900 transition-colors cursor-pointer shrink-0"
                                                                                 onClick={() => {
                                                                                     const tipoDocumento =
                                                                                         form.watch('tipoDeDocumentoId');
@@ -642,7 +648,8 @@ const ModalPayOrder = ({
                                                                                     );
                                                                                 }}
                                                                             >
-                                                                                <MagnifyingGlassIcon className="h-4 w-4" />
+                                                                                <MagnifyingGlassIcon className="h-4 w-4 text-zinc-600" />
+                                                                                <span>Buscar</span>
                                                                             </button>
                                                                         </div>
                                                                     </div>
@@ -654,7 +661,7 @@ const ModalPayOrder = ({
                                                                 name="cliente"
                                                                 render={({ field: { value, onChange } }) => (
                                                                     <div>
-                                                                        <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                                                        <label className="block text-sm font-medium text-zinc-800 mb-1.5">
                                                                             Nombre del cliente o razón social
                                                                         </label>
                                                                         <input
@@ -663,7 +670,7 @@ const ModalPayOrder = ({
                                                                             value={value || ''}
                                                                             onChange={onChange}
                                                                             placeholder="Nombre completo..."
-                                                                            className="w-full h-10 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-zinc-700 px-3.5 text-xs font-medium text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-lime-400 transition-colors"
+                                                                            className="w-full h-10 rounded-md bg-white border border-zinc-300 hover:border-zinc-400 px-3 text-sm text-zinc-950 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 transition-colors"
                                                                         />
                                                                     </div>
                                                                 )}
@@ -674,7 +681,7 @@ const ModalPayOrder = ({
                                                                 name="direccion"
                                                                 render={({ field: { value, onChange } }) => (
                                                                     <div>
-                                                                        <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                                                                        <label className="block text-sm font-medium text-zinc-800 mb-1.5">
                                                                             Dirección fiscal (opcional)
                                                                         </label>
                                                                         <input
@@ -683,7 +690,7 @@ const ModalPayOrder = ({
                                                                             value={value || ''}
                                                                             onChange={onChange}
                                                                             placeholder="Dirección..."
-                                                                            className="w-full h-10 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-zinc-700 px-3.5 text-xs font-medium text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-lime-400 transition-colors"
+                                                                            className="w-full h-10 rounded-md bg-white border border-zinc-300 hover:border-zinc-400 px-3 text-sm text-zinc-950 placeholder:text-zinc-500 focus:outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 transition-colors"
                                                                         />
                                                                     </div>
                                                                 )}
@@ -694,37 +701,37 @@ const ModalPayOrder = ({
                                             </div>
 
                                             {/* Right Column: Financial Summary Card & Action Buttons */}
-                                            <div className="lg:col-span-5 flex flex-col justify-between h-full bg-zinc-950 border border-zinc-800 rounded-lg p-5">
+                                            <div className="lg:col-span-5 flex flex-col justify-between h-full bg-zinc-50 border border-zinc-200 rounded-lg p-5">
                                                 <div className="space-y-5">
-                                                    <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
-                                                        <span className="text-xs font-medium text-zinc-400">
+                                                    <div className="flex items-center justify-between pb-3 border-b border-zinc-200">
+                                                        <span className="text-xs font-medium text-zinc-600">
                                                             Resumen de liquidación
                                                         </span>
-                                                        <BanknotesIcon className="h-4 w-4 text-zinc-400" />
+                                                        <BanknotesIcon className="h-4 w-4 text-zinc-500" aria-hidden="true" />
                                                     </div>
 
                                                     {/* Total to Pay Display */}
                                                     <div>
-                                                        <span className="text-xs text-zinc-400 block">
+                                                        <span className="text-xs text-zinc-600 block">
                                                             Total a cobrar
                                                         </span>
-                                                        <span className="text-3xl font-bold text-zinc-100 tracking-tight tabular-nums mt-0.5 block">
+                                                        <span className="text-3xl font-semibold text-zinc-950 tracking-tight tabular-nums mt-0.5 block">
                                                             {formatPrice(total)}
                                                         </span>
                                                     </div>
 
                                                     {/* Financial Breakdown */}
-                                                    <div className="space-y-2.5 pt-4 border-t border-zinc-800 text-xs">
-                                                        <div className="flex items-center justify-between text-zinc-400">
+                                                    <div className="space-y-2.5 pt-4 border-t border-zinc-200 text-xs">
+                                                        <div className="flex items-center justify-between text-zinc-600">
                                                             <span>Monto recibido</span>
-                                                            <span className="font-semibold text-zinc-100 tabular-nums">
+                                                            <span className="font-semibold text-zinc-950 tabular-nums">
                                                                 {formatPrice(pago)}
                                                             </span>
                                                         </div>
 
-                                                        <div className="flex items-center justify-between text-zinc-400">
+                                                        <div className="flex items-center justify-between text-zinc-600">
                                                             <span>Importe de la orden</span>
-                                                            <span className="font-semibold text-zinc-100 tabular-nums">
+                                                            <span className="font-semibold text-zinc-950 tabular-nums">
                                                                 {formatPrice(total)}
                                                             </span>
                                                         </div>
@@ -732,23 +739,23 @@ const ModalPayOrder = ({
                                                         {/* Vuelto Calculation Box */}
                                                         <div
                                                             className={clsx(
-                                                                'p-3 rounded-lg border flex items-center justify-between mt-2',
+                                                                'p-3 rounded-md border flex items-center justify-between mt-2',
                                                                 vuelto < 0
-                                                                    ? 'bg-[#2c1a20] border-[#e5566f]/40 text-[#e5566f]'
-                                                                    : 'bg-[#1b2828] border-[#5fc39c]/30 text-[#5fc39c]'
+                                                                    ? 'bg-rose-50 border-rose-200 text-rose-800'
+                                                                    : 'bg-emerald-50 border-emerald-200 text-emerald-900'
                                                             )}
                                                         >
                                                             <div className="flex items-center gap-2">
                                                                 {vuelto < 0 ? (
-                                                                    <ExclamationTriangleIcon className="h-4 w-4 shrink-0" />
+                                                                    <ExclamationTriangleIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                                                                 ) : (
-                                                                    <CheckCircleIcon className="h-4 w-4 shrink-0" />
+                                                                    <CheckCircleIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
                                                                 )}
                                                                 <span className="text-xs font-semibold">
                                                                     {vuelto < 0 ? 'Faltante' : 'Vuelto a entregar'}
                                                                 </span>
                                                             </div>
-                                                            <span className="text-base font-bold tabular-nums">
+                                                            <span className="text-base font-semibold tabular-nums">
                                                                 {formatPrice(Math.abs(vuelto))}
                                                             </span>
                                                         </div>
@@ -756,21 +763,21 @@ const ModalPayOrder = ({
                                                 </div>
 
                                                 {/* Action Buttons */}
-                                                <div className="mt-6 space-y-2.5 pt-4 border-t border-zinc-800">
+                                                <div className="mt-6 space-y-2.5 pt-4 border-t border-zinc-200">
                                                     <button
                                                         type="submit"
-                                                        className="w-full h-10 px-5 rounded-md font-semibold text-xs bg-lime-400 hover:bg-lime-300 text-zinc-950 transition-colors cursor-pointer flex items-center justify-center gap-2"
+                                                        className="w-full h-10 px-5 rounded-md font-medium text-sm bg-zinc-900 hover:bg-zinc-800 text-white transition-colors cursor-pointer flex items-center justify-center gap-2"
                                                     >
                                                         <span>Confirmar cobro</span>
-                                                        <ArrowRightIcon className="h-3.5 w-3.5" />
+                                                        <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
                                                     </button>
 
                                                     <button
                                                         type="button"
                                                         onClick={form.handleSubmit(onSubmit)}
-                                                        className="w-full h-10 px-5 rounded-md font-medium text-xs bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 transition-colors cursor-pointer flex items-center justify-center gap-2"
+                                                        className="w-full h-10 px-5 rounded-md font-medium text-xs bg-white hover:bg-zinc-100 text-zinc-900 border border-zinc-300 transition-colors cursor-pointer flex items-center justify-center gap-2"
                                                     >
-                                                        <PrinterIcon className="h-3.5 w-3.5 text-zinc-400" />
+                                                        <PrinterIcon className="h-4 w-4 text-zinc-600" aria-hidden="true" />
                                                         <span>Cobrar e imprimir comprobante</span>
                                                     </button>
                                                 </div>

@@ -39,13 +39,13 @@ export interface ProductoOrder {
 const tipoClientes = [
     {
         id: 'turista',
-        title: 'Huésped Hotel',
+        title: 'Huésped hotel',
         icon: BuildingOfficeIcon,
         subtitle: 'Cargo a habitación o cobro en barra',
     },
     {
         id: 'personal',
-        title: 'Personal Hotel',
+        title: 'Personal hotel',
         icon: UserIcon,
         subtitle: 'Tarifa interna para colaboradores',
     },
@@ -71,7 +71,7 @@ const Store = ({
     currentPage = 1,
     habitacionesOcuapdas,
     lugarId,
-    lugarNombre = 'Terminal de Venta',
+    lugarNombre = 'Terminal de venta',
     tiposComprobantes,
     tiposDePago,
     tiposDocumentos,
@@ -97,7 +97,7 @@ const Store = ({
                 if (tipoCliente === '') {
                     addToast({
                         title: 'Seleccione tarifa de cliente',
-                        description: 'Elija Huésped Hotel o Personal antes de buscar productos',
+                        description: 'Elija Huésped hotel o Personal antes de buscar productos',
                         color: 'warning',
                         timeout: 2200,
                     });
@@ -216,7 +216,7 @@ const Store = ({
         if (tipoCliente.length === 0) {
             addToast({
                 title: 'Seleccione tarifa de cliente',
-                description: 'Elija Huésped Hotel o Personal antes de buscar productos',
+                description: 'Elija Huésped hotel o Personal antes de buscar productos',
                 color: 'warning',
                 timeout: 2200,
             });
@@ -280,58 +280,58 @@ const Store = ({
                 tipoCliente={tipoCliente}
             />
 
-            <div data-ui="pos-terminal" className="w-full min-h-screen text-zinc-100 pb-16">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-4 flex flex-col gap-6">
+            <div data-ui="pos-terminal" className="light-form w-full text-zinc-950 pb-12">
+                <div className="mx-auto max-w-7xl flex flex-col gap-6">
                     {/* Top Page Title & Context Row */}
-                    <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-zinc-800">
-                        <div className="flex items-start sm:items-center gap-3">
+                    <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-zinc-200">
+                        <div className="space-y-1.5 min-w-0">
                             <Link
                                 href="/dashboard/market/venta"
-                                aria-label="Volver a Puntos de Venta"
-                                className="w-9 h-9 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 hover:text-zinc-100 flex items-center justify-center transition-colors shrink-0"
+                                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors"
                             >
-                                <ArrowLeftIcon className="w-4 h-4" />
+                                <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
+                                <span>Volver a puntos de venta</span>
                             </Link>
-                            <div>
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <h1 className="text-xl sm:text-2xl font-bold text-zinc-100 tracking-tight">
-                                        {lugarNombre}
-                                    </h1>
-                                    <span className="text-xs font-medium tabular-nums text-zinc-400 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
-                                        POS-{lugarId.slice(0, 4).toUpperCase()}
-                                    </span>
-                                    <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded bg-[#1b2828] text-[#5fc39c]">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-[#5fc39c]" />
-                                        Terminal activa
-                                    </span>
-                                </div>
-                                <p className="text-xs text-zinc-400 mt-1">
-                                    Hotel Sol del Oriente ·{' '}
-                                    <span className="tabular-nums font-medium text-zinc-300">
-                                        {totalPages}
-                                    </span>{' '}
-                                    {totalPages === 1 ? 'producto registrado' : 'productos registrados'} en este punto
-                                    {' · '}
-                                    <span className="tabular-nums font-medium text-zinc-300">
-                                        {habitacionesOcuapdas.length}
-                                    </span>{' '}
-                                    {habitacionesOcuapdas.length === 1
-                                        ? 'habitación ocupada'
-                                        : 'habitaciones ocupadas'}
-                                </p>
+
+                            <div className="flex flex-wrap items-center gap-2.5">
+                                <h1 className="text-2xl font-semibold text-zinc-950 tracking-tight">
+                                    {lugarNombre}
+                                </h1>
+                                <span className="text-xs font-medium tabular-nums text-zinc-700 bg-zinc-50 px-2 py-0.5 rounded-md border border-zinc-200">
+                                    POS-{lugarId.slice(0, 4).toUpperCase()}
+                                </span>
+                                <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-900">
+                                    <span className="size-1.5 rounded-full bg-emerald-600" aria-hidden="true" />
+                                    Terminal activa
+                                </span>
                             </div>
+
+                            <p className="text-xs sm:text-sm text-zinc-600">
+                                Hotel Sol del Oriente ·{' '}
+                                <span className="tabular-nums font-medium text-zinc-900">
+                                    {totalPages}
+                                </span>{' '}
+                                {totalPages === 1 ? 'producto registrado' : 'productos registrados'} en este punto
+                                {' · '}
+                                <span className="tabular-nums font-medium text-zinc-900">
+                                    {habitacionesOcuapdas.length}
+                                </span>{' '}
+                                {habitacionesOcuapdas.length === 1
+                                    ? 'habitación ocupada'
+                                    : 'habitaciones ocupadas'}
+                            </p>
                         </div>
 
-                        {/* Primary Toolbar Actions */}
-                        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+                        {/* Primary Toolbar Action */}
+                        <div className="flex items-center gap-2.5 self-start sm:self-end shrink-0">
                             <button
                                 type="button"
                                 onClick={handleOpenSearchProduct}
-                                className="h-9 px-3.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 text-zinc-200 text-xs font-medium transition-colors flex items-center gap-2.5 cursor-pointer"
+                                className="h-9 px-3.5 rounded-md bg-white hover:bg-zinc-50 border border-zinc-300 hover:border-zinc-400 text-zinc-900 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors inline-flex items-center gap-2.5 cursor-pointer"
                             >
-                                <MagnifyingGlassIcon className="h-4 w-4 text-zinc-400" />
+                                <MagnifyingGlassIcon className="h-4 w-4 text-zinc-500" aria-hidden="true" />
                                 <span>Buscar producto</span>
-                                <kbd className="px-1.5 py-0.5 text-[11px] font-mono text-zinc-400 bg-zinc-950 rounded border border-zinc-800">
+                                <kbd className="px-1.5 py-0.5 text-xs text-zinc-600 bg-zinc-50 rounded border border-zinc-200">
                                     ⌘K
                                 </kbd>
                             </button>
@@ -342,34 +342,38 @@ const Store = ({
                     <section
                         ref={tipoClienteRef}
                         aria-label="Selección de tarifa y habitación"
-                        className="rounded-lg bg-zinc-900 border border-zinc-800 p-4"
+                        className="rounded-lg bg-white border border-zinc-200 p-4 sm:p-5"
                     >
                         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                             {/* Step Label & Explanation */}
-                            <div className="flex items-start gap-3 lg:max-w-xs xl:max-w-sm">
-                                <div className="w-8 h-8 rounded-md bg-zinc-950 border border-zinc-800 flex items-center justify-center shrink-0 text-zinc-300 mt-0.5">
-                                    {tipoCliente === '' ? (
-                                        <ExclamationTriangleIcon className="h-4 w-4 text-[#d9a441]" />
-                                    ) : (
-                                        <CheckCircleIcon className="h-4 w-4 text-[#5fc39c]" />
-                                    )}
-                                </div>
+                            <div className="flex items-start gap-2.5 lg:max-w-xs xl:max-w-sm">
+                                {tipoCliente === '' ? (
+                                    <ExclamationTriangleIcon
+                                        className="h-5 w-5 text-amber-700 shrink-0 mt-0.5"
+                                        aria-hidden="true"
+                                    />
+                                ) : (
+                                    <CheckCircleIcon
+                                        className="h-5 w-5 text-emerald-700 shrink-0 mt-0.5"
+                                        aria-hidden="true"
+                                    />
+                                )}
                                 <div>
                                     <div className="flex items-center gap-2">
-                                        <h2 className="text-sm font-semibold text-zinc-100">
+                                        <h2 className="text-sm font-semibold text-zinc-950">
                                             Tarifa de operación
                                         </h2>
                                         {tipoCliente === '' ? (
-                                            <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-[#2a2416] text-[#d9a441]">
-                                                Paso 1 requerido
+                                            <span className="text-xs font-medium px-2 py-0.5 rounded-md border border-amber-200 bg-amber-50 text-amber-900">
+                                                Requerido
                                             </span>
                                         ) : (
-                                            <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-[#1b2828] text-[#5fc39c]">
+                                            <span className="text-xs font-medium px-2 py-0.5 rounded-md border border-emerald-200 bg-emerald-50 text-emerald-900">
                                                 Activa
                                             </span>
                                         )}
                                     </div>
-                                    <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">
+                                    <p className="text-xs text-zinc-600 mt-1 leading-relaxed">
                                         {tipoCliente === ''
                                             ? 'Elija el perfil del comprador para aplicar el tarifario correspondiente.'
                                             : tipoCliente === 'turista'
@@ -397,37 +401,39 @@ const Store = ({
                                                 aria-checked={isSelected}
                                                 onClick={() => handleChangeTipoCliente(cliente.id)}
                                                 className={clsx(
-                                                    'relative flex items-center gap-3 p-3 rounded-lg text-left transition-colors border cursor-pointer',
+                                                    'flex items-center gap-3 p-3 rounded-md text-left transition-colors border cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900',
                                                     isSelected
-                                                        ? 'bg-zinc-950 border-lime-400 text-zinc-100'
-                                                        : 'bg-zinc-950/60 hover:bg-zinc-950 border-zinc-800 hover:border-zinc-700 text-zinc-300'
+                                                        ? 'bg-zinc-50 border-zinc-900 ring-1 ring-zinc-900 text-zinc-950'
+                                                        : 'bg-white hover:bg-zinc-50 border-zinc-200 hover:border-zinc-300 text-zinc-800'
                                                 )}
                                             >
-                                                <div
+                                                <IconComp
                                                     className={clsx(
-                                                        'w-8 h-8 rounded-md flex items-center justify-center shrink-0 border transition-colors',
-                                                        isSelected
-                                                            ? 'bg-zinc-900 border-lime-400/40 text-lime-400'
-                                                            : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+                                                        'h-4 w-4 shrink-0',
+                                                        isSelected ? 'text-zinc-950' : 'text-zinc-500'
                                                     )}
-                                                >
-                                                    <IconComp className="h-4 w-4" />
-                                                </div>
+                                                    aria-hidden="true"
+                                                />
                                                 <div className="min-w-0 flex-1">
                                                     <div className="flex items-center justify-between gap-2">
-                                                        <span
-                                                            className={clsx(
-                                                                'text-xs font-semibold truncate',
-                                                                isSelected ? 'text-zinc-100' : 'text-zinc-200'
-                                                            )}
-                                                        >
+                                                        <span className="text-sm font-medium text-zinc-950 truncate">
                                                             {cliente.title}
                                                         </span>
-                                                        {isSelected && (
-                                                            <span className="w-1.5 h-1.5 rounded-full bg-lime-400 shrink-0" />
-                                                        )}
+                                                        <span
+                                                            className={clsx(
+                                                                'size-4 rounded-full border flex items-center justify-center shrink-0',
+                                                                isSelected
+                                                                    ? 'border-zinc-900 bg-zinc-900'
+                                                                    : 'border-zinc-300 bg-white'
+                                                            )}
+                                                            aria-hidden="true"
+                                                        >
+                                                            {isSelected && (
+                                                                <span className="size-1.5 rounded-full bg-white" />
+                                                            )}
+                                                        </span>
                                                     </div>
-                                                    <span className="text-[11px] text-zinc-400 block truncate mt-0.5">
+                                                    <span className="text-xs text-zinc-600 block truncate mt-0.5">
                                                         {cliente.subtitle}
                                                     </span>
                                                 </div>
@@ -447,24 +453,24 @@ const Store = ({
                                             size="sm"
                                             selectedKeys={habitacionId ? [habitacionId] : []}
                                             classNames={{
-                                                label: '!text-zinc-400 font-medium text-[11px]',
+                                                label: '!text-zinc-600 font-medium text-xs',
                                                 trigger:
-                                                    'border-zinc-800 bg-zinc-950 hover:border-zinc-700 text-zinc-100 min-h-12 rounded-lg',
-                                                value: 'text-zinc-100 font-medium text-xs',
+                                                    'border-zinc-300 bg-white hover:border-zinc-400 focus-within:border-zinc-900 text-zinc-950 min-h-12 rounded-md shadow-none',
+                                                value: 'text-zinc-950 font-medium text-xs',
                                                 popoverContent:
-                                                    'bg-zinc-900 border border-zinc-800 text-zinc-100',
+                                                    'bg-white border border-zinc-200 text-zinc-950 rounded-lg',
                                             }}
                                             listboxProps={{
                                                 itemClasses: {
                                                     base: [
-                                                        'bg-zinc-900',
-                                                        'text-zinc-100',
-                                                        'data-[hover=true]:bg-zinc-800',
-                                                        'data-[hover=true]:text-lime-400',
-                                                        'data-[focus=true]:bg-zinc-800',
-                                                        'data-[focus=true]:text-lime-400',
-                                                        'data-[selected=true]:bg-zinc-800',
-                                                        'data-[selected=true]:text-lime-400',
+                                                        'bg-white',
+                                                        'text-zinc-900',
+                                                        'data-[hover=true]:bg-zinc-100',
+                                                        'data-[hover=true]:text-zinc-950',
+                                                        'data-[focus=true]:bg-zinc-100',
+                                                        'data-[focus=true]:text-zinc-950',
+                                                        'data-[selected=true]:bg-zinc-100',
+                                                        'data-[selected=true]:text-zinc-950',
                                                     ],
                                                 },
                                             }}
@@ -482,7 +488,7 @@ const Store = ({
                                                             Hab. {habitacion.numero}{' '}
                                                             {habitacion.nombre ? `· ${habitacion.nombre}` : ''}
                                                         </span>
-                                                        <span className="text-[11px] text-[#5fc39c] font-medium px-1.5 py-0.5 bg-[#1b2828] rounded shrink-0">
+                                                        <span className="text-xs text-emerald-900 font-medium px-1.5 py-0.5 bg-emerald-50 border border-emerald-200 rounded shrink-0">
                                                             Ocupado
                                                         </span>
                                                     </div>
@@ -501,9 +507,9 @@ const Store = ({
                         <div className="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
                             {/* Inline Prompt Banner if Tariff is Unselected */}
                             {tipoCliente === '' && (
-                                <div className="rounded-lg bg-[#2a2416] border border-[#d9a441]/30 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                    <div className="flex items-center gap-2.5 text-xs text-[#d9a441]">
-                                        <ExclamationTriangleIcon className="h-4 w-4 shrink-0" />
+                                <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div className="flex items-center gap-2.5 text-xs font-medium text-amber-900">
+                                        <ExclamationTriangleIcon className="h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
                                         <span>
                                             Seleccione una tarifa para habilitar la adición de productos a la comanda.
                                         </span>
@@ -512,32 +518,32 @@ const Store = ({
                                         <button
                                             type="button"
                                             onClick={() => handleChangeTipoCliente('turista')}
-                                            className="px-2.5 py-1 rounded bg-zinc-950 hover:bg-zinc-900 text-zinc-100 border border-zinc-800 text-xs font-medium transition-colors cursor-pointer"
+                                            className="h-8 px-3 rounded-md bg-white hover:bg-zinc-50 text-zinc-900 border border-amber-300 text-xs font-medium transition-colors cursor-pointer"
                                         >
-                                            Activar Huésped
+                                            Activar huésped
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => handleChangeTipoCliente('personal')}
-                                            className="px-2.5 py-1 rounded bg-zinc-950 hover:bg-zinc-900 text-zinc-100 border border-zinc-800 text-xs font-medium transition-colors cursor-pointer"
+                                            className="h-8 px-3 rounded-md bg-white hover:bg-zinc-50 text-zinc-900 border border-amber-300 text-xs font-medium transition-colors cursor-pointer"
                                         >
-                                            Activar Personal
+                                            Activar personal
                                         </button>
                                     </div>
                                 </div>
                             )}
 
-                            {/* Underline Filter Tabs & Catalog Count Bar (data-terminal move) */}
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800">
-                                <div className="flex items-center gap-6 overflow-x-auto">
+                            {/* Underline Filter Tabs & Catalog Count Bar */}
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-200">
+                                <div className="flex items-center gap-6 overflow-x-auto -mb-px">
                                     <button
                                         type="button"
                                         onClick={() => setFiltroCatalogo('todos')}
                                         className={clsx(
                                             'pb-2.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer tabular-nums',
                                             filtroCatalogo === 'todos'
-                                                ? 'border-lime-400 text-zinc-100'
-                                                : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                                                ? 'border-zinc-950 text-zinc-950 font-semibold'
+                                                : 'border-transparent text-zinc-600 hover:text-zinc-950'
                                         )}
                                     >
                                         Todos ({productos.length})
@@ -548,8 +554,8 @@ const Store = ({
                                         className={clsx(
                                             'pb-2.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer tabular-nums',
                                             filtroCatalogo === 'disponibles'
-                                                ? 'border-lime-400 text-zinc-100'
-                                                : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                                                ? 'border-zinc-950 text-zinc-950 font-semibold'
+                                                : 'border-transparent text-zinc-600 hover:text-zinc-950'
                                         )}
                                     >
                                         Con stock ({disponiblesCount})
@@ -560,26 +566,26 @@ const Store = ({
                                         className={clsx(
                                             'pb-2.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer tabular-nums',
                                             filtroCatalogo === 'en-comanda'
-                                                ? 'border-lime-400 text-zinc-100'
-                                                : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                                                ? 'border-zinc-950 text-zinc-950 font-semibold'
+                                                : 'border-transparent text-zinc-600 hover:text-zinc-950'
                                         )}
                                     >
                                         En comanda ({enComandaPageCount})
                                     </button>
                                 </div>
 
-                                <div className="pb-2 text-xs text-zinc-400 tabular-nums hidden sm:block">
+                                <div className="pb-2 text-xs text-zinc-600 tabular-nums hidden sm:block">
                                     Mostrando {productosFiltrados.length} de {totalPages} productos
                                 </div>
                             </div>
 
                             {/* Products Grid */}
                             {productosFiltrados.length === 0 ? (
-                                <div className="rounded-lg border border-dashed border-zinc-800 bg-zinc-900/40 p-12 text-center">
-                                    <p className="text-sm font-medium text-zinc-300">
+                                <div className="rounded-lg border border-dashed border-zinc-300 bg-zinc-50/70 p-12 text-center">
+                                    <p className="text-sm font-medium text-zinc-950">
                                         No hay productos en esta vista
                                     </p>
-                                    <p className="text-xs text-zinc-400 mt-1">
+                                    <p className="text-xs text-zinc-600 mt-1">
                                         {filtroCatalogo === 'en-comanda'
                                             ? 'Aún no ha agregado productos de esta página a la comanda actual.'
                                             : 'No se encontraron productos disponibles en este filtro.'}
@@ -588,14 +594,14 @@ const Store = ({
                                         <button
                                             type="button"
                                             onClick={() => setFiltroCatalogo('todos')}
-                                            className="mt-3 px-3 py-1.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition-colors cursor-pointer"
+                                            className="mt-3 h-8 px-3 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-900 transition-colors cursor-pointer"
                                         >
                                             Ver todos los productos
                                         </button>
                                     )}
                                 </div>
                             ) : (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                                     {productosFiltrados.map((producto) => {
                                         const outOfStock = producto.stock <= 0;
                                         const lowStock = producto.stock > 0 && producto.stock <= 5;
@@ -614,25 +620,25 @@ const Store = ({
                                                 className={clsx(
                                                     'group relative flex flex-col justify-between rounded-lg p-3.5 transition-colors border',
                                                     outOfStock
-                                                        ? 'bg-zinc-900/40 border-zinc-800/60 opacity-60'
+                                                        ? 'bg-zinc-50 border-zinc-200 opacity-65'
                                                         : cantidadEnOrden > 0
-                                                          ? 'bg-zinc-900 border-lime-400/60'
-                                                          : 'bg-zinc-900 hover:bg-zinc-900/90 border-zinc-800 hover:border-zinc-700'
+                                                          ? 'bg-white border-zinc-900 ring-1 ring-zinc-900/15'
+                                                          : 'bg-white border-zinc-200 hover:border-zinc-400'
                                                 )}
                                             >
                                                 {/* Product Top Header: Title & Stock Status */}
                                                 <div className="flex items-start justify-between gap-2 mb-2.5">
-                                                    <h3 className="text-sm font-semibold text-zinc-100 leading-snug line-clamp-2">
+                                                    <h3 className="text-sm font-semibold text-zinc-950 leading-snug line-clamp-2">
                                                         {producto.nombre}
                                                     </h3>
                                                     <span
                                                         className={clsx(
-                                                            'shrink-0 text-[11px] font-medium px-2 py-0.5 rounded tabular-nums',
+                                                            'shrink-0 text-xs font-medium px-2 py-0.5 rounded-md border tabular-nums',
                                                             outOfStock
-                                                                ? 'bg-[#2c1a20] text-[#e5566f]'
+                                                                ? 'bg-rose-50 border-rose-200 text-rose-800'
                                                                 : lowStock
-                                                                  ? 'bg-[#2a2416] text-[#d9a441]'
-                                                                  : 'bg-[#1b2828] text-[#5fc39c]'
+                                                                  ? 'bg-amber-50 border-amber-200 text-amber-900'
+                                                                  : 'bg-emerald-50 border-emerald-200 text-emerald-900'
                                                         )}
                                                     >
                                                         {outOfStock ? 'Agotado' : `${producto.stock} un.`}
@@ -640,7 +646,7 @@ const Store = ({
                                                 </div>
 
                                                 {/* Product Image Frame */}
-                                                <div className="relative w-full h-32 my-1 rounded-md bg-zinc-950 border border-zinc-800/80 overflow-hidden flex items-center justify-center p-2">
+                                                <div className="relative w-full h-32 my-1 rounded-md bg-zinc-50 border border-zinc-200 overflow-hidden flex items-center justify-center p-2">
                                                     {producto.imagen ? (
                                                         <Image
                                                             height={120}
@@ -650,44 +656,44 @@ const Store = ({
                                                             className="w-full h-full object-contain object-center"
                                                         />
                                                     ) : (
-                                                        <div className="flex flex-col items-center justify-center text-zinc-600">
+                                                        <div className="flex flex-col items-center justify-center text-zinc-400">
                                                             <TagIcon className="h-6 w-6 mb-1" />
-                                                            <span className="text-[11px]">Sin imagen</span>
+                                                            <span className="text-xs">Sin imagen</span>
                                                         </div>
                                                     )}
 
                                                     {cantidadEnOrden > 0 && (
-                                                        <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-zinc-900/95 border border-lime-400/50 text-[11px] font-semibold text-lime-400 tabular-nums">
+                                                        <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-zinc-900 text-xs font-medium text-white tabular-nums">
                                                             En orden: {cantidadEnOrden}
                                                         </span>
                                                     )}
                                                 </div>
 
                                                 {/* Footer Price & Add Action */}
-                                                <div className="mt-2.5 pt-2.5 border-t border-zinc-800/80 flex items-end justify-between gap-2">
+                                                <div className="mt-2.5 pt-2.5 border-t border-zinc-100 flex items-end justify-between gap-2">
                                                     <div className="min-w-0">
                                                         {tipoCliente === '' ? (
                                                             <>
-                                                                <span className="text-[11px] text-zinc-400 block">
-                                                                    Tarifa Huésped / Personal
+                                                                <span className="text-xs text-zinc-500 block">
+                                                                    Huésped / Personal
                                                                 </span>
                                                                 <div className="flex items-baseline gap-1.5 tabular-nums mt-0.5">
-                                                                    <span className="text-sm font-bold text-zinc-100">
+                                                                    <span className="text-sm font-semibold text-zinc-950">
                                                                         {formatPrice(producto.precioTurista)}
                                                                     </span>
-                                                                    <span className="text-xs text-zinc-400">
+                                                                    <span className="text-xs text-zinc-500">
                                                                         / {formatPrice(producto.precioPersonal)}
                                                                     </span>
                                                                 </div>
                                                             </>
                                                         ) : (
                                                             <>
-                                                                <span className="text-[11px] text-zinc-400 block">
+                                                                <span className="text-xs text-zinc-500 block">
                                                                     {tipoCliente === 'turista'
                                                                         ? 'Precio huésped'
                                                                         : 'Precio personal'}
                                                                 </span>
-                                                                <span className="text-base font-bold text-zinc-100 tracking-tight tabular-nums block mt-0.5">
+                                                                <span className="text-base font-semibold text-zinc-950 tracking-tight tabular-nums block mt-0.5">
                                                                     {formatPrice(activePrice)}
                                                                 </span>
                                                             </>
@@ -704,7 +710,7 @@ const Store = ({
                                                                 addToast({
                                                                     title: 'Seleccione tarifa de cliente',
                                                                     description:
-                                                                        'Elija Huésped Hotel o Personal arriba antes de agregar productos',
+                                                                        'Elija Huésped hotel o Personal arriba antes de agregar productos',
                                                                     color: 'warning',
                                                                     timeout: 2000,
                                                                 });
@@ -717,15 +723,15 @@ const Store = ({
                                                             addItemOrden(producto);
                                                         }}
                                                         className={clsx(
-                                                            'h-8 px-3 rounded-md text-xs font-semibold transition-colors flex items-center gap-1 shrink-0 cursor-pointer',
+                                                            'h-8 px-3 rounded-md text-xs font-medium transition-colors flex items-center gap-1 shrink-0',
                                                             outOfStock
-                                                                ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
+                                                                ? 'bg-zinc-100 border border-zinc-200 text-zinc-400 cursor-not-allowed'
                                                                 : tipoCliente === ''
-                                                                  ? 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200'
-                                                                  : 'bg-lime-400 hover:bg-lime-300 text-zinc-950'
+                                                                  ? 'bg-white hover:bg-zinc-50 border border-zinc-300 text-zinc-800 cursor-pointer'
+                                                                  : 'bg-zinc-900 hover:bg-zinc-800 text-white cursor-pointer'
                                                         )}
                                                     >
-                                                        <PlusIcon className="w-3.5 h-3.5" />
+                                                        <PlusIcon className="w-3.5 h-3.5" aria-hidden="true" />
                                                         <span>{cantidadEnOrden > 0 ? 'Sumar' : 'Agregar'}</span>
                                                     </button>
                                                 </div>
@@ -740,28 +746,28 @@ const Store = ({
                         </div>
 
                         {/* Right Column: Pinned Order Summary Ledger */}
-                        <aside className="lg:col-span-5 xl:col-span-4 sticky top-6">
-                            <div className="rounded-lg bg-zinc-900 border border-zinc-800 p-5">
+                        <aside className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-6">
+                            <div className="rounded-lg bg-white border border-zinc-200 p-5">
                                 {/* Order Header */}
-                                <div className="flex items-center justify-between pb-3.5 border-b border-zinc-800">
+                                <div className="flex items-center justify-between pb-3.5 border-b border-zinc-200">
                                     <div className="flex items-center gap-2">
-                                        <ShoppingCartIcon className="h-4 w-4 text-zinc-400" />
-                                        <h2 className="text-base font-semibold text-zinc-100">
+                                        <ShoppingCartIcon className="h-4 w-4 text-zinc-500" aria-hidden="true" />
+                                        <h2 className="text-base font-semibold text-zinc-950">
                                             Comanda actual
                                         </h2>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <span className="text-xs font-medium px-2 py-0.5 rounded bg-zinc-950 text-zinc-300 border border-zinc-800 tabular-nums">
-                                            {totalItemsOrden} {totalItemsOrden === 1 ? 'un.' : 'un.'}
+                                        <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-zinc-50 text-zinc-700 border border-zinc-200 tabular-nums">
+                                            {totalItemsOrden} un.
                                         </span>
                                         {orden.length > 0 && (
                                             <button
                                                 type="button"
                                                 onClick={() => setOrden([])}
                                                 aria-label="Vaciar comanda"
-                                                className="text-xs text-zinc-400 hover:text-[#e5566f] transition-colors flex items-center gap-1 cursor-pointer"
+                                                className="text-xs text-zinc-600 hover:text-rose-700 transition-colors flex items-center gap-1 cursor-pointer"
                                             >
-                                                <TrashIcon className="w-3.5 h-3.5" />
+                                                <TrashIcon className="w-3.5 h-3.5" aria-hidden="true" />
                                                 <span>Vaciar</span>
                                             </button>
                                         )}
@@ -769,9 +775,9 @@ const Store = ({
                                 </div>
 
                                 {/* Billing Context Summary Row */}
-                                <div className="py-2.5 px-3 my-3 rounded-md bg-zinc-950 border border-zinc-800 flex items-center justify-between text-xs">
-                                    <span className="text-zinc-400">Modalidad:</span>
-                                    <span className="font-medium text-zinc-200 truncate ml-2">
+                                <div className="py-2.5 px-3 my-3 rounded-md bg-zinc-50 border border-zinc-200 flex items-center justify-between text-xs">
+                                    <span className="text-zinc-600">Modalidad</span>
+                                    <span className="font-medium text-zinc-950 truncate ml-2">
                                         {tipoCliente === ''
                                             ? 'Sin tarifa seleccionada'
                                             : tipoCliente === 'turista'
@@ -784,24 +790,24 @@ const Store = ({
 
                                 {/* Order Items List */}
                                 {orden.length === 0 ? (
-                                    <div className="py-10 px-4 my-2 rounded-lg border border-dashed border-zinc-800 text-center">
-                                        <p className="text-xs font-medium text-zinc-300">
+                                    <div className="py-10 px-4 my-2 rounded-lg border border-dashed border-zinc-300 bg-zinc-50/70 text-center">
+                                        <p className="text-xs font-medium text-zinc-900">
                                             Comanda sin productos registrados
                                         </p>
-                                        <p className="text-xs mt-1 text-zinc-400">
+                                        <p className="text-xs mt-1 text-zinc-600">
                                             Seleccione una tarifa y agregue ítems desde el catálogo para calcular el importe.
                                         </p>
                                     </div>
                                 ) : (
                                     <div className="my-2">
-                                        <div className="flex items-center justify-between px-2 pb-1.5 text-[11px] text-zinc-400 border-b border-zinc-800">
+                                        <div className="flex items-center justify-between px-2 pb-1.5 text-xs text-zinc-500 border-b border-zinc-200">
                                             <span>Producto</span>
                                             <div className="flex items-center gap-6">
                                                 <span>Cant.</span>
                                                 <span className="w-16 text-right pr-6">Importe</span>
                                             </div>
                                         </div>
-                                        <ul className="max-h-72 overflow-y-auto divide-y divide-zinc-800/80 pr-0.5">
+                                        <ul className="max-h-72 overflow-y-auto divide-y divide-zinc-100 pr-0.5">
                                             {orden.map((product: ProductoOrder, i: number) => (
                                                 <ListaOrdenes
                                                     key={product.id}
@@ -817,23 +823,23 @@ const Store = ({
                                 )}
 
                                 {/* Financial Breakdown */}
-                                <div className="space-y-2 pt-4 mt-2 border-t border-zinc-800 text-xs">
-                                    <div className="flex items-center justify-between text-zinc-400">
-                                        <span>Op. Gravada (Subtotal)</span>
-                                        <span className="font-medium text-zinc-200 tabular-nums">
-                                            S/ {montoBase.toFixed(2)}
+                                <div className="space-y-2 pt-4 mt-2 border-t border-zinc-200 text-xs">
+                                    <div className="flex items-center justify-between text-zinc-600">
+                                        <span>Op. gravada (subtotal)</span>
+                                        <span className="font-medium text-zinc-900 tabular-nums">
+                                            S/{montoBase.toFixed(2)}
                                         </span>
                                     </div>
-                                    <div className="flex items-center justify-between text-zinc-400">
+                                    <div className="flex items-center justify-between text-zinc-600">
                                         <span>I.G.V. (18%)</span>
-                                        <span className="font-medium text-zinc-200 tabular-nums">
-                                            S/ {igv.toFixed(2)}
+                                        <span className="font-medium text-zinc-900 tabular-nums">
+                                            S/{igv.toFixed(2)}
                                         </span>
                                     </div>
-                                    <div className="flex items-center justify-between pt-3 border-t border-zinc-800 text-sm font-semibold text-zinc-100">
+                                    <div className="flex items-center justify-between pt-3 border-t border-zinc-200 text-sm font-semibold text-zinc-950">
                                         <span>Total a cobrar</span>
-                                        <span className="text-xl font-bold text-zinc-100 tracking-tight tabular-nums">
-                                            S/ {total.toFixed(2)}
+                                        <span className="text-xl font-semibold text-zinc-950 tracking-tight tabular-nums">
+                                            S/{total.toFixed(2)}
                                         </span>
                                     </div>
                                 </div>
@@ -845,16 +851,16 @@ const Store = ({
                                         disabled={orden.length === 0}
                                         onClick={pagarOrden}
                                         className={clsx(
-                                            'w-full h-10 px-5 rounded-md font-semibold text-xs transition-colors flex items-center justify-center gap-2 tabular-nums',
+                                            'w-full h-10 px-5 rounded-md font-medium text-sm transition-colors flex items-center justify-center gap-2 tabular-nums',
                                             orden.length === 0
-                                                ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
-                                                : 'bg-lime-400 hover:bg-lime-300 text-zinc-950 cursor-pointer'
+                                                ? 'bg-zinc-100 border border-zinc-200 text-zinc-500 cursor-not-allowed'
+                                                : 'bg-zinc-900 hover:bg-zinc-800 text-white cursor-pointer'
                                         )}
                                     >
                                         <span>
                                             {habitacionSeleccionada
-                                                ? `Cargar a Hab. ${habitacionSeleccionada.numero} (S/ ${total.toFixed(2)})`
-                                                : `Liquidar comanda (S/ ${total.toFixed(2)})`}
+                                                ? `Cargar a Hab. ${habitacionSeleccionada.numero} (S/${total.toFixed(2)})`
+                                                : `Liquidar comanda (S/${total.toFixed(2)})`}
                                         </span>
                                     </button>
                                 </div>

@@ -53,7 +53,7 @@ export default async function LugarVentaPage({
     habitacionesOcupadas.sort((a, b) => a.numero - b.numero);
 
     return (
-        <Dashboard>
+        <Dashboard theme="light">
             <Store
                 tiposDePago={tiposDePago}
                 productos={productos}

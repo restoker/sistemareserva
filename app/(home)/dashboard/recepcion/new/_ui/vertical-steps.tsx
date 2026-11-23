@@ -1,12 +1,12 @@
 "use client";
 
-import type {ComponentProps} from "react";
-import type {ButtonProps} from "@heroui/react";
+import type { ComponentProps } from "react";
+import type { ButtonProps } from "@heroui/react";
 
 import React from "react";
-import {useControlledState} from "@react-stately/utils";
-import {m, LazyMotion, domAnimation} from "framer-motion";
-import {cn} from "@heroui/react";
+import { useControlledState } from "@react-stately/utils";
+import { m, LazyMotion, domAnimation } from "framer-motion";
+import { cn } from "@heroui/react";
 
 export type VerticalStepProps = {
   className?: string;
@@ -61,9 +61,9 @@ function CheckIcon(props: ComponentProps<"svg">) {
   return (
     <svg {...props} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
       <m.path
-        animate={{pathLength: 1}}
+        animate={{ pathLength: 1 }}
         d="M5 13l4 4L19 7"
-        initial={{pathLength: 0}}
+        initial={{ pathLength: 0 }}
         strokeLinecap="round"
         strokeLinejoin="round"
         transition={{
@@ -180,7 +180,7 @@ const VerticalSteps = React.forwardRef<HTMLButtonElement, VerticalStepsProps>(
                             className="relative flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-semibold tabular-nums"
                             data-status={status}
                             initial={false}
-                            transition={{duration: 0.25}}
+                            transition={{ duration: 0.25 }}
                             variants={{
                               inactive: {
                                 backgroundColor: "#ffffff",
@@ -200,7 +200,7 @@ const VerticalSteps = React.forwardRef<HTMLButtonElement, VerticalStepsProps>(
                           >
                             <div className="flex items-center justify-center">
                               {status === "complete" ? (
-                                <CheckIcon className="h-4 w-4 text-[var(--active-fg-color)]" />
+                                <CheckIcon className="h-4 w-4 text-(--active-fg-color)" />
                               ) : (
                                 <span>{stepIdx + 1}</span>
                               )}
@@ -235,7 +235,7 @@ const VerticalSteps = React.forwardRef<HTMLButtonElement, VerticalStepsProps>(
                   <div
                     aria-hidden="true"
                     className={cn(
-                      "pointer-events-none absolute left-3 top-[calc(64px_*_var(--idx)_+_1)] flex h-1/2 -translate-y-1/3 items-center px-4",
+                      "pointer-events-none absolute left-3 top-[calc(64px*var(--idx)+1)] flex h-1/2 -translate-y-1/3 items-center px-4",
                     )}
                     style={{
                       // @ts-ignore
@@ -244,8 +244,8 @@ const VerticalSteps = React.forwardRef<HTMLButtonElement, VerticalStepsProps>(
                   >
                     <div
                       className={cn(
-                        "relative h-full w-0.5 bg-[var(--inactive-bar-color)] transition-colors duration-300",
-                        "after:absolute after:block after:h-0 after:w-full after:bg-[var(--active-border-color)] after:transition-[height] after:duration-300 after:content-['']",
+                        "relative h-full w-0.5 bg-(--inactive-bar-color) transition-colors duration-300",
+                        "after:absolute after:block after:h-0 after:w-full after:bg-(--active-border-color) after:transition-[height] after:duration-300 after:content-['']",
                         {
                           "after:h-full": stepIdx < currentStep,
                         },

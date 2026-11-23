@@ -23,23 +23,25 @@ const Paginacion = ({
     };
 
     return (
-        <div className="mt-6 flex items-center justify-between border-t border-zinc-800/80 pt-4 text-xs text-zinc-400">
+        <div className="mt-6 flex items-center justify-between border-t border-zinc-200 pt-4 text-xs text-zinc-600">
             <span className="tabular-nums">
-                Página <strong className="text-zinc-200">{currentPage}</strong> de{' '}
-                <strong className="text-zinc-200">{pagination}</strong>
+                Página <strong className="font-semibold text-zinc-950">{currentPage}</strong> de{' '}
+                <strong className="font-semibold text-zinc-950">{pagination}</strong>
             </span>
             <Pagination
                 className="flex justify-end"
-                color="success"
+                color="default"
                 isCompact
                 showControls
                 page={currentPage}
                 total={pagination}
                 onChange={handlePageChange}
                 classNames={{
-                    wrapper: 'bg-zinc-900 border border-zinc-800 rounded-lg',
-                    item: 'bg-transparent text-zinc-300 text-xs tabular-nums',
-                    cursor: 'bg-lime-400 text-zinc-950 font-semibold text-xs tabular-nums',
+                    wrapper: 'bg-white border border-zinc-200 rounded-md',
+                    item: 'bg-transparent text-zinc-700 hover:bg-zinc-100 text-xs tabular-nums',
+                    cursor: 'bg-zinc-900 text-white font-semibold text-xs tabular-nums',
+                    prev: 'bg-transparent text-zinc-700 hover:bg-zinc-100',
+                    next: 'bg-transparent text-zinc-700 hover:bg-zinc-100',
                 }}
             />
         </div>

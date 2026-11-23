@@ -29,6 +29,7 @@ const FormInfoNewHuesped = ({
 }: FormInfoNewHuespedProps) => {
     return (
         <HuespedFormModal
+            theme="light"
             isOpen={isOpen}
             onOpenChange={onOpenChange}
             tiposDocumento={tiposDocumento}

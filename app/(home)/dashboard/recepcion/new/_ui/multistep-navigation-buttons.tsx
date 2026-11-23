@@ -1,10 +1,9 @@
 import type { ButtonProps } from "@heroui/react";
 import * as React from "react";
-import { Button } from "@heroui/react";
-import { Icon } from "@iconify/react";
-import { cn } from "@heroui/react";
+import { Button, cn } from "@heroui/react";
+import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
 import { ButtonWithBorderGradient } from "./button-with-border-gradient";
-import type { ButtonWithBorderGradientProps } from './button-with-border-gradient'
+import type { ButtonWithBorderGradientProps } from "./button-with-border-gradient";
 
 type MultistepNavigationButtonsProps = React.HTMLAttributes<HTMLDivElement> & {
   onBack?: () => void;
@@ -20,28 +19,29 @@ const MultistepNavigationButtons = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "mx-auto my-6 flex w-full items-center justify-center gap-x-4 lg:mx-0",
+      "flex w-full items-center justify-between gap-3",
       className,
     )}
     {...props}
   >
     <Button
-      className="rounded-medium border-default-200 text-medium font-medium text-default-500 lg:hidden"
+      className="h-10 rounded-md border border-zinc-300 bg-white px-4 text-sm font-medium text-zinc-800 hover:bg-zinc-50 hover:border-zinc-400 disabled:opacity-45 transition-colors"
       variant="bordered"
       type="button"
       onPress={onBack}
       {...backButtonProps}
     >
-      <Icon icon="solar:arrow-left-outline" width={24} />
-      Go Back
+      <ArrowLeftIcon className="size-4 text-zinc-600" aria-hidden="true" />
+      <span>Anterior</span>
     </Button>
     <ButtonWithBorderGradient
-      className="text-medium font-medium"
+      className="h-10 rounded-md bg-zinc-900 hover:bg-zinc-800 px-5 text-sm font-medium text-white disabled:opacity-45 transition-colors"
       type="button"
       onPress={onNext}
       {...nextButtonProps}
     >
-      {nextButtonProps?.children || "Sign Up for Free"}
+      <span>{nextButtonProps?.children || "Continuar"}</span>
+      <ArrowRightIcon className="size-4" aria-hidden="true" />
     </ButtonWithBorderGradient>
   </div>
 ));

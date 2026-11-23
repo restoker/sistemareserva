@@ -2,13 +2,23 @@
 
 import React, { useState } from 'react';
 import { useFormContext, Controller } from 'react-hook-form';
-import { Icon } from '@iconify/react';
 import { m, AnimatePresence } from 'framer-motion';
-import { addToast } from '@heroui/react';
+import { addToast, cn } from '@heroui/react';
 import { getRucBusiness } from '@/server/actions/get-info-reservante';
+import {
+    ArrowPathIcon,
+    BuildingOffice2Icon,
+    DocumentTextIcon,
+    MagnifyingGlassIcon,
+} from '@heroicons/react/24/outline';
 
 export default function RucForm() {
-    const { control, watch, setValue, formState: { errors } } = useFormContext();
+    const {
+        control,
+        watch,
+        setValue,
+        formState: { errors },
+    } = useFormContext();
     const [searching, setSearching] = useState(false);
 
     const incluyeRuc = watch('incluyeRuc') ?? false;
@@ -42,7 +52,7 @@ export default function RucForm() {
                     color: 'danger',
                 });
             }
-        } catch (error) {
+        } catch {
             addToast({
                 title: 'Error',
                 description: 'Ocurrió un error al consultar SUNAT',
@@ -53,144 +63,156 @@ export default function RucForm() {
         }
     };
 
+    const inputClass =
+        'h-10 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-500 hover:border-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 focus:outline-none transition-colors';
+
     return (
-        <div className="w-full max-w-2xl mx-auto space-y-6 text-left py-2">
-            {/* Header Badge & Title */}
-            <div className="flex flex-col items-center text-center space-y-2">
-                <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1 text-xs font-bold text-primary dark:border-primary/30 dark:bg-primary/20">
-                    <Icon icon="solar:bill-list-bold-duotone" className="w-4 h-4" />
-                    <span>FACTURACIÓN ELECTRÓNICA</span>
+        <div
+            data-ui="checkin-ruc-form"
+            className="w-full max-w-4xl mx-auto rounded-lg border border-zinc-200 bg-white text-zinc-950 text-left overflow-hidden"
+        >
+            {/* Header */}
+            <header className="border-b border-zinc-200 bg-zinc-50/70 px-5 py-4 sm:px-6">
+                <div className="flex flex-col gap-1">
+                    <h2 className="text-lg font-semibold tracking-tight text-zinc-950">
+                        Facturación con RUC
+                    </h2>
+                    <p className="text-sm text-zinc-600 leading-relaxed">
+                        Indique si requiere emitir un comprobante con RUC de empresa o continuar con emisión a persona natural.
+                    </p>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                    ¿Desea solicitar Factura, Boleta o Recibo con RUC?
-                </h2>
-                <p className="text-sm text-slate-600 dark:text-zinc-400 max-w-md">
-                    Seleccione si requiere comprobante fiscal con RUC para este hospedaje o si prefiere continuar con Ticket de venta simple.
-                </p>
-            </div>
+            </header>
 
-            {/* Radio Selection Cards */}
-            <Controller
-                name="incluyeRuc"
-                control={control}
-                render={({ field: { value, onChange } }) => (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-                        {/* Option 1: No (Ticket de venta simple) */}
-                        <div
-                            onClick={() => {
-                                onChange(false);
-                            }}
-                            className={`group relative flex cursor-pointer flex-col justify-between rounded-2xl border p-5 transition-all duration-300 ${!value
-                                ? 'border-primary bg-primary/5 shadow-md shadow-primary/10 dark:border-primary dark:bg-primary/10'
-                                : 'border-slate-200/80 bg-white/70 hover:border-slate-300 dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:hover:border-zinc-700'
-                                }`}
-                        >
-                            <div className="flex items-start justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className={`flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${!value
-                                        ? 'bg-primary text-white dark:bg-primary dark:text-slate-950'
-                                        : 'bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400'
-                                        }`}>
-                                        <Icon icon="solar:document-text-bold-duotone" className="w-5 h-5" />
+            <div className="p-5 sm:p-6 space-y-6">
+                {/* Selection Cards */}
+                <Controller
+                    name="incluyeRuc"
+                    control={control}
+                    render={({ field: { value, onChange } }) => (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {/* Option 1: No */}
+                            <button
+                                type="button"
+                                aria-pressed={!value}
+                                onClick={() => onChange(false)}
+                                className={cn(
+                                    'flex flex-col justify-between rounded-md border p-4 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900',
+                                    !value
+                                        ? 'border-zinc-900 bg-zinc-50 ring-1 ring-zinc-900'
+                                        : 'border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50/50'
+                                )}
+                            >
+                                <div className="flex items-start justify-between gap-3 w-full">
+                                    <div className="flex items-start gap-2.5">
+                                        <DocumentTextIcon
+                                            className="size-5 text-zinc-600 shrink-0 mt-0.5"
+                                            aria-hidden="true"
+                                        />
+                                        <div>
+                                            <span className="block text-sm font-semibold text-zinc-950">
+                                                Sin RUC (persona natural)
+                                            </span>
+                                            <span className="block text-xs text-zinc-600 mt-0.5">
+                                                Ticket de venta o boleta simple
+                                            </span>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <h3 className="font-bold text-slate-900 dark:text-white text-base">
-                                            No, Ticket de venta simple
-                                        </h3>
-                                        <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                                            Emisión a persona natural
-                                        </p>
+                                    <span
+                                        className={cn(
+                                            'size-4 rounded-full border flex items-center justify-center shrink-0 mt-0.5',
+                                            !value ? 'border-zinc-900 bg-zinc-900' : 'border-zinc-300 bg-white'
+                                        )}
+                                        aria-hidden="true"
+                                    >
+                                        {!value && <span className="size-1.5 rounded-full bg-white" />}
+                                    </span>
+                                </div>
+                                <p className="mt-3 text-xs text-zinc-600 leading-relaxed">
+                                    No se requerirán datos fiscales adicionales. Podrá elegir el comprobante en el paso final.
+                                </p>
+                            </button>
+
+                            {/* Option 2: Sí */}
+                            <button
+                                type="button"
+                                aria-pressed={Boolean(value)}
+                                onClick={() => onChange(true)}
+                                className={cn(
+                                    'flex flex-col justify-between rounded-md border p-4 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900',
+                                    value
+                                        ? 'border-zinc-900 bg-zinc-50 ring-1 ring-zinc-900'
+                                        : 'border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50/50'
+                                )}
+                            >
+                                <div className="flex items-start justify-between gap-3 w-full">
+                                    <div className="flex items-start gap-2.5">
+                                        <BuildingOffice2Icon
+                                            className="size-5 text-zinc-600 shrink-0 mt-0.5"
+                                            aria-hidden="true"
+                                        />
+                                        <div>
+                                            <span className="block text-sm font-semibold text-zinc-950">
+                                                Sí, agregar RUC
+                                            </span>
+                                            <span className="block text-xs text-zinc-600 mt-0.5">
+                                                Factura con datos fiscales SUNAT
+                                            </span>
+                                        </div>
                                     </div>
+                                    <span
+                                        className={cn(
+                                            'size-4 rounded-full border flex items-center justify-center shrink-0 mt-0.5',
+                                            value ? 'border-zinc-900 bg-zinc-900' : 'border-zinc-300 bg-white'
+                                        )}
+                                        aria-hidden="true"
+                                    >
+                                        {value && <span className="size-1.5 rounded-full bg-white" />}
+                                    </span>
                                 </div>
-                                <div className={`flex h-5 w-5 items-center justify-center rounded-full border transition-all ${!value
-                                    ? 'border-primary bg-primary text-white'
-                                    : 'border-slate-300 dark:border-zinc-700'
-                                    }`}>
-                                    {!value && <div className="h-2 w-2 rounded-full bg-white dark:bg-slate-950" />}
-                                </div>
-                            </div>
-                            <p className="mt-3 text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">
-                                No se requerirán datos adicionales de empresa. Se habilitará el paso final de pago inmediatamente.
-                            </p>
+                                <p className="mt-3 text-xs text-zinc-600 leading-relaxed">
+                                    Complete el RUC de 11 dígitos y la razón social de la empresa para facturación electrónica.
+                                </p>
+                            </button>
                         </div>
+                    )}
+                />
 
-                        {/* Option 2: Sí (Factura RUC) */}
-                        <div
-                            onClick={() => {
-                                onChange(true);
-                            }}
-                            className={`group relative flex cursor-pointer flex-col justify-between rounded-2xl border p-5 transition-all duration-300 ${value
-                                ? 'border-primary bg-primary/5 shadow-md shadow-primary/10 dark:border-primary dark:bg-primary/10'
-                                : 'border-slate-200/80 bg-white/70 hover:border-slate-300 dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:hover:border-zinc-700'
-                                }`}
+                {/* Form Section when 'Sí' */}
+                <AnimatePresence mode="wait">
+                    {incluyeRuc && (
+                        <m.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.25, ease: 'easeOut' }}
+                            className="overflow-hidden"
                         >
-                            <div className="flex items-start justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className={`flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${value
-                                        ? 'bg-primary text-white dark:bg-primary dark:text-slate-950'
-                                        : 'bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400'
-                                        }`}>
-                                        <Icon icon="solar:buildings-2-bold-duotone" className="w-5 h-5" />
-                                    </div>
-                                    <div>
-                                        <h3 className="font-bold text-slate-900 dark:text-white text-base">
-                                            Sí, agregar RUC
-                                        </h3>
-                                        <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-                                            Factura con datos fiscales
-                                        </p>
-                                    </div>
+                            <div className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-5 space-y-4">
+                                <div className="flex items-center gap-2 pb-3 border-b border-zinc-200">
+                                    <BuildingOffice2Icon className="size-4 text-zinc-500 shrink-0" aria-hidden="true" />
+                                    <h3 className="text-sm font-semibold text-zinc-950">
+                                        Datos fiscales de la empresa
+                                    </h3>
                                 </div>
-                                <div className={`flex h-5 w-5 items-center justify-center rounded-full border transition-all ${value
-                                    ? 'border-primary bg-primary text-white'
-                                    : 'border-slate-300 dark:border-zinc-700'
-                                    }`}>
-                                    {value && <div className="h-2 w-2 rounded-full bg-white dark:bg-slate-950" />}
-                                </div>
-                            </div>
-                            <p className="mt-3 text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">
-                                Complete el RUC y razón social de la empresa para la generación del comprobante fiscal SUNAT.
-                            </p>
-                        </div>
-                    </div>
-                )}
-            />
 
-            {/* Form Section (Animated on 'Sí') */}
-            <AnimatePresence mode="wait">
-                {incluyeRuc && (
-                    <m.div
-                        initial={{ opacity: 0, height: 0, y: -10 }}
-                        animate={{ opacity: 1, height: 'auto', y: 0 }}
-                        exit={{ opacity: 0, height: 0, y: -10 }}
-                        transition={{ duration: 0.3, ease: 'easeInOut' }}
-                        className="overflow-hidden"
-                    >
-                        <div className="mt-4 rounded-3xl border border-slate-200/80 bg-white/80 p-6 shadow-lg backdrop-blur-xl dark:border-zinc-800/80 dark:bg-zinc-950/80 space-y-5">
-                            <div className="flex items-center gap-2 border-b border-slate-100 pb-3 dark:border-zinc-800">
-                                <Icon icon="solar:verified-check-bold" className="w-5 h-5 text-primary" />
-                                <h4 className="font-bold text-slate-900 dark:text-white text-sm">
-                                    Datos de la Empresa / RUC
-                                </h4>
-                            </div>
-
-                            {/* RUC Field with Search */}
-                            <div>
-                                <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
-                                    Número de RUC <span className="text-rose-500">*</span>
-                                </label>
-                                <div className="flex gap-2">
-                                    <Controller
-                                        name="ruc"
-                                        control={control}
-                                        render={({ field }) => (
-                                            <div className="relative flex-1">
+                                {/* RUC Field with Joined SUNAT Search */}
+                                <div>
+                                    <label htmlFor="ruc-input" className="block text-sm font-medium text-zinc-800 mb-2">
+                                        Número de RUC (11 dígitos) <span className="text-rose-700">*</span>
+                                    </label>
+                                    <div className="flex items-stretch">
+                                        <Controller
+                                            name="ruc"
+                                            control={control}
+                                            render={({ field }) => (
                                                 <input
                                                     {...field}
+                                                    id="ruc-input"
                                                     type="text"
+                                                    inputMode="numeric"
                                                     maxLength={11}
-                                                    placeholder="Ingrese 11 dígitos del RUC"
-                                                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:placeholder:text-zinc-500"
+                                                    placeholder="20XXXXXXXXX"
+                                                    className="h-10 flex-1 min-w-0 rounded-l-md border border-r-0 border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-500 hover:border-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 focus:z-10 focus:outline-none transition-colors tabular-nums"
                                                     onKeyDown={(e) => {
                                                         if (e.key === 'Enter') {
                                                             e.preventDefault();
@@ -198,72 +220,82 @@ export default function RucForm() {
                                                         }
                                                     }}
                                                 />
-                                            </div>
+                                            )}
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={handleSearchRuc}
+                                            disabled={searching}
+                                            className="h-10 inline-flex items-center justify-center gap-1.5 rounded-r-md border border-zinc-300 bg-white hover:bg-zinc-100 hover:border-zinc-400 px-4 text-xs font-medium text-zinc-900 disabled:opacity-50 transition-colors cursor-pointer shrink-0"
+                                        >
+                                            {searching ? (
+                                                <ArrowPathIcon className="size-4 animate-spin text-zinc-700" aria-hidden="true" />
+                                            ) : (
+                                                <MagnifyingGlassIcon className="size-4 text-zinc-600" aria-hidden="true" />
+                                            )}
+                                            <span>{searching ? 'Consultando...' : 'Consultar SUNAT'}</span>
+                                        </button>
+                                    </div>
+                                    {errors.ruc?.message && (
+                                        <p className="text-xs text-rose-700 mt-1.5">{String(errors.ruc.message)}</p>
+                                    )}
+                                </div>
+
+                                {/* Razón Social */}
+                                <div>
+                                    <label
+                                        htmlFor="razon-social-input"
+                                        className="block text-sm font-medium text-zinc-800 mb-2"
+                                    >
+                                        Razón social <span className="text-rose-700">*</span>
+                                    </label>
+                                    <Controller
+                                        name="razonSocial"
+                                        control={control}
+                                        render={({ field }) => (
+                                            <input
+                                                {...field}
+                                                id="razon-social-input"
+                                                type="text"
+                                                placeholder="Nombre o razón social de la empresa"
+                                                className={inputClass}
+                                            />
                                         )}
                                     />
-                                    <button
-                                        type="button"
-                                        onClick={handleSearchRuc}
-                                        disabled={searching}
-                                        className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50 dark:text-slate-950 transition-all cursor-pointer"
-                                    >
-                                        {searching ? (
-                                            <Icon icon="solar:spinner-bold" className="w-4 h-4 animate-spin" />
-                                        ) : (
-                                            <Icon icon="solar:magnifer-linear" className="w-4 h-4" />
-                                        )}
-                                        <span>{searching ? 'Buscando...' : 'Buscar SUNAT'}</span>
-                                    </button>
+                                    {errors.razonSocial?.message && (
+                                        <p className="text-xs text-rose-700 mt-1.5">
+                                            {String(errors.razonSocial.message)}
+                                        </p>
+                                    )}
                                 </div>
-                                {errors.ruc?.message && (
-                                    <p className="text-xs text-rose-500 mt-1">{String(errors.ruc.message)}</p>
-                                )}
-                            </div>
 
-                            {/* Razón Social */}
-                            <div>
-                                <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
-                                    Razón Social <span className="text-rose-500">*</span>
-                                </label>
-                                <Controller
-                                    name="razonSocial"
-                                    control={control}
-                                    render={({ field }) => (
-                                        <input
-                                            {...field}
-                                            type="text"
-                                            placeholder="Nombre o Razón Social de la empresa"
-                                            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:placeholder:text-zinc-500"
-                                        />
-                                    )}
-                                />
-                                {errors.razonSocial?.message && (
-                                    <p className="text-xs text-rose-500 mt-1">{String(errors.razonSocial.message)}</p>
-                                )}
+                                {/* Dirección Fiscal */}
+                                <div>
+                                    <label
+                                        htmlFor="direccion-fiscal-input"
+                                        className="block text-sm font-medium text-zinc-800 mb-2"
+                                    >
+                                        Dirección fiscal <span className="text-zinc-500 font-normal">(opcional)</span>
+                                    </label>
+                                    <Controller
+                                        name="direccionFiscal"
+                                        control={control}
+                                        render={({ field }) => (
+                                            <input
+                                                {...field}
+                                                id="direccion-fiscal-input"
+                                                type="text"
+                                                placeholder="Ej: Av. Tullumayo N° 872, Cusco"
+                                                className={inputClass}
+                                            />
+                                        )}
+                                    />
+                                </div>
                             </div>
-
-                            {/* Dirección Fiscal */}
-                            <div>
-                                <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
-                                    Dirección Fiscal <span className="text-slate-400 font-normal">(Opcional)</span>
-                                </label>
-                                <Controller
-                                    name="direccionFiscal"
-                                    control={control}
-                                    render={({ field }) => (
-                                        <input
-                                            {...field}
-                                            type="text"
-                                            placeholder="Ej: Av. Tullumayo N° 872, Cusco"
-                                            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:placeholder:text-zinc-500"
-                                        />
-                                    )}
-                                />
-                            </div>
-                        </div>
-                    </m.div>
-                )}
-            </AnimatePresence>
+                        </m.div>
+                    )}
+                </AnimatePresence>
+            </div>
         </div>
     );
 }

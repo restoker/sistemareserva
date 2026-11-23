@@ -6,11 +6,18 @@ import { Controller, useFormContext } from "react-hook-form";
 import { hospedajeSchema } from "@/types/hospedaje-schema";
 import { z } from "zod";
 import { TipoComprobante, TipoPago } from "@/interfaces";
-import { Icon } from "@iconify/react";
 import { m, AnimatePresence } from "framer-motion";
+import {
+  CheckCircleIcon,
+  ChevronDownIcon,
+  DocumentTextIcon,
+} from "@heroicons/react/24/outline";
+import { TruckIcon } from "@/components/IconRecojo";
 
 export type ReviewAndPaymentFormProps = React.HTMLAttributes<HTMLDivElement>;
 type FormData = z.infer<typeof hospedajeSchema>;
+
+const formatCorrelative = (num: number) => String(num).padStart(8, "0"); // taste-skill-ignore
 
 const ReviewAndPaymentForm = React.forwardRef<
   HTMLDivElement,
@@ -18,13 +25,11 @@ const ReviewAndPaymentForm = React.forwardRef<
 >(({ className, tiposPago = [], tiposComprobantesPagos = [], ...props }, ref) => {
   const form = useFormContext<FormData>();
 
-  // Watched form values for summary
-  const precioHabitacion = form.watch("precioHabitacion") || 0;
   const numHuespedes = form.watch("numHuespedes") || 0;
   const huespedes = form.watch("huespedes") || [];
   const adelanto = form.watch("adelanto") || 0;
   const incluyeRuc = form.watch("incluyeRuc");
-  const total = form.watch("total");
+  const total = form.watch("total") || 0;
   const ruc = form.watch("ruc");
   const razonSocial = form.watch("razonSocial");
   const incluyeTraslado = form.watch("incluyeTraslado") ?? false;
@@ -35,7 +40,6 @@ const ReviewAndPaymentForm = React.forwardRef<
     (tipo) => String(tipo.id) === String(tipoComprobantePagoId)
   );
 
-  // Auto-seleccionar tipo de comprobante sugerido si aún no está seleccionado
   React.useEffect(() => {
     const currentVal = form.getValues("tipoComprobantePagoId");
     if (!currentVal && tiposComprobantesPagos && tiposComprobantesPagos.length > 0) {
@@ -68,401 +72,374 @@ const ReviewAndPaymentForm = React.forwardRef<
   return (
     <div
       ref={ref}
-      className={cn("w-full max-w-3xl mx-auto space-y-4 text-left py-2", className)}
+      data-ui="checkin-review-form"
+      className={cn(
+        "w-full max-w-4xl mx-auto rounded-lg border border-zinc-200 bg-white text-zinc-950 text-left overflow-hidden",
+        className
+      )}
       {...props}
     >
-      {/* Header Section */}
-      <div className="flex flex-col items-center text-center space-y-2 pt-15">
-        <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1 text-xs font-bold text-primary dark:border-primary/30 dark:bg-primary/20">
-          <Icon icon="solar:card-recive-bold-duotone" className="w-4 h-4" />
-          <span>RESUMEN Y CONFIRMACIÓN</span>
-        </div>
-        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-          Detalles del Alojamiento
+      {/* Header */}
+      <header className="border-b border-zinc-200 bg-zinc-50/70 px-5 py-4 sm:px-6">
+        <h2 className="text-lg font-semibold tracking-tight text-zinc-950">
+          Resumen, comprobante y confirmación
         </h2>
-        <p className="text-sm text-slate-600 dark:text-zinc-400 max-w-md">
-          Revise la información de la estancia, configure el servicio opcional de traslado y confirme el registro.
+        <p className="mt-1 text-sm text-zinc-600 leading-relaxed">
+          Revise el balance de la estancia, seleccione el comprobante de pago y configure el traslado opcional.
         </p>
-      </div>
+      </header>
 
-      {/* Summary Bento Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Card 1: Estancia */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-4 shadow-sm backdrop-blur-xl dark:border-zinc-800/80 dark:bg-zinc-900/60">
-          <div className="flex items-center gap-2 text-slate-500 dark:text-zinc-400 text-xs font-semibold uppercase tracking-wider mb-2">
-            <Icon icon="solar:bed-bold-duotone" className="w-4 h-4 text-primary" />
-            <span>Estancia</span>
+      <div className="p-5 sm:p-6 space-y-6">
+        {/* Divided Summary Strip */}
+        <section
+          aria-label="Resumen de la estancia"
+          className="rounded-md border border-zinc-200 bg-zinc-200 grid grid-cols-1 sm:grid-cols-3 gap-px overflow-hidden"
+        >
+          <div className="bg-zinc-50 px-4 py-3.5 flex flex-col justify-between gap-1">
+            <span className="text-xs font-medium text-zinc-600">Estancia</span>
+            <p className="text-xl font-semibold text-zinc-950 tracking-tight tabular-nums">
+              S/{Number(total).toFixed(2)}
+            </p>
+            <p className="text-xs text-zinc-600 truncate">
+              {numHuespedes} {numHuespedes === 1 ? "huésped" : "huéspedes"} · {mainGuestName}
+            </p>
           </div>
-          <p className="text-lg font-bold text-slate-900 dark:text-white">
-            S/ {Number(total).toFixed(2)}
-          </p>
-          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-            {numHuespedes} Huésped{numHuespedes > 1 ? "es" : ""} • {mainGuestName}
-          </p>
-        </div>
 
-        {/* Card 2: Facturación */}
-        <div className="rounded-2xl border border-slate-200/80 bg-white/80 p-4 shadow-sm backdrop-blur-xl dark:border-zinc-800/80 dark:bg-zinc-900/60">
-          <div className="flex items-center gap-2 text-slate-500 dark:text-zinc-400 text-xs font-semibold uppercase tracking-wider mb-2">
-            <Icon icon="solar:bill-list-bold-duotone" className="w-4 h-4 text-primary" />
-            <span>Comprobante</span>
+          <div className="bg-zinc-50 px-4 py-3.5 flex flex-col justify-between gap-1">
+            <span className="text-xs font-medium text-zinc-600">Comprobante</span>
+            <p className="text-base font-semibold text-zinc-950 truncate">
+              {selectedComprobante
+                ? `${selectedComprobante.nombre}${selectedComprobante.serie ? ` (${selectedComprobante.serie})` : ""}`
+                : incluyeRuc
+                  ? `Factura RUC ${ruc}`
+                  : "Ticket de venta"}
+            </p>
+            <p className="text-xs text-zinc-600 truncate">
+              {incluyeRuc ? razonSocial || (ruc ? `RUC ${ruc}` : "Empresa") : "Persona natural"}
+            </p>
           </div>
-          <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
-            {selectedComprobante
-              ? `${selectedComprobante.nombre}${selectedComprobante.serie ? ` (${selectedComprobante.serie})` : ""}`
-              : incluyeRuc
-              ? `Factura RUC ${ruc}`
-              : "Ticket de Venta"}
-          </p>
-          <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 truncate">
-            {incluyeRuc ? (razonSocial || (ruc ? `RUC ${ruc}` : "Empresa")) : "Persona Natural"}
-          </p>
-        </div>
 
-        {/* Card 3: Balance / Saldo */}
-        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 shadow-sm backdrop-blur-xl dark:border-emerald-500/30 dark:bg-emerald-950/20">
-          <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-2">
-            <Icon icon="solar:wallet-money-bold-duotone" className="w-4 h-4" />
-            <span>Saldo por Cobrar</span>
+          <div className="bg-zinc-50 px-4 py-3.5 flex flex-col justify-between gap-1">
+            <span className="text-xs font-medium text-zinc-600">Saldo por cobrar</span>
+            <p
+              className={cn(
+                "text-xl font-semibold tracking-tight tabular-nums",
+                saldoPendiente > 0 ? "text-amber-800" : "text-emerald-700"
+              )}
+            >
+              S/{saldoPendiente.toFixed(2)}
+            </p>
+            <p className="text-xs text-zinc-600 tabular-nums">
+              Adelanto abonado: S/{Number(adelanto).toFixed(2)}
+            </p>
           </div>
-          <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
-            S/ {saldoPendiente.toFixed(2)}
-          </p>
-          <p className="text-xs text-emerald-700/80 dark:text-emerald-300/80 mt-0.5">
-            Adelanto de S/ {Number(adelanto).toFixed(2)} abonado
-          </p>
-        </div>
-      </div>
+        </section>
 
-      {/* Tipo de Comprobante de Pago Section */}
-      <div className="rounded-3xl border border-slate-200/80 bg-white/80 p-6 shadow-lg backdrop-blur-xl dark:border-zinc-800/80 dark:bg-zinc-950/80 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-zinc-800">
-          <div className="flex items-center gap-2">
-            <Icon icon="solar:bill-check-bold-duotone" className="w-5 h-5 text-primary" />
-            <h3 className="font-bold text-slate-900 dark:text-white text-base">
-              Tipo de Comprobante de Pago
+        {/* Tipo de Comprobante de Pago */}
+        <section className="space-y-3 pt-2 border-t border-zinc-200">
+          <div className="flex items-center gap-2 pt-3">
+            <DocumentTextIcon className="size-4 text-zinc-500 shrink-0" aria-hidden="true" />
+            <h3 className="text-base font-semibold text-zinc-950">
+              Tipo de comprobante de pago
             </h3>
           </div>
-          <span className="rounded-full bg-primary/10 dark:bg-primary/20 px-2.5 py-0.5 text-xs font-semibold text-primary">
-            Emisión
-          </span>
-        </div>
+          <p className="text-xs text-zinc-600">
+            Seleccione el comprobante que se emitirá para registrar el pago o adelanto del alojamiento.
+          </p>
 
-        <p className="text-xs text-slate-500 dark:text-zinc-400">
-          Seleccione el tipo de comprobante que se emitirá para registrar el pago o adelanto del alojamiento.
-        </p>
-
-        <div>
-          <Controller
-            control={form.control}
-            name="tipoComprobantePagoId"
-            render={({ field: { value, onChange }, fieldState: { error } }) => (
-              <Select
-                aria-label="Tipo de Comprobante de Pago"
-                label="Seleccionar Comprobante"
-                placeholder="Elija el tipo de comprobante a emitir"
-                selectedKeys={value ? [String(value)] : []}
-                isInvalid={!!error}
-                errorMessage={error?.message}
-                onSelectionChange={(keys) => {
-                  const selectedKey = Array.from(keys)[0];
-                  onChange(selectedKey ? String(selectedKey) : "");
-                }}
-                variant="bordered"
-                startContent={
-                  <Icon icon="solar:document-text-bold-duotone" className="w-5 h-5 text-primary shrink-0" />
-                }
-                classNames={{
-                  label: "text-xs font-semibold text-slate-700 dark:text-zinc-300",
-                  trigger:
-                    "bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 rounded-2xl hover:border-primary focus-within:border-primary min-h-[52px]",
-                  value: "text-slate-900 dark:text-white text-sm font-semibold",
-                  popoverContent:
-                    "bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-900 dark:text-white shadow-xl rounded-2xl p-1.5",
-                }}
-              >
-                {tiposComprobantesPagos.map((tipo) => (
-                  <SelectItem
-                    key={String(tipo.id)}
-                    textValue={`${tipo.nombre} ${tipo.serie ? `(${tipo.serie})` : ""}`}
-                    className="rounded-xl data-[hover=true]:bg-slate-100 dark:data-[hover=true]:bg-zinc-800 py-2"
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                          <Icon icon="solar:bill-list-bold-duotone" className="w-4 h-4" />
-                        </div>
+          <div>
+            <Controller
+              control={form.control}
+              name="tipoComprobantePagoId"
+              render={({ field: { value, onChange }, fieldState: { error } }) => (
+                <Select
+                  aria-label="Tipo de comprobante de pago"
+                  placeholder="Elija el tipo de comprobante a emitir"
+                  selectedKeys={value ? [String(value)] : []}
+                  isInvalid={!!error}
+                  errorMessage={error?.message}
+                  onSelectionChange={(keys) => {
+                    const selectedKey = Array.from(keys)[0];
+                    onChange(selectedKey ? String(selectedKey) : "");
+                  }}
+                  variant="bordered"
+                  classNames={{
+                    trigger:
+                      "bg-white border border-zinc-300 rounded-md hover:border-zinc-400 focus-within:border-zinc-900 min-h-10 h-10 shadow-none",
+                    value: "text-zinc-950 text-sm font-medium",
+                    popoverContent:
+                      "bg-white border border-zinc-200 text-zinc-950 rounded-lg p-1.5",
+                  }}
+                >
+                  {tiposComprobantesPagos.map((tipo) => (
+                    <SelectItem
+                      key={String(tipo.id)}
+                      textValue={`${tipo.nombre} ${tipo.serie ? `(${tipo.serie})` : ""}`}
+                      className="rounded-md data-[hover=true]:bg-zinc-100 py-2"
+                    >
+                      <div className="flex items-center justify-between gap-2 w-full">
                         <div className="flex flex-col text-left">
-                          <span className="text-sm font-bold text-slate-900 dark:text-white">
+                          <span className="text-sm font-medium text-zinc-950">
                             {tipo.nombre}
                           </span>
-                          <span className="text-xs text-slate-500 dark:text-zinc-400">
-                            Serie: {tipo.serie || "S/N"}{" "}
+                          <span className="text-xs text-zinc-600 tabular-nums">
+                            Serie: {tipo.serie || "S/N"}
                             {tipo.correlative !== undefined
-                              ? `• Correlativo: ${String(tipo.correlative).padStart(8, "0")}`
+                              ? ` · Correlativo: ${formatCorrelative(tipo.correlative)}`
                               : ""}
                           </span>
                         </div>
+                        {tipo.nombreSunat ? (
+                          <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-800 border border-zinc-200 shrink-0">
+                            SUNAT: {tipo.nombreSunat}
+                          </span>
+                        ) : (
+                          <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-zinc-50 text-zinc-600 border border-zinc-200 shrink-0">
+                            Interno
+                          </span>
+                        )}
                       </div>
-                      {tipo.nombreSunat ? (
-                        <span className="text-[10px] font-bold tracking-wider px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
-                          SUNAT: {tipo.nombreSunat}
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400">
-                          Interno
-                        </span>
-                      )}
-                    </div>
-                  </SelectItem>
-                ))}
-              </Select>
+                    </SelectItem>
+                  ))}
+                </Select>
+              )}
+            />
+            {form.formState.errors.tipoComprobantePagoId && (
+              <p className="text-xs text-rose-700 mt-1.5">
+                {String(form.formState.errors.tipoComprobantePagoId.message)}
+              </p>
             )}
-          />
-          {form.formState.errors.tipoComprobantePagoId && (
-            <p className="text-xs text-rose-500 mt-1">
-              {String(form.formState.errors.tipoComprobantePagoId.message)}
-            </p>
-          )}
-        </div>
-
-        {/* Selected receipt details pill */}
-        {selectedComprobante && (
-          <div className="flex items-center gap-2.5 p-3 rounded-2xl bg-primary/5 border border-primary/15 text-xs text-slate-700 dark:text-zinc-300">
-            <Icon icon="solar:check-circle-bold-duotone" className="w-4 h-4 text-primary shrink-0" />
-            <span>
-              Comprobante seleccionado: <strong className="text-primary font-bold">{selectedComprobante.nombre}</strong>
-              {selectedComprobante.serie ? ` (${selectedComprobante.serie})` : ""}
-              {selectedComprobante.correlative !== undefined
-                ? ` — Próximo correlativo: ${String(selectedComprobante.correlative + 1).padStart(8, "0")}`
-                : ""}
-            </span>
           </div>
-        )}
-      </div>
 
-      {/* Servicio de Traslado Section */}
-      <div className="rounded-3xl border border-slate-200/80 bg-white/80 p-6 shadow-lg backdrop-blur-xl dark:border-zinc-800/80 dark:bg-zinc-950/80 space-y-5">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-zinc-800">
-          <div className="flex items-center gap-2">
-            <Icon icon="solar:bus-bold-duotone" className="w-5 h-5 text-primary" />
-            <h3 className="font-bold text-slate-900 dark:text-white text-base">
-              ¿Desea agregar servicio de traslado?
-            </h3>
-          </div>
-          <span className="rounded-full bg-slate-100 dark:bg-zinc-800 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:text-zinc-400">
-            Opcional
-          </span>
-        </div>
-
-        {/* Radio Cards for Traslado */}
-        <Controller
-          control={form.control}
-          name="incluyeTraslado"
-          render={({ field: { value, onChange } }) => (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Option 1: Sin Traslado */}
-              <div
-                onClick={() => onChange(false)}
-                className={cn(
-                  "group relative flex cursor-pointer items-center justify-between rounded-2xl border p-4 transition-all duration-300",
-                  !value
-                    ? "border-primary bg-primary/5 shadow-md shadow-primary/10 dark:border-primary dark:bg-primary/10"
-                    : "border-slate-200/80 bg-white/70 hover:border-slate-300 dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:hover:border-zinc-700"
-                )}
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={cn(
-                      "flex h-9 w-9 items-center justify-center rounded-xl transition-colors",
-                      !value
-                        ? "bg-primary text-white dark:bg-primary dark:text-slate-950"
-                        : "bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400"
-                    )}
-                  >
-                    <Icon icon="solar:close-circle-bold-duotone" className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-slate-900 dark:text-white text-sm">
-                      Sin Traslado
-                    </h4>
-                    <p className="text-xs text-slate-500 dark:text-zinc-400">
-                      No requiere transporte
-                    </p>
-                  </div>
-                </div>
-                <div
-                  className={cn(
-                    "flex h-4 w-4 items-center justify-center rounded-full border transition-all",
-                    !value ? "border-primary bg-primary text-white" : "border-slate-300 dark:border-zinc-700"
-                  )}
-                >
-                  {!value && <div className="h-1.5 w-1.5 rounded-full bg-white dark:bg-slate-950" />}
-                </div>
-              </div>
-
-              {/* Option 2: Con Traslado */}
-              <div
-                onClick={() => onChange(true)}
-                className={cn(
-                  "group relative flex cursor-pointer items-center justify-between rounded-2xl border p-4 transition-all duration-300",
-                  value
-                    ? "border-primary bg-primary/5 shadow-md shadow-primary/10 dark:border-primary dark:bg-primary/10"
-                    : "border-slate-200/80 bg-white/70 hover:border-slate-300 dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:hover:border-zinc-700"
-                )}
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={cn(
-                      "flex h-9 w-9 items-center justify-center rounded-xl transition-colors",
-                      value
-                        ? "bg-primary text-white dark:bg-primary dark:text-slate-950"
-                        : "bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400"
-                    )}
-                  >
-                    <Icon icon="solar:routing-2-bold-duotone" className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-slate-900 dark:text-white text-sm">
-                      Con Traslado
-                    </h4>
-                    <p className="text-xs text-slate-500 dark:text-zinc-400">
-                      Recojo / Transporte especial
-                    </p>
-                  </div>
-                </div>
-                <div
-                  className={cn(
-                    "flex h-4 w-4 items-center justify-center rounded-full border transition-all",
-                    value ? "border-primary bg-primary text-white" : "border-slate-300 dark:border-zinc-700"
-                  )}
-                >
-                  {value && <div className="h-1.5 w-1.5 rounded-full bg-white dark:bg-slate-950" />}
-                </div>
-              </div>
+          {selectedComprobante && (
+            <div className="flex items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-xs text-zinc-700">
+              <CheckCircleIcon className="size-4 text-emerald-700 shrink-0" aria-hidden="true" />
+              <span className="tabular-nums">
+                Comprobante seleccionado:{" "}
+                <strong className="font-semibold text-zinc-950">{selectedComprobante.nombre}</strong>
+                {selectedComprobante.serie ? ` (${selectedComprobante.serie})` : ""}
+                {selectedComprobante.correlative !== undefined
+                  ? ` · Próximo correlativo: ${formatCorrelative(selectedComprobante.correlative + 1)}`
+                  : ""}
+              </span>
             </div>
           )}
-        />
+        </section>
 
-        {/* Animated Traslado Form Fields */}
-        <AnimatePresence mode="wait">
-          {incluyeTraslado ? (
-            <m.div
-              initial={{ opacity: 0, height: 0, y: -10 }}
-              animate={{ opacity: 1, height: "auto", y: 0 }}
-              exit={{ opacity: 0, height: 0, y: -10 }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-              className="overflow-hidden space-y-4 pt-2 border-t border-slate-100 dark:border-zinc-800/80"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Precio Traslado */}
-                <div>
-                  <label htmlFor="precioTraslado" className="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
-                    Precio del Traslado (S/)
-                  </label>
-                  <div className="relative flex items-center">
-                    <span className="absolute left-3 text-xs font-bold text-slate-400 dark:text-zinc-500">
-                      S/
+        {/* Servicio de Traslado */}
+        <section className="space-y-4 pt-5 border-t border-zinc-200">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <TruckIcon className="size-4 text-zinc-500 shrink-0" aria-hidden="true" />
+              <h3 className="text-base font-semibold text-zinc-950">
+                Servicio de traslado
+              </h3>
+            </div>
+            <span className="text-xs text-zinc-500">Opcional</span>
+          </div>
+
+          <Controller
+            control={form.control}
+            name="incluyeTraslado"
+            render={({ field: { value, onChange } }) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  aria-pressed={!value}
+                  onClick={() => onChange(false)}
+                  className={cn(
+                    "flex items-center justify-between rounded-md border p-3.5 text-left transition-colors cursor-pointer",
+                    !value
+                      ? "border-zinc-900 bg-zinc-50 ring-1 ring-zinc-900"
+                      : "border-zinc-200 bg-white hover:border-zinc-300"
+                  )}
+                >
+                  <div>
+                    <span className="block text-sm font-medium text-zinc-950">
+                      Sin traslado
                     </span>
+                    <span className="block text-xs text-zinc-600 mt-0.5">
+                      No requiere transporte
+                    </span>
+                  </div>
+                  <span
+                    className={cn(
+                      "size-4 rounded-full border flex items-center justify-center shrink-0",
+                      !value ? "border-zinc-900 bg-zinc-900" : "border-zinc-300 bg-white"
+                    )}
+                    aria-hidden="true"
+                  >
+                    {!value && <span className="size-1.5 rounded-full bg-white" />}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={Boolean(value)}
+                  onClick={() => onChange(true)}
+                  className={cn(
+                    "flex items-center justify-between rounded-md border p-3.5 text-left transition-colors cursor-pointer",
+                    value
+                      ? "border-zinc-900 bg-zinc-50 ring-1 ring-zinc-900"
+                      : "border-zinc-200 bg-white hover:border-zinc-300"
+                  )}
+                >
+                  <div>
+                    <span className="block text-sm font-medium text-zinc-950">
+                      Con traslado
+                    </span>
+                    <span className="block text-xs text-zinc-600 mt-0.5">
+                      Recojo o transporte especial
+                    </span>
+                  </div>
+                  <span
+                    className={cn(
+                      "size-4 rounded-full border flex items-center justify-center shrink-0",
+                      value ? "border-zinc-900 bg-zinc-900" : "border-zinc-300 bg-white"
+                    )}
+                    aria-hidden="true"
+                  >
+                    {value && <span className="size-1.5 rounded-full bg-white" />}
+                  </span>
+                </button>
+              </div>
+            )}
+          />
+
+          <AnimatePresence mode="wait">
+            {incluyeTraslado ? (
+              <m.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.25, ease: "easeOut" }}
+                className="overflow-hidden"
+              >
+                <div className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-4 space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label
+                        htmlFor="precioTraslado"
+                        className="block text-sm font-medium text-zinc-800 mb-2"
+                      >
+                        Precio del traslado
+                      </label>
+                      <div className="h-10 flex items-center rounded-md border border-zinc-300 bg-white px-3 hover:border-zinc-400 focus-within:border-zinc-900 focus-within:ring-1 focus-within:ring-zinc-900 transition-colors">
+                        <span className="text-xs font-medium text-zinc-500 mr-1.5 select-none">
+                          S/
+                        </span>
+                        <Controller
+                          control={form.control}
+                          name="precioTraslado"
+                          render={({ field: { value, onChange } }) => (
+                            <input
+                              id="precioTraslado"
+                              type="number"
+                              step="0.10"
+                              min="0"
+                              placeholder="0.00"
+                              value={value || ""}
+                              onChange={(e) => onChange(Number(e.target.value))}
+                              className="w-full bg-transparent text-sm font-medium text-zinc-950 placeholder:text-zinc-500 outline-none tabular-nums"
+                            />
+                          )}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="tipoPagoTraslado"
+                        className="block text-sm font-medium text-zinc-800 mb-2"
+                      >
+                        Tipo de pago
+                      </label>
+                      <div className="relative">
+                        <Controller
+                          control={form.control}
+                          name="tipoPagoTraslado"
+                          render={({ field: { value, onChange } }) => (
+                            <select
+                              id="tipoPagoTraslado"
+                              value={value || ""}
+                              onChange={onChange}
+                              className="h-10 w-full appearance-none rounded-md border border-zinc-300 bg-white pl-3 pr-9 text-sm text-zinc-950 hover:border-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 focus:outline-none transition-colors cursor-pointer"
+                            >
+                              <option value="">Seleccione tipo</option>
+                              {tiposPago.map((tipo) => (
+                                <option key={tipo.id} value={tipo.id}>
+                                  {tipo.nombre}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        />
+                        <ChevronDownIcon
+                          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500"
+                          aria-hidden="true"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-zinc-800 mb-2">
+                        Hora programada
+                      </label>
+                      <Controller
+                        control={form.control}
+                        name="horaTraslado"
+                        render={({ field: { value, onChange } }) => (
+                          <TimeInput
+                            name="horaTraslado"
+                            value={value}
+                            onChange={onChange}
+                            aria-label="Hora de traslado"
+                            classNames={{
+                              base: "w-full",
+                              inputWrapper:
+                                "!bg-white border border-zinc-300 hover:!bg-white hover:border-zinc-400 focus-within:!border-zinc-900 focus-within:!ring-1 focus-within:!ring-zinc-900 rounded-md h-10 min-h-10 px-3 transition-colors",
+                              input: "!text-zinc-950 font-medium text-sm tabular-nums",
+                              segment:
+                                "!text-zinc-950 data-[editable=true]:!text-zinc-950 data-[placeholder=true]:!text-zinc-500 font-medium tabular-nums text-sm px-1 py-0.5 rounded focus:!bg-zinc-900 focus:!text-white focus:!outline-none transition-colors",
+                            }}
+                          />
+                        )}
+                      />
+                      {form.formState.errors.horaTraslado && (
+                        <p className="text-xs text-rose-700 mt-1.5">
+                          {String(form.formState.errors.horaTraslado.message)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="observacionesTraslado"
+                      className="block text-sm font-medium text-zinc-800 mb-2"
+                    >
+                      Observaciones o notas del recojo
+                    </label>
                     <Controller
                       control={form.control}
-                      name="precioTraslado"
+                      name="observacionesTraslado"
                       render={({ field: { value, onChange } }) => (
-                        <input
-                          id="precioTraslado"
-                          type="number"
-                          step="0.10"
-                          min="0"
-                          placeholder="0.00"
+                        <textarea
+                          id="observacionesTraslado"
+                          rows={2}
                           value={value || ""}
-                          onChange={(e) => onChange(Number(e.target.value))}
-                          className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:placeholder:text-zinc-500"
+                          onChange={onChange}
+                          placeholder="Ej: Recojo en Aeropuerto Velasco Astete, Vuelo LA2034 a las 15:30 hrs."
+                          className="w-full rounded-md border border-zinc-300 bg-white p-3 text-sm text-zinc-950 placeholder:text-zinc-500 hover:border-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 focus:outline-none transition-colors resize-none"
                         />
                       )}
                     />
                   </div>
                 </div>
-
-                {/* Tipo de Pago Traslado */}
-                <div>
-                  <label htmlFor="tipoPagoTraslado" className="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
-                    Tipo de Pago del Traslado
-                  </label>
-                  <Controller
-                    control={form.control}
-                    name="tipoPagoTraslado"
-                    render={({ field: { value, onChange } }) => (
-                      <select
-                        id="tipoPagoTraslado"
-                        value={value || ""}
-                        onChange={onChange}
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
-                      >
-                        <option value="">Seleccione tipo de pago</option>
-                        {tiposPago.map((tipo) => (
-                          <option key={tipo.id} value={tipo.id}>
-                            {tipo.nombre}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  />
-                </div>
-              </div>
-
-              {/* Hora Traslado */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
-                  Hora Programada del Traslado
-                </label>
-                <Controller
-                  control={form.control}
-                  name="horaTraslado"
-                  render={({ field: { value, onChange } }) => (
-                    <TimeInput
-                      name="horaTraslado"
-                      value={value}
-                      onChange={onChange}
-                      variant="bordered"
-                      aria-label="Hora de Traslado"
-                      classNames={{
-                        inputWrapper:
-                          "bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 rounded-xl hover:border-primary focus-within:border-primary",
-                        input: "text-slate-900 dark:text-white text-sm",
-                      }}
-                    />
-                  )}
-                />
-                {form.formState.errors.horaTraslado && (
-                  <p className="text-xs text-rose-500 mt-1">
-                    {String(form.formState.errors.horaTraslado.message)}
-                  </p>
-                )}
-              </div>
-
-              {/* Observaciones Traslado */}
-              <div>
-                <label htmlFor="observacionesTraslado" className="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
-                  Observaciones / Notas del Recojo
-                </label>
-                <Controller
-                  control={form.control}
-                  name="observacionesTraslado"
-                  render={({ field: { value, onChange } }) => (
-                    <textarea
-                      id="observacionesTraslado"
-                      rows={2}
-                      value={value || ""}
-                      onChange={onChange}
-                      placeholder="Ej: Recojo en Aeropuerto Velasco Astete, Vuelo LA2034 a las 15:30 hrs."
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white dark:placeholder:text-zinc-500"
-                    />
-                  )}
-                />
-              </div>
-            </m.div>
-          ) : null}
-        </AnimatePresence>
+              </m.div>
+            ) : null}
+          </AnimatePresence>
+        </section>
       </div>
     </div>
   );

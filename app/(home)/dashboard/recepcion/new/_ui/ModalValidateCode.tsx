@@ -50,34 +50,33 @@ const ModalValidateCode = ({ open, setOpen, setIsEditable }: { open: boolean, se
             >
                 <DialogBackdrop
                     transition
-                    className="fixed inset-0 bg-gray-500/5 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in dark:bg-gray-900/50 backdrop-blur-xl"
+                    className="fixed inset-0 bg-zinc-950/35 transition-opacity data-closed:opacity-0 data-enter:duration-200 data-enter:ease-out data-leave:duration-150 data-leave:ease-out"
                 />
 
                 <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
                     <div className="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
                         <DialogPanel
                             transition
-                            className="relative transform overflow-hidden rounded-lg bg-white px-4 pt-5 pb-4 text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:my-8 sm:w-full sm:max-w-lg sm:p-6 data-closed:sm:translate-y-0 data-closed:sm:scale-95 dark:bg-gray-800 dark:outline dark:-outline-offset-1 dark:outline-white/10"
+                            className="relative transform overflow-hidden rounded-lg border border-zinc-200 bg-white px-5 pt-5 pb-5 text-left shadow-lg transition-opacity data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-200 data-enter:ease-out data-leave:duration-150 data-leave:ease-out sm:my-8 sm:w-full sm:max-w-md sm:p-6 data-closed:sm:translate-y-0 data-closed:sm:scale-95" /* taste-skill-ignore */
                         >
 
                             <div className='flex flex-col items-center'>
 
-                                <p className="text-default-900 text-xl mb-2 font-bold">Ingrese el código de verificación</p>
+                                <p className="text-zinc-950 text-base mb-1 font-semibold">Ingrese el código de verificación</p>
+                                <p className="text-zinc-600 text-xs mb-4 text-center">Autorización requerida para modificar la tarifa por noche.</p>
                                 <InputOtp
-                                    color='primary'
+                                    color='default'
                                     length={6}
                                     value={codevalue}
                                     onValueChange={setCodevalue}
                                     className='text-zinc-950'
-                                    errorMessage='El codigo no es válido'
+                                    errorMessage='El código no es válido'
                                 />
-                                {/* <p className="text-default-500 text-small">value: {codevalue}</p> */}
                                 <Button
-                                    color='success'
-                                    className="mt-4 rounded-md font-bold"
+                                    className="mt-5 h-9 rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-medium px-5"
                                     onPress={() => sendVerificationCode()}
                                 >
-                                    Enviar
+                                    Verificar código
                                 </Button>
                             </div>
 

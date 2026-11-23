@@ -1,8 +1,7 @@
 "use client";
 
 import type { ButtonProps } from "@heroui/react";
-import { Button } from "@heroui/react";
-import { startsWith } from "lodash";
+import { Button, cn } from "@heroui/react";
 
 export type ButtonWithBorderGradientProps = ButtonProps & {
   background?: string;
@@ -10,29 +9,18 @@ export type ButtonWithBorderGradientProps = ButtonProps & {
 
 export const ButtonWithBorderGradient = ({
   children,
-  background = "--heroui-background",
-  style: styleProp,
+  className,
   ...props
 }: ButtonWithBorderGradientProps) => {
-  const linearGradientBg = startsWith(background, "--") ? `hsl(var(${background}))` : background;
-
-  const style = {
-    border: "solid 2px transparent",
-    backgroundImage: `linear-gradient(${linearGradientBg}, ${linearGradientBg}), linear-gradient(to right, #F871A0, #9353D3)`,
-    backgroundOrigin: "border-box",
-    backgroundClip: "padding-box, border-box",
-  };
-
   return (
     <Button
       {...props}
-      style={{
-        ...style,
-        ...styleProp,
-      }}
+      className={cn(
+        "h-10 rounded-md bg-zinc-900 hover:bg-zinc-800 px-5 text-sm font-medium text-white disabled:opacity-45 transition-colors",
+        className,
+      )}
     >
       {children}
     </Button>
   );
 };
-

@@ -2,15 +2,14 @@
 
 import { useState, useMemo } from "react";
 import { Lugar } from "@/interfaces";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
     BuildingStorefrontIcon,
     ArrowRightIcon,
     MagnifyingGlassIcon,
     PlusIcon,
+    XMarkIcon,
 } from "@heroicons/react/24/outline";
-import { Input, Button, Chip } from "@heroui/react";
 
 const PLACEHOLDER_IMAGE = '/img/lugar-placeholder.jpg';
 
@@ -19,7 +18,6 @@ interface PlacesDashboardProps {
 }
 
 const PlacesDashboard = ({ lugares }: PlacesDashboardProps) => {
-    const router = useRouter();
     const [search, setSearch] = useState("");
 
     const filteredLugares = useMemo(() => {
@@ -33,208 +31,189 @@ const PlacesDashboard = ({ lugares }: PlacesDashboardProps) => {
     }, [lugares, search]);
 
     return (
-        <div data-ui="places-dashboard" className="w-full min-h-screen text-zinc-100 pb-20">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 flex flex-col gap-6">
-
-                {/* Header & Status Bar */}
-                <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-zinc-800/80">
-                    <div className="flex flex-col gap-1.5">
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-lime-500/10 border border-lime-500/20 text-lime-400 flex items-center justify-center shrink-0">
-                                <BuildingStorefrontIcon className="w-5 h-5" />
-                            </div>
-                            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                                Puntos de Venta
-                            </h1>
-                        </div>
-                        <p className="text-xs sm:text-sm text-zinc-400 font-normal">
-                            Selecciona una ubicación comercial para registrar comandas, ventas directas y consumos.
-                        </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3">
-                        {/* Live Cash Register Indicator */}
-                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs">
-                            <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block shrink-0" />
-                            <span className="text-zinc-300 font-medium">Caja de turno:</span>
-                            <span className="text-emerald-400 font-semibold">Abierta</span>
-                        </div>
-
-                        {/* Total Count Badge */}
-                        <Chip
-                            variant="flat"
-                            size="sm"
-                            className="bg-zinc-900 border border-zinc-800 text-zinc-300 text-xs font-semibold px-2.5 py-1"
-                        >
+        <div
+            data-ui="places-dashboard"
+            className="light-form w-full max-w-7xl mx-auto text-zinc-950 pb-12 flex flex-col gap-6"
+        >
+            {/* Header & Operational Status */}
+            <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-zinc-200">
+                <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
+                            Puntos de venta
+                        </h1>
+                        <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-900">
+                            <span className="size-1.5 rounded-full bg-emerald-600 shrink-0" aria-hidden="true" />
+                            <span>Caja de turno abierta</span>
+                        </span>
+                        <span className="rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-0.5 text-xs font-medium text-zinc-700 tabular-nums">
                             {lugares.length} {lugares.length === 1 ? 'ubicación' : 'ubicaciones'}
-                        </Chip>
-
-                        {/* Admin Link */}
-                        <Button
-                            as={Link}
-                            href="/dashboard/market/lugar"
-                            size="sm"
-                            variant="flat"
-                            className="bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs font-semibold rounded-xl"
-                            startContent={<PlusIcon className="w-3.5 h-3.5 text-lime-400" />}
-                        >
-                            Gestionar lugares
-                        </Button>
+                        </span>
                     </div>
-                </header>
+                    <p className="text-sm text-zinc-600">
+                        Seleccione una ubicación comercial para registrar comandas, ventas directas y consumos.
+                    </p>
+                </div>
 
-                {/* Filter & Search Bar */}
-                {lugares.length > 0 && (
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                        <Input
-                            isClearable
-                            className="w-full sm:max-w-xs"
-                            placeholder="Buscar por nombre o código..."
-                            value={search}
-                            onValueChange={setSearch}
-                            onClear={() => setSearch("")}
-                            startContent={<MagnifyingGlassIcon className="w-4 h-4 text-zinc-500" />}
-                            variant="bordered"
-                            classNames={{
-                                inputWrapper: "bg-zinc-900/90 border-zinc-800 hover:border-zinc-700 focus-within:!border-lime-500 rounded-xl transition-colors",
-                                input: "text-zinc-100 placeholder:text-zinc-500 text-xs font-medium",
-                            }}
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start lg:self-end">
+                    <Link
+                        href="/dashboard/market/lugar"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 px-3.5 text-xs font-medium text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors"
+                    >
+                        <PlusIcon className="size-4 text-zinc-600" aria-hidden="true" />
+                        <span>Gestionar lugares</span>
+                    </Link>
+                </div>
+            </header>
+
+            {/* Search & Count Row */}
+            {lugares.length > 0 && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="relative w-full sm:max-w-xs">
+                        <MagnifyingGlassIcon
+                            className="size-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                            aria-hidden="true"
                         />
-
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            aria-label="Buscar punto de venta por nombre o código"
+                            placeholder="Buscar por nombre o código..."
+                            className="h-9 w-full rounded-md border border-zinc-300 bg-white pl-9 pr-8 text-sm text-zinc-950 placeholder:text-zinc-500 hover:border-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 focus:outline-none transition-colors"
+                        />
                         {search && (
-                            <span className="text-xs text-zinc-400">
-                                Mostrando <strong>{filteredLugares.length}</strong> de <strong>{lugares.length}</strong> lugares
-                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setSearch("")}
+                                aria-label="Limpiar búsqueda"
+                                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-zinc-500 hover:text-zinc-950 transition-colors cursor-pointer"
+                            >
+                                <XMarkIcon className="size-4" aria-hidden="true" />
+                            </button>
                         )}
                     </div>
-                )}
 
-                {/* Content States */}
-                {lugares.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center p-12 sm:p-16 rounded-2xl bg-zinc-900/60 border border-zinc-800 text-center gap-4">
-                        <div className="w-14 h-14 rounded-2xl bg-zinc-900 border border-zinc-800 text-zinc-400 flex items-center justify-center">
-                            <BuildingStorefrontIcon className="w-7 h-7" />
-                        </div>
-                        <div className="flex flex-col gap-1 max-w-md">
-                            <h2 className="text-base font-bold text-zinc-100">No hay puntos de venta disponibles</h2>
-                            <p className="text-xs text-zinc-400 leading-relaxed">
-                                Para iniciar operaciones comerciales y registrar ventas, primero debes crear y activar al menos un punto de venta (como Bar, Cafetería o Restaurante).
-                            </p>
-                        </div>
-                        <Button
-                            as={Link}
-                            href="/dashboard/market/lugar"
-                            className="bg-lime-400 hover:bg-lime-500 text-zinc-950 font-bold text-xs px-4 py-2 rounded-xl mt-2 cursor-pointer transition-colors"
-                            startContent={<PlusIcon className="w-4 h-4" />}
-                        >
-                            Crear Punto de Venta
-                        </Button>
-                    </div>
-                ) : filteredLugares.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center p-12 rounded-2xl bg-zinc-900/40 border border-zinc-800/80 text-center gap-3">
-                        <MagnifyingGlassIcon className="w-8 h-8 text-zinc-500" />
-                        <h2 className="text-sm font-semibold text-zinc-200">
-                            Sin coincidencias para &ldquo;{search}&rdquo;
+                    <span className="text-xs text-zinc-600 tabular-nums">
+                        Mostrando <strong className="font-semibold text-zinc-950">{filteredLugares.length}</strong> de{" "}
+                        {lugares.length} {lugares.length === 1 ? 'ubicación' : 'ubicaciones'}
+                    </span>
+                </div>
+            )}
+
+            {/* Content States */}
+            {lugares.length === 0 ? (
+                <section className="flex flex-col items-center justify-center p-10 sm:p-14 rounded-lg border border-dashed border-zinc-300 bg-zinc-50/70 text-center gap-3">
+                    <BuildingStorefrontIcon className="size-6 text-zinc-500" aria-hidden="true" />
+                    <div className="space-y-1 max-w-md">
+                        <h2 className="text-base font-semibold text-zinc-950">
+                            No hay puntos de venta disponibles
                         </h2>
-                        <p className="text-xs text-zinc-400">
-                            Revisa el término de búsqueda o limpia el filtro para ver todos los puntos.
+                        <p className="text-xs text-zinc-600 leading-relaxed">
+                            Para registrar ventas, primero cree y active al menos un punto de venta (como Bar, Cafetería o Restaurante).
                         </p>
-                        <Button
-                            size="sm"
-                            variant="flat"
-                            className="bg-zinc-800 text-zinc-200 text-xs font-semibold rounded-lg mt-1"
-                            onPress={() => setSearch("")}
-                        >
-                            Limpiar filtro
-                        </Button>
                     </div>
-                ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                        {filteredLugares.map((lugar) => {
-                            const imageSrc = lugar.imagen && lugar.imagen.trim().length > 0
+                    <Link
+                        href="/dashboard/market/lugar"
+                        className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 px-4 text-xs font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors"
+                    >
+                        <PlusIcon className="size-4" aria-hidden="true" />
+                        <span>Crear punto de venta</span>
+                    </Link>
+                </section>
+            ) : filteredLugares.length === 0 ? (
+                <section className="flex flex-col items-center justify-center p-10 rounded-lg border border-dashed border-zinc-300 bg-zinc-50/70 text-center gap-2.5">
+                    <MagnifyingGlassIcon className="size-6 text-zinc-500" aria-hidden="true" />
+                    <h2 className="text-base font-semibold text-zinc-950">
+                        Sin coincidencias para &ldquo;{search}&rdquo;
+                    </h2>
+                    <p className="text-xs text-zinc-600">
+                        Revise el término de búsqueda o limpie el filtro para ver todos los puntos activos.
+                    </p>
+                    <button
+                        type="button"
+                        onClick={() => setSearch("")}
+                        className="mt-1 inline-flex h-8 items-center rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 px-3 text-xs font-medium text-zinc-900 transition-colors cursor-pointer"
+                    >
+                        Limpiar filtro
+                    </button>
+                </section>
+            ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    {filteredLugares.map((lugar) => {
+                        const imageSrc =
+                            lugar.imagen && lugar.imagen.trim().length > 0
                                 ? lugar.imagen
                                 : PLACEHOLDER_IMAGE;
-                            const isActivo = lugar.activo !== false;
+                        const isActivo = lugar.activo !== false;
 
-                            return (
-                                <article
-                                    key={lugar.id}
-                                    data-ui="place-card"
-                                    tabIndex={0}
-                                    role="button"
-                                    aria-label={`Abrir terminal de ventas para ${lugar.nombre}`}
-                                    onClick={() => router.push(`/dashboard/market/venta/${lugar.id}`)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === "Enter" || e.key === " ") {
-                                            e.preventDefault();
-                                            router.push(`/dashboard/market/venta/${lugar.id}`);
-                                        }
-                                    }}
-                                    className="group relative flex flex-col justify-between rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-lime-500/50 focus-visible:ring-2 focus-visible:ring-lime-400 focus-visible:outline-none transition-colors duration-200 cursor-pointer overflow-hidden"
-                                >
-                                    {/* Media Section */}
-                                    <div className="relative w-full aspect-16/10 overflow-hidden bg-zinc-950">
-                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img
-                                            src={imageSrc}
-                                            alt={lugar.nombre}
-                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 opacity-90 group-hover:opacity-100"
-                                            onError={(e) => {
-                                                const target = e.currentTarget;
-                                                if (target.src !== PLACEHOLDER_IMAGE) {
-                                                    target.src = PLACEHOLDER_IMAGE;
+                        return (
+                            <Link
+                                key={lugar.id}
+                                href={`/dashboard/market/venta/${lugar.id}`}
+                                data-ui="place-card"
+                                aria-label={`Abrir terminal de ventas para ${lugar.nombre}`}
+                                className="group flex flex-col justify-between rounded-lg border border-zinc-200 bg-white hover:border-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors overflow-hidden"
+                            >
+                                {/* Clean Unobstructed Media */}
+                                <div className="relative w-full aspect-16/10 overflow-hidden bg-zinc-100 border-b border-zinc-200">
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                        src={imageSrc}
+                                        alt={lugar.nombre}
+                                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                                        onError={(e) => {
+                                            const target = e.currentTarget;
+                                            if (target.src !== PLACEHOLDER_IMAGE) {
+                                                target.src = PLACEHOLDER_IMAGE;
+                                            }
+                                        }}
+                                    />
+                                </div>
+
+                                {/* Card Body */}
+                                <div className="p-4 flex flex-col justify-between gap-3.5 flex-1">
+                                    <div className="space-y-1">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <h2 className="text-base font-semibold text-zinc-950 line-clamp-1">
+                                                {lugar.nombre}
+                                            </h2>
+                                            <span
+                                                className={
+                                                    isActivo
+                                                        ? "inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-900 shrink-0"
+                                                        : "inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-xs font-medium text-zinc-600 shrink-0"
                                                 }
-                                            }}
+                                            >
+                                                <span
+                                                    className={
+                                                        isActivo
+                                                            ? "size-1.5 rounded-full bg-emerald-600"
+                                                            : "size-1.5 rounded-full bg-zinc-400"
+                                                    }
+                                                    aria-hidden="true"
+                                                />
+                                                <span>{isActivo ? "Activo" : "Inactivo"}</span>
+                                            </span>
+                                        </div>
+                                        <p className="text-xs text-zinc-600 tabular-nums">
+                                            Terminal de cobro · POS-{lugar.id.slice(0, 4).toUpperCase()}
+                                        </p>
+                                    </div>
+
+                                    <div className="pt-3 border-t border-zinc-100 flex items-center justify-between text-xs font-medium text-zinc-900">
+                                        <span>Ingresar al punto</span>
+                                        <ArrowRightIcon
+                                            className="size-4 text-zinc-500 group-hover:text-zinc-950 group-hover:translate-x-0.5 transition-transform"
+                                            aria-hidden="true"
                                         />
-                                        <div className="absolute inset-0 bg-linear-to-t from-zinc-950 via-zinc-950/20 to-transparent" /* taste-skill-ignore: neutral photo scrim */ />
-
-                                        {/* Status Badge */}
-                                        <div className="absolute top-3 right-3 z-10">
-                                            {isActivo ? (
-                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-zinc-950/90 text-emerald-400 border border-emerald-500/30">
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                                                    Activo
-                                                </span>
-                                            ) : (
-                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-zinc-950/90 text-zinc-400 border border-zinc-800">
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
-                                                    Inactivo
-                                                </span>
-                                            )}
-                                        </div>
                                     </div>
-
-                                    {/* Card Content & Action Bar */}
-                                    <div className="p-4 flex flex-col gap-3">
-                                        <div className="flex flex-col gap-1">
-                                            <div className="flex items-center justify-between">
-                                                <h2 className="text-base font-bold text-white group-hover:text-lime-400 transition-colors line-clamp-1">
-                                                    {lugar.nombre}
-                                                </h2>
-                                                <span className="text-[10px] uppercase tabular-nums font-medium tracking-wider text-zinc-500 bg-zinc-950 px-1.5 py-0.5 rounded border border-zinc-800">
-                                                    POS-{lugar.id.slice(0, 4)}
-                                                </span>
-                                            </div>
-                                            <span className="text-xs text-zinc-400">
-                                                Terminal de cobro y comandas
-                                            </span>
-                                        </div>
-
-                                        <div className="pt-2 border-t border-zinc-800/80 flex items-center justify-between">
-                                            <span className="text-xs font-semibold text-lime-400 flex items-center gap-1">
-                                                Ingresar al punto
-                                            </span>
-                                            <div className="w-7 h-7 rounded-lg bg-zinc-800 text-zinc-300 group-hover:bg-lime-400 group-hover:text-zinc-950 flex items-center justify-center transition-colors duration-200">
-                                                <ArrowRightIcon className="w-3.5 h-3.5" />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </article>
-                            );
-                        })}
-                    </div>
-                )}
-            </div>
+                                </div>
+                            </Link>
+                        );
+                    })}
+                </div>
+            )}
         </div>
     );
 };

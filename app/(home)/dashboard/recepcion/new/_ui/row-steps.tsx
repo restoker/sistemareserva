@@ -174,22 +174,17 @@ const RowSteps = React.forwardRef<HTMLButtonElement, RowStepsProps>(
                     <LazyMotion features={domAnimation}>
                       <m.div animate={status} className="relative">
                         <m.div
-                          className={cn(
-                            "relative flex h-[34px] w-[34px] items-center justify-center rounded-full border-medium text-large font-semibold text-default-foreground",
-                            {
-                              "shadow-lg": status === "complete",
-                            },
-                          )}
+                          className="relative flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-semibold tabular-nums"
                           initial={false}
                           transition={{duration: 0.25}}
                           variants={{
                             inactive: {
-                              backgroundColor: "transparent",
+                              backgroundColor: "#ffffff",
                               borderColor: "var(--inactive-border-color)",
                               color: "var(--inactive-color)",
                             },
                             active: {
-                              backgroundColor: "transparent",
+                              backgroundColor: "#ffffff",
                               borderColor: "var(--active-border-color)",
                               color: "var(--active-color)",
                             },
@@ -201,7 +196,7 @@ const RowSteps = React.forwardRef<HTMLButtonElement, RowStepsProps>(
                         >
                           <div className="flex items-center justify-center">
                             {status === "complete" ? (
-                              <CheckIcon className="h-6 w-6 text-[var(--active-fg-color)]" />
+                              <CheckIcon className="h-4 w-4 text-[var(--active-fg-color)]" />
                             ) : (
                               <span>{stepIdx + 1}</span>
                             )}
@@ -213,10 +208,8 @@ const RowSteps = React.forwardRef<HTMLButtonElement, RowStepsProps>(
                   <div className="max-w-full flex-1 text-start">
                     <div
                       className={cn(
-                        "text-small font-medium text-default-foreground transition-[color,opacity] duration-300 group-active:opacity-80 lg:text-medium",
-                        {
-                          "text-default-500": status === "inactive",
-                        },
+                        "text-xs sm:text-sm font-medium whitespace-nowrap transition-[color,opacity] duration-200 group-active:opacity-80",
+                        status === "inactive" ? "text-zinc-500" : "text-zinc-950",
                       )}
                     >
                       {step.title}

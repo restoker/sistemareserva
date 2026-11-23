@@ -225,9 +225,18 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
 
     return (
         <>
-            {loading && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/10 backdrop-blur-md h-dvh w-dvw">
-                <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white"></div>
-            </div>}
+            {loading && (
+                <div
+                    role="status"
+                    aria-live="polite"
+                    className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-white/80 transition-opacity"
+                >
+                    <div className="size-8 rounded-full border-2 border-zinc-300 border-t-zinc-900 animate-spin" />
+                    <p className="mt-3 text-xs font-medium text-zinc-700">
+                        Procesando alojamiento...
+                    </p>
+                </div>
+            )}
             <FormProvider {...form}>
                 <MultiStepSidebar
                     currentPage={page}
@@ -244,24 +253,34 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                             }
                             form.handleSubmit(onSubmit)(e);
                         }}
-                        className="relative flex h-fit w-full flex-col pt-6 text-center lg:h-full lg:justify-center lg:pt-0"
+                        className="relative flex w-full flex-col text-left"
                     >
                         {content}
                         {page === 3 ? (
-                            <button
-                                type='submit'
-                                className='w-full bg-lime-400 cursor-pointer py-2 px-3 rounded-2xl text-black font-bold mt-8'
-                            >
-                                Crear Alojamiento
-                            </button>
+                            <div className="mt-6 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-zinc-200">
+                                <button
+                                    type="button"
+                                    onClick={onBack}
+                                    className="h-10 inline-flex items-center justify-center rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 px-4 text-sm font-medium text-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                                >
+                                    Volver a facturación
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={status === 'executing' || loading}
+                                    className="h-10 inline-flex items-center justify-center rounded-md bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed px-6 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                                >
+                                    {status === 'executing' ? 'Creando alojamiento...' : 'Confirmar y crear alojamiento'}
+                                </button>
+                            </div>
                         ) : (
                             <MultistepNavigationButtons
                                 backButtonProps={{ isDisabled: page === 0 }}
-                                className="hidden justify-start lg:flex mt-8"
+                                className="hidden lg:flex mt-6 pt-4 border-t border-zinc-200 justify-between"
                                 nextButtonProps={{
                                     isDisabled: isNextDisabled || status === 'executing' || loading,
                                     disabled: isNextDisabled || status === 'executing' || loading,
-                                    children: page === 0 ? "Continuar a Huéspedes" : page === 1 ? "Continuar a Facturación" : page === 2 ? "Continuar a Pago" : "Finalizar",
+                                    children: page === 0 ? "Continuar a huéspedes" : page === 1 ? "Continuar a facturación" : page === 2 ? "Continuar a pago" : "Finalizar",
                                 }}
                                 onBack={onBack}
                                 onNext={() => {

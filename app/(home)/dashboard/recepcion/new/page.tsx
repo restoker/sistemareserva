@@ -41,18 +41,17 @@ export default async function Newlodging({ searchParams }: { searchParams: Promi
     // console.log(tiposComprobantesPagos);
     // console.log(paises);
     return (
-        <div>
-            <Dashboard>
-                <div className="py-10">
-                    <FormAlojamiento
-                        paises={paises}
-                        roomData={roomData}
-                        tiposPago={tiposPago}
-                        reservas={reservas}
-                        tiposDocumento={tiposDocumento}
-                        tiposComprobantesPagos={tiposComprobantesPagos} />
-                </div>
-            </Dashboard>
-        </div>
+        <Dashboard theme="light">
+            <div className="light-form w-full max-w-7xl mx-auto pb-8">
+                <FormAlojamiento
+                    paises={paises}
+                    roomData={roomData}
+                    tiposPago={tiposPago}
+                    reservas={reservas}
+                    tiposDocumento={tiposDocumento}
+                    tiposComprobantesPagos={tiposComprobantesPagos}
+                />
+            </div>
+        </Dashboard>
     );
 }

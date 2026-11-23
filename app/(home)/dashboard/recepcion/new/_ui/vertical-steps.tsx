@@ -177,23 +177,18 @@ const VerticalSteps = React.forwardRef<HTMLButtonElement, VerticalStepsProps>(
                         <div className="relative">
                           <m.div
                             animate={status}
-                            className={cn(
-                              "relative flex h-[34px] w-[34px] items-center justify-center rounded-full border-medium text-large font-semibold text-default-foreground",
-                              {
-                                "shadow-lg": status === "complete",
-                              },
-                            )}
+                            className="relative flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-semibold tabular-nums"
                             data-status={status}
                             initial={false}
                             transition={{duration: 0.25}}
                             variants={{
                               inactive: {
-                                backgroundColor: "transparent",
+                                backgroundColor: "#ffffff",
                                 borderColor: "var(--inactive-border-color)",
                                 color: "var(--inactive-color)",
                               },
                               active: {
-                                backgroundColor: "transparent",
+                                backgroundColor: "#ffffff",
                                 borderColor: "var(--active-border-color)",
                                 color: "var(--active-color)",
                               },
@@ -205,7 +200,7 @@ const VerticalSteps = React.forwardRef<HTMLButtonElement, VerticalStepsProps>(
                           >
                             <div className="flex items-center justify-center">
                               {status === "complete" ? (
-                                <CheckIcon className="h-6 w-6 text-[var(--active-fg-color)]" />
+                                <CheckIcon className="h-4 w-4 text-[var(--active-fg-color)]" />
                               ) : (
                                 <span>{stepIdx + 1}</span>
                               )}
@@ -218,20 +213,16 @@ const VerticalSteps = React.forwardRef<HTMLButtonElement, VerticalStepsProps>(
                       <div>
                         <div
                           className={cn(
-                            "text-medium font-medium text-default-foreground transition-[color,opacity] duration-300 group-active:opacity-70",
-                            {
-                              "text-default-500": status === "inactive",
-                            },
+                            "text-sm font-medium transition-[color,opacity] duration-200 group-active:opacity-70",
+                            status === "inactive" ? "text-zinc-500" : "text-zinc-950",
                           )}
                         >
                           {step.title}
                         </div>
                         <div
                           className={cn(
-                            "text-tiny text-default-600 transition-[color,opacity] duration-300 group-active:opacity-70 lg:text-small",
-                            {
-                              "text-default-500": status === "inactive",
-                            },
+                            "text-xs transition-[color,opacity] duration-200 group-active:opacity-70",
+                            status === "inactive" ? "text-zinc-500" : "text-zinc-600",
                           )}
                         >
                           {step.description}

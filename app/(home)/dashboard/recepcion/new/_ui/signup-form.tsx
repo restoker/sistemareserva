@@ -27,9 +27,9 @@ import { priceBaseOnDate } from "@/lib/priceBaseOnDate";
 import { hospedajeSchema } from "@/types/hospedaje-schema";
 import z from "zod";
 import {
-  CHECKIN_CONTROL_WRAPPER_CLASS,
-  CHECKIN_LABEL_CLASS,
-  CHECKIN_SELECT_CLASS,
+  CHECKIN_LIGHT_CONTROL_WRAPPER_CLASS,
+  CHECKIN_LIGHT_LABEL_CLASS,
+  CHECKIN_LIGHT_SELECT_CLASS,
   CheckInStepShell,
   GuestCountField,
 } from "../../_ui/CheckInStepShell";
@@ -125,6 +125,7 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
       <CheckInStepShell
         ref={ref}
         {...props}
+        theme="light"
         className={className}
         roomNumber={roomData.numero}
         roomCategory={roomData.tipoHabitacion?.nombre}
@@ -140,14 +141,14 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
         {/* Fechas de estancia */}
         <div className="flex flex-col gap-1.5 min-w-0">
           <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-            <span className={CHECKIN_LABEL_CLASS}>
-              <CalendarIcon className="w-4 h-4 text-zinc-400 shrink-0" />
+            <span className={CHECKIN_LIGHT_LABEL_CLASS}>
+              <CalendarIcon className="w-4 h-4 text-zinc-500 shrink-0" />
               <span>
-                Fechas de entrada y salida <span className="text-rose-400">*</span>
+                Fechas de entrada y salida <span className="text-rose-700">*</span>
               </span>
             </span>
-            <span className="text-xs text-zinc-400 tabular-nums shrink-0">
-              {duracion > 0 ? `${duracion} ${duracion === 1 ? 'día' : 'días'} seleccionados` : 'Seleccione rango'}
+            <span className="text-xs text-zinc-600 tabular-nums shrink-0">
+              {duracion > 0 ? `${duracion} ${duracion === 1 ? 'noche' : 'noches'} seleccionada${duracion === 1 ? '' : 's'}` : 'Seleccione rango'}
             </span>
           </div>
 
@@ -272,20 +273,20 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
           {/* Precio por noche */}
           <div className="md:col-span-6 flex flex-col gap-1.5 min-w-0">
             <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-              <label htmlFor="precioHabitacion" className={CHECKIN_LABEL_CLASS}>
-                <BanknotesIcon className="w-4 h-4 text-zinc-400 shrink-0" />
+              <label htmlFor="precioHabitacion" className={CHECKIN_LIGHT_LABEL_CLASS}>
+                <BanknotesIcon className="w-4 h-4 text-zinc-500 shrink-0" />
                 <span>
-                  Precio por noche <span className="text-rose-400">*</span>
+                  Precio por noche <span className="text-rose-700">*</span>
                 </span>
               </label>
-              <span className="text-xs text-zinc-400 flex items-center gap-1 shrink-0">
+              <span className="text-xs text-zinc-500 flex items-center gap-1 shrink-0">
                 {!isEditable ? (
                   <>
                     <LockClosedIcon className="w-3 h-3" />
                     <span>Tarifa base</span>
                   </>
                 ) : (
-                  <span className="text-emerald-400 font-medium">Edición habilitada</span>
+                  <span className="text-emerald-700 font-medium">Edición habilitada</span>
                 )}
               </span>
             </div>
@@ -293,12 +294,13 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
             <div className="flex items-stretch min-w-0">
               <div
                 className={cn(
-                  'h-10 flex items-center flex-1 min-w-0 border border-zinc-700 bg-zinc-900 px-3 transition-colors',
-                  isEditable && 'focus-within:border-zinc-300',
-                  !isEditable ? 'rounded-l-lg border-r-0' : 'rounded-lg'
+                  'h-10 flex items-center flex-1 min-w-0 border border-zinc-300 px-3 transition-colors',
+                  isEditable
+                    ? 'bg-white rounded-md hover:border-zinc-400 focus-within:border-zinc-900 focus-within:ring-1 focus-within:ring-zinc-900'
+                    : 'bg-zinc-50 rounded-l-md border-r-0'
                 )}
               >
-                <span className="text-xs font-medium text-zinc-400 select-none mr-1.5">S/</span>
+                <span className="text-xs font-medium text-zinc-500 select-none mr-1.5">S/</span>
                 <Controller
                   control={control}
                   name="precioHabitacion"
@@ -326,8 +328,8 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                       readOnly={!isEditable}
                       placeholder="0.00"
                       className={cn(
-                        'w-full bg-transparent text-sm outline-none tabular-nums placeholder:text-zinc-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
-                        isEditable ? 'text-zinc-100' : 'text-zinc-300'
+                        'w-full bg-transparent text-sm font-medium outline-none tabular-nums placeholder:text-zinc-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
+                        isEditable ? 'text-zinc-950' : 'text-zinc-700 cursor-not-allowed'
                       )}
                     />
                   )}
@@ -339,9 +341,9 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                   <button
                     type="button"
                     onClick={() => sendVerificationCode()}
-                    className="h-10 flex items-center justify-center gap-1.5 rounded-r-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 text-zinc-100 px-3.5 text-[13px] font-medium transition-colors cursor-pointer shrink-0"
+                    className="h-10 flex items-center justify-center gap-1.5 rounded-r-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 text-zinc-800 px-3.5 text-xs font-medium transition-colors cursor-pointer shrink-0"
                   >
-                    <PencilIcon className="w-3.5 h-3.5 text-zinc-300" />
+                    <PencilIcon className="w-3.5 h-3.5 text-zinc-600" />
                     <span>Editar</span>
                   </button>
                 </Tooltip>
@@ -356,6 +358,7 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
               name="numHuespedes"
               render={({ field: { value, onChange } }) => (
                 <GuestCountField
+                  theme="light"
                   value={value}
                   capacity={roomData.capacidad}
                   onChange={onChange}
@@ -366,10 +369,10 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
 
           {/* Tipo de pago */}
           <div className="md:col-span-6 flex flex-col gap-1.5 min-w-0">
-            <label htmlFor="tipoPagoId" className={CHECKIN_LABEL_CLASS}>
-              <CreditCardIcon className="w-4 h-4 text-zinc-400 shrink-0" />
+            <label htmlFor="tipoPagoId" className={CHECKIN_LIGHT_LABEL_CLASS}>
+              <CreditCardIcon className="w-4 h-4 text-zinc-500 shrink-0" />
               <span>
-                Tipo de pago <span className="text-rose-400">*</span>
+                Tipo de pago <span className="text-rose-700">*</span>
               </span>
             </label>
             <div className="relative grid grid-cols-1">
@@ -382,13 +385,13 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                     value={value || ''}
                     id="tipoPagoId"
                     name="tipoPagoId"
-                    className={CHECKIN_SELECT_CLASS}
+                    className={CHECKIN_LIGHT_SELECT_CLASS}
                   >
-                    <option value="" disabled className="bg-zinc-900 text-zinc-400">
+                    <option value="" disabled>
                       Seleccione un tipo de pago
                     </option>
                     {tiposPago.map((tipo) => (
-                      <option key={tipo.id} value={tipo.id} className="bg-zinc-900 text-zinc-100">
+                      <option key={tipo.id} value={tipo.id}>
                         {tipo.nombre}
                       </option>
                     ))}
@@ -397,19 +400,19 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
               />
               <ChevronDownIcon
                 aria-hidden="true"
-                className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-zinc-400"
+                className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-zinc-500"
               />
             </div>
           </div>
 
           {/* Adelanto */}
           <div className="md:col-span-6 flex flex-col gap-1.5 min-w-0">
-            <label htmlFor="adelanto" className={CHECKIN_LABEL_CLASS}>
-              <BanknotesIcon className="w-4 h-4 text-zinc-400 shrink-0" />
+            <label htmlFor="adelanto" className={CHECKIN_LIGHT_LABEL_CLASS}>
+              <BanknotesIcon className="w-4 h-4 text-zinc-500 shrink-0" />
               <span>Adelanto</span>
             </label>
-            <div className={CHECKIN_CONTROL_WRAPPER_CLASS}>
-              <span className="text-xs font-medium text-zinc-400 select-none mr-1.5 shrink-0">S/</span>
+            <div className={CHECKIN_LIGHT_CONTROL_WRAPPER_CLASS}>
+              <span className="text-xs font-medium text-zinc-500 select-none mr-1.5 shrink-0">S/</span>
               <Controller
                 control={control}
                 name="adelanto"
@@ -434,11 +437,11 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                     step="0.01"
                     min="0"
                     placeholder="0.00"
-                    className="flex-1 min-w-0 bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="flex-1 min-w-0 bg-transparent text-sm text-zinc-950 placeholder:text-zinc-500 outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                 )}
               />
-              <span className="text-xs text-zinc-400 select-none ml-1.5 shrink-0">SOL</span>
+              <span className="text-xs text-zinc-500 select-none ml-1.5 shrink-0">SOL</span>
             </div>
           </div>
         </div>
@@ -446,21 +449,21 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
         {/* Resumen calculado de estadía */}
         <section
           aria-label="Resumen calculado de la estadía"
-          className="rounded-lg border border-zinc-800 overflow-hidden grid grid-cols-1 sm:grid-cols-3 gap-px bg-zinc-800"
+          className="rounded-md border border-zinc-200 overflow-hidden grid grid-cols-1 sm:grid-cols-3 gap-px bg-zinc-200"
         >
-          <div className="bg-[#121214] px-4 py-3 flex flex-col gap-0.5">
-            <span className="text-[13px] text-zinc-400">Duración</span>
+          <div className="bg-zinc-50 px-4 py-3 flex flex-col gap-0.5">
+            <span className="text-xs text-zinc-600">Duración</span>
             <input id="duracion" type="hidden" value={duracion.toString()} readOnly />
-            <p className="text-base font-semibold text-zinc-100 tabular-nums">
+            <p className="text-base font-semibold text-zinc-950 tabular-nums">
               {duracion}{' '}
-              <span className="text-xs font-normal text-zinc-400">
+              <span className="text-xs font-normal text-zinc-600">
                 {duracion === 1 ? 'día' : 'días'}
               </span>
             </p>
           </div>
 
-          <div className="bg-[#121214] px-4 py-3 flex flex-col gap-0.5">
-            <span className="text-[13px] text-zinc-400">Total a pagar</span>
+          <div className="bg-zinc-50 px-4 py-3 flex flex-col gap-0.5">
+            <span className="text-xs text-zinc-600">Total a pagar</span>
             <Controller
               control={control}
               name="total"
@@ -468,22 +471,22 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                 <input id="total" type="hidden" value={value || 0} readOnly />
               )}
             />
-            <p className="text-base font-semibold text-zinc-100 tabular-nums">
-              S/ {totalValue.toFixed(2)}{' '}
-              <span className="text-xs font-normal text-zinc-400">SOL</span>
+            <p className="text-base font-semibold text-zinc-950 tabular-nums">
+              S/{totalValue.toFixed(2)}{' '}
+              <span className="text-xs font-normal text-zinc-600">SOL</span>
             </p>
           </div>
 
-          <div className="bg-[#121214] px-4 py-3 flex flex-col gap-0.5">
-            <span className="text-[13px] text-zinc-400">Saldo restante</span>
+          <div className="bg-zinc-50 px-4 py-3 flex flex-col gap-0.5">
+            <span className="text-xs text-zinc-600">Saldo restante</span>
             <p
               className={cn(
                 'text-base font-semibold tabular-nums',
-                saldoPendiente > 0 ? 'text-amber-300' : 'text-emerald-400'
+                saldoPendiente > 0 ? 'text-amber-800' : 'text-emerald-700'
               )}
             >
-              S/ {saldoPendiente.toFixed(2)}{' '}
-              <span className="text-xs font-normal text-zinc-400">SOL</span>
+              S/{saldoPendiente.toFixed(2)}{' '}
+              <span className="text-xs font-normal text-zinc-600">SOL</span>
             </p>
           </div>
         </section>

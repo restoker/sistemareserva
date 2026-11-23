@@ -43,6 +43,7 @@ export interface HuespedFormModalProps {
     token?: string;
     persons?: number;
     subtitle?: string;
+    theme?: 'dark' | 'light';
 }
 
 interface AttachedFileInfo {
@@ -81,7 +82,25 @@ export default function HuespedFormModal({
     token,
     persons,
     subtitle = 'Complete los datos del huésped para incluirlo en el registro.',
+    theme = 'dark',
 }: HuespedFormModalProps) {
+    const isLight = theme === 'light';
+    const controlClass = isLight
+        ? 'h-10 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-500 outline-none hover:border-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 transition-colors'
+        : CONTROL_BASE_CLASS;
+    const selectClass = isLight
+        ? 'col-start-1 row-start-1 h-10 w-full appearance-none rounded-md border border-zinc-300 bg-white pl-3 pr-8 text-sm text-zinc-950 outline-none hover:border-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 transition-colors cursor-pointer'
+        : SELECT_BASE_CLASS;
+    const labelClass = isLight ? 'text-sm font-medium text-zinc-800' : LABEL_CLASS;
+    const optionClass = isLight ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-zinc-100';
+    const optionMutedClass = isLight ? 'bg-white text-zinc-500' : 'bg-zinc-950 text-zinc-400';
+    const reqStarClass = isLight ? 'text-rose-700' : 'text-rose-400';
+    const errTextClass = isLight ? 'text-xs text-rose-700' : 'text-xs text-rose-400';
+    const sectionDividerClass = isLight ? 'pt-4 border-t border-zinc-200 space-y-3.5' : 'pt-4 border-t border-zinc-800 space-y-3.5';
+    const sectionHeadingClass = isLight ? 'text-sm font-semibold text-zinc-950' : 'text-sm font-semibold text-zinc-100';
+    const chevronClass = isLight
+        ? 'pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-zinc-500'
+        : 'pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-zinc-400';
     const [loading, setLoading] = useState(false);
     const [isExternalLoading, setIsExternalLoading] = useState(false);
     const [selectedPerson, setSelectedPerson] = useState<number | null>(null);
@@ -476,35 +495,75 @@ export default function HuespedFormModal({
             placement="center"
             backdrop="opaque"
             classNames={{
-                backdrop: 'bg-black/75',
-                base: 'bg-zinc-950 border border-zinc-800 text-zinc-100 shadow-xl rounded-xl overflow-hidden',
-                header: 'border-b border-zinc-800 bg-zinc-950 px-6 py-4',
+                backdrop: isLight ? 'bg-zinc-950/35' : 'bg-black/75',
+                base: isLight
+                    ? 'light-form bg-white border border-zinc-200 text-zinc-950 shadow-lg rounded-lg overflow-hidden' // taste-skill-ignore
+                    : 'bg-zinc-950 border border-zinc-800 text-zinc-100 shadow-xl rounded-xl overflow-hidden', // taste-skill-ignore
+                header: isLight
+                    ? 'border-b border-zinc-200 bg-zinc-50/70 px-6 py-4'
+                    : 'border-b border-zinc-800 bg-zinc-950 px-6 py-4',
                 body: 'px-6 py-5 max-h-[80vh] overflow-y-auto',
-                footer: 'border-t border-zinc-800 bg-zinc-950 px-6 py-3.5',
-                closeButton: 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800',
+                footer: isLight
+                    ? 'border-t border-zinc-200 bg-zinc-50/70 px-6 py-3.5'
+                    : 'border-t border-zinc-800 bg-zinc-950 px-6 py-3.5',
+                closeButton: isLight
+                    ? 'text-zinc-500 hover:text-zinc-950 hover:bg-zinc-200/70'
+                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800',
             }}
         >
             <ModalContent>
                 {() => (
                     <>
                         {loading && (
-                            <div className="absolute inset-0 bg-zinc-950/80 z-50 flex items-center justify-center flex-col gap-2">
+                            <div
+                                className={
+                                    isLight
+                                        ? 'absolute inset-0 bg-white/85 z-50 flex items-center justify-center flex-col gap-2'
+                                        : 'absolute inset-0 bg-zinc-950/80 z-50 flex items-center justify-center flex-col gap-2'
+                                }
+                            >
                                 <Spinner size="lg" color="default" />
-                                <span className="text-sm font-medium text-zinc-200">
+                                <span
+                                    className={
+                                        isLight
+                                            ? 'text-sm font-medium text-zinc-800'
+                                            : 'text-sm font-medium text-zinc-200'
+                                    }
+                                >
                                     Consultando documento...
                                 </span>
                             </div>
                         )}
 
                         <ModalHeader className="flex items-center gap-3">
-                            <div className="size-9 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 flex items-center justify-center shrink-0">
+                            <div
+                                className={
+                                    isLight
+                                        ? 'size-9 rounded-md border border-zinc-200 bg-white text-zinc-600 flex items-center justify-center shrink-0'
+                                        : 'size-9 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 flex items-center justify-center shrink-0'
+                                }
+                            >
                                 <UserIcon className="size-4" />
                             </div>
                             <div>
-                                <h2 className="text-base sm:text-lg font-semibold tracking-tight text-zinc-100">
+                                <h2
+                                    className={
+                                        isLight
+                                            ? 'text-base sm:text-lg font-semibold tracking-tight text-zinc-950'
+                                            : 'text-base sm:text-lg font-semibold tracking-tight text-zinc-100'
+                                    }
+                                >
                                     Registrar nuevo huésped
                                 </h2>
-                                <p className="text-xs text-zinc-400 font-normal mt-0.5">{subtitle}</p>
+                                <p
+                                    className={
+                                        isLight
+                                            ? 'text-xs text-zinc-600 font-normal mt-0.5'
+                                            : 'text-xs text-zinc-400 font-normal mt-0.5'
+                                    }
+                                >
+                                    {subtitle}
+                                </p>
                             </div>
                         </ModalHeader>
 
@@ -512,13 +571,29 @@ export default function HuespedFormModal({
                             {Boolean(roomId) && (
                                 <section
                                     aria-label="Importar datos desde código QR"
-                                    className="rounded-lg border border-zinc-800 bg-zinc-900/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                                    className={
+                                        isLight
+                                            ? 'rounded-lg border border-zinc-200 bg-zinc-50/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3'
+                                            : 'rounded-lg border border-zinc-800 bg-zinc-900/70 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3'
+                                    }
                                 >
                                     <div className="min-w-0">
-                                        <h3 className="text-sm font-medium text-zinc-100">
+                                        <h3
+                                            className={
+                                                isLight
+                                                    ? 'text-sm font-medium text-zinc-950'
+                                                    : 'text-sm font-medium text-zinc-100'
+                                            }
+                                        >
                                             Pre-cargar desde registro QR
                                         </h3>
-                                        <p className="text-xs text-zinc-400 mt-0.5">
+                                        <p
+                                            className={
+                                                isLight
+                                                    ? 'text-xs text-zinc-600 mt-0.5'
+                                                    : 'text-xs text-zinc-400 mt-0.5'
+                                            }
+                                        >
                                             Importa los datos enviados por el pasajero desde su dispositivo.
                                         </p>
                                     </div>
@@ -532,27 +607,31 @@ export default function HuespedFormModal({
                                                     const val = e.target.value;
                                                     setSelectedPerson(val ? Number(val) : null);
                                                 }}
-                                                className="col-start-1 row-start-1 h-9 appearance-none rounded-lg border border-zinc-700 bg-zinc-950 pl-3 pr-8 text-xs font-medium text-zinc-100 tabular-nums outline-none focus:border-zinc-400 cursor-pointer"
+                                                className={
+                                                    isLight
+                                                        ? 'col-start-1 row-start-1 h-9 appearance-none rounded-md border border-zinc-300 bg-white pl-3 pr-8 text-xs font-medium text-zinc-950 tabular-nums outline-none focus:border-zinc-900 cursor-pointer'
+                                                        : 'col-start-1 row-start-1 h-9 appearance-none rounded-lg border border-zinc-700 bg-zinc-950 pl-3 pr-8 text-xs font-medium text-zinc-100 tabular-nums outline-none focus:border-zinc-400 cursor-pointer'
+                                                }
                                             >
-                                                <option value="" disabled className="bg-zinc-950 text-zinc-400">
+                                                <option value="" disabled className={optionMutedClass}>
                                                     Pasajero...
                                                 </option>
                                                 {Array.from(
                                                     { length: Math.max(Number(persons) || 1, 1) },
                                                     (_, i) => i + 1
                                                 ).map((num) => (
-                                                    <option
-                                                        key={num}
-                                                        value={num}
-                                                        className="bg-zinc-950 text-zinc-100"
-                                                    >
+                                                    <option key={num} value={num} className={optionClass}>
                                                         #{num} {num === 1 ? '(Titular)' : ''}
                                                     </option>
                                                 ))}
                                             </select>
                                             <ChevronDownIcon
                                                 aria-hidden="true"
-                                                className="pointer-events-none col-start-1 row-start-1 mr-2.5 size-3.5 self-center justify-self-end text-zinc-400"
+                                                className={
+                                                    isLight
+                                                        ? 'pointer-events-none col-start-1 row-start-1 mr-2.5 size-3.5 self-center justify-self-end text-zinc-500'
+                                                        : 'pointer-events-none col-start-1 row-start-1 mr-2.5 size-3.5 self-center justify-self-end text-zinc-400'
+                                                }
                                             />
                                         </div>
 
@@ -561,10 +640,20 @@ export default function HuespedFormModal({
                                             size="sm"
                                             isLoading={isExternalLoading}
                                             onPress={getInfoHuesped}
-                                            className="h-9 rounded-lg border border-zinc-700 bg-zinc-800 px-3.5 text-xs font-medium text-zinc-100 hover:bg-zinc-700 transition-colors"
+                                            className={
+                                                isLight
+                                                    ? 'h-9 rounded-md border border-zinc-300 bg-white px-3.5 text-xs font-medium text-zinc-900 hover:bg-zinc-100 transition-colors'
+                                                    : 'h-9 rounded-lg border border-zinc-700 bg-zinc-800 px-3.5 text-xs font-medium text-zinc-100 hover:bg-zinc-700 transition-colors'
+                                            }
                                         >
                                             {!isExternalLoading && (
-                                                <CloudArrowDownIcon className="size-4 text-zinc-300" />
+                                                <CloudArrowDownIcon
+                                                    className={
+                                                        isLight
+                                                            ? 'size-4 text-zinc-600'
+                                                            : 'size-4 text-zinc-300'
+                                                    }
+                                                />
                                             )}
                                             <span>Obtener datos</span>
                                         </Button>
@@ -583,14 +672,14 @@ export default function HuespedFormModal({
                             >
                                 {/* Sección 1: Identificación y datos personales */}
                                 <section className="space-y-3.5">
-                                    <h3 className="text-sm font-semibold text-zinc-100">
+                                    <h3 className={sectionHeadingClass}>
                                         Identificación y datos personales
                                     </h3>
 
                                     <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                                         <div className="md:col-span-6 flex flex-col gap-1.5">
-                                            <label htmlFor="tipoHuesped" className={LABEL_CLASS}>
-                                                Tipo de huésped <span className="text-rose-400">*</span>
+                                            <label htmlFor="tipoHuesped" className={labelClass}>
+                                                Tipo de huésped <span className={reqStarClass}>*</span>
                                             </label>
                                             <Controller
                                                 control={control}
@@ -599,20 +688,17 @@ export default function HuespedFormModal({
                                                     <div className="relative grid grid-cols-1">
                                                         <select
                                                             id="tipoHuesped"
-                                                            className={SELECT_BASE_CLASS}
+                                                            className={selectClass}
                                                             value={value || 'natural'}
                                                             onChange={onChange}
                                                         >
-                                                            <option
-                                                                value="natural"
-                                                                className="bg-zinc-950 text-zinc-100"
-                                                            >
+                                                            <option value="natural" className={optionClass}>
                                                                 Persona natural
                                                             </option>
                                                         </select>
                                                         <ChevronDownIcon
                                                             aria-hidden="true"
-                                                            className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-zinc-400"
+                                                            className={chevronClass}
                                                         />
                                                     </div>
                                                 )}
@@ -620,8 +706,8 @@ export default function HuespedFormModal({
                                         </div>
 
                                         <div className="md:col-span-6 flex flex-col gap-1.5">
-                                            <label htmlFor="tipoDocumentoIdModal" className={LABEL_CLASS}>
-                                                Tipo de documento <span className="text-rose-400">*</span>
+                                            <label htmlFor="tipoDocumentoIdModal" className={labelClass}>
+                                                Tipo de documento <span className={reqStarClass}>*</span>
                                             </label>
                                             <Controller
                                                 control={control}
@@ -630,22 +716,18 @@ export default function HuespedFormModal({
                                                     <div className="relative grid grid-cols-1">
                                                         <select
                                                             id="tipoDocumentoIdModal"
-                                                            className={SELECT_BASE_CLASS}
+                                                            className={selectClass}
                                                             value={value || ''}
                                                             onChange={onChange}
                                                         >
-                                                            <option
-                                                                value=""
-                                                                disabled
-                                                                className="bg-zinc-950 text-zinc-400"
-                                                            >
+                                                            <option value="" disabled className={optionMutedClass}>
                                                                 Seleccione documento...
                                                             </option>
                                                             {tiposDocumento.map((tipo) => (
                                                                 <option
                                                                     key={tipo.id}
                                                                     value={tipo.id}
-                                                                    className="bg-zinc-950 text-zinc-100"
+                                                                    className={optionClass}
                                                                 >
                                                                     {tipo.nombre}
                                                                 </option>
@@ -653,13 +735,13 @@ export default function HuespedFormModal({
                                                         </select>
                                                         <ChevronDownIcon
                                                             aria-hidden="true"
-                                                            className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-zinc-400"
+                                                            className={chevronClass}
                                                         />
                                                     </div>
                                                 )}
                                             />
                                             {errors.tipoDocumentoId && (
-                                                <span className="text-xs text-rose-400">
+                                                <span className={errTextClass}>
                                                     {errors.tipoDocumentoId.message}
                                                 </span>
                                             )}
@@ -667,8 +749,8 @@ export default function HuespedFormModal({
 
                                         {/* Número de documento + botón de consulta unido */}
                                         <div className="md:col-span-12 flex flex-col gap-1.5">
-                                            <label htmlFor="numeroDocumentoModal" className={LABEL_CLASS}>
-                                                Número de documento <span className="text-rose-400">*</span>
+                                            <label htmlFor="numeroDocumentoModal" className={labelClass}>
+                                                Número de documento <span className={reqStarClass}>*</span>
                                             </label>
                                             <div className="flex items-stretch">
                                                 <Controller
@@ -683,7 +765,11 @@ export default function HuespedFormModal({
                                                                     ? 'Ej: PA1234567'
                                                                     : 'Ej: 70654321'
                                                             }
-                                                            className="h-10 w-full rounded-l-lg border border-r-0 border-zinc-700 bg-zinc-900 px-3 text-sm text-zinc-100 placeholder:text-zinc-400 tabular-nums outline-none focus:border-zinc-400 transition-colors"
+                                                            className={
+                                                                isLight
+                                                                    ? 'h-10 w-full rounded-l-md border border-r-0 border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-500 tabular-nums outline-none hover:border-zinc-400 focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900 focus:z-10 transition-colors'
+                                                                    : 'h-10 w-full rounded-l-lg border border-r-0 border-zinc-700 bg-zinc-900 px-3 text-sm text-zinc-100 placeholder:text-zinc-400 tabular-nums outline-none focus:border-zinc-400 transition-colors'
+                                                            }
                                                             value={value || ''}
                                                             onChange={(e) => onChange(e.target.value)}
                                                         />
@@ -696,22 +782,32 @@ export default function HuespedFormModal({
                                                         const num = watch('numeroDocumento');
                                                         searchDocument(tipo, num);
                                                     }}
-                                                    className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-r-lg border border-zinc-700 bg-zinc-800 px-4 text-xs font-medium text-zinc-100 hover:bg-zinc-700 transition-colors cursor-pointer"
+                                                    className={
+                                                        isLight
+                                                            ? 'inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-r-md border border-zinc-300 bg-zinc-50 px-4 text-xs font-medium text-zinc-900 hover:bg-zinc-100 hover:border-zinc-400 transition-colors cursor-pointer'
+                                                            : 'inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-r-lg border border-zinc-700 bg-zinc-800 px-4 text-xs font-medium text-zinc-100 hover:bg-zinc-700 transition-colors cursor-pointer'
+                                                    }
                                                 >
-                                                    <MagnifyingGlassIcon className="size-4 text-zinc-300" />
+                                                    <MagnifyingGlassIcon
+                                                        className={
+                                                            isLight
+                                                                ? 'size-4 text-zinc-600'
+                                                                : 'size-4 text-zinc-300'
+                                                        }
+                                                    />
                                                     <span>Buscar</span>
                                                 </button>
                                             </div>
                                             {errors.numeroDocumento && (
-                                                <span className="text-xs text-rose-400">
+                                                <span className={errTextClass}>
                                                     {errors.numeroDocumento.message}
                                                 </span>
                                             )}
                                         </div>
 
                                         <div className="md:col-span-12 flex flex-col gap-1.5">
-                                            <label htmlFor="nombreCompletoModal" className={LABEL_CLASS}>
-                                                Nombre completo <span className="text-rose-400">*</span>
+                                            <label htmlFor="nombreCompletoModal" className={labelClass}>
+                                                Nombre completo <span className={reqStarClass}>*</span>
                                             </label>
                                             <Controller
                                                 control={control}
@@ -721,14 +817,14 @@ export default function HuespedFormModal({
                                                         id="nombreCompletoModal"
                                                         type="text"
                                                         placeholder="Nombres y apellidos"
-                                                        className={CONTROL_BASE_CLASS}
+                                                        className={controlClass}
                                                         value={value || ''}
                                                         onChange={onChange}
                                                     />
                                                 )}
                                             />
                                             {errors.nombreCompleto && (
-                                                <span className="text-xs text-rose-400">
+                                                <span className={errTextClass}>
                                                     {errors.nombreCompleto.message}
                                                 </span>
                                             )}
@@ -741,8 +837,8 @@ export default function HuespedFormModal({
                                                     : 'md:col-span-6 flex flex-col gap-1.5'
                                             }
                                         >
-                                            <label htmlFor="edadModal" className={LABEL_CLASS}>
-                                                Edad <span className="text-rose-400">*</span>
+                                            <label htmlFor="edadModal" className={labelClass}>
+                                                Edad <span className={reqStarClass}>*</span>
                                             </label>
                                             <Controller
                                                 control={control}
@@ -754,7 +850,7 @@ export default function HuespedFormModal({
                                                         min={0}
                                                         max={120}
                                                         placeholder="Ej: 30"
-                                                        className={`${CONTROL_BASE_CLASS} tabular-nums`}
+                                                        className={`${controlClass} tabular-nums`}
                                                         value={value ?? ''}
                                                         onChange={(e) => {
                                                             const val = e.target.value;
@@ -772,8 +868,8 @@ export default function HuespedFormModal({
                                                     : 'md:col-span-6 flex flex-col gap-1.5'
                                             }
                                         >
-                                            <label htmlFor="generoModal" className={LABEL_CLASS}>
-                                                Género <span className="text-rose-400">*</span>
+                                            <label htmlFor="generoModal" className={labelClass}>
+                                                Género <span className={reqStarClass}>*</span>
                                             </label>
                                             <Controller
                                                 control={control}
@@ -782,23 +878,23 @@ export default function HuespedFormModal({
                                                     <div className="relative grid grid-cols-1">
                                                         <select
                                                             id="generoModal"
-                                                            className={SELECT_BASE_CLASS}
+                                                            className={selectClass}
                                                             value={value || 'M'}
                                                             onChange={onChange}
                                                         >
-                                                            <option value="M" className="bg-zinc-950 text-zinc-100">
+                                                            <option value="M" className={optionClass}>
                                                                 M - Masculino
                                                             </option>
-                                                            <option value="F" className="bg-zinc-950 text-zinc-100">
+                                                            <option value="F" className={optionClass}>
                                                                 F - Femenino
                                                             </option>
-                                                            <option value="O" className="bg-zinc-950 text-zinc-100">
+                                                            <option value="O" className={optionClass}>
                                                                 O - Otros
                                                             </option>
                                                         </select>
                                                         <ChevronDownIcon
                                                             aria-hidden="true"
-                                                            className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-zinc-400"
+                                                            className={chevronClass}
                                                         />
                                                     </div>
                                                 )}
@@ -807,7 +903,7 @@ export default function HuespedFormModal({
 
                                         {isPasaporte && (
                                             <div className="md:col-span-4 flex flex-col gap-1.5">
-                                                <label htmlFor="fechaIngresoPaisModal" className={LABEL_CLASS}>
+                                                <label htmlFor="fechaIngresoPaisModal" className={labelClass}>
                                                     Fecha de ingreso al país
                                                 </label>
                                                 <Controller
@@ -817,7 +913,7 @@ export default function HuespedFormModal({
                                                         <input
                                                             id="fechaIngresoPaisModal"
                                                             type="date"
-                                                            className={`${CONTROL_BASE_CLASS} tabular-nums scheme-dark`}
+                                                            className={`${controlClass} tabular-nums ${isLight ? '' : 'scheme-dark'}`}
                                                             value={value || ''}
                                                             onChange={(e) =>
                                                                 onChange(e.target.value || undefined)
@@ -831,14 +927,14 @@ export default function HuespedFormModal({
                                 </section>
 
                                 {/* Sección 2: Contacto y ubicación */}
-                                <section className="pt-4 border-t border-zinc-800 space-y-3.5">
-                                    <h3 className="text-sm font-semibold text-zinc-100">
+                                <section className={sectionDividerClass}>
+                                    <h3 className={sectionHeadingClass}>
                                         Contacto y ubicación
                                     </h3>
 
                                     <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                                         <div className="md:col-span-6 flex flex-col gap-1.5">
-                                            <label className={LABEL_CLASS}>País</label>
+                                            <label className={labelClass}>País</label>
                                             <Controller
                                                 control={control}
                                                 name="pais"
@@ -854,15 +950,19 @@ export default function HuespedFormModal({
                                                         selectedKey={value || undefined}
                                                         inputProps={{
                                                             classNames: {
-                                                                inputWrapper:
-                                                                    'h-10 min-h-10 rounded-lg border border-zinc-700 bg-zinc-900 data-[hover=true]:bg-zinc-900 group-data-[focus=true]:bg-zinc-900 group-data-[focus=true]:border-zinc-400 shadow-none px-3',
-                                                                input: 'text-sm text-zinc-100 placeholder:text-zinc-400',
+                                                                inputWrapper: isLight
+                                                                    ? 'h-10 min-h-10 rounded-md border border-zinc-300 bg-white data-[hover=true]:bg-white group-data-[focus=true]:bg-white group-data-[focus=true]:border-zinc-900 shadow-none px-3'
+                                                                    : 'h-10 min-h-10 rounded-lg border border-zinc-700 bg-zinc-900 data-[hover=true]:bg-zinc-900 group-data-[focus=true]:bg-zinc-900 group-data-[focus=true]:border-zinc-400 shadow-none px-3',
+                                                                input: isLight
+                                                                    ? 'text-sm text-zinc-950 placeholder:text-zinc-500'
+                                                                    : 'text-sm text-zinc-100 placeholder:text-zinc-400',
                                                             },
                                                         }}
                                                         popoverProps={{
                                                             classNames: {
-                                                                content:
-                                                                    'bg-zinc-950 border border-zinc-800 text-zinc-100',
+                                                                content: isLight
+                                                                    ? 'bg-white border border-zinc-200 text-zinc-950'
+                                                                    : 'bg-zinc-950 border border-zinc-800 text-zinc-100',
                                                             },
                                                         }}
                                                     >
@@ -886,8 +986,8 @@ export default function HuespedFormModal({
                                         </div>
 
                                         <div className="md:col-span-6 flex flex-col gap-1.5">
-                                            <label htmlFor="telefonoModal" className={LABEL_CLASS}>
-                                                Teléfono <span className="text-rose-400">*</span>
+                                            <label htmlFor="telefonoModal" className={labelClass}>
+                                                Teléfono <span className={reqStarClass}>*</span>
                                             </label>
                                             <Controller
                                                 control={control}
@@ -897,21 +997,21 @@ export default function HuespedFormModal({
                                                         id="telefonoModal"
                                                         type="tel"
                                                         placeholder="912345678"
-                                                        className={`${CONTROL_BASE_CLASS} tabular-nums`}
+                                                        className={`${controlClass} tabular-nums`}
                                                         value={value || ''}
                                                         onChange={onChange}
                                                     />
                                                 )}
                                             />
                                             {errors.telefono && (
-                                                <span className="text-xs text-rose-400">
+                                                <span className={errTextClass}>
                                                     {errors.telefono.message}
                                                 </span>
                                             )}
                                         </div>
 
                                         <div className="md:col-span-6 flex flex-col gap-1.5">
-                                            <label htmlFor="emailModal" className={LABEL_CLASS}>
+                                            <label htmlFor="emailModal" className={labelClass}>
                                                 Email
                                             </label>
                                             <Controller
@@ -922,21 +1022,21 @@ export default function HuespedFormModal({
                                                         id="emailModal"
                                                         type="email"
                                                         placeholder="correo@ejemplo.com"
-                                                        className={CONTROL_BASE_CLASS}
+                                                        className={controlClass}
                                                         value={value || ''}
                                                         onChange={onChange}
                                                     />
                                                 )}
                                             />
                                             {errors.email && (
-                                                <span className="text-xs text-rose-400">
+                                                <span className={errTextClass}>
                                                     {errors.email.message}
                                                 </span>
                                             )}
                                         </div>
 
                                         <div className="md:col-span-6 flex flex-col gap-1.5">
-                                            <label htmlFor="ciudadModal" className={LABEL_CLASS}>
+                                            <label htmlFor="ciudadModal" className={labelClass}>
                                                 Ciudad
                                             </label>
                                             <Controller
@@ -947,7 +1047,7 @@ export default function HuespedFormModal({
                                                         id="ciudadModal"
                                                         type="text"
                                                         placeholder="Ej: Cusco"
-                                                        className={CONTROL_BASE_CLASS}
+                                                        className={controlClass}
                                                         value={value || ''}
                                                         onChange={onChange}
                                                     />
@@ -956,7 +1056,7 @@ export default function HuespedFormModal({
                                         </div>
 
                                         <div className="md:col-span-12 flex flex-col gap-1.5">
-                                            <label htmlFor="direccionModal" className={LABEL_CLASS}>
+                                            <label htmlFor="direccionModal" className={labelClass}>
                                                 Dirección
                                             </label>
                                             <Controller
@@ -967,7 +1067,7 @@ export default function HuespedFormModal({
                                                         id="direccionModal"
                                                         type="text"
                                                         placeholder="Av. Principal 123"
-                                                        className={CONTROL_BASE_CLASS}
+                                                        className={controlClass}
                                                         value={value || ''}
                                                         onChange={onChange}
                                                     />
@@ -978,12 +1078,12 @@ export default function HuespedFormModal({
                                 </section>
 
                                 {/* Sección 3: Datos de viaje */}
-                                <section className="pt-4 border-t border-zinc-800 space-y-3.5">
-                                    <h3 className="text-sm font-semibold text-zinc-100">Datos de viaje</h3>
+                                <section className={sectionDividerClass}>
+                                    <h3 className={sectionHeadingClass}>Datos de viaje</h3>
 
                                     <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                                         <div className="md:col-span-6 flex flex-col gap-1.5">
-                                            <label htmlFor="motivoViajeModal" className={LABEL_CLASS}>
+                                            <label htmlFor="motivoViajeModal" className={labelClass}>
                                                 Motivo de viaje
                                             </label>
                                             <Controller
@@ -993,32 +1093,23 @@ export default function HuespedFormModal({
                                                     <div className="relative grid grid-cols-1">
                                                         <select
                                                             id="motivoViajeModal"
-                                                            className={SELECT_BASE_CLASS}
+                                                            className={selectClass}
                                                             value={value || 'turismo'}
                                                             onChange={onChange}
                                                         >
-                                                            <option
-                                                                value="turismo"
-                                                                className="bg-zinc-950 text-zinc-100"
-                                                            >
+                                                            <option value="turismo" className={optionClass}>
                                                                 Turismo / Vacaciones
                                                             </option>
-                                                            <option
-                                                                value="negocios"
-                                                                className="bg-zinc-950 text-zinc-100"
-                                                            >
+                                                            <option value="negocios" className={optionClass}>
                                                                 Negocios / Trabajo
                                                             </option>
-                                                            <option
-                                                                value="otro"
-                                                                className="bg-zinc-950 text-zinc-100"
-                                                            >
+                                                            <option value="otro" className={optionClass}>
                                                                 Otro motivo
                                                             </option>
                                                         </select>
                                                         <ChevronDownIcon
                                                             aria-hidden="true"
-                                                            className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-zinc-400"
+                                                            className={chevronClass}
                                                         />
                                                     </div>
                                                 )}
@@ -1026,7 +1117,7 @@ export default function HuespedFormModal({
                                         </div>
 
                                         <div className="md:col-span-6 flex flex-col gap-1.5">
-                                            <label htmlFor="medioTransporteModal" className={LABEL_CLASS}>
+                                            <label htmlFor="medioTransporteModal" className={labelClass}>
                                                 Medio de transporte
                                             </label>
                                             <Controller
@@ -1037,7 +1128,7 @@ export default function HuespedFormModal({
                                                         id="medioTransporteModal"
                                                         type="text"
                                                         placeholder="Ej: Aéreo, terrestre, auto..."
-                                                        className={CONTROL_BASE_CLASS}
+                                                        className={controlClass}
                                                         value={value || ''}
                                                         onChange={onChange}
                                                     />
@@ -1046,7 +1137,7 @@ export default function HuespedFormModal({
                                         </div>
 
                                         <div className="md:col-span-6 flex flex-col gap-1.5">
-                                            <label htmlFor="procedenciaModal" className={LABEL_CLASS}>
+                                            <label htmlFor="procedenciaModal" className={labelClass}>
                                                 Procedencia
                                             </label>
                                             <Controller
@@ -1057,7 +1148,7 @@ export default function HuespedFormModal({
                                                         id="procedenciaModal"
                                                         type="text"
                                                         placeholder="Ej: Lima"
-                                                        className={CONTROL_BASE_CLASS}
+                                                        className={controlClass}
                                                         value={value || ''}
                                                         onChange={onChange}
                                                     />
@@ -1066,7 +1157,7 @@ export default function HuespedFormModal({
                                         </div>
 
                                         <div className="md:col-span-6 flex flex-col gap-1.5">
-                                            <label htmlFor="destinoModal" className={LABEL_CLASS}>
+                                            <label htmlFor="destinoModal" className={labelClass}>
                                                 Destino
                                             </label>
                                             <Controller
@@ -1077,7 +1168,7 @@ export default function HuespedFormModal({
                                                         id="destinoModal"
                                                         type="text"
                                                         placeholder="Ej: Machu Picchu"
-                                                        className={CONTROL_BASE_CLASS}
+                                                        className={controlClass}
                                                         value={value || ''}
                                                         onChange={onChange}
                                                     />
@@ -1088,12 +1179,12 @@ export default function HuespedFormModal({
                                 </section>
 
                                 {/* Sección 4: Documento adjunto */}
-                                <section className="pt-4 border-t border-zinc-800 space-y-2.5">
+                                <section className={isLight ? 'pt-4 border-t border-zinc-200 space-y-2.5' : 'pt-4 border-t border-zinc-800 space-y-2.5'}>
                                     <div className="flex items-center justify-between gap-2">
-                                        <h3 className="text-sm font-semibold text-zinc-100">
+                                        <h3 className={sectionHeadingClass}>
                                             Documento adjunto
                                         </h3>
-                                        <span className="text-xs text-zinc-400">
+                                        <span className={isLight ? 'text-xs text-zinc-500' : 'text-xs text-zinc-400'}>
                                             Opcional · PNG, JPG, WEBP o PDF (máx. 10 MB)
                                         </span>
                                     </div>
@@ -1120,24 +1211,55 @@ export default function HuespedFormModal({
                                             onDragOver={handleDragOver}
                                             onDragLeave={handleDragLeave}
                                             onDrop={handleDrop}
-                                            className={`flex flex-col items-center justify-center w-full min-h-[104px] rounded-lg border border-dashed transition-colors cursor-pointer px-4 py-5 text-center select-none ${isDragging
-                                                    ? 'border-zinc-300 bg-zinc-800/70'
-                                                    : 'border-zinc-700 bg-zinc-900/50 hover:border-zinc-500 hover:bg-zinc-900'
-                                                }`}
+                                            className={`flex flex-col items-center justify-center w-full min-h-[104px] rounded-lg border border-dashed transition-colors cursor-pointer px-4 py-5 text-center select-none ${
+                                                isLight
+                                                    ? isDragging
+                                                        ? 'border-zinc-900 bg-zinc-100'
+                                                        : 'border-zinc-300 bg-zinc-50/70 hover:border-zinc-400 hover:bg-zinc-50'
+                                                    : isDragging
+                                                      ? 'border-zinc-300 bg-zinc-800/70'
+                                                      : 'border-zinc-700 bg-zinc-900/50 hover:border-zinc-500 hover:bg-zinc-900'
+                                            }`}
                                         >
-                                            <PaperClipIcon className="size-5 text-zinc-400 mb-2" />
-                                            <p className="text-xs font-medium text-zinc-200">
+                                            <PaperClipIcon
+                                                className={
+                                                    isLight ? 'size-5 text-zinc-500 mb-2' : 'size-5 text-zinc-400 mb-2'
+                                                }
+                                            />
+                                            <p
+                                                className={
+                                                    isLight
+                                                        ? 'text-xs font-medium text-zinc-900'
+                                                        : 'text-xs font-medium text-zinc-200'
+                                                }
+                                            >
                                                 Haga clic para adjuntar o arrastre el archivo aquí
                                             </p>
-                                            <p className="text-xs text-zinc-400 mt-0.5">
+                                            <p
+                                                className={
+                                                    isLight ? 'text-xs text-zinc-600 mt-0.5' : 'text-xs text-zinc-400 mt-0.5'
+                                                }
+                                            >
                                                 Copia del documento de identidad o pasaporte
                                             </p>
                                         </div>
                                     ) : (
-                                        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-3 flex items-center justify-between gap-3">
+                                        <div
+                                            className={
+                                                isLight
+                                                    ? 'rounded-lg border border-zinc-200 bg-zinc-50 p-3 flex items-center justify-between gap-3'
+                                                    : 'rounded-lg border border-zinc-800 bg-zinc-900 p-3 flex items-center justify-between gap-3'
+                                            }
+                                        >
                                             <div className="flex items-center gap-3 min-w-0">
                                                 {fileInfo.type === 'image' ? (
-                                                    <div className="relative size-11 rounded-md overflow-hidden border border-zinc-700 shrink-0 bg-zinc-950 flex items-center justify-center">
+                                                    <div
+                                                        className={
+                                                            isLight
+                                                                ? 'relative size-11 rounded-md overflow-hidden border border-zinc-200 shrink-0 bg-white flex items-center justify-center'
+                                                                : 'relative size-11 rounded-md overflow-hidden border border-zinc-700 shrink-0 bg-zinc-950 flex items-center justify-center'
+                                                        }
+                                                    >
                                                         {fileInfo.previewUrl ? (
                                                             <img
                                                                 src={fileInfo.previewUrl}
@@ -1149,16 +1271,38 @@ export default function HuespedFormModal({
                                                         )}
                                                     </div>
                                                 ) : (
-                                                    <div className="size-11 rounded-md border border-zinc-700 bg-zinc-950 text-zinc-300 shrink-0 flex items-center justify-center">
-                                                        <DocumentTextIcon className="size-5 text-zinc-300" />
+                                                    <div
+                                                        className={
+                                                            isLight
+                                                                ? 'size-11 rounded-md border border-zinc-200 bg-white text-zinc-600 shrink-0 flex items-center justify-center'
+                                                                : 'size-11 rounded-md border border-zinc-700 bg-zinc-950 text-zinc-300 shrink-0 flex items-center justify-center'
+                                                        }
+                                                    >
+                                                        <DocumentTextIcon
+                                                            className={
+                                                                isLight ? 'size-5 text-zinc-600' : 'size-5 text-zinc-300'
+                                                            }
+                                                        />
                                                     </div>
                                                 )}
 
                                                 <div className="flex flex-col min-w-0">
-                                                    <span className="text-xs font-medium text-zinc-100 truncate">
+                                                    <span
+                                                        className={
+                                                            isLight
+                                                                ? 'text-xs font-medium text-zinc-950 truncate'
+                                                                : 'text-xs font-medium text-zinc-100 truncate'
+                                                        }
+                                                    >
                                                         {fileInfo.name}
                                                     </span>
-                                                    <span className="text-xs text-zinc-400 tabular-nums mt-0.5">
+                                                    <span
+                                                        className={
+                                                            isLight
+                                                                ? 'text-xs text-zinc-600 tabular-nums mt-0.5'
+                                                                : 'text-xs text-zinc-400 tabular-nums mt-0.5'
+                                                        }
+                                                    >
                                                         {fileInfo.type.toUpperCase()} · {fileInfo.size}
                                                     </span>
                                                 </div>
@@ -1170,7 +1314,11 @@ export default function HuespedFormModal({
                                                         type="button"
                                                         size="sm"
                                                         onPress={() => setShowFullImageModal(true)}
-                                                        className="h-8 rounded-md border border-zinc-700 bg-zinc-800 px-2.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
+                                                        className={
+                                                            isLight
+                                                                ? 'h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 hover:bg-zinc-100'
+                                                                : 'h-8 rounded-md border border-zinc-700 bg-zinc-800 px-2.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700'
+                                                        }
                                                     >
                                                         <EyeIcon className="size-3.5" />
                                                         <span>Ver</span>
@@ -1181,7 +1329,11 @@ export default function HuespedFormModal({
                                                         type="button"
                                                         size="sm"
                                                         onPress={() => window.open(fileInfo.previewUrl!, '_blank')}
-                                                        className="h-8 rounded-md border border-zinc-700 bg-zinc-800 px-2.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
+                                                        className={
+                                                            isLight
+                                                                ? 'h-8 rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 hover:bg-zinc-100'
+                                                                : 'h-8 rounded-md border border-zinc-700 bg-zinc-800 px-2.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700'
+                                                        }
                                                     >
                                                         <EyeIcon className="size-3.5" />
                                                         <span>Abrir</span>
@@ -1193,7 +1345,11 @@ export default function HuespedFormModal({
                                                     size="sm"
                                                     aria-label="Eliminar archivo adjunto"
                                                     onPress={removeAttachedFile}
-                                                    className="h-8 w-8 rounded-md border border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-rose-400"
+                                                    className={
+                                                        isLight
+                                                            ? 'h-8 w-8 rounded-md border border-zinc-300 bg-white text-zinc-600 hover:bg-rose-50 hover:text-rose-700'
+                                                            : 'h-8 w-8 rounded-md border border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-rose-400'
+                                                    }
                                                 >
                                                     <XMarkIcon className="size-4" />
                                                 </Button>
@@ -1208,7 +1364,11 @@ export default function HuespedFormModal({
                             <Button
                                 type="button"
                                 onPress={handleResetAndClose}
-                                className="h-9 rounded-lg border border-zinc-700 bg-zinc-900 px-4 text-sm font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white"
+                                className={
+                                    isLight
+                                        ? 'h-9 rounded-md border border-zinc-300 bg-white px-4 text-sm font-medium text-zinc-800 hover:bg-zinc-50 hover:border-zinc-400'
+                                        : 'h-9 rounded-lg border border-zinc-700 bg-zinc-900 px-4 text-sm font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white'
+                                }
                             >
                                 Cancelar
                             </Button>
@@ -1218,7 +1378,11 @@ export default function HuespedFormModal({
                                 onPress={() => {
                                     handleSubmit(onSubmit)();
                                 }}
-                                className="h-9 rounded-lg bg-zinc-100 px-4 text-sm font-semibold text-zinc-900 hover:bg-white"
+                                className={
+                                    isLight
+                                        ? 'h-9 rounded-md bg-zinc-900 px-4 text-sm font-medium text-white hover:bg-zinc-800'
+                                        : 'h-9 rounded-lg bg-zinc-100 px-4 text-sm font-semibold text-zinc-900 hover:bg-white'
+                                }
                             >
                                 Guardar huésped
                             </Button>
@@ -1226,25 +1390,33 @@ export default function HuespedFormModal({
 
                         {showFullImageModal && fileInfo?.previewUrl && (
                             <div
-                                className="fixed inset-0 z-60 bg-black/85 flex items-center justify-center p-4"
+                                className="fixed inset-0 z-60 bg-black/80 flex items-center justify-center p-4"
                                 onClick={() => setShowFullImageModal(false)}
                             >
                                 <div
-                                    className="relative max-w-2xl max-h-[85vh] bg-zinc-950 p-2 rounded-xl border border-zinc-800 shadow-2xl"
+                                    className={
+                                        isLight
+                                            ? 'relative max-w-2xl max-h-[85vh] bg-white p-2 rounded-lg border border-zinc-200'
+                                            : 'relative max-w-2xl max-h-[85vh] bg-zinc-950 p-2 rounded-xl border border-zinc-800'
+                                    }
                                     onClick={(e) => e.stopPropagation()}
                                 >
                                     <button
                                         type="button"
                                         aria-label="Cerrar vista previa"
                                         onClick={() => setShowFullImageModal(false)}
-                                        className="absolute -top-3 -right-3 size-8 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-100 flex items-center justify-center hover:bg-zinc-800 cursor-pointer"
+                                        className={
+                                            isLight
+                                                ? 'absolute -top-3 -right-3 size-8 rounded-full bg-white border border-zinc-300 text-zinc-800 flex items-center justify-center hover:bg-zinc-100 cursor-pointer'
+                                                : 'absolute -top-3 -right-3 size-8 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-100 flex items-center justify-center hover:bg-zinc-800 cursor-pointer'
+                                        }
                                     >
                                         <XMarkIcon className="size-4" />
                                     </button>
                                     <img
                                         src={fileInfo.previewUrl}
                                         alt="Documento ampliado"
-                                        className="max-h-[80vh] w-auto object-contain rounded-lg"
+                                        className="max-h-[80vh] w-auto object-contain rounded-md"
                                     />
                                 </div>
                             </div>

@@ -43,13 +43,15 @@ export default async function Newlodging({ searchParams }: { searchParams: Promi
     return (
         <div>
             <Dashboard>
-                <FormAlojamiento
-                    paises={paises}
-                    roomData={roomData}
-                    tiposPago={tiposPago}
-                    reservas={reservas}
-                    tiposDocumento={tiposDocumento}
-                    tiposComprobantesPagos={tiposComprobantesPagos} />
+                <div className="py-10">
+                    <FormAlojamiento
+                        paises={paises}
+                        roomData={roomData}
+                        tiposPago={tiposPago}
+                        reservas={reservas}
+                        tiposDocumento={tiposDocumento}
+                        tiposComprobantesPagos={tiposComprobantesPagos} />
+                </div>
             </Dashboard>
         </div>
     );

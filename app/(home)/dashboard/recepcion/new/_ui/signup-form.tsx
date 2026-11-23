@@ -88,21 +88,18 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
       const { children, ...otherProps } = radioProps;
       return (
         <Radio
-          size="sm"
           {...otherProps}
           classNames={{
             base: cn(
-              "group m-0 max-w-none w-full h-8 px-2.5 flex items-center justify-center rounded-md border border-transparent bg-transparent",
-              "cursor-pointer transition-colors duration-150 select-none hover:bg-zinc-800/80",
-              "data-[selected=true]:border-zinc-700 data-[selected=true]:bg-zinc-100"
+              'group flex-none m-0 h-8 px-3 items-center justify-center rounded-md border border-transparent bg-transparent transition-colors select-none cursor-pointer',
+              'hover:bg-white hover:text-zinc-950',
+              'data-[selected=true]:bg-zinc-900 data-[selected=true]:border-zinc-900',
+              'data-[disabled=true]:opacity-45 data-[disabled=true]:cursor-not-allowed data-[disabled=true]:hover:bg-transparent'
             ),
-            wrapper: "hidden",
-            control: "hidden",
-            labelWrapper: "!m-0 !ms-0 items-center justify-center",
-            label: cn(
-              "!text-xs font-medium leading-none tracking-tight whitespace-nowrap select-none transition-colors",
-              "!text-zinc-400 group-hover:!text-zinc-100 group-data-[selected=true]:!text-zinc-950 group-data-[selected=true]:font-semibold"
-            ),
+            label:
+              'text-xs font-medium text-zinc-700 group-data-[selected=true]:text-white select-none whitespace-nowrap',
+            labelWrapper: 'm-0 ms-0 px-0.5',
+            wrapper: 'hidden',
           }}
         >
           {children}
@@ -160,7 +157,7 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
             rules={{ required: true }}
             render={({ field: { value, onChange } }) => (
               <DateRangePicker
-                className="dark w-full"
+                className="w-full"
                 value={value}
                 labelPlacement="outside-top"
                 pageBehavior="single"
@@ -188,39 +185,51 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                   }
                 }}
                 classNames={{
-                  base: "w-full min-w-0",
-                  label: "hidden",
+                  base: 'w-full min-w-0',
+                  label: 'hidden',
                   inputWrapper:
-                    "!bg-zinc-900 border border-zinc-700 text-zinc-100 hover:!bg-zinc-900 hover:border-zinc-600 focus-within:!border-zinc-300 rounded-lg min-h-10 h-10 min-w-0 overflow-hidden shadow-none",
-                  innerWrapper: "text-zinc-100 min-w-0",
+                    '!bg-white border border-zinc-300 hover:!bg-white hover:border-zinc-400 focus-within:!border-zinc-900 focus-within:!ring-1 focus-within:!ring-zinc-900 rounded-md min-h-10 h-10 transition-colors',
+                  innerWrapper: 'text-zinc-950 min-w-0',
                   segment:
-                    "!text-zinc-400 font-medium data-[editable=true]:!text-zinc-100 data-[editable=true]:data-[placeholder=true]:!text-zinc-400 data-[invalid=true]:!text-rose-400 data-[invalid=true]:data-[editable=true]:!text-rose-400 focus:!bg-zinc-100 data-[editable=true]:focus:!bg-zinc-100 focus:!text-zinc-950 data-[editable=true]:focus:!text-zinc-950 rounded-sm",
-                  separator: "!text-zinc-400 px-1",
-                  selectorButton: "text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800",
+                    '!text-zinc-950 font-medium tabular-nums data-[editable=true]:!text-zinc-950 data-[placeholder=true]:!text-zinc-500 data-[invalid=true]:!text-rose-700 focus:!bg-zinc-900 focus:!text-white rounded-sm',
+                  separator: '!text-zinc-700 font-medium px-1',
+                  selectorButton: 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100',
                   popoverContent:
-                    "dark bg-zinc-950 text-zinc-100 border border-zinc-800 rounded-xl shadow-none p-0 overflow-hidden",
-                  bottomContent: "gap-0 bg-zinc-950",
-                  timeInputWrapper: "border-t border-zinc-800/80 px-4 py-3 gap-3 bg-zinc-950",
-                  timeInput:
-                    "p-0 w-full sm:flex-1 [&_[data-slot=input-wrapper]]:!bg-zinc-900 [&_[data-slot=input-wrapper]]:border [&_[data-slot=input-wrapper]]:border-zinc-800 [&_[data-slot=input-wrapper]]:focus-within:!border-zinc-300 [&_[data-slot=input-wrapper]]:shadow-none [&_[data-slot=segment]]:!text-zinc-400 [&_[data-slot=segment][data-editable=true]]:!text-zinc-100 [&_[data-slot=segment]:focus]:!bg-zinc-100/30 [&_[data-slot=segment]:focus]:!text-zinc-950",
-                  timeInputLabel: "text-xs font-medium text-zinc-400",
+                    'light bg-white text-zinc-950 border border-zinc-200 rounded-lg p-0 overflow-hidden',
+                  bottomContent: 'gap-0 bg-white',
+                  timeInputWrapper:
+                    'w-full border-t border-zinc-200 px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-zinc-50',
                 }}
                 calendarProps={{
-                  className: "dark bg-zinc-950 text-zinc-100 shadow-none",
-                  color: "foreground",
+                  className: 'light bg-white text-zinc-950',
+                  color: 'foreground',
                   showShadow: false,
                   classNames: {
-                    base: "isolate bg-zinc-950 text-zinc-100 shadow-none",
-                    headerWrapper: "bg-zinc-950 border-b border-zinc-800/80 py-2.5",
-                    title: "text-zinc-100 font-medium text-sm",
-                    gridWrapper: "bg-transparent",
-                    gridHeader: "bg-zinc-950 shadow-none border-b border-zinc-800/60",
-                    gridHeaderRow: "px-4 py-2 text-zinc-400",
-                    gridBody: "bg-transparent",
+                    base: 'isolate bg-white text-zinc-950',
+                    headerWrapper: 'bg-white border-b border-zinc-200 py-2.5',
+                    title: 'text-zinc-950 font-semibold text-sm',
+                    gridWrapper: 'bg-transparent',
+                    gridHeader: 'bg-white border-b border-zinc-100',
+                    gridHeaderRow: 'px-4 py-2 text-zinc-500',
+                    gridBody: 'bg-transparent',
                     cellButton:
-                      "text-zinc-200 data-[hover=true]:bg-zinc-800 data-[hover=true]:text-zinc-100 data-[selected=true]:data-[range-selection=true]:before:!bg-zinc-700/75 data-[selected=true]:data-[range-selection=true]:!text-zinc-100 data-[selected=true]:data-[selection-start=true]:!bg-zinc-100 data-[selected=true]:data-[selection-start=true]:!text-zinc-950 data-[selected=true]:data-[selection-start=true]:font-semibold data-[selected=true]:data-[selection-end=true]:!bg-zinc-100 data-[selected=true]:data-[selection-end=true]:!text-zinc-950 data-[selected=true]:data-[selection-end=true]:font-semibold data-[unavailable=true]:text-zinc-600 data-[disabled=true]:text-zinc-600",
-                    prevButton: "text-zinc-300 hover:bg-zinc-800",
-                    nextButton: "text-zinc-300 hover:bg-zinc-800",
+                      'text-zinc-800 data-[hover=true]:bg-zinc-200/70 data-[hover=true]:text-zinc-950 data-[selected=true]:data-[range-selection=true]:before:!bg-zinc-300 data-[selected=true]:data-[range-selection=true]:!text-zinc-950 data-[selected=true]:data-[range-selection=true]:font-medium data-[selected=true]:data-[selection-start=true]:data-[range-selection=true]:!bg-zinc-900 data-[selected=true]:data-[selection-start=true]:data-[range-selection=true]:!text-white data-[selected=true]:data-[selection-start=true]:data-[range-selection=true]:font-semibold data-[selected=true]:data-[selection-end=true]:data-[range-selection=true]:!bg-zinc-900 data-[selected=true]:data-[selection-end=true]:data-[range-selection=true]:!text-white data-[selected=true]:data-[selection-end=true]:data-[range-selection=true]:font-semibold data-[selected=true]:data-[selection-start=true]:!bg-zinc-900 data-[selected=true]:data-[selection-start=true]:!text-white data-[selected=true]:data-[selection-end=true]:!bg-zinc-900 data-[selected=true]:data-[selection-end=true]:!text-white data-[unavailable=true]:!text-zinc-400 data-[unavailable=true]:line-through data-[disabled=true]:!text-zinc-300',
+                    prevButton: 'text-zinc-600 hover:bg-zinc-100',
+                    nextButton: 'text-zinc-600 hover:bg-zinc-100',
+                  },
+                }}
+                timeInputProps={{
+                  labelPlacement: 'outside',
+                  classNames: {
+                    base: '!flex !flex-col justify-between gap-1.5 bg-white border border-zinc-200 p-2.5 rounded-md w-full',
+                    label: '!text-zinc-700 text-xs font-medium select-none whitespace-nowrap mb-0',
+                    inputWrapper:
+                      '!bg-white !border !border-zinc-300 hover:!border-zinc-400 focus-within:!border-zinc-900 focus-within:!ring-1 focus-within:!ring-zinc-900 rounded-md h-9 px-2.5 w-full transition-colors flex items-center justify-center !text-zinc-950',
+                    input:
+                      '!text-zinc-950 font-medium tabular-nums text-xs sm:text-sm flex items-center justify-center w-full whitespace-nowrap',
+                    innerWrapper: '!text-zinc-950 gap-1 justify-center items-center w-full',
+                    segment:
+                      '!text-zinc-950 data-[editable=true]:!text-zinc-950 data-[placeholder=true]:!text-zinc-500 font-medium tabular-nums text-xs sm:text-sm px-1 py-0.5 rounded focus:!bg-zinc-900 focus:!text-white whitespace-nowrap transition-colors',
                   },
                 }}
                 minValue={today('America/Lima')}
@@ -228,12 +237,10 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                 CalendarBottomContent={
                   <div
                     data-ui="checkin-calendar-presets"
-                    className="w-full border-t border-zinc-800 bg-zinc-950 px-4 py-3"
+                    className="w-full border-t border-zinc-200 bg-white px-4 py-3"
                   >
                     <RadioGroup
                       aria-label="Duración rápida de estadía"
-                      label="Duración rápida"
-                      size="sm"
                       value={selectedPreset}
                       onValueChange={(val) => {
                         setSelectedPreset(val);
@@ -241,18 +248,17 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                       }}
                       orientation="horizontal"
                       classNames={{
-                        base: "w-full gap-2",
-                        label: "text-xs font-medium text-zinc-400 text-left",
+                        base: 'w-full',
                         wrapper:
-                          "grid grid-cols-3 sm:grid-cols-6 gap-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 p-1",
+                          'flex-nowrap overflow-x-auto gap-1 rounded-md border border-zinc-200 bg-zinc-100 p-1',
                       }}
                     >
-                      <CustomRadio value="">Noches</CustomRadio>
-                      <CustomRadio value="1">1 Noche</CustomRadio>
-                      <CustomRadio value="2">2 Noches</CustomRadio>
-                      <CustomRadio value="3">3 Noches</CustomRadio>
-                      <CustomRadio value="7">7 Noches</CustomRadio>
-                      <CustomRadio value="14">14 Noches</CustomRadio>
+                      <CustomRadio value="exact_dates" isDisabled>Noches</CustomRadio>
+                      <CustomRadio value="1">1 noche</CustomRadio>
+                      <CustomRadio value="2">2 noches</CustomRadio>
+                      <CustomRadio value="3">3 noches</CustomRadio>
+                      <CustomRadio value="7">7 noches</CustomRadio>
+                      <CustomRadio value="14">14 noches</CustomRadio>
                     </RadioGroup>
                   </div>
                 }

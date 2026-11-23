@@ -769,29 +769,29 @@ const FormReservation: FC<FormReservationProps> = ({
                                                             '!bg-white border border-zinc-300 hover:!bg-white hover:border-zinc-400 focus-within:!border-zinc-900 focus-within:!ring-1 focus-within:!ring-zinc-900 rounded-md min-h-10 h-10 transition-colors',
                                                         innerWrapper: 'text-zinc-950 min-w-0',
                                                         segment:
-                                                            '!text-zinc-900 font-medium tabular-nums data-[editable=true]:!text-zinc-950 data-[placeholder=true]:!text-zinc-500 data-[invalid=true]:!text-rose-700 focus:!bg-zinc-900 focus:!text-white rounded-sm',
-                                                        separator: '!text-zinc-500 px-1',
+                                                            '!text-zinc-950 font-medium tabular-nums data-[editable=true]:!text-zinc-950 data-[placeholder=true]:!text-zinc-500 data-[invalid=true]:!text-rose-700 focus:!bg-zinc-900 focus:!text-white rounded-sm',
+                                                        separator: '!text-zinc-700 font-medium px-1',
                                                         selectorButton: 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100',
                                                         popoverContent:
-                                                            'bg-white text-zinc-950 border border-zinc-200 rounded-lg p-0 overflow-hidden',
+                                                            'light bg-white text-zinc-950 border border-zinc-200 rounded-lg p-0 overflow-hidden',
                                                         bottomContent: 'gap-0 bg-white',
                                                         timeInputWrapper:
                                                             'w-full border-t border-zinc-200 px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-zinc-50',
                                                     }}
                                                     calendarProps={{
-                                                        className: 'bg-white text-zinc-950',
+                                                        className: 'light bg-white text-zinc-950',
                                                         color: 'foreground',
                                                         showShadow: false,
                                                         classNames: {
-                                                            base: 'bg-white text-zinc-950',
+                                                            base: 'isolate bg-white text-zinc-950',
                                                             headerWrapper: 'bg-white border-b border-zinc-200 py-2.5',
                                                             title: 'text-zinc-950 font-semibold text-sm',
-                                                            gridWrapper: 'bg-white',
+                                                            gridWrapper: 'bg-transparent',
                                                             gridHeader: 'bg-white border-b border-zinc-100',
                                                             gridHeaderRow: 'px-4 py-2 text-zinc-500',
-                                                            gridBody: 'bg-white',
+                                                            gridBody: 'bg-transparent',
                                                             cellButton:
-                                                                'text-zinc-800 data-[hover=true]:bg-zinc-100 data-[hover=true]:text-zinc-950 data-[selected=true]:data-[range-selection=true]:before:!bg-zinc-200 data-[selected=true]:data-[range-selection=true]:!text-zinc-950 data-[selected=true]:data-[selection-start=true]:!bg-zinc-900 data-[selected=true]:data-[selection-start=true]:!text-white data-[selected=true]:data-[selection-start=true]:font-semibold data-[selected=true]:data-[selection-end=true]:!bg-zinc-900 data-[selected=true]:data-[selection-end=true]:!text-white data-[selected=true]:data-[selection-end=true]:font-semibold data-[unavailable=true]:text-zinc-300 data-[unavailable=true]:line-through data-[disabled=true]:text-zinc-300',
+                                                                'text-zinc-800 data-[hover=true]:bg-zinc-200/70 data-[hover=true]:text-zinc-950 data-[selected=true]:data-[range-selection=true]:before:!bg-zinc-300 data-[selected=true]:data-[range-selection=true]:!text-zinc-950 data-[selected=true]:data-[range-selection=true]:font-medium data-[selected=true]:data-[selection-start=true]:data-[range-selection=true]:!bg-zinc-900 data-[selected=true]:data-[selection-start=true]:data-[range-selection=true]:!text-white data-[selected=true]:data-[selection-start=true]:data-[range-selection=true]:font-semibold data-[selected=true]:data-[selection-end=true]:data-[range-selection=true]:!bg-zinc-900 data-[selected=true]:data-[selection-end=true]:data-[range-selection=true]:!text-white data-[selected=true]:data-[selection-end=true]:data-[range-selection=true]:font-semibold data-[selected=true]:data-[selection-start=true]:!bg-zinc-900 data-[selected=true]:data-[selection-start=true]:!text-white data-[selected=true]:data-[selection-end=true]:!bg-zinc-900 data-[selected=true]:data-[selection-end=true]:!text-white data-[unavailable=true]:!text-zinc-400 data-[unavailable=true]:line-through data-[disabled=true]:!text-zinc-300',
                                                             prevButton: 'text-zinc-600 hover:bg-zinc-100',
                                                             nextButton: 'text-zinc-600 hover:bg-zinc-100',
                                                         },
@@ -826,13 +826,13 @@ const FormReservation: FC<FormReservationProps> = ({
                                                                 orientation="horizontal"
                                                             >
                                                                 <CustomRadio value="exact_dates" isDisabled>
-                                                                    Personalizada
+                                                                    Noches
                                                                 </CustomRadio>
-                                                                <CustomRadio value="1">1 día</CustomRadio>
-                                                                <CustomRadio value="2">2 días</CustomRadio>
-                                                                <CustomRadio value="3">3 días</CustomRadio>
-                                                                <CustomRadio value="7">7 días</CustomRadio>
-                                                                <CustomRadio value="14">14 días</CustomRadio>
+                                                                <CustomRadio value="1">1 noche</CustomRadio>
+                                                                <CustomRadio value="2">2 noches</CustomRadio>
+                                                                <CustomRadio value="3">3 noches</CustomRadio>
+                                                                <CustomRadio value="7">7 noches</CustomRadio>
+                                                                <CustomRadio value="14">14 noches</CustomRadio>
                                                             </RadioGroup>
                                                         </div>
                                                     }

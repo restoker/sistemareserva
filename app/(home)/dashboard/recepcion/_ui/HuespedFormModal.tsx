@@ -137,6 +137,7 @@ export default function HuespedFormModal({
             email: '',
             direccion: '',
             pais: '',
+            paisResidencia: '',
             ciudad: '',
             procedencia: '',
             motivoViaje: 'turismo',
@@ -414,6 +415,19 @@ export default function HuespedFormModal({
                             p.nombre.toLowerCase() === data.pais.toLowerCase()
                     );
                     setValue('pais', matchedPais ? matchedPais.id : data.pais, { shouldValidate: true });
+                }
+
+                if (data.paisResidencia) {
+                    const matchedPaisResidencia = paises.find(
+                        (p) =>
+                            p.id.toLowerCase() === data.paisResidencia.toLowerCase() ||
+                            p.nombre.toLowerCase() === data.paisResidencia.toLowerCase()
+                    );
+                    setValue(
+                        'paisResidencia',
+                        matchedPaisResidencia ? matchedPaisResidencia.id : data.paisResidencia,
+                        { shouldValidate: true }
+                    );
                 }
 
                 if (data.ciudad) {
@@ -934,15 +948,67 @@ export default function HuespedFormModal({
 
                                     <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                                         <div className="md:col-span-6 flex flex-col gap-1.5">
-                                            <label className={labelClass}>País</label>
+                                            <label className={labelClass}>País del pasaporte</label>
                                             <Controller
                                                 control={control}
                                                 name="pais"
                                                 render={({ field: { value, onChange } }) => (
                                                     <Autocomplete
-                                                        aria-label="País"
+                                                        aria-label="País del pasaporte"
                                                         size="sm"
-                                                        placeholder="Seleccione país"
+                                                        placeholder="Seleccione país del pasaporte"
+                                                        onSelectionChange={(val) =>
+                                                            onChange(val ? String(val) : '')
+                                                        }
+                                                        defaultItems={paises}
+                                                        selectedKey={value || undefined}
+                                                        inputProps={{
+                                                            classNames: {
+                                                                inputWrapper: isLight
+                                                                    ? 'h-10 min-h-10 rounded-md border border-zinc-300 bg-white data-[hover=true]:bg-white group-data-[focus=true]:bg-white group-data-[focus=true]:border-zinc-900 shadow-none px-3'
+                                                                    : 'h-10 min-h-10 rounded-lg border border-zinc-700 bg-zinc-900 data-[hover=true]:bg-zinc-900 group-data-[focus=true]:bg-zinc-900 group-data-[focus=true]:border-zinc-400 shadow-none px-3',
+                                                                input: isLight
+                                                                    ? 'text-sm text-zinc-950 placeholder:text-zinc-500'
+                                                                    : 'text-sm text-zinc-100 placeholder:text-zinc-400',
+                                                            },
+                                                        }}
+                                                        popoverProps={{
+                                                            classNames: {
+                                                                content: isLight
+                                                                    ? 'bg-white border border-zinc-200 text-zinc-950'
+                                                                    : 'bg-zinc-950 border border-zinc-800 text-zinc-100',
+                                                            },
+                                                        }}
+                                                    >
+                                                        {(item) => (
+                                                            <AutocompleteItem
+                                                                key={item.id}
+                                                                startContent={
+                                                                    <Avatar
+                                                                        alt={item.nombre}
+                                                                        className="w-5 h-5 shrink-0"
+                                                                        src={`https://flagcdn.com/${item.id.toLowerCase()}.svg`}
+                                                                    />
+                                                                }
+                                                            >
+                                                                {item.nombre}
+                                                            </AutocompleteItem>
+                                                        )}
+                                                    </Autocomplete>
+                                                )}
+                                            />
+                                        </div>
+
+                                        <div className="md:col-span-6 flex flex-col gap-1.5">
+                                            <label className={labelClass}>País de residencia</label>
+                                            <Controller
+                                                control={control}
+                                                name="paisResidencia"
+                                                render={({ field: { value, onChange } }) => (
+                                                    <Autocomplete
+                                                        aria-label="País de residencia"
+                                                        size="sm"
+                                                        placeholder="Seleccione país de residencia"
                                                         onSelectionChange={(val) =>
                                                             onChange(val ? String(val) : '')
                                                         }
@@ -1035,7 +1101,7 @@ export default function HuespedFormModal({
                                             )}
                                         </div>
 
-                                        <div className="md:col-span-6 flex flex-col gap-1.5">
+                                        <div className="md:col-span-4 flex flex-col gap-1.5">
                                             <label htmlFor="ciudadModal" className={labelClass}>
                                                 Ciudad
                                             </label>
@@ -1055,7 +1121,7 @@ export default function HuespedFormModal({
                                             />
                                         </div>
 
-                                        <div className="md:col-span-12 flex flex-col gap-1.5">
+                                        <div className="md:col-span-8 flex flex-col gap-1.5">
                                             <label htmlFor="direccionModal" className={labelClass}>
                                                 Dirección
                                             </label>
@@ -1211,15 +1277,14 @@ export default function HuespedFormModal({
                                             onDragOver={handleDragOver}
                                             onDragLeave={handleDragLeave}
                                             onDrop={handleDrop}
-                                            className={`flex flex-col items-center justify-center w-full min-h-[104px] rounded-lg border border-dashed transition-colors cursor-pointer px-4 py-5 text-center select-none ${
-                                                isLight
+                                            className={`flex flex-col items-center justify-center w-full min-h-[104px] rounded-lg border border-dashed transition-colors cursor-pointer px-4 py-5 text-center select-none ${isLight
                                                     ? isDragging
                                                         ? 'border-zinc-900 bg-zinc-100'
                                                         : 'border-zinc-300 bg-zinc-50/70 hover:border-zinc-400 hover:bg-zinc-50'
                                                     : isDragging
-                                                      ? 'border-zinc-300 bg-zinc-800/70'
-                                                      : 'border-zinc-700 bg-zinc-900/50 hover:border-zinc-500 hover:bg-zinc-900'
-                                            }`}
+                                                        ? 'border-zinc-300 bg-zinc-800/70'
+                                                        : 'border-zinc-700 bg-zinc-900/50 hover:border-zinc-500 hover:bg-zinc-900'
+                                                }`}
                                         >
                                             <PaperClipIcon
                                                 className={

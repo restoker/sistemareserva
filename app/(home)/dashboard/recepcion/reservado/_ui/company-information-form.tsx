@@ -99,12 +99,12 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
     );
 
     // Dynamic QR generation function for all passengers
-    const generateDynamicQrs = async (newToken: string, totalPersonas: number) => {
+    const generateDynamicQrs = async (newToken: string, totalPersonas: number, currentRoomId: string) => {
       const list: QrPassengerItem[] = [];
       const baseUrl = process.env.NEXT_PUBLIC_URL;
 
       for (let i = 1; i <= totalPersonas; i++) {
-        const targetUrl = `${baseUrl}/registro/huesped?token=${encodeURIComponent(newToken)}&person=${i}`;
+        const targetUrl = `${baseUrl}/registro/huesped?token=${encodeURIComponent(newToken)}&person=${i}&roomId=${encodeURIComponent(currentRoomId)}`;
         const qrDataUrl = await QRCode.toDataURL(targetUrl, {
           width: 320,
           margin: 2,
@@ -157,7 +157,7 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
           return;
         }
 
-        await generateDynamicQrs(res.newToken, totalPasajeros);
+        await generateDynamicQrs(res.newToken, totalPasajeros, currentRoomId);
 
         addToast({
           title: "Códigos QR Generados",
@@ -261,6 +261,9 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
           onOpenChange={onOpenChange}
           tiposDocumento={tiposDocumento}
           paises={paises}
+          roomId={roomId || (watch("habitacionId") as string)}
+          persons={numHuespedesEsperados}
+          token={activeToken || undefined}
         />
 
         <div className="flex flex-col gap-6 text-left max-w-4xl mx-auto w-full">

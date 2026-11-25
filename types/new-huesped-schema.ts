@@ -20,4 +20,5 @@ export const newHuespedSchema = z.object({
     fechaIngresoPais: z.string().optional(),
     saldo: z.number().default(0).optional(),
     documentoAdjunto: z.any().optional(),
+    paisResidencia: z.string().optional(),
 });

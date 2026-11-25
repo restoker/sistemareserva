@@ -81,7 +81,7 @@ export const crearExtraAction = actionClient
                     correlative: tipoComprobanteExiste.correlative,
                 }).where(eq(tipoComprobantePago.id, tipoComprobanteExiste.id));
 
-                const newNumero = String(tipoComprobanteExiste.correlative).padStart(9, '0');
+                const newNumero = String(tipoComprobanteExiste.correlative).padStart(8, '0');
 
                 const nuevoComprobante = await tx.insert(comprobantePago).values({
                     numero: newNumero,

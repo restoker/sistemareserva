@@ -232,6 +232,13 @@
       "when": 1795134648713,
       "tag": "0032_clammy_squadron_sinister",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795483440994,
+      "tag": "0033_optimal_squirrel_girl",
+      "breakpoints": true
     }
   ]
 }

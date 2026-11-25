@@ -1,7 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
-import { Accordion, AccordionItem, addToast, Spinner, Tooltip, useDisclosure, cn } from "@heroui/react";
+import {
+  Accordion,
+  AccordionItem,
+  addToast,
+  Modal,
+  ModalBody,
+  ModalContent,
+  Spinner,
+  Tooltip,
+  useDisclosure,
+  cn,
+} from "@heroui/react";
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 import { Pais, TipoDocumento } from "@/interfaces";
 import {
@@ -71,12 +82,12 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
     const isGuestCountComplete = fields.length >= numHuespedesEsperados && fields.length > 0;
     const remainingGuests = Math.max(0, numHuespedesEsperados - fields.length);
 
-    const generateDynamicQrs = async (newToken: string, totalPersonas: number) => {
+    const generateDynamicQrs = async (newToken: string, totalPersonas: number, currentRoomId: string) => {
       const list: QrPassengerItem[] = [];
       const baseUrl = process.env.NEXT_PUBLIC_URL;
 
       for (let i = 1; i <= totalPersonas; i++) {
-        const targetUrl = `${baseUrl}/registro/huesped?token=${encodeURIComponent(newToken)}&person=${i}`;
+        const targetUrl = `${baseUrl}/registro/huesped?token=${encodeURIComponent(newToken)}&person=${i}&roomId=${encodeURIComponent(currentRoomId)}`;
         const qrDataUrl = await QRCode.toDataURL(targetUrl, {
           width: 320,
           margin: 2,
@@ -102,6 +113,8 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
     };
 
     const handleHospedarMedianteQr = async () => {
+      if (isGeneratingQr) return;
+
       const currentRoomId = roomId || (watch("habitacionId") as string);
       if (!currentRoomId) {
         addToast({
@@ -128,7 +141,7 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
           return;
         }
 
-        await generateDynamicQrs(res.newToken, totalPasajeros);
+        await generateDynamicQrs(res.newToken, totalPasajeros, currentRoomId);
 
         addToast({
           title: "Códigos QR generados",
@@ -225,6 +238,48 @@ const CompanyInformationForm = React.forwardRef<HTMLDivElement, CompanyInformati
 
     return (
       <>
+        <Modal
+          isOpen={isGeneratingQr}
+          isDismissable={false}
+          isKeyboardDismissDisabled
+          hideCloseButton
+          placement="center"
+          backdrop="opaque"
+          size="sm"
+          aria-label="Generando token de acceso"
+          classNames={{
+            backdrop: "bg-zinc-950/35",
+            base: "rounded-lg border border-zinc-200 bg-white text-zinc-950 shadow-lg", // taste-skill-ignore
+            body: "p-6",
+          }}
+        >
+          <ModalContent>
+            {() => (
+              <ModalBody>
+                <div
+                  role="status"
+                  aria-live="polite"
+                  aria-busy="true"
+                  className="flex items-center gap-4 select-none cursor-wait"
+                >
+                  <div
+                    aria-hidden="true"
+                    className="size-8 shrink-0 rounded-full border-2 border-zinc-200 border-t-zinc-900 animate-spin"
+                  />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-zinc-950">
+                      Generando token de acceso
+                    </p>
+                    <p className="mt-0.5 text-xs text-zinc-600 leading-relaxed">
+                      Preparando los códigos QR para el registro de pasajeros. Espere un momento.
+                    </p>
+                  </div>
+                </div>
+              </ModalBody>
+            )}
+          </ModalContent>
+        </Modal>
+
         <FormInfoNewHuesped
           append={append}
           isOpen={isOpen}

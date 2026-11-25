@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useMemo } from 'react';
 import {
     addToast,
     Autocomplete,
@@ -29,6 +29,7 @@ import { Language, translations } from './translations';
 export interface FormHuespedProps {
     token: string;
     person: number;
+    roomId: string;
     tiposDocumento: TipoDocumento[];
     paises: Pais[];
     roomNumber?: string | number;
@@ -54,21 +55,26 @@ interface HuespedFormValues {
     medioTransporte: string;
     documentoAdjunto?: string;
     firma: string;
+    paisResidencia?: string;
 }
 
 const CONTROL_BASE_CLASS =
-    'h-10 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 text-sm text-zinc-100 placeholder:text-zinc-400 outline-none focus:border-zinc-400 transition-colors';
+    'h-10 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-500 outline-none focus:border-zinc-900 transition-colors';
 
 const SELECT_BASE_CLASS =
-    'col-start-1 row-start-1 h-10 w-full appearance-none rounded-lg border border-zinc-700 bg-zinc-900 pl-3 pr-8 text-sm text-zinc-100 outline-none focus:border-zinc-400 transition-colors';
+    'col-start-1 row-start-1 h-10 w-full appearance-none rounded-md border border-zinc-300 bg-white pl-3 pr-8 text-sm text-zinc-950 outline-none focus:border-zinc-900 transition-colors';
 
-const LABEL_CLASS = 'text-xs font-medium text-zinc-300';
+const LABEL_CLASS = 'text-xs font-medium text-zinc-800';
 
-const SIGNATURE_INK_COLOR = '#f4f4f5';
+const SIGNATURE_INK_COLOR = '#09090b';
+
+const MODAL_DIALOG_CLASS =
+    'relative w-full max-w-2xl rounded-lg border border-zinc-200 bg-white p-5 sm:p-6 shadow-xl flex flex-col gap-4 overflow-hidden'; // taste-skill-ignore
 
 const FormHuesped: React.FC<FormHuespedProps> = ({
     token,
     person,
+    roomId,
     tiposDocumento = [],
     paises = [],
     roomNumber,
@@ -151,24 +157,62 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
             medioTransporte: '',
             documentoAdjunto: undefined,
             firma: '',
+            paisResidencia: '',
         },
     });
 
-    // Auto-select DNI or first document type, and Perú by default
-    useEffect(() => {
-        if (tiposDocumento.length > 0) {
-            const dni = tiposDocumento.find((doc) => doc.nombre.toUpperCase() === 'DNI');
-            setValue('tipoDocumentoId', dni ? dni.id : tiposDocumento[0].id);
-        }
-        if (paises.length > 0) {
-            const peru = paises.find(
-                (p) => p.nombre.toLowerCase().includes('perú') || p.nombre.toLowerCase().includes('peru')
-            );
-            if (peru) {
-                setValue('pais', peru.id);
+    const selectedTipoDocumentoId = watch('tipoDocumentoId');
+
+    const peruPais = useMemo(
+        () =>
+            paises.find(
+                (p) =>
+                    p.id.toLowerCase() === 'pe' ||
+                    p.nombre.toLowerCase().includes('perú') ||
+                    p.nombre.toLowerCase().includes('peru')
+            ),
+        [paises]
+    );
+
+    const selectedDocName = useMemo(() => {
+        if (!selectedTipoDocumentoId) return '';
+        const found = tiposDocumento.find((doc) => doc.id === selectedTipoDocumentoId);
+        return (found?.nombre ?? '').trim().toLowerCase();
+    }, [selectedTipoDocumentoId, tiposDocumento]);
+
+    const isPasaporteSelected = /pasaporte|passport/.test(selectedDocName);
+    const isPeruLockedDoc =
+        selectedDocName === 'dni' ||
+        selectedDocName.includes('extranj') ||
+        selectedDocName.includes('extrang') ||
+        selectedDocName === 'ce';
+
+    // Bloqueados si no hay tipo de documento elegido o si no es Pasaporte (DNI / Carnet de extranjería quedan fijos en Perú)
+    const isCountryFieldsDisabled = !selectedTipoDocumentoId || !isPasaporteSelected;
+
+    const handleTipoDocumentoChange = (newDocId: string) => {
+        const found = tiposDocumento.find((doc) => doc.id === newDocId);
+        const docName = (found?.nombre ?? '').trim().toLowerCase();
+        const nextIsPeruLocked =
+            docName === 'dni' ||
+            docName.includes('extranj') ||
+            docName.includes('extrang') ||
+            docName === 'ce';
+        const nextIsPasaporte = /pasaporte|passport/.test(docName);
+
+        if (nextIsPeruLocked && peruPais) {
+            setValue('pais', peruPais.id, { shouldValidate: true });
+            setValue('paisResidencia', peruPais.id, { shouldValidate: true });
+        } else if (nextIsPasaporte) {
+            if (isPeruLockedDoc) {
+                setValue('pais', '', { shouldValidate: false });
+                setValue('paisResidencia', '', { shouldValidate: false });
             }
+        } else {
+            setValue('pais', '', { shouldValidate: false });
+            setValue('paisResidencia', '', { shouldValidate: false });
         }
-    }, [tiposDocumento, paises, setValue]);
+    };
 
     // Signature Canvas Handlers
     const handleClearSignature = () => {
@@ -296,6 +340,7 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
             const res = await registrarHuespedTemporalAction({
                 token,
                 person,
+                roomId,
                 tipoHuesped: values.tipoHuesped,
                 tipoDocumentoId: values.tipoDocumentoId,
                 numeroDocumento: values.numeroDocumento,
@@ -315,6 +360,7 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                 medioTransporte: values.medioTransporte,
                 documentoAdjunto: values.documentoAdjunto,
                 firma: values.firma,
+                paisResidencia: values.paisResidencia,
             });
 
             if (res.ok) {
@@ -358,45 +404,45 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                 aria-label={t.checkInVerified}
                 className="w-full max-w-xl mx-auto py-8 sm:py-12"
             >
-                <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-6 sm:p-8 space-y-6 text-center">
-                    <div className="size-12 rounded-lg border border-emerald-800/60 bg-emerald-950/60 text-emerald-300 flex items-center justify-center mx-auto">
+                <div className="rounded-lg border border-zinc-200 bg-white p-6 sm:p-8 space-y-6 text-center">
+                    <div className="size-12 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto">
                         <CheckBadgeIcon className="size-6" />
                     </div>
 
                     <div className="space-y-2">
-                        <span className="inline-flex items-center rounded-md border border-emerald-800/60 bg-emerald-950/60 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
+                        <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-900">
                             {t.checkInVerified}
                         </span>
 
-                        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100">
+                        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-950">
                             {t.successTitle(person)}
                         </h1>
 
-                        <p className="text-sm text-zinc-400 max-w-md mx-auto leading-relaxed">
+                        <p className="text-sm text-zinc-600 max-w-md mx-auto leading-relaxed">
                             {t.successDesc}{' '}
-                            <strong className="font-medium text-zinc-100">
+                            <strong className="font-medium text-zinc-950">
                                 {t.successRoom} {roomNumber || '—'}
                             </strong>
                             .
                         </p>
                     </div>
 
-                    <dl className="rounded-lg border border-zinc-800 bg-zinc-900 divide-y divide-zinc-800 text-left">
+                    <dl className="rounded-md border border-zinc-200 bg-zinc-50 divide-y divide-zinc-200 text-left">
                         <div className="px-4 py-3 flex items-center justify-between gap-4">
-                            <dt className="text-xs text-zinc-400">{t.titularLabel}</dt>
-                            <dd className="text-sm font-medium text-zinc-100 truncate">
+                            <dt className="text-xs text-zinc-600">{t.titularLabel}</dt>
+                            <dd className="text-sm font-medium text-zinc-950 truncate">
                                 {watch('nombreCompleto')?.trim() || t.guestFallback}
                             </dd>
                         </div>
                         <div className="px-4 py-3 flex items-center justify-between gap-4">
-                            <dt className="text-xs text-zinc-400">{t.documentLabel}</dt>
-                            <dd className="text-sm font-medium text-zinc-100 tabular-nums">
+                            <dt className="text-xs text-zinc-600">{t.documentLabel}</dt>
+                            <dd className="text-sm font-medium text-zinc-950 tabular-nums">
                                 {watch('numeroDocumento') || '—'}
                             </dd>
                         </div>
                     </dl>
 
-                    <p className="text-xs text-zinc-400 leading-relaxed">{t.successFootnote}</p>
+                    <p className="text-xs text-zinc-600 leading-relaxed">{t.successFootnote}</p>
                 </div>
             </section>
         );
@@ -405,10 +451,10 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
     return (
         <div className="w-full space-y-6 pb-12">
             {/* Top Context Bar */}
-            <header className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-zinc-800">
+            <header className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-zinc-200">
                 <div className="min-w-0 space-y-0.5">
-                    <p className="text-sm font-semibold text-zinc-100 truncate">{t.hotelName}</p>
-                    <p className="text-xs text-zinc-400 truncate tabular-nums">
+                    <p className="text-sm font-semibold text-zinc-950 truncate">{t.hotelName}</p>
+                    <p className="text-xs text-zinc-600 truncate tabular-nums">
                         {roomSummaryText} · {passengerBadgeText}
                     </p>
                 </div>
@@ -416,7 +462,7 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                 <div
                     role="group"
                     aria-label="Language"
-                    className="inline-flex items-center rounded-lg border border-zinc-800 bg-zinc-950 p-1 shrink-0"
+                    className="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-100 p-1 shrink-0"
                 >
                     {(
                         [
@@ -433,11 +479,10 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                                 onClick={() => handleSetLang(item.code)}
                                 aria-pressed={isActive}
                                 title={item.title}
-                                className={`h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                                    isActive
-                                        ? 'bg-zinc-100 text-zinc-900'
-                                        : 'text-zinc-400 hover:text-zinc-100'
-                                }`}
+                                className={`h-7 px-2.5 rounded text-xs font-medium transition-colors cursor-pointer ${isActive
+                                    ? 'bg-white text-zinc-950 border border-zinc-200'
+                                    : 'text-zinc-600 hover:text-zinc-950 border border-transparent'
+                                    }`}
                             >
                                 {item.label}
                             </button>
@@ -448,26 +493,26 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
 
             {/* Page Title */}
             <div className="space-y-1.5">
-                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-100">
+                <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
                     {t.heroTitle}
                 </h1>
-                <p className="text-sm text-zinc-400 max-w-2xl leading-relaxed">{t.heroSubtitle}</p>
+                <p className="text-sm text-zinc-600 max-w-2xl leading-relaxed">{t.heroSubtitle}</p>
             </div>
 
             <form id="formHuespedClient" onSubmit={handleSubmit(onSubmit)} className="space-y-5">
                 {/* Panel 1: Personal Information & ID */}
-                <section className="rounded-xl border border-zinc-800 bg-zinc-950 p-5 sm:p-6 space-y-4">
-                    <div className="flex items-center justify-between gap-2 pb-3 border-b border-zinc-800">
-                        <h2 className="text-base font-semibold text-zinc-100">
+                <section className="rounded-lg border border-zinc-200 bg-white p-5 sm:p-6 space-y-4">
+                    <div className="flex items-center justify-between gap-2 pb-3 border-b border-zinc-200">
+                        <h2 className="text-base font-semibold text-zinc-950">
                             {t.personalInfoTitle}
                         </h2>
-                        <span className="text-xs text-zinc-400">{t.requiredBadge}</span>
+                        <span className="text-xs text-zinc-600">{t.requiredBadge}</span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
                         <div className="sm:col-span-6 flex flex-col gap-1.5">
                             <label htmlFor="tipoDocumentoId" className={LABEL_CLASS}>
-                                {t.docType} <span className="text-rose-400">*</span>
+                                {t.docType} <span className="text-rose-700">*</span>
                             </label>
                             <Controller
                                 control={control}
@@ -479,16 +524,20 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                                             id="tipoDocumentoId"
                                             className={SELECT_BASE_CLASS}
                                             value={value}
-                                            onChange={onChange}
+                                            onChange={(e) => {
+                                                const newDocId = e.target.value;
+                                                onChange(newDocId);
+                                                handleTipoDocumentoChange(newDocId);
+                                            }}
                                         >
-                                            <option value="" disabled className="bg-zinc-950 text-zinc-400">
+                                            <option value="" disabled className="bg-white text-zinc-500">
                                                 {t.docTypeSelect}
                                             </option>
                                             {tiposDocumento.map((tipo) => (
                                                 <option
                                                     key={tipo.id}
                                                     value={tipo.id}
-                                                    className="bg-zinc-950 text-zinc-100"
+                                                    className="bg-white text-zinc-950"
                                                 >
                                                     {tipo.nombre}
                                                 </option>
@@ -496,13 +545,13 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                                         </select>
                                         <ChevronDownIcon
                                             aria-hidden="true"
-                                            className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-zinc-400"
+                                            className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-zinc-500"
                                         />
                                     </div>
                                 )}
                             />
                             {errors.tipoDocumentoId && (
-                                <span className="text-xs text-rose-400">
+                                <span className="text-xs text-rose-700">
                                     {errors.tipoDocumentoId.message}
                                 </span>
                             )}
@@ -510,7 +559,7 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
 
                         <div className="sm:col-span-6 flex flex-col gap-1.5">
                             <label htmlFor="numeroDocumento" className={LABEL_CLASS}>
-                                {t.docNumber} <span className="text-rose-400">*</span>
+                                {t.docNumber} <span className="text-rose-700">*</span>
                             </label>
                             <Controller
                                 control={control}
@@ -528,7 +577,7 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                                 )}
                             />
                             {errors.numeroDocumento && (
-                                <span className="text-xs text-rose-400">
+                                <span className="text-xs text-rose-700">
                                     {errors.numeroDocumento.message}
                                 </span>
                             )}
@@ -536,7 +585,7 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
 
                         <div className="sm:col-span-12 flex flex-col gap-1.5">
                             <label htmlFor="nombreCompleto" className={LABEL_CLASS}>
-                                {t.fullName} <span className="text-rose-400">*</span>
+                                {t.fullName} <span className="text-rose-700">*</span>
                             </label>
                             <Controller
                                 control={control}
@@ -554,7 +603,7 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                                 )}
                             />
                             {errors.nombreCompleto && (
-                                <span className="text-xs text-rose-400">
+                                <span className="text-xs text-rose-700">
                                     {errors.nombreCompleto.message}
                                 </span>
                             )}
@@ -562,7 +611,7 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
 
                         <div className="sm:col-span-6 flex flex-col gap-1.5">
                             <label htmlFor="edad" className={LABEL_CLASS}>
-                                {t.age} <span className="text-rose-400">*</span>
+                                {t.age} <span className="text-rose-700">*</span>
                             </label>
                             <Controller
                                 control={control}
@@ -585,13 +634,13 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                                 )}
                             />
                             {errors.edad && (
-                                <span className="text-xs text-rose-400">{errors.edad.message}</span>
+                                <span className="text-xs text-rose-700">{errors.edad.message}</span>
                             )}
                         </div>
 
                         <div className="sm:col-span-6 flex flex-col gap-1.5">
                             <label htmlFor="genero" className={LABEL_CLASS}>
-                                {t.gender} <span className="text-rose-400">*</span>
+                                {t.gender} <span className="text-rose-700">*</span>
                             </label>
                             <Controller
                                 control={control}
@@ -604,19 +653,19 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                                             value={value || 'M'}
                                             onChange={onChange}
                                         >
-                                            <option value="M" className="bg-zinc-950 text-zinc-100">
+                                            <option value="M" className="bg-white text-zinc-950">
                                                 {t.genderMale}
                                             </option>
-                                            <option value="F" className="bg-zinc-950 text-zinc-100">
+                                            <option value="F" className="bg-white text-zinc-950">
                                                 {t.genderFemale}
                                             </option>
-                                            <option value="O" className="bg-zinc-950 text-zinc-100">
+                                            <option value="O" className="bg-white text-zinc-950">
                                                 {t.genderOther}
                                             </option>
                                         </select>
                                         <ChevronDownIcon
                                             aria-hidden="true"
-                                            className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-zinc-400"
+                                            className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-zinc-500"
                                         />
                                     </div>
                                 )}
@@ -625,7 +674,7 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
 
                         <div className="sm:col-span-6 flex flex-col gap-1.5">
                             <label className={LABEL_CLASS}>
-                                {t.country} <span className="text-rose-400">*</span>
+                                {t.country} <span className="text-rose-700">*</span>
                             </label>
                             <Controller
                                 control={control}
@@ -635,21 +684,36 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                                     <Autocomplete
                                         aria-label={t.country}
                                         size="sm"
+                                        isDisabled={isCountryFieldsDisabled}
+                                        isClearable={!isCountryFieldsDisabled}
                                         placeholder={t.countryPlaceholder}
-                                        onSelectionChange={(val) => onChange(val ? String(val) : '')}
+                                        onSelectionChange={(val) => {
+                                            if (isCountryFieldsDisabled) return;
+                                            onChange(val ? String(val) : '');
+                                        }}
                                         defaultItems={paises}
-                                        selectedKey={value || undefined}
+                                        selectedKey={value || null}
+                                        selectorButtonProps={{ className: 'text-zinc-500' }}
+                                        clearButtonProps={{ className: 'text-zinc-500' }}
                                         inputProps={{
                                             classNames: {
-                                                inputWrapper:
-                                                    'h-10 min-h-10 rounded-lg border border-zinc-700 bg-zinc-900 data-[hover=true]:bg-zinc-900 group-data-[focus=true]:bg-zinc-900 group-data-[focus=true]:border-zinc-400 shadow-none px-3',
-                                                input: 'text-sm text-zinc-100 placeholder:text-zinc-400',
+                                                inputWrapper: isCountryFieldsDisabled
+                                                    ? 'h-10 min-h-10 rounded-md border border-zinc-200 bg-zinc-100 shadow-none px-3 cursor-not-allowed'
+                                                    : 'h-10 min-h-10 rounded-md border border-zinc-300 bg-white data-[hover=true]:bg-white group-data-[focus=true]:bg-white group-data-[focus=true]:border-zinc-900 shadow-none px-3',
+                                                input: isCountryFieldsDisabled
+                                                    ? 'text-sm text-zinc-700 placeholder:text-zinc-500 cursor-not-allowed'
+                                                    : 'text-sm text-zinc-950 placeholder:text-zinc-500',
                                             },
                                         }}
                                         popoverProps={{
                                             classNames: {
                                                 content:
-                                                    'bg-zinc-950 border border-zinc-800 text-zinc-100',
+                                                    'bg-white border border-zinc-200 text-zinc-950',
+                                            },
+                                        }}
+                                        listboxProps={{
+                                            itemClasses: {
+                                                base: 'text-zinc-900 data-[hover=true]:bg-zinc-100 data-[selectable=true]:focus:bg-zinc-100',
                                             },
                                         }}
                                     >
@@ -671,11 +735,80 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                                 )}
                             />
                             {errors.pais && (
-                                <span className="text-xs text-rose-400">{errors.pais.message}</span>
+                                <span className="text-xs text-rose-700">{errors.pais.message}</span>
                             )}
                         </div>
 
                         <div className="sm:col-span-6 flex flex-col gap-1.5">
+                            <label className={LABEL_CLASS}>
+                                {t.residenceCountry} <span className="text-rose-700">*</span>
+                            </label>
+                            <Controller
+                                control={control}
+                                name="paisResidencia"
+                                rules={{ required: t.valResidenceCountry }}
+                                render={({ field: { value, onChange } }) => (
+                                    <Autocomplete
+                                        aria-label={t.residenceCountry}
+                                        size="sm"
+                                        isDisabled={isCountryFieldsDisabled}
+                                        isClearable={!isCountryFieldsDisabled}
+                                        placeholder={t.residenceCountryPlaceholder}
+                                        onSelectionChange={(val) => {
+                                            if (isCountryFieldsDisabled) return;
+                                            onChange(val ? String(val) : '');
+                                        }}
+                                        defaultItems={paises}
+                                        selectedKey={value || null}
+                                        selectorButtonProps={{ className: 'text-zinc-500' }}
+                                        clearButtonProps={{ className: 'text-zinc-500' }}
+                                        inputProps={{
+                                            classNames: {
+                                                inputWrapper: isCountryFieldsDisabled
+                                                    ? 'h-10 min-h-10 rounded-md border border-zinc-200 bg-zinc-100 shadow-none px-3 cursor-not-allowed'
+                                                    : 'h-10 min-h-10 rounded-md border border-zinc-300 bg-white data-[hover=true]:bg-white group-data-[focus=true]:bg-white group-data-[focus=true]:border-zinc-900 shadow-none px-3',
+                                                input: isCountryFieldsDisabled
+                                                    ? 'text-sm text-zinc-700 placeholder:text-zinc-500 cursor-not-allowed'
+                                                    : 'text-sm text-zinc-950 placeholder:text-zinc-500',
+                                            },
+                                        }}
+                                        popoverProps={{
+                                            classNames: {
+                                                content:
+                                                    'bg-white border border-zinc-200 text-zinc-950',
+                                            },
+                                        }}
+                                        listboxProps={{
+                                            itemClasses: {
+                                                base: 'text-zinc-900 data-[hover=true]:bg-zinc-100 data-[selectable=true]:focus:bg-zinc-100',
+                                            },
+                                        }}
+                                    >
+                                        {(item) => (
+                                            <AutocompleteItem
+                                                key={item.id}
+                                                startContent={
+                                                    <Avatar
+                                                        alt={item.nombre}
+                                                        className="w-4 h-4 shrink-0"
+                                                        src={`https://flagcdn.com/${item.id.toLowerCase()}.svg`}
+                                                    />
+                                                }
+                                            >
+                                                {item.nombre}
+                                            </AutocompleteItem>
+                                        )}
+                                    </Autocomplete>
+                                )}
+                            />
+                            {errors.paisResidencia && (
+                                <span className="text-xs text-rose-700">
+                                    {errors.paisResidencia.message}
+                                </span>
+                            )}
+                        </div>
+
+                        <div className="sm:col-span-6 md:col-span-4 flex flex-col gap-1.5">
                             <label htmlFor="ciudad" className={LABEL_CLASS}>
                                 {t.city}
                             </label>
@@ -695,9 +828,9 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                             />
                         </div>
 
-                        <div className="sm:col-span-6 flex flex-col gap-1.5">
+                        <div className="sm:col-span-6 md:col-span-4 flex flex-col gap-1.5">
                             <label htmlFor="telefono" className={LABEL_CLASS}>
-                                {t.phone} <span className="text-rose-400">*</span>
+                                {t.phone} <span className="text-rose-700">*</span>
                             </label>
                             <Controller
                                 control={control}
@@ -715,11 +848,11 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                                 )}
                             />
                             {errors.telefono && (
-                                <span className="text-xs text-rose-400">{errors.telefono.message}</span>
+                                <span className="text-xs text-rose-700">{errors.telefono.message}</span>
                             )}
                         </div>
 
-                        <div className="sm:col-span-6 flex flex-col gap-1.5">
+                        <div className="sm:col-span-12 md:col-span-4 flex flex-col gap-1.5">
                             <label htmlFor="email" className={LABEL_CLASS}>
                                 {t.email}
                             </label>
@@ -742,10 +875,10 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                 </section>
 
                 {/* Panel 2: Origin & Itinerary */}
-                <section className="rounded-xl border border-zinc-800 bg-zinc-950 p-5 sm:p-6 space-y-4">
-                    <div className="flex items-center justify-between gap-2 pb-3 border-b border-zinc-800">
-                        <h2 className="text-base font-semibold text-zinc-100">{t.itineraryTitle}</h2>
-                        <span className="text-xs text-zinc-400">{t.stayBadge}</span>
+                <section className="rounded-lg border border-zinc-200 bg-white p-5 sm:p-6 space-y-4">
+                    <div className="flex items-center justify-between gap-2 pb-3 border-b border-zinc-200">
+                        <h2 className="text-base font-semibold text-zinc-950">{t.itineraryTitle}</h2>
+                        <span className="text-xs text-zinc-600">{t.stayBadge}</span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
@@ -786,23 +919,23 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                                         >
                                             <option
                                                 value="turismo"
-                                                className="bg-zinc-950 text-zinc-100"
+                                                className="bg-white text-zinc-950"
                                             >
                                                 {t.motiveTourism}
                                             </option>
                                             <option
                                                 value="negocios"
-                                                className="bg-zinc-950 text-zinc-100"
+                                                className="bg-white text-zinc-950"
                                             >
                                                 {t.motiveBusiness}
                                             </option>
-                                            <option value="otro" className="bg-zinc-950 text-zinc-100">
+                                            <option value="otro" className="bg-white text-zinc-950">
                                                 {t.motiveOther}
                                             </option>
                                         </select>
                                         <ChevronDownIcon
                                             aria-hidden="true"
-                                            className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-zinc-400"
+                                            className="pointer-events-none col-start-1 row-start-1 mr-3 size-4 self-center justify-self-end text-zinc-500"
                                         />
                                     </div>
                                 )}
@@ -872,26 +1005,26 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                 </section>
 
                 {/* Panel 3: Digital Signature */}
-                <section className="rounded-xl border border-zinc-800 bg-zinc-950 p-5 sm:p-6 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-800">
-                        <h2 className="text-base font-semibold text-zinc-100">{t.signatureTitle}</h2>
+                <section className="rounded-lg border border-zinc-200 bg-white p-5 sm:p-6 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-zinc-200">
+                        <h2 className="text-base font-semibold text-zinc-950">{t.signatureTitle}</h2>
 
                         {hasSignature ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-800/60 bg-emerald-950/60 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
-                                <CheckCircleIcon className="size-3.5" />
+                            <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-900">
+                                <CheckCircleIcon className="size-3.5 text-emerald-700" />
                                 {t.signatureRegistered}
                             </span>
                         ) : (
-                            <span className="inline-flex items-center rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-0.5 text-xs font-medium text-zinc-300">
+                            <span className="inline-flex items-center rounded-md border border-zinc-200 bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-700">
                                 {t.signatureRequired}
                             </span>
                         )}
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs text-zinc-400">{t.signatureInstructions}</p>
+                        <p className="text-xs text-zinc-600">{t.signatureInstructions}</p>
                         {isPadActive && (
-                            <span className="text-xs font-medium text-zinc-200">
+                            <span className="text-xs font-medium text-zinc-900">
                                 {t.signatureActiveMode}
                             </span>
                         )}
@@ -899,17 +1032,16 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
 
                     {/* Signature Viewport */}
                     <div
-                        className={`relative w-full rounded-lg border bg-zinc-900 overflow-hidden transition-colors ${
-                            isPadActive
-                                ? 'border-zinc-300'
-                                : hasSignature
-                                    ? 'border-emerald-800/70'
-                                    : 'border-zinc-700'
-                        }`}
+                        className={`relative w-full rounded-md border overflow-hidden transition-colors ${isPadActive
+                            ? 'border-zinc-900 bg-white'
+                            : hasSignature
+                                ? 'border-emerald-300 bg-white'
+                                : 'border-zinc-300 bg-zinc-50'
+                            }`}
                     >
                         <div className="relative w-full h-44 sm:h-52 select-none overflow-hidden">
                             {/* Baseline Guide */}
-                            <div className="pointer-events-none absolute bottom-5 left-6 right-6 border-b border-dashed border-zinc-700 flex items-center justify-between text-xs text-zinc-400 select-none z-0">
+                            <div className="pointer-events-none absolute bottom-5 left-6 right-6 border-b border-dashed border-zinc-300 flex items-center justify-between text-xs text-zinc-500 select-none z-0">
                                 <span>{t.signatureLine}</span>
                             </div>
 
@@ -948,16 +1080,15 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                                     }}
                                     onEnd={handleCaptureSignature}
                                     canvasProps={{
-                                        className: `w-full h-full cursor-crosshair block relative z-10 ${
-                                            !isPadActive ? 'pointer-events-none' : 'pointer-events-auto'
-                                        }`,
+                                        className: `w-full h-full cursor-crosshair block relative z-10 ${!isPadActive ? 'pointer-events-none' : 'pointer-events-auto'
+                                            }`,
                                         style: {
                                             touchAction: isPadActive ? 'none' : 'pan-y',
                                         },
                                     }}
                                 />
                             ) : (
-                                <div className="w-full h-full flex items-center justify-center text-zinc-400 text-xs gap-2">
+                                <div className="w-full h-full flex items-center justify-center text-zinc-600 text-xs gap-2">
                                     <Spinner size="sm" color="default" />
                                     <span>{t.signatureInit}</span>
                                 </div>
@@ -965,8 +1096,8 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
 
                             {!isPadActive && !hasSignature && (
                                 <div className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center select-none gap-1.5 p-4 text-center">
-                                    <PencilSquareIcon className="size-5 text-zinc-400" />
-                                    <span className="text-xs text-zinc-400">
+                                    <PencilSquareIcon className="size-5 text-zinc-500" />
+                                    <span className="text-xs text-zinc-600">
                                         {t.signatureInactiveWatermark}
                                     </span>
                                 </div>
@@ -974,8 +1105,8 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
 
                             {!isPadActive && hasSignature && (
                                 <div className="pointer-events-none absolute bottom-2 right-3 z-20">
-                                    <span className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-950/90 px-2.5 py-1 text-xs text-zinc-300">
-                                        <LockClosedIcon className="size-3.5 text-emerald-400" />
+                                    <span className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white/95 px-2.5 py-1 text-xs text-zinc-700">
+                                        <LockClosedIcon className="size-3.5 text-emerald-700" />
                                         {t.signatureLockedBadge}
                                     </span>
                                 </div>
@@ -990,9 +1121,9 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                                 <button
                                     type="button"
                                     onClick={() => setIsPadActive(true)}
-                                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-zinc-600 bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-100 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-md border border-zinc-300 bg-white hover:bg-zinc-100 text-xs font-medium text-zinc-900 transition-colors cursor-pointer"
                                 >
-                                    <PencilSquareIcon className="size-4 text-zinc-300" />
+                                    <PencilSquareIcon className="size-4 text-zinc-600" />
                                     <span>{t.signatureActivateBtn}</span>
                                 </button>
                             ) : isPadActive ? (
@@ -1002,7 +1133,7 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                                         handleCaptureSignature();
                                         setIsPadActive(false);
                                     }}
-                                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-zinc-100 hover:bg-white text-xs font-semibold text-zinc-900 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-md bg-zinc-900 hover:bg-zinc-800 text-xs font-semibold text-white transition-colors cursor-pointer"
                                 >
                                     <LockClosedIcon className="size-4" />
                                     <span>{t.signatureLockBtn}</span>
@@ -1011,9 +1142,9 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                                 <button
                                     type="button"
                                     onClick={handleEditSignature}
-                                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-xs font-medium text-zinc-200 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-md border border-zinc-300 bg-white hover:bg-zinc-100 text-xs font-medium text-zinc-900 transition-colors cursor-pointer"
                                 >
-                                    <PencilSquareIcon className="size-4 text-zinc-300" />
+                                    <PencilSquareIcon className="size-4 text-zinc-600" />
                                     <span>{t.signatureEditBtn}</span>
                                 </button>
                             )}
@@ -1021,27 +1152,27 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                             <button
                                 type="button"
                                 onClick={handleClearSignature}
-                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-xs font-medium text-zinc-300 hover:text-zinc-100 transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-zinc-300 bg-white hover:bg-zinc-100 text-xs font-medium text-zinc-700 hover:text-zinc-950 transition-colors cursor-pointer"
                             >
-                                <ArrowPathIcon className="size-4 text-zinc-400" />
+                                <ArrowPathIcon className="size-4 text-zinc-500" />
                                 <span>{t.clearSignature}</span>
                             </button>
 
                             <button
                                 type="button"
                                 onClick={handleOpenSignatureModal}
-                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-xs font-medium text-zinc-300 hover:text-zinc-100 transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-zinc-300 bg-white hover:bg-zinc-100 text-xs font-medium text-zinc-700 hover:text-zinc-950 transition-colors cursor-pointer"
                             >
-                                <ArrowsPointingOutIcon className="size-4 text-zinc-400" />
+                                <ArrowsPointingOutIcon className="size-4 text-zinc-500" />
                                 <span>{t.signatureExpandBtn}</span>
                             </button>
                         </div>
 
-                        <span className="text-xs text-zinc-400 flex items-center gap-1.5">
+                        <span className="text-xs text-zinc-600 flex items-center gap-1.5">
                             {hasSignature ? (
                                 <>
-                                    <CheckCircleIcon className="size-4 text-emerald-400 shrink-0" />
-                                    <span className="text-zinc-200">{t.signatureCapturedTip}</span>
+                                    <CheckCircleIcon className="size-4 text-emerald-700 shrink-0" />
+                                    <span className="text-zinc-900 font-medium">{t.signatureCapturedTip}</span>
                                 </>
                             ) : (
                                 <span>{t.signatureDrawTip}</span>
@@ -1049,36 +1180,36 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                         </span>
                     </div>
 
-                    <p className="text-xs text-zinc-400 leading-relaxed pt-1">
+                    <p className="text-xs text-zinc-600 leading-relaxed pt-1">
                         {t.signatureDisclaimer}
                     </p>
                 </section>
 
                 {/* Form Submission Bar */}
-                <div className="pt-4 border-t border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="pt-4 border-t border-zinc-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-0.5 text-left">
-                        <p className="text-xs text-zinc-300">
+                        <p className="text-xs text-zinc-700">
                             {t.formForPassenger}{' '}
-                            <strong className="font-semibold text-zinc-100 tabular-nums">
+                            <strong className="font-semibold text-zinc-950 tabular-nums">
                                 {t.passenger} #{person}
                             </strong>
                         </p>
-                        <p className="text-xs text-zinc-400">{t.instantNotice}</p>
+                        <p className="text-xs text-zinc-600">{t.instantNotice}</p>
                     </div>
 
                     <Button
                         type="submit"
                         disabled={isSubmitting}
-                        className="w-full sm:w-auto h-11 px-6 rounded-lg bg-zinc-100 hover:bg-white text-zinc-900 font-semibold text-sm transition-colors cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
+                        className="w-full sm:w-auto h-11 px-6 rounded-md bg-zinc-950 hover:bg-zinc-800 text-white font-semibold text-sm transition-colors cursor-pointer flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
                     >
                         {isSubmitting ? (
                             <>
-                                <Spinner size="sm" color="default" />
+                                <Spinner size="sm" color="white" />
                                 <span>{t.savingBtn}</span>
                             </>
                         ) : (
                             <>
-                                <CheckBadgeIcon className="size-5 text-zinc-900" />
+                                <CheckBadgeIcon className="size-5 text-white" />
                                 <span>{t.submitBtn}</span>
                             </>
                         )}
@@ -1092,33 +1223,33 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                     role="dialog"
                     aria-modal="true"
                     aria-label={t.signatureModalTitle}
-                    className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80"
+                    className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-zinc-950/50"
                     onClick={(e) => {
                         if (e.target === e.currentTarget) {
                             setShowSignatureModal(false);
                         }
                     }}
                 >
-                    <div className="relative w-full max-w-2xl rounded-xl border border-zinc-800 bg-zinc-950 p-5 sm:p-6 shadow-2xl flex flex-col gap-4 overflow-hidden">
-                        <div className="flex items-start justify-between gap-4 pb-3 border-b border-zinc-800">
+                    <div className={MODAL_DIALOG_CLASS}>
+                        <div className="flex items-start justify-between gap-4 pb-3 border-b border-zinc-200">
                             <div>
-                                <h3 className="text-base sm:text-lg font-semibold text-zinc-100">
+                                <h3 className="text-base sm:text-lg font-semibold text-zinc-950">
                                     {t.signatureModalTitle}
                                 </h3>
-                                <p className="text-xs text-zinc-400 mt-0.5">{t.signatureModalDesc}</p>
+                                <p className="text-xs text-zinc-600 mt-0.5">{t.signatureModalDesc}</p>
                             </div>
                             <button
                                 type="button"
                                 aria-label={t.signatureCancelBtn}
                                 onClick={() => setShowSignatureModal(false)}
-                                className="size-8 rounded-lg border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                                className="size-8 rounded-md border border-zinc-200 bg-white hover:bg-zinc-100 text-zinc-600 hover:text-zinc-950 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                             >
                                 <XMarkIcon className="size-4" />
                             </button>
                         </div>
 
-                        <div className="relative w-full h-64 sm:h-80 rounded-lg border border-zinc-700 bg-zinc-900 overflow-hidden">
-                            <div className="pointer-events-none absolute bottom-6 left-8 right-8 border-b border-dashed border-zinc-700 flex items-center text-xs text-zinc-400 select-none z-0">
+                        <div className="relative w-full h-64 sm:h-80 rounded-md border border-zinc-300 bg-white overflow-hidden">
+                            <div className="pointer-events-none absolute bottom-6 left-8 right-8 border-b border-dashed border-zinc-300 flex items-center text-xs text-zinc-500 select-none z-0">
                                 <span>{t.signatureLine}</span>
                             </div>
 
@@ -1141,9 +1272,9 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                             <button
                                 type="button"
                                 onClick={handleClearModalSignature}
-                                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-xs font-medium text-zinc-300 hover:text-zinc-100 transition-colors cursor-pointer"
+                                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-md border border-zinc-300 bg-white hover:bg-zinc-100 text-xs font-medium text-zinc-700 hover:text-zinc-950 transition-colors cursor-pointer"
                             >
-                                <ArrowPathIcon className="size-4 text-zinc-400" />
+                                <ArrowPathIcon className="size-4 text-zinc-500" />
                                 <span>{t.clearSignature}</span>
                             </button>
 
@@ -1151,14 +1282,14 @@ const FormHuesped: React.FC<FormHuespedProps> = ({
                                 <button
                                     type="button"
                                     onClick={() => setShowSignatureModal(false)}
-                                    className="flex-1 sm:flex-none h-9 px-4 rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-xs font-medium text-zinc-200 transition-colors cursor-pointer text-center"
+                                    className="flex-1 sm:flex-none h-9 px-4 rounded-md border border-zinc-300 bg-white hover:bg-zinc-100 text-xs font-medium text-zinc-800 transition-colors cursor-pointer text-center"
                                 >
                                     {t.signatureCancelBtn}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={handleSaveModalSignature}
-                                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-lg bg-zinc-100 hover:bg-white text-zinc-900 font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+                                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md bg-zinc-950 hover:bg-zinc-800 text-white font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
                                 >
                                     <CheckIcon className="size-4" />
                                     <span>{t.signatureConfirmBtn}</span>

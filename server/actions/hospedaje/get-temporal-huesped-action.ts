@@ -1,19 +1,17 @@
 'use server';
 
 import db from "@/server";
-// import { temporalInfoHuesped, tokenHuesped } from "@/server/schema";
-// import { and, desc, eq, or } from "drizzle-orm";
-import { validateTokenHuesped } from "./tokens-action";
+import { getTokenByRoomId, validateTokenHuesped } from "./tokens-action";
 
 export interface GetTemporalHuespedParams {
     person: number;
-    roomId?: string;
+    roomId: string;
     token?: string;
 }
 
 /**
  * Obtiene el registro temporal de un huésped según su número de persona (1, 2, 3, etc.)
- * y opcionalmente filtrado por roomId o token de auto-registro.
+ * filtrando estrictamente tanto por tokenId como por roomId de la habitación.
  */
 export async function getTemporalHuespedByPerson(
     personOrParams: number | GetTemporalHuespedParams,
@@ -43,29 +41,57 @@ export async function getTemporalHuespedByPerson(
             };
         }
 
-        // Si se proporcionó token o roomIdOrToken, intentamos validar el token y obtener roomId
+        let resolvedTokenId: string | undefined;
+        let resolvedRoomId: string | undefined = roomId;
+
         if (token) {
             const tokenResult = await validateTokenHuesped(token);
-            if (tokenResult.ok && tokenResult.data) {
-                roomId = tokenResult.data.roomId || roomId;
-            } else if (!roomId) {
-                // Si no era un token válido, podría ser directamente el roomId
-                roomId = token;
+            if (!tokenResult.ok || !tokenResult.data) {
+                return {
+                    ok: false,
+                    msg: tokenResult.msg || 'El token de registro no es válido o ha expirado.',
+                    data: null,
+                };
             }
+
+            if (resolvedRoomId && tokenResult.data.roomId && tokenResult.data.roomId !== resolvedRoomId) {
+                return {
+                    ok: false,
+                    msg: 'El token no corresponde a la habitación seleccionada.',
+                    data: null,
+                };
+            }
+
+            resolvedTokenId = tokenResult.data.id;
+            resolvedRoomId = resolvedRoomId || tokenResult.data.roomId || undefined;
+        } else if (resolvedRoomId) {
+            // Si no se recibió el token desde el cliente (ej. recarga de página), buscamos el token activo de la habitación
+            const roomToken = await getTokenByRoomId(resolvedRoomId);
+            if (!roomToken || roomToken.isActive === false || roomToken.expires < new Date()) {
+                return {
+                    ok: false,
+                    msg: 'No existe un token activo para esta habitación. Genere primero el código QR.',
+                    data: null,
+                };
+            }
+            resolvedTokenId = roomToken.id;
         }
 
-        // Buscamos el registro temporal que coincida con el número de persona y roomId/tokenId
+        if (!resolvedRoomId || !resolvedTokenId) {
+            return {
+                ok: false,
+                msg: 'Se requiere tanto el token de registro como el ID de la habitación.',
+                data: null,
+            };
+        }
+
+        // Buscamos el registro temporal exigiendo coincidencia TANTO por tokenId COMO por roomId
         const record = await db.query.temporalInfoHuesped.findFirst({
-            where: (t, { eq, and, or }) => and(
+            where: (t, { eq, and }) => and(
                 eq(t.numeroPersona, personNum),
                 eq(t.isActive, true),
-                roomId && token
-                    ? or(eq(t.tokenId, token), eq(t.roomId, roomId))
-                    : roomId
-                        ? eq(t.roomId, roomId)
-                        : token
-                            ? eq(t.tokenId, token)
-                            : undefined
+                eq(t.tokenId, resolvedTokenId),
+                eq(t.roomId, resolvedRoomId)
             ),
             orderBy: (t, { desc }) => [desc(t.createdAt)],
         });

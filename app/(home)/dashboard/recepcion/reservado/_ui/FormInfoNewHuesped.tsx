@@ -12,6 +12,9 @@ interface FormInfoNewHuespedProps {
     tiposDocumento: TipoDocumento[];
     paises: Pais[];
     append: (data: z.input<typeof newHuespedSchema>) => void;
+    roomId?: string;
+    token?: string;
+    persons?: number;
 }
 
 const FormInfoNewHuesped = ({
@@ -20,6 +23,9 @@ const FormInfoNewHuesped = ({
     tiposDocumento,
     paises,
     append,
+    roomId,
+    token,
+    persons,
 }: FormInfoNewHuespedProps) => {
     return (
         <HuespedFormModal
@@ -28,6 +34,9 @@ const FormInfoNewHuesped = ({
             tiposDocumento={tiposDocumento}
             paises={paises}
             append={append}
+            roomId={roomId}
+            token={token}
+            persons={persons}
             subtitle="Complete los datos del huésped adicional para incluirlo en la reservación."
         />
     );

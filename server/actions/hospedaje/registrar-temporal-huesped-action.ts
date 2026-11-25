@@ -9,6 +9,7 @@ import { eq, and } from "drizzle-orm";
 export interface RegistrarHuespedTemporalInput {
     token: string;
     person?: number;
+    roomId?: string;
     tipoHuesped: 'natural' | 'empresa';
     tipoDocumentoId: string;
     numeroDocumento: string;
@@ -29,6 +30,7 @@ export interface RegistrarHuespedTemporalInput {
     medioTransporte?: string;
     documentoAdjunto?: string;
     firma: string;
+    paisResidencia?: string;
 }
 
 export const registrarHuespedTemporalAction = async (input: RegistrarHuespedTemporalInput) => {
@@ -36,6 +38,7 @@ export const registrarHuespedTemporalAction = async (input: RegistrarHuespedTemp
         const {
             token,
             person,
+            roomId: inputRoomId,
             numeroDocumento,
             nombre,
             apellidos,
@@ -54,6 +57,7 @@ export const registrarHuespedTemporalAction = async (input: RegistrarHuespedTemp
             genero = 'M',
             firma,
             documentoAdjunto,
+            paisResidencia,
         } = input;
 
         if (!token) {
@@ -86,7 +90,11 @@ export const registrarHuespedTemporalAction = async (input: RegistrarHuespedTemp
             return { ok: false, msg: 'Este enlace de registro ya no se encuentra activo o ha sido completado.' };
         }
 
-        const roomId = tokenData.roomId;
+        const roomId = inputRoomId || tokenData.roomId;
+        if (inputRoomId && tokenData.roomId && inputRoomId !== tokenData.roomId) {
+            return { ok: false, msg: 'La habitación no coincide con el token de registro.' };
+        }
+        const paisResidenciaFinal = (paisResidencia || pais).trim();
         const maxPersonas = Number(tokenData.maxPersonas) || 1;
         const currentContador = Number(tokenData.contador) || 0;
         const personNum = person ? Number(person) : 1;
@@ -163,6 +171,7 @@ export const registrarHuespedTemporalAction = async (input: RegistrarHuespedTemp
                 email,
                 direccion,
                 pais,
+                paisResidencia: paisResidenciaFinal,
                 ciudad,
                 procedencia,
                 destino,
@@ -195,6 +204,7 @@ export const registrarHuespedTemporalAction = async (input: RegistrarHuespedTemp
                 email,
                 direccion,
                 pais,
+                paisResidencia: paisResidenciaFinal,
                 ciudad,
                 procedencia,
                 destino,

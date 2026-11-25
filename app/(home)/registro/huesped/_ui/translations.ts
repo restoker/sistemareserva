@@ -38,6 +38,8 @@ export interface TranslationStrings {
     genderOther: string;
     country: string;
     countryPlaceholder: string;
+    residenceCountry: string;
+    residenceCountryPlaceholder: string;
     phone: string;
     phonePlaceholder: string;
     email: string;
@@ -118,6 +120,7 @@ export interface TranslationStrings {
     valFullName: string;
     valAge: string;
     valCountry: string;
+    valResidenceCountry: string;
     valPhone: string;
 
     // Toast alerts
@@ -178,12 +181,14 @@ export const translations: Record<Language, TranslationStrings> = {
         genderMale: 'Masculino',
         genderFemale: 'Femenino',
         genderOther: 'Otro',
-        country: 'País',
-        countryPlaceholder: 'Buscar país...',
+        country: 'País del pasaporte',
+        countryPlaceholder: 'Buscar país del pasaporte...',
+        residenceCountry: 'País de Residencia',
+        residenceCountryPlaceholder: 'Buscar país de residencia...',
         phone: 'Teléfono / WhatsApp',
         phonePlaceholder: 'Ej: +51 987654321',
         email: 'Correo Electrónico (Opcional)',
-        emailPlaceholder: 'correo@ejemplo.com',
+        emailPlaceholder: 'juan.perez@gmail.com',
         itineraryTitle: 'Procedencia & Itinerario',
         stayBadge: 'Estadía',
         address: 'Dirección de Residencia',
@@ -247,7 +252,8 @@ export const translations: Record<Language, TranslationStrings> = {
         valLastName: 'Los apellidos son requeridos',
         valFullName: 'El nombre completo es requerido',
         valAge: 'Ingrese edad',
-        valCountry: 'Seleccione país',
+        valCountry: 'Seleccione país del pasaporte',
+        valResidenceCountry: 'Seleccione país de residencia',
         valPhone: 'Ingrese teléfono',
         toastUnsupportedFormatTitle: 'Formato no soportado',
         toastUnsupportedFormatDesc: 'Solo se permiten imágenes (PNG, JPG, WEBP) o documentos PDF.',
@@ -282,7 +288,7 @@ export const translations: Record<Language, TranslationStrings> = {
         companion: '(Companion)',
         badge: 'DIGITAL ACCOMMODATION FORM',
         heroTitle: 'Guest Registration & Digital Form',
-        heroSubtitle: 'Complete your personal details, travel info and confirm your digital signature for a swift, seamless check-in.',
+        heroSubtitle: 'Complete your personal details, travel info and confirm your digital signature for a faster check-in at reception.',
         personalInfoTitle: 'Personal Information & ID',
         requiredBadge: 'Required',
         docType: 'Document Type',
@@ -304,12 +310,14 @@ export const translations: Record<Language, TranslationStrings> = {
         genderMale: 'Male',
         genderFemale: 'Female',
         genderOther: 'Other',
-        country: 'Country',
-        countryPlaceholder: 'Search country...',
+        country: 'Passport Country',
+        countryPlaceholder: 'Search passport country...',
+        residenceCountry: 'Country of Residence',
+        residenceCountryPlaceholder: 'Search country of residence...',
         phone: 'Phone / WhatsApp',
         phonePlaceholder: 'Ex: +1 555 123 4567',
         email: 'Email Address (Optional)',
-        emailPlaceholder: 'guest@example.com',
+        emailPlaceholder: 'john.smith@gmail.com',
         itineraryTitle: 'Origin & Itinerary',
         stayBadge: 'Stay',
         address: 'Residential Address',
@@ -373,7 +381,8 @@ export const translations: Record<Language, TranslationStrings> = {
         valLastName: 'Last names are required',
         valFullName: 'Full name is required',
         valAge: 'Please enter your age',
-        valCountry: 'Please select your country',
+        valCountry: 'Please select passport country',
+        valResidenceCountry: 'Please select your country of residence',
         valPhone: 'Please enter your phone number',
         toastUnsupportedFormatTitle: 'Unsupported format',
         toastUnsupportedFormatDesc: 'Only images (PNG, JPG, WEBP) or PDF files are supported.',
@@ -430,12 +439,14 @@ export const translations: Record<Language, TranslationStrings> = {
         genderMale: 'Masculino',
         genderFemale: 'Feminino',
         genderOther: 'Outro',
-        country: 'País',
-        countryPlaceholder: 'Buscar país...',
+        country: 'País do passaporte',
+        countryPlaceholder: 'Buscar país do passaporte...',
+        residenceCountry: 'País de Residência',
+        residenceCountryPlaceholder: 'Buscar país de residência...',
         phone: 'Telefone / WhatsApp',
         phonePlaceholder: 'Ex: +55 11 98765-4321',
         email: 'E-mail (Opcional)',
-        emailPlaceholder: 'hospede@exemplo.com',
+        emailPlaceholder: 'carlos.silva@gmail.com',
         itineraryTitle: 'Procedência & Itinerário',
         stayBadge: 'Estadia',
         address: 'Endereço Residencial',
@@ -499,7 +510,8 @@ export const translations: Record<Language, TranslationStrings> = {
         valLastName: 'Os sobrenomes são obrigatórios',
         valFullName: 'O nome completo é obrigatório',
         valAge: 'Insira a idade',
-        valCountry: 'Selecione o país',
+        valCountry: 'Selecione o país do passaporte',
+        valResidenceCountry: 'Selecione o país de residência',
         valPhone: 'Insira o telefone',
         toastUnsupportedFormatTitle: 'Formato não suportado',
         toastUnsupportedFormatDesc: 'Apenas imagens (PNG, JPG, WEBP) ou documentos PDF são permitidos.',

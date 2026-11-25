@@ -1,7 +1,7 @@
 'use server';
 
 import db from "@/server";
-import { tokenHuesped } from "@/server/schema";
+import { temporalInfoHuesped, tokenHuesped } from "@/server/schema";
 import crypto from 'crypto'
 import { eq } from "drizzle-orm";
 
@@ -69,7 +69,11 @@ export const generateTokenForRoom = async (roomId: string, numero: number) => {
         if (existingToken) {
             await db
                 .delete(tokenHuesped)
-                .where(eq(tokenHuesped.roomId, roomId))
+                .where(eq(tokenHuesped.roomId, roomId));
+
+            await db
+                .delete(temporalInfoHuesped)
+                .where(eq(temporalInfoHuesped.roomId, roomId));
         }
         const newTokenHuesped = await db
             .insert(tokenHuesped)

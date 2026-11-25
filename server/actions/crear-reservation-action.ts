@@ -200,7 +200,7 @@ export const crearReservaAction = actionClient
                         correlative: tipoComprobanteExiste.correlative,
                     }).where(eq(tipoComprobantePago.id, tipoComprobanteExiste.id));
 
-                    const newNumero = String(tipoComprobanteExiste.correlative).padStart(9, '0');
+                    const newNumero = String(tipoComprobanteExiste.correlative).padStart(8, '0');
 
                     const nuevoComprobante = await db.insert(comprobantePago).values({
                         numero: newNumero,
@@ -540,7 +540,7 @@ export const crearReservaAction = actionClient
                         correlative: tipoComprobanteExiste.correlative,
                     }).where(eq(tipoComprobantePago.id, tipoComprobanteExiste.id));
 
-                    const newNumero = String(tipoComprobanteExiste.correlative).padStart(9, '0');
+                    const newNumero = String(tipoComprobanteExiste.correlative).padStart(8, '0');
 
                     const nuevoComprobante = await db.insert(comprobantePago).values({
                         numero: newNumero,

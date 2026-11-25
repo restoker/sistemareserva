@@ -150,11 +150,56 @@ export default function HuespedFormModal({
 
     const selectedTipoDocumentoId = watch('tipoDocumentoId');
 
-    const isPasaporte = useMemo(() => {
-        if (!selectedTipoDocumentoId) return false;
+    const peruPais = useMemo(
+        () =>
+            paises.find(
+                (p) =>
+                    p.id.toLowerCase() === 'pe' ||
+                    p.nombre.toLowerCase().includes('perú') ||
+                    p.nombre.toLowerCase().includes('peru')
+            ),
+        [paises]
+    );
+
+    const selectedDocName = useMemo(() => {
+        if (!selectedTipoDocumentoId) return '';
         const selectedDoc = tiposDocumento.find((tipo) => tipo.id === selectedTipoDocumentoId);
-        return isPassportDocumentType(selectedDoc?.nombre);
+        return (selectedDoc?.nombre ?? '').trim().toLowerCase();
     }, [selectedTipoDocumentoId, tiposDocumento]);
+
+    const isPasaporte = isPassportDocumentType(selectedDocName);
+
+    const isPeruLockedDoc =
+        selectedDocName === 'dni' ||
+        selectedDocName.includes('extranj') ||
+        selectedDocName.includes('extrang') ||
+        selectedDocName === 'ce';
+
+    const isCountryFieldsDisabled = !selectedTipoDocumentoId || !isPasaporte;
+
+    const handleTipoDocumentoChange = (newDocId: string) => {
+        const selectedDoc = tiposDocumento.find((tipo) => tipo.id === newDocId);
+        const docName = (selectedDoc?.nombre ?? '').trim().toLowerCase();
+        const nextIsPeruLocked =
+            docName === 'dni' ||
+            docName.includes('extranj') ||
+            docName.includes('extrang') ||
+            docName === 'ce';
+        const nextIsPasaporte = isPassportDocumentType(docName);
+
+        if (nextIsPeruLocked && peruPais) {
+            setValue('pais', peruPais.id, { shouldValidate: true });
+            setValue('paisResidencia', peruPais.id, { shouldValidate: true });
+        } else if (nextIsPasaporte) {
+            if (isPeruLockedDoc) {
+                setValue('pais', '', { shouldValidate: false });
+                setValue('paisResidencia', '', { shouldValidate: false });
+            }
+        } else {
+            setValue('pais', '', { shouldValidate: false });
+            setValue('paisResidencia', '', { shouldValidate: false });
+        }
+    };
 
     useEffect(() => {
         if (!isPasaporte) {
@@ -732,20 +777,26 @@ export default function HuespedFormModal({
                                                             id="tipoDocumentoIdModal"
                                                             className={selectClass}
                                                             value={value || ''}
-                                                            onChange={onChange}
+                                                            onChange={(e) => {
+                                                                const newDocId = e.target.value;
+                                                                onChange(newDocId);
+                                                                handleTipoDocumentoChange(newDocId);
+                                                            }}
                                                         >
                                                             <option value="" disabled className={optionMutedClass}>
                                                                 Seleccione documento...
                                                             </option>
-                                                            {tiposDocumento.map((tipo) => (
-                                                                <option
-                                                                    key={tipo.id}
-                                                                    value={tipo.id}
-                                                                    className={optionClass}
-                                                                >
-                                                                    {tipo.nombre}
-                                                                </option>
-                                                            ))}
+                                                            {tiposDocumento
+                                                                .filter((tipo) => tipo.nombre.trim().toUpperCase() !== 'RUC')
+                                                                .map((tipo) => (
+                                                                    <option
+                                                                        key={tipo.id}
+                                                                        value={tipo.id}
+                                                                        className={optionClass}
+                                                                    >
+                                                                        {tipo.nombre}
+                                                                    </option>
+                                                                ))}
                                                         </select>
                                                         <ChevronDownIcon
                                                             aria-hidden="true"
@@ -956,20 +1007,31 @@ export default function HuespedFormModal({
                                                     <Autocomplete
                                                         aria-label="País del pasaporte"
                                                         size="sm"
+                                                        isDisabled={isCountryFieldsDisabled}
+                                                        isClearable={!isCountryFieldsDisabled}
                                                         placeholder="Seleccione país del pasaporte"
-                                                        onSelectionChange={(val) =>
-                                                            onChange(val ? String(val) : '')
-                                                        }
+                                                        onSelectionChange={(val) => {
+                                                            if (isCountryFieldsDisabled) return;
+                                                            onChange(val ? String(val) : '');
+                                                        }}
                                                         defaultItems={paises}
-                                                        selectedKey={value || undefined}
+                                                        selectedKey={value || null}
                                                         inputProps={{
                                                             classNames: {
-                                                                inputWrapper: isLight
-                                                                    ? 'h-10 min-h-10 rounded-md border border-zinc-300 bg-white data-[hover=true]:bg-white group-data-[focus=true]:bg-white group-data-[focus=true]:border-zinc-900 shadow-none px-3'
-                                                                    : 'h-10 min-h-10 rounded-lg border border-zinc-700 bg-zinc-900 data-[hover=true]:bg-zinc-900 group-data-[focus=true]:bg-zinc-900 group-data-[focus=true]:border-zinc-400 shadow-none px-3',
-                                                                input: isLight
-                                                                    ? 'text-sm text-zinc-950 placeholder:text-zinc-500'
-                                                                    : 'text-sm text-zinc-100 placeholder:text-zinc-400',
+                                                                inputWrapper: isCountryFieldsDisabled
+                                                                    ? isLight
+                                                                        ? 'h-10 min-h-10 rounded-md border border-zinc-200 bg-zinc-100 shadow-none px-3 cursor-not-allowed'
+                                                                        : 'h-10 min-h-10 rounded-lg border border-zinc-800 bg-zinc-900/60 shadow-none px-3 cursor-not-allowed'
+                                                                    : isLight
+                                                                        ? 'h-10 min-h-10 rounded-md border border-zinc-300 bg-white data-[hover=true]:bg-white group-data-[focus=true]:bg-white group-data-[focus=true]:border-zinc-900 shadow-none px-3'
+                                                                        : 'h-10 min-h-10 rounded-lg border border-zinc-700 bg-zinc-900 data-[hover=true]:bg-zinc-900 group-data-[focus=true]:bg-zinc-900 group-data-[focus=true]:border-zinc-400 shadow-none px-3',
+                                                                input: isCountryFieldsDisabled
+                                                                    ? isLight
+                                                                        ? 'text-sm text-zinc-700 placeholder:text-zinc-500 cursor-not-allowed'
+                                                                        : 'text-sm text-zinc-400 placeholder:text-zinc-500 cursor-not-allowed'
+                                                                    : isLight
+                                                                        ? 'text-sm text-zinc-950 placeholder:text-zinc-500'
+                                                                        : 'text-sm text-zinc-100 placeholder:text-zinc-400',
                                                             },
                                                         }}
                                                         popoverProps={{
@@ -1008,20 +1070,31 @@ export default function HuespedFormModal({
                                                     <Autocomplete
                                                         aria-label="País de residencia"
                                                         size="sm"
+                                                        isDisabled={isCountryFieldsDisabled}
+                                                        isClearable={!isCountryFieldsDisabled}
                                                         placeholder="Seleccione país de residencia"
-                                                        onSelectionChange={(val) =>
-                                                            onChange(val ? String(val) : '')
-                                                        }
+                                                        onSelectionChange={(val) => {
+                                                            if (isCountryFieldsDisabled) return;
+                                                            onChange(val ? String(val) : '');
+                                                        }}
                                                         defaultItems={paises}
-                                                        selectedKey={value || undefined}
+                                                        selectedKey={value || null}
                                                         inputProps={{
                                                             classNames: {
-                                                                inputWrapper: isLight
-                                                                    ? 'h-10 min-h-10 rounded-md border border-zinc-300 bg-white data-[hover=true]:bg-white group-data-[focus=true]:bg-white group-data-[focus=true]:border-zinc-900 shadow-none px-3'
-                                                                    : 'h-10 min-h-10 rounded-lg border border-zinc-700 bg-zinc-900 data-[hover=true]:bg-zinc-900 group-data-[focus=true]:bg-zinc-900 group-data-[focus=true]:border-zinc-400 shadow-none px-3',
-                                                                input: isLight
-                                                                    ? 'text-sm text-zinc-950 placeholder:text-zinc-500'
-                                                                    : 'text-sm text-zinc-100 placeholder:text-zinc-400',
+                                                                inputWrapper: isCountryFieldsDisabled
+                                                                    ? isLight
+                                                                        ? 'h-10 min-h-10 rounded-md border border-zinc-200 bg-zinc-100 shadow-none px-3 cursor-not-allowed'
+                                                                        : 'h-10 min-h-10 rounded-lg border border-zinc-800 bg-zinc-900/60 shadow-none px-3 cursor-not-allowed'
+                                                                    : isLight
+                                                                        ? 'h-10 min-h-10 rounded-md border border-zinc-300 bg-white data-[hover=true]:bg-white group-data-[focus=true]:bg-white group-data-[focus=true]:border-zinc-900 shadow-none px-3'
+                                                                        : 'h-10 min-h-10 rounded-lg border border-zinc-700 bg-zinc-900 data-[hover=true]:bg-zinc-900 group-data-[focus=true]:bg-zinc-900 group-data-[focus=true]:border-zinc-400 shadow-none px-3',
+                                                                input: isCountryFieldsDisabled
+                                                                    ? isLight
+                                                                        ? 'text-sm text-zinc-700 placeholder:text-zinc-500 cursor-not-allowed'
+                                                                        : 'text-sm text-zinc-400 placeholder:text-zinc-500 cursor-not-allowed'
+                                                                    : isLight
+                                                                        ? 'text-sm text-zinc-950 placeholder:text-zinc-500'
+                                                                        : 'text-sm text-zinc-100 placeholder:text-zinc-400',
                                                             },
                                                         }}
                                                         popoverProps={{

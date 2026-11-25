@@ -14,8 +14,8 @@ export default async function UserDetail({ params }: { params: Promise<{ id: str
         notFound();
     }
     return (
-        <Dashboard>
-            <div className="max-w-6xl mx-auto space-y-6">
+        <Dashboard theme="light">
+            <div className="w-full max-w-6xl mx-auto pb-10">
                 <InfoUser user={user} />
             </div>
         </Dashboard>

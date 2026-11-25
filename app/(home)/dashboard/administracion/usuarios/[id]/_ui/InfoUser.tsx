@@ -3,86 +3,122 @@
 import { Usuario } from '@/interfaces';
 import { updateUsersAction } from '@/server/actions/usuario/update-user-action';
 import { updateUserSchema } from '@/types/update-user-schema';
+import ModalActivarUsuario from '../../_ui/ModalActivarUsuario';
+import ModalDesactivarUsuario from '../../_ui/ModalDesactivarUsuario';
 import {
-    ArrowLeftIcon,
-    UserIcon,
-    EnvelopeIcon,
-    AtSymbolIcon,
-    LockClosedIcon,
-    ShieldCheckIcon,
-    SparklesIcon,
+    ChevronLeftIcon,
     EyeIcon,
     EyeSlashIcon,
-    CheckCircleIcon,
-    PencilSquareIcon,
-    IdentificationIcon,
     ArrowPathIcon,
     ArrowUpTrayIcon,
     TrashIcon,
     PhotoIcon,
+    PencilSquareIcon,
+    ClipboardDocumentIcon,
+    CheckIcon,
 } from '@heroicons/react/24/outline';
-import { addToast, Button, Input, Select, SelectItem, Spinner } from '@heroui/react';
+import { addToast, cn } from '@heroui/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAction } from 'next-safe-action/hooks';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useRef, useState, useSyncExternalStore } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import z from 'zod';
-import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import SignatureCanvas from 'react-signature-canvas';
 
-const roles = [
-    { id: "saler", name: "Vendedor / Saler" },
-    { id: "admin", name: "Administrador" },
-    { id: "recepcionista", name: "Recepcionista" },
-    { id: "encargado", name: "Encargado" },
-    { id: "superadmin", name: "Superadministrador (Restringido)" }
+const ROLES = [
+    {
+        id: 'recepcionista',
+        name: 'Recepcionista',
+        scope: 'Gestiona check-in, check-out, reservas y caja del turno.',
+    },
+    {
+        id: 'encargado',
+        name: 'Encargado',
+        scope: 'Supervisa habitaciones, tarifas, reservas y operación diaria.',
+    },
+    {
+        id: 'saler',
+        name: 'Ventas',
+        scope: 'Accede al punto de venta, inventario de market y comprobantes.',
+    },
+    {
+        id: 'admin',
+        name: 'Administrador',
+        scope: 'Controla usuarios, configuración de empresa, reportes y facturación.',
+    },
+    {
+        id: 'superadmin',
+        name: 'Superadministrador (Restringido)',
+        scope: 'Acceso total al sistema. No asignable desde este formulario.',
+        disabled: true,
+    },
+] as const;
+
+const ROLE_LABELS: Record<string, string> = {
+    superadmin: 'Superadmin',
+    admin: 'Administrador',
+    encargado: 'Encargado',
+    recepcionista: 'Recepcionista',
+    saler: 'Ventas',
+};
+
+const AVATAR_TINTS = [
+    'bg-sky-50 text-sky-900 border-sky-200',
+    'bg-emerald-50 text-emerald-900 border-emerald-200',
+    'bg-amber-50 text-amber-900 border-amber-200',
+    'bg-rose-50 text-rose-900 border-rose-200',
+    'bg-teal-50 text-teal-900 border-teal-200',
+    'bg-zinc-100 text-zinc-800 border-zinc-200',
 ];
+
+function getInitials(name?: string | null, lastname?: string | null, username?: string | null): string {
+    const first = (name || '').trim().charAt(0);
+    const second = (lastname || '').trim().charAt(0);
+    if (first || second) return `${first}${second}`.toUpperCase();
+    return (username || 'U').trim().slice(0, 2).toUpperCase();
+}
+
+function getAvatarTint(seed: string): string {
+    let hash = 0;
+    for (let i = 0; i < seed.length; i++) {
+        hash = (hash * 31 + seed.charCodeAt(i)) | 0;
+    }
+    return AVATAR_TINTS[Math.abs(hash) % AVATAR_TINTS.length];
+}
+
+function formatDisplayName(name?: string | null, lastname?: string | null, fallback?: string): string {
+    const raw = `${name || ''} ${lastname || ''}`.trim();
+    if (!raw) return fallback || 'Usuario';
+    return raw.replace(/\b\p{L}/gu, (c) => c.toUpperCase());
+}
+
+function getRoleLabel(role?: Usuario['role'] | string | null): string {
+    if (!role) return 'Sin rol';
+    return ROLE_LABELS[role] ?? role;
+}
+
+const SIGNATURE_INK_COLOR = '#18181b';
+const emptySubscribe = () => () => {};
 
 const InfoUser = ({ user }: { user: Usuario }) => {
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
-    const [isMounted, setIsMounted] = useState(false);
+    const isMounted = useSyncExternalStore(
+        emptySubscribe,
+        () => true,
+        () => false
+    );
     const [signatureMode, setSignatureMode] = useState<'draw' | 'upload'>('draw');
+    const [copiedId, setCopiedId] = useState(false);
+    const [openActivate, setOpenActivate] = useState(false);
+    const [openDeactivate, setOpenDeactivate] = useState(false);
+    const [statusTargetId, setStatusTargetId] = useState('');
+
     const sigCanvasRef = useRef<SignatureCanvas | null>(null);
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const router = useRouter();
-
-    useEffect(() => {
-        setIsMounted(true);
-    }, []);
-
-    const { execute, status } = useAction(updateUsersAction, {
-        onSuccess: ({ data }) => {
-            setLoading(false);
-            if (data) {
-                if (data.ok) {
-                    addToast({
-                        title: "Usuario Actualizado",
-                        description: data.msg,
-                        color: "success",
-                    });
-                    form.reset();
-                    router.push('/dashboard/administracion/usuarios');
-                } else {
-                    addToast({
-                        title: "Error al Actualizar",
-                        description: data.msg,
-                        color: "danger",
-                    });
-                }
-            }
-        },
-        onError: () => {
-            setLoading(false);
-            addToast({
-                title: "Error de Servidor",
-                description: "Ocurrió un error al actualizar el usuario.",
-                color: "danger",
-            });
-        }
-    });
 
     const form = useForm<z.infer<typeof updateUserSchema>>({
         resolver: zodResolver(updateUserSchema),
@@ -93,13 +129,84 @@ const InfoUser = ({ user }: { user: Usuario }) => {
             lastname: user.lastname || null,
             email: user.email || null,
             username: user.username || null,
-            rol: (user.role as any) || null,
+            rol: user.role ?? null,
             firma: user.firma || null,
-        }
+        },
     });
 
-    const firmaValue = form.watch('firma');
+    const { execute, status } = useAction(updateUsersAction, {
+        onSuccess: ({ data }) => {
+            setLoading(false);
+            if (data) {
+                if (data.ok) {
+                    addToast({
+                        title: 'Usuario actualizado',
+                        description: data.msg,
+                        color: 'success',
+                    });
+                    form.reset({
+                        ...form.getValues(),
+                        newPassword: null,
+                    });
+                    router.push('/dashboard/administracion/usuarios');
+                    router.refresh();
+                } else {
+                    addToast({
+                        title: 'Error al actualizar',
+                        description: data.msg,
+                        color: 'danger',
+                    });
+                }
+            }
+        },
+        onError: () => {
+            setLoading(false);
+            addToast({
+                title: 'Error de servidor',
+                description: 'Ocurrió un error al actualizar el usuario.',
+                color: 'danger',
+            });
+        },
+    });
+
+    const [watchedName, watchedLastname, watchedRole, firmaValue] = useWatch({
+        control: form.control,
+        name: ['name', 'lastname', 'rol', 'firma'],
+    });
+
     const hasSignature = Boolean(firmaValue && firmaValue.trim().length > 0);
+    const isActive = Boolean(user.is_active);
+    const isSubmitting = status === 'executing' || loading;
+    const isDirty = form.formState.isDirty;
+
+    const fullName = formatDisplayName(user.name, user.lastname, user.username);
+    const previewFullName = formatDisplayName(watchedName, watchedLastname, user.username);
+    const initials = getInitials(user.name, user.lastname, user.username);
+    const avatarTint = getAvatarTint(user.id || user.username);
+    const selectedRoleInfo = ROLES.find((r) => r.id === watchedRole);
+    const shortId = user.id.length > 10 ? `${user.id.slice(0, 8)}…` : user.id;
+
+    const inputClass = (hasError?: boolean) =>
+        cn(
+            'h-10 w-full rounded-md border bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-500 focus:outline-none focus:ring-1 transition-colors',
+            hasError
+                ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-600'
+                : 'border-zinc-300 focus:border-zinc-900 focus:ring-zinc-900'
+        );
+
+    const handleCopyId = async () => {
+        try {
+            await navigator.clipboard.writeText(user.id);
+            setCopiedId(true);
+            setTimeout(() => setCopiedId(false), 1800);
+        } catch {
+            addToast({
+                title: 'No se pudo copiar',
+                description: 'Copia el identificador manualmente.',
+                color: 'warning',
+            });
+        }
+    };
 
     const handleCaptureSignature = () => {
         if (!sigCanvasRef.current || sigCanvasRef.current.isEmpty()) {
@@ -109,7 +216,7 @@ const InfoUser = ({ user }: { user: Usuario }) => {
         try {
             const dataUrl = sigCanvasRef.current.getTrimmedCanvas().toDataURL('image/png');
             form.setValue('firma', dataUrl, { shouldValidate: true, shouldDirty: true });
-        } catch (error) {
+        } catch {
             const fallbackDataUrl = sigCanvasRef.current.toDataURL('image/png');
             form.setValue('firma', fallbackDataUrl, { shouldValidate: true, shouldDirty: true });
         }
@@ -131,18 +238,18 @@ const InfoUser = ({ user }: { user: Usuario }) => {
 
         if (!file.type.startsWith('image/')) {
             addToast({
-                title: "Formato inválido",
-                description: "Por favor seleccione una imagen (PNG, JPG, WebP o SVG).",
-                color: "danger",
+                title: 'Formato inválido',
+                description: 'Seleccione una imagen en formato PNG, JPG, WebP o SVG.',
+                color: 'danger',
             });
             return;
         }
 
         if (file.size > 3 * 1024 * 1024) {
             addToast({
-                title: "Archivo muy pesado",
-                description: "La imagen de la firma no debe superar los 3MB.",
-                color: "warning",
+                title: 'Archivo demasiado grande',
+                description: 'La imagen de la firma no debe superar los 3 MB.',
+                color: 'warning',
             });
             return;
         }
@@ -153,17 +260,17 @@ const InfoUser = ({ user }: { user: Usuario }) => {
             if (dataUrl) {
                 form.setValue('firma', dataUrl, { shouldValidate: true, shouldDirty: true });
                 addToast({
-                    title: "Firma Cargada",
-                    description: "La imagen de la firma se vinculó con éxito.",
-                    color: "success",
+                    title: 'Firma cargada',
+                    description: 'La imagen quedó vinculada. Guarda los cambios para aplicarla.',
+                    color: 'success',
                 });
             }
         };
         reader.onerror = () => {
             addToast({
-                title: "Error de Lectura",
-                description: "No se pudo procesar la imagen de firma.",
-                color: "danger",
+                title: 'Error de lectura',
+                description: 'No se pudo procesar la imagen de firma.',
+                color: 'danger',
             });
         };
         reader.readAsDataURL(file);
@@ -171,559 +278,704 @@ const InfoUser = ({ user }: { user: Usuario }) => {
 
     const onSubmit = (data: z.infer<typeof updateUserSchema>) => {
         setLoading(true);
-        const dataTosend = {
+        execute({
             id: data.id,
-            email: data.email ?? null,
-            name: data.name ?? null,
-            lastname: data.lastname ?? null,
-            username: data.username || null,
-            password: data.newPassword ?? null,
-            role: (data.rol) as "admin" | "superadmin" | "recepcionista" | "saler" | "encargado" ?? null,
+            email: data.email?.trim() || null,
+            name: data.name?.trim() || null,
+            lastname: data.lastname?.trim() || null,
+            username: data.username?.trim() || null,
+            newPassword: data.newPassword?.trim() || null,
+            rol: data.rol ?? null,
             firma: data.firma ?? null,
-        };
-        execute(dataTosend);
+        });
     };
 
-    const isSubmitting = status === 'executing' || loading;
+    const openStatusModal = (activate: boolean) => {
+        setStatusTargetId(user.id);
+        if (activate) {
+            setOpenActivate(true);
+        } else {
+            setOpenDeactivate(true);
+        }
+    };
 
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="space-y-6 relative"
-        >
-            {/* Loading Modal */}
-            <AnimatePresence>
-                {isSubmitting && (
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-zinc-950/80 backdrop-blur-xl h-dvh w-dvw"
-                    >
-                        <div className="relative flex items-center justify-center">
-                            <div className="animate-spin rounded-full h-24 w-24 border-4 border-lime-500/20 border-t-lime-400" />
-                            <SparklesIcon className="w-8 h-8 text-lime-400 absolute animate-pulse" />
-                        </div>
-                        <p className="mt-6 text-sm font-semibold tracking-widest text-lime-400 uppercase">
-                            Guardando Cambios de Usuario...
-                        </p>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+        <div className="light-form space-y-8">
+            <ModalActivarUsuario
+                open={openActivate}
+                setOpen={setOpenActivate}
+                id={statusTargetId}
+                setcurrentUserId={setStatusTargetId}
+                userName={fullName}
+            />
+            <ModalDesactivarUsuario
+                open={openDeactivate}
+                setOpen={setOpenDeactivate}
+                id={statusTargetId}
+                setcurrentUserId={setStatusTargetId}
+                userName={fullName}
+            />
 
-            {/* Back Button Navigation */}
-            <div className="flex items-center justify-between">
+            {/* Header: Back Navigation + User Identity */}
+            <header className="pb-6 border-b border-zinc-200 space-y-4">
                 <Link
                     href="/dashboard/administracion/usuarios"
-                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-300 text-xs font-semibold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 rounded transition-colors"
                 >
-                    <ArrowLeftIcon className="w-4 h-4" />
-                    <span>Volver a la Lista de Usuarios</span>
+                    <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
+                    <span>Usuarios del sistema</span>
                 </Link>
 
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
-                    style={{
-                        backgroundColor: user.is_active ? 'rgba(132, 204, 22, 0.1)' : 'rgba(244, 63, 94, 0.1)',
-                        border: `1px solid ${user.is_active ? 'rgba(132, 204, 22, 0.25)' : 'rgba(244, 63, 94, 0.25)'}`,
-                        color: user.is_active ? '#a3e635' : '#fb7185'
-                    }}
-                >
-                    <span className={`h-2 w-2 rounded-full ${user.is_active ? 'bg-lime-400 animate-pulse' : 'bg-rose-500'}`} />
-                    <span>Estado: {user.is_active ? 'Cuenta Activa' : 'Cuenta Inactiva'}</span>
-                </div>
-            </div>
-
-            {/* User Profile Header Card */}
-            <div className="rounded-3xl bg-zinc-900/80 border border-zinc-800/80 overflow-hidden backdrop-blur-xl shadow-2xl relative">
-                {/* Cover Banner */}
-                <div className="h-32 sm:h-40 bg-linear-to-r from-zinc-950 via-zinc-900 to-zinc-800 relative">
-                    <div className="absolute inset-0 bg-lime-500/5 backdrop-blur-xs" />
-                </div>
-
-                <div className="px-6 sm:px-8 pb-6 pt-0 relative">
-                    <div className="flex flex-col sm:flex-row sm:items-end justify-between -mt-16 sm:-mt-20 gap-4 mb-6">
-                        <div className="flex items-end gap-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-4 min-w-0">
+                        {user.image ? (
+                            // eslint-disable-next-line @next/next/no-img-element
                             <img
-                                className="w-24 h-24 sm:w-32 sm:h-32 rounded-2xl ring-4 ring-zinc-950 bg-zinc-800 object-cover shadow-2xl shrink-0"
-                                src={user.image || 'https://images.unsplash.com/photo-1772371272174-392cf9cfabae?q=80&w=1480&auto=format&fit=crop'}
-                                alt={`${user.name} ${user.lastname}`}
+                                src={user.image}
+                                alt={fullName}
+                                className="size-14 rounded-full object-cover border border-zinc-200 shrink-0"
                             />
-                            <div className="space-y-1 mb-1">
-                                <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-100 tracking-tight">
-                                    {user.name} {user.lastname}
+                        ) : (
+                            <span
+                                aria-hidden="true"
+                                className={cn(
+                                    'size-14 rounded-full border flex items-center justify-center text-base font-semibold shrink-0 select-none',
+                                    avatarTint
+                                )}
+                            >
+                                {initials}
+                            </span>
+                        )}
+
+                        <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2.5">
+                                <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 truncate">
+                                    {fullName}
                                 </h1>
-                                <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-400">
-                                    <span className="inline-flex items-center gap-1 font-mono text-lime-400">
-                                        <AtSymbolIcon className="w-3.5 h-3.5" />
-                                        {user.username}
-                                    </span>
-                                    <span>•</span>
-                                    <span className="inline-flex items-center gap-1">
-                                        <EnvelopeIcon className="w-3.5 h-3.5 text-zinc-500" />
-                                        {user.email}
-                                    </span>
-                                </div>
+                                <span
+                                    className={cn(
+                                        'inline-flex flex-none whitespace-nowrap items-center px-2 py-0.5 rounded text-xs font-medium border',
+                                        isActive
+                                            ? 'bg-emerald-50 text-emerald-950 border-emerald-200'
+                                            : 'bg-rose-50 text-rose-950 border-rose-200'
+                                    )}
+                                >
+                                    {isActive ? 'Activo' : 'Inactivo'}
+                                </span>
                             </div>
-                        </div>
 
-                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-950/80 border border-zinc-800 text-zinc-300 text-xs font-mono">
-                            <ShieldCheckIcon className="w-4 h-4 text-lime-400" />
-                            <span className="capitalize">{user.role || 'Sin Rol'}</span>
+                            <p className="mt-1 text-sm text-zinc-600 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                <span>@{user.username}</span>
+                                <span aria-hidden="true" className="text-zinc-400">·</span>
+                                <span>{getRoleLabel(user.role)}</span>
+                                {user.email && (
+                                    <>
+                                        <span aria-hidden="true" className="text-zinc-400">·</span>
+                                        <span className="truncate">{user.email}</span>
+                                    </>
+                                )}
+                            </p>
                         </div>
                     </div>
-                </div>
-            </div>
 
-            {/* Main Content 2-Column Bento Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Left Column: Account Details Info Bento */}
-                <div className="space-y-4">
-                    <div className="bg-zinc-900/80 border border-zinc-800/80 rounded-3xl p-6 backdrop-blur-xl shadow-xl space-y-4">
-                        <div className="flex items-center gap-2.5 text-zinc-100 font-bold text-sm border-b border-zinc-800 pb-3">
-                            <IdentificationIcon className="w-4 h-4 text-lime-400" />
-                            <span>Información de la Cuenta</span>
-                        </div>
-
-                        <div className="space-y-3.5 text-xs">
-                            <div className="p-3 rounded-2xl bg-zinc-950/60 border border-zinc-800/80 space-y-1">
-                                <span className="text-zinc-400 uppercase tracking-wider font-semibold text-[10px]">ID de Usuario</span>
-                                <p className="text-zinc-200 font-mono break-all">{user.id}</p>
-                            </div>
-
-                            <div className="p-3 rounded-2xl bg-zinc-950/60 border border-zinc-800/80 space-y-1">
-                                <span className="text-zinc-400 uppercase tracking-wider font-semibold text-[10px]">Nombre de Usuario</span>
-                                <p className="text-zinc-200 font-mono">@{user.username}</p>
-                            </div>
-
-                            <div className="p-3 rounded-2xl bg-zinc-950/60 border border-zinc-800/80 space-y-1">
-                                <span className="text-zinc-400 uppercase tracking-wider font-semibold text-[10px]">Correo Electrónico</span>
-                                <p className="text-zinc-200">{user.email}</p>
-                            </div>
-
-                            <div className="p-3 rounded-2xl bg-zinc-950/60 border border-zinc-800/80 space-y-1">
-                                <span className="text-zinc-400 uppercase tracking-wider font-semibold text-[10px]">Rol Asignado</span>
-                                <p className="text-lime-400 font-semibold capitalize">{user.role}</p>
-                            </div>
-
-                            {user.firma && (
-                                <div className="p-3.5 rounded-2xl bg-zinc-950/60 border border-zinc-800/80 space-y-2">
-                                    <span className="text-zinc-400 uppercase tracking-wider font-semibold text-[10px] flex items-center gap-1.5">
-                                        <CheckCircleIcon className="w-3.5 h-3.5 text-lime-400" />
-                                        Firma Registrada en BD
-                                    </span>
-                                    <div className="p-2.5 bg-zinc-950 rounded-xl border border-zinc-800/80 flex items-center justify-center">
-                                        <img
-                                            src={user.firma}
-                                            alt="Firma actual del usuario"
-                                            className="max-h-16 max-w-full object-contain filter drop-shadow-sm"
-                                        />
-                                    </div>
-                                </div>
+                    <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
+                        <button
+                            type="button"
+                            onClick={handleCopyId}
+                            title={`Copiar ID completo: ${user.id}`}
+                            aria-label="Copiar identificador de usuario"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 hover:border-zinc-300 px-2.5 text-xs text-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                        >
+                            <span className="tabular-nums">ID {shortId}</span>
+                            {copiedId ? (
+                                <CheckIcon className="size-3.5 text-emerald-700" aria-hidden="true" />
+                            ) : (
+                                <ClipboardDocumentIcon className="size-3.5 text-zinc-500" aria-hidden="true" />
                             )}
-                        </div>
+                            <span className="sr-only">{copiedId ? 'Copiado' : 'Copiar'}</span>
+                        </button>
                     </div>
                 </div>
+            </header>
 
-                {/* Right Column: Edit Form (2 Cols Span) */}
-                <div className="lg:col-span-2">
-                    <div className="bg-zinc-900/80 border border-zinc-800/80 rounded-3xl p-6 sm:p-8 backdrop-blur-xl shadow-2xl space-y-6 relative overflow-hidden">
-                        <div className="flex items-center gap-3 border-b border-zinc-800 pb-4">
-                            <div className="p-2.5 rounded-2xl bg-lime-500/10 border border-lime-500/20 text-lime-400">
-                                <PencilSquareIcon className="w-6 h-6" />
+            <form
+                id="edit-user-form"
+                onSubmit={form.handleSubmit(onSubmit)}
+                className="space-y-8"
+            >
+                {/* Section 1: Personal Info & Role */}
+                <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 pb-8 border-b border-zinc-200">
+                    <div className="lg:col-span-4 space-y-2 lg:pt-1">
+                        <h2 className="text-base font-semibold text-zinc-950">
+                            Datos personales y rol
+                        </h2>
+                        <p className="text-sm text-zinc-600 leading-relaxed">
+                            Nombre visible en turnos, comprobantes emitidos y nivel de acceso dentro del hotel.
+                        </p>
+                        {selectedRoleInfo && (
+                            <div className="pt-3 mt-3 border-t border-zinc-200 space-y-1">
+                                <span className="block text-xs font-medium text-zinc-800">
+                                    Alcance del rol: {getRoleLabel(selectedRoleInfo.id)}
+                                </span>
+                                <p className="text-xs text-zinc-600 leading-relaxed">
+                                    {selectedRoleInfo.scope}
+                                </p>
                             </div>
+                        )}
+                    </div>
+
+                    <div className="lg:col-span-8 rounded-lg border border-zinc-200 bg-white p-5 sm:p-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {/* Nombre */}
                             <div>
-                                <h2 className="text-lg font-bold text-zinc-100">Editar Datos & Permisos</h2>
-                                <p className="text-xs text-zinc-400">Modifique la información o asigne un nuevo rol y credenciales al usuario.</p>
-                            </div>
-                        </div>
-
-                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                                {/* Nombre */}
+                                <label
+                                    htmlFor="user-name"
+                                    className="block text-sm font-medium text-zinc-800 mb-1.5"
+                                >
+                                    Nombre
+                                </label>
                                 <Controller
                                     control={form.control}
                                     name="name"
-                                    render={({ field: { value, onChange }, fieldState: { error } }) => (
-                                        <Input
-                                            name="name"
-                                            label="Nombre"
-                                            placeholder="Ingrese nombre"
-                                            labelPlacement="outside"
-                                            type="text"
-                                            variant="bordered"
-                                            value={value ?? ''}
-                                            onChange={onChange}
-                                            isInvalid={!!error}
-                                            errorMessage={error?.message}
-                                            startContent={<UserIcon className="w-4 h-4 text-zinc-500 shrink-0" />}
-                                            classNames={{
-                                                label: "!text-zinc-300 text-xs font-semibold uppercase tracking-wider",
-                                                inputWrapper: "bg-zinc-950/80 border-zinc-800 group-data-[focus=true]:border-lime-500 rounded-xl h-12",
-                                                input: "text-zinc-100 placeholder:text-zinc-500 text-sm",
-                                            }}
-                                        />
+                                    render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+                                        <>
+                                            <input
+                                                ref={ref}
+                                                id="user-name"
+                                                name="name"
+                                                type="text"
+                                                placeholder="Ej. María"
+                                                value={value ?? ''}
+                                                onChange={onChange}
+                                                onBlur={onBlur}
+                                                aria-invalid={Boolean(error)}
+                                                className={inputClass(Boolean(error))}
+                                            />
+                                            {error && (
+                                                <p className="mt-1.5 text-xs text-rose-700">
+                                                    {error.message}
+                                                </p>
+                                            )}
+                                        </>
                                     )}
                                 />
+                            </div>
 
-                                {/* Apellidos */}
+                            {/* Apellidos */}
+                            <div>
+                                <label
+                                    htmlFor="user-lastname"
+                                    className="block text-sm font-medium text-zinc-800 mb-1.5"
+                                >
+                                    Apellidos
+                                </label>
                                 <Controller
                                     control={form.control}
                                     name="lastname"
-                                    render={({ field: { value, onChange }, fieldState: { error } }) => (
-                                        <Input
-                                            name="lastname"
-                                            label="Apellidos"
-                                            placeholder="Ingrese apellidos"
-                                            labelPlacement="outside"
-                                            type="text"
-                                            variant="bordered"
-                                            value={value ?? ''}
-                                            onChange={onChange}
-                                            isInvalid={!!error}
-                                            errorMessage={error?.message}
-                                            startContent={<UserIcon className="w-4 h-4 text-zinc-500 shrink-0" />}
-                                            classNames={{
-                                                label: "!text-zinc-300 text-xs font-semibold uppercase tracking-wider",
-                                                inputWrapper: "bg-zinc-950/80 border-zinc-800 group-data-[focus=true]:border-lime-500 rounded-xl h-12",
-                                                input: "text-zinc-100 placeholder:text-zinc-500 text-sm",
-                                            }}
-                                        />
+                                    render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+                                        <>
+                                            <input
+                                                ref={ref}
+                                                id="user-lastname"
+                                                name="lastname"
+                                                type="text"
+                                                placeholder="Ej. Paredes Ríos"
+                                                value={value ?? ''}
+                                                onChange={onChange}
+                                                onBlur={onBlur}
+                                                aria-invalid={Boolean(error)}
+                                                className={inputClass(Boolean(error))}
+                                            />
+                                            {error && (
+                                                <p className="mt-1.5 text-xs text-rose-700">
+                                                    {error.message}
+                                                </p>
+                                            )}
+                                        </>
                                     )}
                                 />
+                            </div>
 
-                                {/* Username */}
+                            {/* Username */}
+                            <div>
+                                <label
+                                    htmlFor="user-username"
+                                    className="block text-sm font-medium text-zinc-800 mb-1.5"
+                                >
+                                    Nombre de usuario
+                                </label>
                                 <Controller
                                     control={form.control}
                                     name="username"
-                                    render={({ field: { value, onChange }, fieldState: { error } }) => (
-                                        <Input
-                                            name="username"
-                                            label="Nombre de Usuario (Username)"
-                                            placeholder="Ingrese nuevo username"
-                                            labelPlacement="outside"
-                                            type="text"
-                                            variant="bordered"
-                                            value={value ?? ''}
-                                            onChange={onChange}
-                                            isInvalid={!!error}
-                                            errorMessage={error?.message}
-                                            startContent={<AtSymbolIcon className="w-4 h-4 text-zinc-500 shrink-0" />}
-                                            classNames={{
-                                                label: "!text-zinc-300 text-xs font-semibold uppercase tracking-wider",
-                                                inputWrapper: "bg-zinc-950/80 border-zinc-800 group-data-[focus=true]:border-lime-500 rounded-xl h-12",
-                                                input: "text-zinc-100 placeholder:text-zinc-500 text-sm font-mono",
-                                            }}
-                                        />
+                                    render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+                                        <>
+                                            <div className="relative flex items-center">
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="pointer-events-none absolute left-3 text-sm text-zinc-500 select-none"
+                                                >
+                                                    @
+                                                </span>
+                                                <input
+                                                    ref={ref}
+                                                    id="user-username"
+                                                    name="username"
+                                                    type="text"
+                                                    placeholder="usuario"
+                                                    value={value ?? ''}
+                                                    onChange={onChange}
+                                                    onBlur={onBlur}
+                                                    aria-invalid={Boolean(error)}
+                                                    className={cn(inputClass(Boolean(error)), 'pl-7')}
+                                                />
+                                            </div>
+                                            {error && (
+                                                <p className="mt-1.5 text-xs text-rose-700">
+                                                    {error.message}
+                                                </p>
+                                            )}
+                                        </>
                                     )}
                                 />
+                            </div>
 
-                                {/* Role Select */}
+                            {/* Correo electrónico */}
+                            <div>
+                                <label
+                                    htmlFor="user-email"
+                                    className="block text-sm font-medium text-zinc-800 mb-1.5"
+                                >
+                                    Correo electrónico
+                                </label>
+                                <Controller
+                                    control={form.control}
+                                    name="email"
+                                    render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+                                        <>
+                                            <input
+                                                ref={ref}
+                                                id="user-email"
+                                                name="email"
+                                                type="email"
+                                                placeholder="correo@soldeloriente.com"
+                                                value={value ?? ''}
+                                                onChange={onChange}
+                                                onBlur={onBlur}
+                                                aria-invalid={Boolean(error)}
+                                                className={inputClass(Boolean(error))}
+                                            />
+                                            {error && (
+                                                <p className="mt-1.5 text-xs text-rose-700">
+                                                    {error.message}
+                                                </p>
+                                            )}
+                                        </>
+                                    )}
+                                />
+                            </div>
+
+                            {/* Rol */}
+                            <div className="sm:col-span-2">
+                                <label
+                                    htmlFor="user-role"
+                                    className="block text-sm font-medium text-zinc-800 mb-1.5"
+                                >
+                                    Rol asignado
+                                </label>
                                 <Controller
                                     control={form.control}
                                     name="rol"
-                                    render={({ field: { value, onChange }, fieldState: { error } }) => (
-                                        <Select
-                                            name="rol"
-                                            items={roles}
-                                            label="Asignar Nuevo Rol"
-                                            placeholder="Seleccione un rol"
-                                            variant="bordered"
-                                            labelPlacement="outside"
-                                            disabledKeys={['superadmin']}
-                                            selectedKeys={value ? [value] : []}
-                                            onChange={onChange}
-                                            isInvalid={!!error}
-                                            errorMessage={error?.message}
-                                            startContent={<ShieldCheckIcon className="w-4 h-4 text-zinc-500 shrink-0" />}
-                                            classNames={{
-                                                label: "!text-zinc-300 text-xs font-semibold uppercase tracking-wider",
-                                                trigger: "bg-zinc-950/80 border-zinc-800 group-data-[focus=true]:border-lime-500 rounded-xl h-12 text-zinc-100",
-                                                popoverContent: "bg-zinc-900 border border-zinc-800 text-zinc-100",
-                                                value: "text-zinc-100 text-sm",
-                                            }}
-                                        >
-                                            {(rol) => (
-                                                <SelectItem key={rol.id} textValue={rol.name} className="text-zinc-100 data-[hover=true]:bg-zinc-800">
-                                                    {rol.name}
-                                                </SelectItem>
+                                    render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+                                        <>
+                                            <select
+                                                ref={ref}
+                                                id="user-role"
+                                                name="rol"
+                                                value={value ?? ''}
+                                                onChange={(e) => onChange(e.target.value || null)}
+                                                onBlur={onBlur}
+                                                aria-invalid={Boolean(error)}
+                                                className={cn(
+                                                    inputClass(Boolean(error)),
+                                                    'cursor-pointer'
+                                                )}
+                                            >
+                                                <option value="" disabled>
+                                                    Seleccione un rol
+                                                </option>
+                                                {ROLES.map((rol) => (
+                                                    <option
+                                                        key={rol.id}
+                                                        value={rol.id}
+                                                        disabled={'disabled' in rol && rol.disabled}
+                                                    >
+                                                        {rol.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            {error && (
+                                                <p className="mt-1.5 text-xs text-rose-700">
+                                                    {error.message}
+                                                </p>
                                             )}
-                                        </Select>
+                                        </>
                                     )}
                                 />
-
-                                {/* Password Input */}
-                                <div className="sm:col-span-2">
-                                    <Controller
-                                        control={form.control}
-                                        name="newPassword"
-                                        render={({ field: { value, onChange }, fieldState: { error } }) => (
-                                            <Input
-                                                name="newPassword"
-                                                label="Nueva Contraseña (Opcional)"
-                                                placeholder="Dejar en blanco para mantener la contraseña actual"
-                                                labelPlacement="outside"
-                                                type={showPassword ? "text" : "password"}
-                                                variant="bordered"
-                                                value={value ?? ''}
-                                                onChange={onChange}
-                                                isInvalid={!!error}
-                                                errorMessage={error?.message}
-                                                startContent={<LockClosedIcon className="w-4 h-4 text-zinc-500 shrink-0" />}
-                                                endContent={
-                                                    <button
-                                                        type="button"
-                                                        className="text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
-                                                        onClick={(e) => {
-                                                            e.preventDefault();
-                                                            setShowPassword(!showPassword);
-                                                        }}
-                                                    >
-                                                        {showPassword ? (
-                                                            <EyeSlashIcon className="w-5 h-5" />
-                                                        ) : (
-                                                            <EyeIcon className="w-5 h-5" />
-                                                        )}
-                                                    </button>
-                                                }
-                                                classNames={{
-                                                    label: "!text-zinc-300 text-xs font-semibold uppercase tracking-wider",
-                                                    inputWrapper: "bg-zinc-950/80 border-zinc-800 group-data-[focus=true]:border-lime-500 rounded-xl h-12",
-                                                    input: "text-zinc-100 placeholder:text-zinc-500 text-sm",
-                                                }}
-                                            />
-                                        )}
-                                    />
-                                </div>
                             </div>
+                        </div>
+                    </div>
+                </section>
 
-                            {/* Firma Digital del Usuario */}
-                            <div className="pt-6 border-t border-zinc-800 space-y-4">
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                    <div className="flex items-center gap-3">
-                                        <div className="p-2.5 rounded-2xl bg-lime-500/10 border border-lime-500/20 text-lime-400">
-                                            <PencilSquareIcon className="w-5 h-5" />
-                                        </div>
-                                        <div>
-                                            <h3 className="text-sm font-bold text-zinc-100 uppercase tracking-wider">
-                                                Firma Digital del Usuario
-                                            </h3>
-                                            <p className="text-xs text-zinc-400">
-                                                Firma autógrafa para validar contratos, comprobantes y reportes emitidos por el usuario.
-                                            </p>
-                                        </div>
-                                    </div>
+                {/* Section 2: Security & Password */}
+                <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 pb-8 border-b border-zinc-200">
+                    <div className="lg:col-span-4 space-y-2 lg:pt-1">
+                        <h2 className="text-base font-semibold text-zinc-950">
+                            Seguridad y contraseña
+                        </h2>
+                        <p className="text-sm text-zinc-600 leading-relaxed">
+                            Asigna una nueva contraseña solo si necesitas restablecer el acceso de esta cuenta.
+                        </p>
+                    </div>
 
-                                    <div className="flex items-center gap-2 self-start sm:self-auto">
-                                        {hasSignature ? (
-                                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-lime-400 bg-lime-500/15 border border-lime-500/30 px-3 py-1 rounded-full shadow-sm">
-                                                <CheckCircleIcon className="w-3.5 h-3.5" />
-                                                Firma Vinculada
-                                            </span>
-                                        ) : (
-                                            <span className="text-[11px] font-medium text-zinc-400 bg-zinc-800/70 border border-zinc-700/60 px-2.5 py-0.5 rounded-full">
-                                                Sin Firma
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Selector de Modo: Dibujar vs Cargar Archivo */}
-                                <div className="flex items-center justify-between flex-wrap gap-2 pt-1">
-                                    <div className="inline-flex p-1 bg-zinc-950/80 border border-zinc-800 rounded-xl">
-                                        <button
-                                            type="button"
-                                            onClick={() => setSignatureMode('draw')}
-                                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-                                                signatureMode === 'draw'
-                                                    ? 'bg-lime-500/20 text-lime-400 border border-lime-500/30 shadow-sm'
-                                                    : 'text-zinc-400 hover:text-zinc-200'
-                                            }`}
-                                        >
-                                            <PencilSquareIcon className="w-3.5 h-3.5" />
-                                            <span>Dibujar en Pantalla</span>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setSignatureMode('upload')}
-                                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-                                                signatureMode === 'upload'
-                                                    ? 'bg-lime-500/20 text-lime-400 border border-lime-500/30 shadow-sm'
-                                                    : 'text-zinc-400 hover:text-zinc-200'
-                                            }`}
-                                        >
-                                            <ArrowUpTrayIcon className="w-3.5 h-3.5" />
-                                            <span>Subir Imagen</span>
-                                        </button>
-                                    </div>
-
-                                    {hasSignature && (
-                                        <button
-                                            type="button"
-                                            onClick={handleClearSignature}
-                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-800/80 hover:bg-rose-500/15 border border-zinc-700/80 hover:border-rose-500/30 text-xs font-medium text-zinc-300 hover:text-rose-400 transition-all cursor-pointer active:scale-95"
-                                        >
-                                            <TrashIcon className="w-3.5 h-3.5" />
-                                            <span>Limpiar Firma</span>
-                                        </button>
-                                    )}
-                                </div>
-
-                                {/* Contenedor del Área de Firma */}
-                                {signatureMode === 'draw' ? (
-                                    <div className="relative w-full rounded-2xl bg-zinc-950 border border-zinc-800 p-2 overflow-hidden shadow-inner group hover:border-zinc-700 transition-colors">
-                                        {isMounted ? (
-                                            <SignatureCanvas
-                                                ref={sigCanvasRef}
-                                                penColor="#a3e635"
-                                                velocityFilterWeight={0.7}
-                                                minWidth={1.5}
-                                                maxWidth={3.5}
-                                                onEnd={handleCaptureSignature}
-                                                canvasProps={{
-                                                    className:
-                                                        'w-full h-44 sm:h-48 rounded-xl cursor-crosshair touch-none bg-zinc-950 block',
-                                                    style: { touchAction: 'none' },
-                                                }}
+                    <div className="lg:col-span-8 rounded-lg border border-zinc-200 bg-white p-5 sm:p-6">
+                        <div className="max-w-md">
+                            <label
+                                htmlFor="user-password"
+                                className="block text-sm font-medium text-zinc-800 mb-1.5"
+                            >
+                                Nueva contraseña
+                            </label>
+                            <Controller
+                                control={form.control}
+                                name="newPassword"
+                                render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+                                    <>
+                                        <div className="relative">
+                                            <input
+                                                ref={ref}
+                                                id="user-password"
+                                                name="newPassword"
+                                                type={showPassword ? 'text' : 'password'}
+                                                autoComplete="new-password"
+                                                placeholder="Dejar vacío para mantener la actual"
+                                                value={value ?? ''}
+                                                onChange={(e) => onChange(e.target.value || null)}
+                                                onBlur={onBlur}
+                                                aria-invalid={Boolean(error)}
+                                                aria-describedby="user-password-help"
+                                                className={cn(inputClass(Boolean(error)), 'pr-10')}
                                             />
-                                        ) : (
-                                            <div className="w-full h-44 sm:h-48 rounded-xl bg-zinc-950 flex items-center justify-center text-zinc-500 text-xs gap-2">
-                                                <Spinner size="sm" color="success" />
-                                                <span>Iniciando panel táctil de firma...</span>
-                                            </div>
-                                        )}
-
-                                        {/* Línea Guía de Firma */}
-                                        <div className="pointer-events-none absolute bottom-11 left-8 right-8 border-b border-dashed border-zinc-700/60 flex items-center justify-between text-[10px] text-zinc-600 font-mono select-none">
-                                            <span>Línea guía de firma</span>
-                                            <span className="font-sans font-bold">✕</span>
-                                        </div>
-
-                                        {/* Controles inferiores del canvas */}
-                                        <div className="flex items-center justify-between pt-2 px-1 border-t border-zinc-800/80">
                                             <button
                                                 type="button"
-                                                onClick={handleClearSignature}
-                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-xs font-semibold text-zinc-300 hover:text-white transition-all active:scale-95 cursor-pointer"
+                                                onClick={() => setShowPassword((prev) => !prev)}
+                                                aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                                                className="absolute right-2 top-1/2 -translate-y-1/2 size-7 rounded flex items-center justify-center text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
                                             >
-                                                <ArrowPathIcon className="w-3.5 h-3.5" />
-                                                <span>Limpiar Trazo</span>
+                                                {showPassword ? (
+                                                    <EyeSlashIcon className="size-4" aria-hidden="true" />
+                                                ) : (
+                                                    <EyeIcon className="size-4" aria-hidden="true" />
+                                                )}
                                             </button>
-
-                                            <span className="text-[11px] text-zinc-500">
-                                                {hasSignature
-                                                    ? 'Trazo registrado ✓'
-                                                    : 'Dibuja con el mouse, trackpad o pantalla táctil'}
-                                            </span>
                                         </div>
-                                    </div>
-                                ) : (
-                                    /* Modo Carga de Archivo */
-                                    <div className="w-full rounded-2xl bg-zinc-950 border border-zinc-800 p-4 transition-colors">
-                                        <input
-                                            ref={fileInputRef}
-                                            type="file"
-                                            accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                                            onChange={handleFileUpload}
-                                            className="hidden"
-                                            id="user-signature-upload-edit"
-                                        />
-
-                                        {hasSignature ? (
-                                            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-xl bg-zinc-900/60 border border-zinc-800">
-                                                <div className="flex items-center gap-4">
-                                                    <div className="p-3 bg-zinc-950 rounded-xl border border-zinc-800 flex items-center justify-center max-w-[200px] max-h-24">
-                                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                        <img
-                                                            src={firmaValue || ''}
-                                                            alt="Firma del usuario"
-                                                            className="max-h-20 max-w-full object-contain filter drop-shadow-sm"
-                                                        />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-xs font-semibold text-zinc-200">Imagen de Firma Vinculada</p>
-                                                        <p className="text-[11px] text-zinc-400">Esta firma se guardará para el usuario.</p>
-                                                        <span className="inline-flex items-center gap-1 text-[10px] text-lime-400 font-mono mt-1">
-                                                            <CheckCircleIcon className="w-3 h-3" />
-                                                            Lista para guardar
-                                                        </span>
-                                                    </div>
-                                                </div>
-
-                                                <div className="flex items-center gap-2">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => fileInputRef.current?.click()}
-                                                        className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5"
-                                                    >
-                                                        <ArrowUpTrayIcon className="w-3.5 h-3.5" />
-                                                        <span>Reemplazar</span>
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={handleClearSignature}
-                                                        className="px-3 py-1.5 rounded-xl bg-zinc-800/80 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5"
-                                                    >
-                                                        <TrashIcon className="w-3.5 h-3.5" />
-                                                        <span>Quitar</span>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        ) : (
-                                            <div
-                                                onClick={() => fileInputRef.current?.click()}
-                                                onDragOver={(e) => e.preventDefault()}
-                                                onDrop={(e) => {
-                                                    e.preventDefault();
-                                                    const file = e.dataTransfer.files?.[0];
-                                                    if (file) {
-                                                        const syntheticEvent = { target: { files: [file] } } as any;
-                                                        handleFileUpload(syntheticEvent);
-                                                    }
-                                                }}
-                                                className="flex flex-col items-center justify-center border-2 border-dashed border-zinc-800 hover:border-lime-500/50 rounded-xl p-8 cursor-pointer transition-all hover:bg-lime-500/5 group"
-                                            >
-                                                <div className="p-3 rounded-full bg-zinc-900 border border-zinc-800 group-hover:border-lime-500/30 group-hover:text-lime-400 text-zinc-400 transition-colors mb-3">
-                                                    <PhotoIcon className="w-6 h-6" />
-                                                </div>
-                                                <p className="text-xs font-semibold text-zinc-200 text-center">
-                                                    Haz clic o arrastra un archivo de imagen de la firma
-                                                </p>
-                                                <p className="text-[11px] text-zinc-500 mt-1 text-center">
-                                                    PNG (fondo transparente recomendado), JPG o WebP hasta 3MB
-                                                </p>
-                                            </div>
+                                        <p id="user-password-help" className="mt-1.5 text-xs text-zinc-600">
+                                            Mínimo 4 caracteres. Si queda en blanco, se conserva la contraseña vigente.
+                                        </p>
+                                        {error && (
+                                            <p className="mt-1 text-xs text-rose-700">
+                                                {error.message}
+                                            </p>
                                         )}
-                                    </div>
+                                    </>
                                 )}
+                            />
+                        </div>
+                    </div>
+                </section>
+
+                {/* Section 3: Handwritten Signature + Live Document Preview */}
+                <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 pb-8 border-b border-zinc-200">
+                    <div className="lg:col-span-4 space-y-4 lg:pt-1">
+                        <div className="space-y-2">
+                            <h2 className="text-base font-semibold text-zinc-950">
+                                Firma autógrafa
+                            </h2>
+                            <p className="text-sm text-zinc-600 leading-relaxed">
+                                Valida fichas de registro, contratos y reportes emitidos por este usuario.
+                            </p>
+                        </div>
+
+                        {/* Live Preview: How the signature appears on a hotel document */}
+                        <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 space-y-3">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-medium text-zinc-800">
+                                    Vista previa en comprobante
+                                </span>
+                                <span
+                                    className={cn(
+                                        'inline-flex flex-none whitespace-nowrap items-center px-2 py-0.5 rounded text-xs font-medium border',
+                                        hasSignature
+                                            ? 'bg-emerald-50 text-emerald-950 border-emerald-200'
+                                            : 'bg-white text-zinc-600 border-zinc-200'
+                                    )}
+                                >
+                                    {hasSignature ? 'Vinculada' : 'Sin firma'}
+                                </span>
                             </div>
 
-                            {/* Submit Bar */}
-                            <div className="pt-6 border-t border-zinc-800 flex items-center justify-end gap-3">
-                                <Button
-                                    type="button"
-                                    variant="flat"
-                                    onPress={() => router.push('/dashboard/administracion/usuarios')}
-                                    className="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-xl text-xs font-semibold px-5 h-11 cursor-pointer"
-                                >
-                                    Cancelar
-                                </Button>
+                            <div className="rounded-md border border-zinc-200 bg-white px-4 py-5 flex flex-col items-center justify-center text-center">
+                                <div className="h-16 w-full flex items-center justify-center">
+                                    {hasSignature ? (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img
+                                            src={firmaValue || ''}
+                                            alt={`Firma de ${previewFullName}`}
+                                            className="max-h-14 max-w-full object-contain"
+                                        />
+                                    ) : (
+                                        <span className="text-xs text-zinc-600">
+                                            Sin firma registrada
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="w-44 border-t border-zinc-300 mt-2 pt-2">
+                                    <p className="text-xs font-medium text-zinc-900 truncate">
+                                        {previewFullName}
+                                    </p>
+                                    <p className="text-xs text-zinc-600 truncate">
+                                        {getRoleLabel(watchedRole)} · Sol del Oriente
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
+                    <div className="lg:col-span-8 rounded-lg border border-zinc-200 bg-white p-5 sm:p-6 space-y-4">
+                        {/* Mode Switcher & Clear Action */}
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div
+                                role="tablist"
+                                aria-label="Método de captura de firma"
+                                className="inline-flex p-1 rounded-md bg-zinc-100 border border-zinc-200"
+                            >
                                 <button
-                                    type="submit"
-                                    disabled={isSubmitting}
-                                    className="px-6 h-11 rounded-xl bg-linear-to-r from-lime-500 to-lime-400 text-zinc-950 font-extrabold text-xs uppercase tracking-wider shadow-lg shadow-lime-500/20 hover:from-lime-400 hover:to-lime-300 transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={signatureMode === 'draw'}
+                                    onClick={() => setSignatureMode('draw')}
+                                    className={cn(
+                                        'inline-flex h-8 items-center gap-1.5 px-3 rounded text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-zinc-900',
+                                        signatureMode === 'draw'
+                                            ? 'bg-white text-zinc-950 border border-zinc-200'
+                                            : 'text-zinc-600 hover:text-zinc-950 border border-transparent'
+                                    )}
                                 >
-                                    <SparklesIcon className="w-4 h-4 stroke-[2.5]" />
-                                    <span>Guardar Cambios</span>
+                                    <PencilSquareIcon className="size-3.5" aria-hidden="true" />
+                                    <span>Dibujar</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={signatureMode === 'upload'}
+                                    onClick={() => setSignatureMode('upload')}
+                                    className={cn(
+                                        'inline-flex h-8 items-center gap-1.5 px-3 rounded text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-zinc-900',
+                                        signatureMode === 'upload'
+                                            ? 'bg-white text-zinc-950 border border-zinc-200'
+                                            : 'text-zinc-600 hover:text-zinc-950 border border-transparent'
+                                    )}
+                                >
+                                    <ArrowUpTrayIcon className="size-3.5" aria-hidden="true" />
+                                    <span>Subir imagen</span>
                                 </button>
                             </div>
-                        </form>
+
+                            {hasSignature && (
+                                <button
+                                    type="button"
+                                    onClick={handleClearSignature}
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-zinc-600 hover:text-rose-700 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                                >
+                                    <TrashIcon className="size-3.5" aria-hidden="true" />
+                                    <span>Quitar firma</span>
+                                </button>
+                            )}
+                        </div>
+
+                        {signatureMode === 'draw' ? (
+                            <div className="space-y-2.5">
+                                <div className="relative w-full rounded-md border border-zinc-300 bg-white overflow-hidden">
+                                    {isMounted ? (
+                                        <SignatureCanvas
+                                            ref={sigCanvasRef}
+                                            penColor={SIGNATURE_INK_COLOR}
+                                            velocityFilterWeight={0.7}
+                                            minWidth={1.5}
+                                            maxWidth={3}
+                                            onEnd={handleCaptureSignature}
+                                            canvasProps={{
+                                                'aria-label': 'Área para dibujar la firma autógrafa',
+                                                className:
+                                                    'w-full h-44 sm:h-48 cursor-crosshair touch-none bg-white block',
+                                                style: { touchAction: 'none' },
+                                            }}
+                                        />
+                                    ) : (
+                                        <div className="w-full h-44 sm:h-48 bg-zinc-50 flex items-center justify-center text-xs text-zinc-600">
+                                            Preparando panel de firma...
+                                        </div>
+                                    )}
+
+                                    <div
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute bottom-8 left-6 right-6 border-b border-dashed border-zinc-300 flex items-center justify-between text-xs text-zinc-500 pb-1 select-none"
+                                    >
+                                        <span>Línea de firma</span>
+                                    </div>
+                                </div>
+
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={handleClearSignature}
+                                        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 px-3 text-xs font-medium text-zinc-800 focus-visible:outline-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                                    >
+                                        <ArrowPathIcon className="size-3.5 text-zinc-600" aria-hidden="true" />
+                                        <span>Limpiar trazo</span>
+                                    </button>
+                                    <span className="text-xs text-zinc-600">
+                                        {hasSignature
+                                            ? 'Trazo capturado. Guarda para aplicar los cambios.'
+                                            : 'Dibuja con mouse, trackpad o pantalla táctil.'}
+                                    </span>
+                                </div>
+                            </div>
+                        ) : (
+                            <div>
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                    onChange={handleFileUpload}
+                                    className="hidden"
+                                    id="user-signature-upload-edit"
+                                    aria-describedby="signature-upload-help"
+                                />
+
+                                <div
+                                    onDragOver={(e) => e.preventDefault()}
+                                    onDrop={(e) => {
+                                        e.preventDefault();
+                                        const file = e.dataTransfer.files?.[0];
+                                        if (file) {
+                                            const syntheticEvent = {
+                                                target: { files: [file] },
+                                            } as unknown as React.ChangeEvent<HTMLInputElement>;
+                                            handleFileUpload(syntheticEvent);
+                                        }
+                                    }}
+                                    className="flex flex-col items-center justify-center rounded-md border border-dashed border-zinc-300 bg-zinc-50/70 hover:border-zinc-400 p-7 text-center transition-colors"
+                                >
+                                    <PhotoIcon className="size-6 text-zinc-500 mb-2" aria-hidden="true" />
+                                    <p className="text-sm font-medium text-zinc-900">
+                                        {hasSignature
+                                            ? 'Reemplazar imagen de firma'
+                                            : 'Cargar archivo de firma'}
+                                    </p>
+                                    <p id="signature-upload-help" className="text-xs text-zinc-600 mt-1">
+                                        PNG con fondo transparente recomendado, JPG, WebP o SVG hasta 3 MB.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={() => fileInputRef.current?.click()}
+                                        className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 px-3 text-xs font-medium text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                                    >
+                                        <ArrowUpTrayIcon className="size-3.5 text-zinc-600" aria-hidden="true" />
+                                        <span>{hasSignature ? 'Seleccionar otra imagen' : 'Seleccionar archivo'}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </section>
+
+                {/* Form Action Bar */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-center">
+                    <div className="lg:col-span-4">
+                        <p className="text-xs text-zinc-600">
+                            {isDirty
+                                ? 'Hay cambios pendientes por guardar.'
+                                : 'Sin modificaciones pendientes.'}
+                        </p>
+                    </div>
+
+                    <div className="lg:col-span-8 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
+                        <Link
+                            href="/dashboard/administracion/usuarios"
+                            className="inline-flex h-9 items-center justify-center rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 px-4 text-sm font-medium text-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors"
+                        >
+                            Cancelar
+                        </Link>
+                        <button
+                            type="submit"
+                            disabled={isSubmitting}
+                            className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-zinc-900 hover:bg-zinc-800 disabled:opacity-60 px-4 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer disabled:cursor-not-allowed"
+                        >
+                            {isSubmitting && (
+                                <span
+                                    aria-hidden="true"
+                                    className="size-3.5 rounded-full border-2 border-zinc-400 border-t-white animate-spin"
+                                />
+                            )}
+                            <span>{isSubmitting ? 'Guardando...' : 'Guardar cambios'}</span>
+                        </button>
                     </div>
                 </div>
-            </div>
-        </motion.div>
+            </form>
+
+            {/* Section 4: Account Access / Destructive Action (Separated at Bottom) */}
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 pt-8 border-t border-zinc-200">
+                <div className="lg:col-span-4 space-y-2 lg:pt-1">
+                    <h2 className="text-base font-semibold text-zinc-950">
+                        Estado de la cuenta
+                    </h2>
+                    <p className="text-sm text-zinc-600 leading-relaxed">
+                        Habilita o suspende el acceso de este usuario al panel sin perder su historial operativo.
+                    </p>
+                </div>
+
+                <div className="lg:col-span-8 rounded-lg border border-zinc-200 bg-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                        <p className="text-sm font-medium text-zinc-950">
+                            {isActive ? 'Cuenta habilitada para iniciar sesión' : 'Cuenta suspendida temporalmente'}
+                        </p>
+                        <p className="text-xs text-zinc-600 leading-relaxed">
+                            {isActive
+                                ? 'Desactivar la cuenta impedirá el acceso de inmediato hasta que un administrador la reactive.'
+                                : 'Al reactivar la cuenta, el usuario recuperará el acceso según su rol asignado.'}
+                        </p>
+                    </div>
+
+                    {isActive ? (
+                        <button
+                            type="button"
+                            onClick={() => openStatusModal(false)}
+                            className="inline-flex h-9 flex-none items-center justify-center rounded-md border border-rose-300 bg-white hover:bg-rose-50 hover:border-rose-400 px-3.5 text-sm font-medium text-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 transition-colors cursor-pointer self-start sm:self-center"
+                        >
+                            Desactivar cuenta
+                        </button>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={() => openStatusModal(true)}
+                            className="inline-flex h-9 flex-none items-center justify-center rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 px-3.5 text-sm font-medium text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer self-start sm:self-center"
+                        >
+                            Activar cuenta
+                        </button>
+                    )}
+                </div>
+            </section>
+        </div>
     );
 };
 

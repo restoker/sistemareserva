@@ -1321,7 +1321,7 @@ export default function HuespedFormModal({
                                 <section className={isLight ? 'pt-4 border-t border-zinc-200 space-y-2.5' : 'pt-4 border-t border-zinc-800 space-y-2.5'}>
                                     <div className="flex items-center justify-between gap-2">
                                         <h3 className={sectionHeadingClass}>
-                                            Documento adjunto
+                                            Copia del Documento de identidad
                                         </h3>
                                         <span className={isLight ? 'text-xs text-zinc-500' : 'text-xs text-zinc-400'}>
                                             Opcional · PNG, JPG, WEBP o PDF (máx. 10 MB)
@@ -1351,12 +1351,12 @@ export default function HuespedFormModal({
                                             onDragLeave={handleDragLeave}
                                             onDrop={handleDrop}
                                             className={`flex flex-col items-center justify-center w-full min-h-[104px] rounded-lg border border-dashed transition-colors cursor-pointer px-4 py-5 text-center select-none ${isLight
-                                                    ? isDragging
-                                                        ? 'border-zinc-900 bg-zinc-100'
-                                                        : 'border-zinc-300 bg-zinc-50/70 hover:border-zinc-400 hover:bg-zinc-50'
-                                                    : isDragging
-                                                        ? 'border-zinc-300 bg-zinc-800/70'
-                                                        : 'border-zinc-700 bg-zinc-900/50 hover:border-zinc-500 hover:bg-zinc-900'
+                                                ? isDragging
+                                                    ? 'border-zinc-900 bg-zinc-100'
+                                                    : 'border-zinc-300 bg-zinc-50/70 hover:border-zinc-400 hover:bg-zinc-50'
+                                                : isDragging
+                                                    ? 'border-zinc-300 bg-zinc-800/70'
+                                                    : 'border-zinc-700 bg-zinc-900/50 hover:border-zinc-500 hover:bg-zinc-900'
                                                 }`}
                                         >
                                             <PaperClipIcon

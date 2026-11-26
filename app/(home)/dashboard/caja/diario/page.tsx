@@ -27,10 +27,8 @@ export default async function CajaDiarioPage() {
     };
 
     return (
-        <Dashboard>
-            <div className="w-full max-w-[1536px] mx-auto px-2 sm:px-4 py-4 sm:py-6">
-                <CajaDiarioView initialData={initialData} />
-            </div>
+        <Dashboard theme="light">
+            <CajaDiarioView initialData={initialData} />
         </Dashboard>
     );
 }

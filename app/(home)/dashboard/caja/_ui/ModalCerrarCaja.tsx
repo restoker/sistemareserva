@@ -13,9 +13,16 @@ interface IModalCerrarCajaProps {
     setOpen: (estado: boolean) => void;
     idCaja: string;
     monto: number;
+    efectivoEnCaja?: number;
 }
 
-const ModalCerrarCaja = ({ open, setOpen, idCaja, monto }: IModalCerrarCajaProps) => {
+const ModalCerrarCaja = ({
+    open,
+    setOpen,
+    idCaja,
+    monto,
+    efectivoEnCaja,
+}: IModalCerrarCajaProps) => {
     const { execute, status } = useAction(handleCajaAction, {
         onSuccess: ({ data }) => {
             if (data) {
@@ -57,84 +64,89 @@ const ModalCerrarCaja = ({ open, setOpen, idCaja, monto }: IModalCerrarCajaProps
             onClose={() => {
                 if (!isPending) setOpen(false);
             }}
-            className="relative z-50 font-sans"
+            className="relative z-50"
         >
             <DialogBackdrop
                 transition
-                className="fixed inset-0 bg-stone-950/80 backdrop-blur-xs transition-opacity data-closed:opacity-0 data-enter:duration-200 data-enter:ease-out data-leave:duration-150 data-leave:ease-in"
+                className="fixed inset-0 bg-zinc-950/40 transition-opacity duration-200 ease-out data-closed:opacity-0"
             />
 
-            <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
-                <div className="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
-                    <DialogPanel
-                        transition
-                        className="relative transform overflow-hidden rounded-xl bg-stone-900 border border-stone-800 p-6 text-left shadow-2xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-200 data-enter:ease-out data-leave:duration-150 data-leave:ease-in sm:my-8 sm:w-full sm:max-w-lg data-closed:sm:translate-y-0 data-closed:sm:scale-95"
+            <div className="fixed inset-0 z-10 w-screen overflow-y-auto p-4 sm:p-6 flex items-center justify-center">
+                <DialogPanel
+                    transition
+                    className="relative w-full max-w-md transform overflow-hidden rounded-lg border border-zinc-200 bg-white p-6 text-left shadow-lg transition-[opacity,transform] duration-200 ease-out data-closed:scale-95 data-closed:opacity-0" // taste-skill-ignore
+                >
+                    <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => setOpen(false)}
+                        aria-label="Cerrar diálogo"
+                        className="absolute top-4 right-4 p-1 rounded-md text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-zinc-900 transition-colors disabled:opacity-50 cursor-pointer"
                     >
-                        <div className="absolute top-0 right-0 pt-4 pr-4">
-                            <button
-                                type="button"
-                                disabled={isPending}
-                                onClick={() => setOpen(false)}
-                                className="rounded-lg p-1 text-stone-400 hover:text-stone-200 hover:bg-stone-800 transition-colors disabled:opacity-50 cursor-pointer"
-                            >
-                                <span className="sr-only">Cerrar</span>
-                                <XMarkIcon aria-hidden="true" className="size-5" />
-                            </button>
-                        </div>
+                        <XMarkIcon aria-hidden="true" className="size-4" />
+                    </button>
 
-                        <div className="sm:flex sm:items-start gap-4">
-                            <div className="mx-auto flex size-11 shrink-0 items-center justify-center rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 sm:mx-0">
-                                <ExclamationTriangleIcon aria-hidden="true" className="size-5" />
+                    <div className="flex items-start gap-3 pr-6">
+                        <ExclamationTriangleIcon
+                            aria-hidden="true"
+                            className="size-5 text-rose-700 shrink-0 mt-0.5"
+                        />
+
+                        <div className="flex-1 space-y-3">
+                            <div>
+                                <DialogTitle as="h3" className="text-base font-semibold text-zinc-950">
+                                    Cerrar turno de caja
+                                </DialogTitle>
+                                <p className="mt-1.5 text-sm text-zinc-600 leading-relaxed">
+                                    Al cerrar la caja se consolidará el balance de ingresos y egresos registrados hasta el momento y finalizará el turno activo.
+                                </p>
                             </div>
 
-                            <div className="mt-3 text-center sm:mt-0 sm:text-left flex-1">
-                                <DialogTitle as="h3" className="text-base font-semibold text-white">
-                                    Cierre de Turno de Caja
-                                </DialogTitle>
-
-                                <div className="mt-2 text-xs text-stone-400 space-y-3">
-                                    <p>
-                                        Al cerrar la caja se consolidará el balance de ingresos y egresos registrados hasta el momento. Esta acción finalizará el turno del cajero.
-                                    </p>
-
-                                    <div className="rounded-lg border border-stone-800 bg-stone-950/60 p-3 flex items-center justify-between">
-                                        <span className="text-stone-400 font-medium">Balance final a registrar:</span>
-                                        <span className="font-mono text-base font-bold text-emerald-400">
-                                            {formatPrice(monto)}
+                            <div className="rounded-md border border-zinc-200 bg-zinc-50 p-3.5 space-y-2 text-sm tabular-nums">
+                                <div className="flex items-center justify-between gap-3">
+                                    <span className="text-zinc-600">Balance final en libros</span>
+                                    <span className="font-semibold text-zinc-950">
+                                        {formatPrice(monto)}
+                                    </span>
+                                </div>
+                                {typeof efectivoEnCaja === 'number' && (
+                                    <div className="flex items-center justify-between gap-3 pt-2 border-t border-zinc-200">
+                                        <span className="text-zinc-600">Efectivo esperado en gaveta</span>
+                                        <span className="font-medium text-zinc-900">
+                                            {formatPrice(efectivoEnCaja)}
                                         </span>
                                     </div>
-                                </div>
+                                )}
                             </div>
                         </div>
+                    </div>
 
-                        <div className="mt-6 sm:flex sm:flex-row-reverse gap-2">
-                            <button
-                                type="button"
-                                disabled={isPending}
-                                onClick={() => handleCloseCaja(idCaja)}
-                                className="inline-flex w-full justify-center items-center gap-2 rounded-lg bg-rose-600 hover:bg-rose-500 active:bg-rose-700 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors sm:w-auto disabled:opacity-50 cursor-pointer"
-                            >
-                                {isPending ? (
-                                    <>
-                                        <span className="size-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                        <span>Cerrando caja...</span>
-                                    </>
-                                ) : (
-                                    <span>Confirmar y Cerrar Caja</span>
-                                )}
-                            </button>
+                    <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+                        <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => setOpen(false)}
+                            className="inline-flex h-9 items-center justify-center rounded-md border border-zinc-300 bg-white px-3.5 text-sm font-medium text-zinc-800 hover:bg-zinc-50 hover:border-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                            Cancelar
+                        </button>
 
-                            <button
-                                type="button"
-                                disabled={isPending}
-                                onClick={() => setOpen(false)}
-                                className="mt-2 sm:mt-0 inline-flex w-full justify-center rounded-lg bg-stone-800 hover:bg-stone-700 px-4 py-2.5 text-xs font-semibold text-stone-300 transition-colors sm:w-auto disabled:opacity-50 cursor-pointer"
-                            >
-                                Cancelar
-                            </button>
-                        </div>
-                    </DialogPanel>
-                </div>
+                        <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => handleCloseCaja(idCaja)}
+                            className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-rose-700 hover:bg-rose-800 px-3.5 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 transition-colors cursor-pointer disabled:opacity-60"
+                        >
+                            {isPending && (
+                                <span
+                                    aria-hidden="true"
+                                    className="size-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin"
+                                />
+                            )}
+                            <span>{isPending ? 'Cerrando caja...' : 'Confirmar y cerrar caja'}</span>
+                        </button>
+                    </div>
+                </DialogPanel>
             </div>
         </Dialog>
     );

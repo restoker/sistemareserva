@@ -2,9 +2,19 @@
 
 import { Alquileres, Caja, Egresos, Ingresos, Recojo, Venta } from '@/interfaces';
 import formatPrice from '@/lib/format-price';
-import React, { useMemo, useState } from 'react';
+import { cn } from '@heroui/react';
+import {
+    BanknotesIcon,
+    CalculatorIcon,
+    CalendarDaysIcon,
+    KeyIcon,
+    LockClosedIcon,
+    ShoppingBagIcon,
+    TruckIcon,
+    UserIcon,
+} from '@heroicons/react/24/outline';
+import React, { useEffect, useMemo, useState } from 'react';
 import ModalCerrarCaja from './ModalCerrarCaja';
-import { Icon } from '@iconify/react';
 
 interface IProps {
     caja: Caja;
@@ -46,7 +56,12 @@ const CurrentCajaState = ({
                 yape += monto;
             } else if (lower.includes('tarjeta') || lower.includes('card') || lower.includes('pos')) {
                 tarjeta += monto;
-            } else if (lower.includes('deposito') || lower.includes('depósito') || lower.includes('transferencia') || lower.includes('bcp')) {
+            } else if (
+                lower.includes('deposito') ||
+                lower.includes('depósito') ||
+                lower.includes('transferencia') ||
+                lower.includes('bcp')
+            ) {
                 deposito += monto;
             } else if (lower.includes('efectivo') || lower.includes('cash')) {
                 efectivo += monto;
@@ -90,23 +105,36 @@ const CurrentCajaState = ({
             egresosTotal += eg.monto;
         });
 
-        const totalIngresos = otrosIngresosTotal + ingresosVentaTotal + alquileresTotal + recojosTotal + adelantoAlquilerTotal;
+        const totalIngresos =
+            otrosIngresosTotal +
+            ingresosVentaTotal +
+            alquileresTotal +
+            recojosTotal +
+            adelantoAlquilerTotal;
         const saldoFinal = caja.montoApertura + totalIngresos - egresosTotal;
         const efectivoEnCaja = caja.montoApertura + efectivo - egresosTotal;
         const pagosDigitales = yape + plin + tarjeta + deposito;
+        const hospedajeGrupoTotal = alquileresTotal + adelantoAlquilerTotal;
+        const comercialGrupoTotal = ingresosVentaTotal + recojosTotal + otrosIngresosTotal;
 
-        const totalFlujo = totalIngresos || 1;
-        const pctEfectivo = Math.round((efectivo / totalFlujo) * 100);
-        const pctDigital = Math.round((pagosDigitales / totalFlujo) * 100);
-        const pctYape = Math.round((yape / totalFlujo) * 100);
-        const pctPlin = Math.round((plin / totalFlujo) * 100);
-        const pctTarjeta = Math.round((tarjeta / totalFlujo) * 100);
-        const pctDeposito = Math.round((deposito / totalFlujo) * 100);
+        const hasFlow = totalIngresos > 0;
+        const pct = (amount: number) => (hasFlow ? Math.round((amount / totalIngresos) * 100) : 0);
 
-        const pctAlquileres = Math.round((alquileresTotal / totalFlujo) * 100);
-        const pctAdelantos = Math.round((adelantoAlquilerTotal / totalFlujo) * 100);
-        const pctVentas = Math.round((ingresosVentaTotal / totalFlujo) * 100);
-        const pctOtros = Math.round(((otrosIngresosTotal + recojosTotal) / totalFlujo) * 100);
+        const pctEfectivo = pct(efectivo);
+        const pctDigital = hasFlow ? Math.max(0, 100 - pctEfectivo) : 0;
+        const pctYape = pct(yape);
+        const pctPlin = pct(plin);
+        const pctTarjeta = pct(tarjeta);
+        const pctDeposito = pct(deposito);
+
+        const pctHospedajeGrupo = pct(hospedajeGrupoTotal);
+        const pctComercialGrupo = hasFlow ? Math.max(0, 100 - pctHospedajeGrupo) : 0;
+
+        const pctAlquileres = pct(alquileresTotal);
+        const pctAdelantos = pct(adelantoAlquilerTotal);
+        const pctVentas = pct(ingresosVentaTotal);
+        const pctRecojos = pct(recojosTotal);
+        const pctOtrosIngresos = pct(otrosIngresosTotal);
 
         return {
             montoApertura: caja.montoApertura,
@@ -121,6 +149,8 @@ const CurrentCajaState = ({
             efectivo,
             efectivoEnCaja,
             pagosDigitales,
+            hospedajeGrupoTotal,
+            comercialGrupoTotal,
             plin,
             yape,
             tarjeta,
@@ -131,582 +161,771 @@ const CurrentCajaState = ({
             pctPlin,
             pctTarjeta,
             pctDeposito,
+            pctHospedajeGrupo,
+            pctComercialGrupo,
             pctAlquileres,
             pctAdelantos,
             pctVentas,
-            pctOtros,
+            pctRecojos,
+            pctOtrosIngresos,
             cantAlquileres: alquileres.length,
             cantAdelantos: ingresosAdelantosAlquiler.length,
             cantVentas: ventas.length,
             cantOtrosIngresos: otrosIngresos.length,
             cantEgresos: egresos.length,
             cantRecojos: recojos.length,
-            totalOperaciones: alquileres.length + ingresosAdelantosAlquiler.length + ventas.length + otrosIngresos.length + recojos.length,
+            totalOperaciones:
+                alquileres.length +
+                ingresosAdelantosAlquiler.length +
+                ventas.length +
+                otrosIngresos.length +
+                recojos.length,
         };
-    }, [caja.montoApertura, otrosIngresos, ingresosVenta, alquileres, ingresosAdelantosAlquiler, recojos, egresos, ventas]);
+    }, [
+        caja.montoApertura,
+        otrosIngresos,
+        ingresosVenta,
+        alquileres,
+        ingresosAdelantosAlquiler,
+        recojos,
+        egresos,
+        ventas,
+    ]);
 
     const fechaFormateada = useMemo(() => {
-        if (!caja.fechaApertura) return { fecha: 'N/A', hora: 'N/A' };
+        if (!caja.fechaApertura) return { fecha: '—', hora: '—' };
         const dateObj = new Date(caja.fechaApertura);
         return {
-            fecha: dateObj.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' }),
-            hora: dateObj.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: true }),
+            fecha: dateObj.toLocaleDateString('es-PE', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+            }),
+            hora: dateObj.toLocaleTimeString('es-PE', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true,
+            }),
         };
     }, [caja.fechaApertura]);
 
+    const [nowMs, setNowMs] = useState<number | null>(null);
+
+    useEffect(() => {
+        const update = () => setNowMs(Date.now());
+        update();
+        const intervalId = window.setInterval(update, 60_000);
+        return () => window.clearInterval(intervalId);
+    }, []);
+
     const tiempoTranscurrido = useMemo(() => {
-        if (!caja.fechaApertura) return null;
-        const diffMs = Date.now() - new Date(caja.fechaApertura).getTime();
+        if (!caja.fechaApertura || nowMs === null) return null;
+        const diffMs = nowMs - new Date(caja.fechaApertura).getTime();
         if (diffMs < 0) return null;
         const hours = Math.floor(diffMs / (1000 * 60 * 60));
         const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
         if (hours === 0) return `${minutes} min`;
-        return `${hours}h ${minutes}m`;
-    }, [caja.fechaApertura]);
+        return `${hours} h ${minutes} min`;
+    }, [caja.fechaApertura, nowMs]);
 
     const cajeroNombre = useMemo(() => {
         if (!caja.usuario) return 'Operador no asignado';
         return `${caja.usuario.name ?? ''} ${caja.usuario.lastname ?? ''}`.trim() || 'Operador';
     }, [caja.usuario]);
 
+    const paymentChannels = [
+        {
+            id: 'efectivo',
+            label: 'Efectivo',
+            detail: 'Gaveta física',
+            amount: metrics.efectivo,
+            pct: metrics.pctEfectivo,
+            bar: 'bg-[#15803d]',
+            dot: 'bg-[#15803d]',
+            pill: 'bg-[#ecfdf3] border-[#bbf0d0] text-[#0b4f26]',
+            amountInk: 'text-[#0f5e2e]',
+        },
+        {
+            id: 'yape',
+            label: 'Yape',
+            detail: 'Billetera móvil',
+            amount: metrics.yape,
+            pct: metrics.pctYape,
+            bar: 'bg-[#742284]',
+            dot: 'bg-[#742284]',
+            pill: 'bg-[#faf0fc] border-[#e7c8ee] text-[#5c1969]',
+            amountInk: 'text-[#5c1969]',
+        },
+        {
+            id: 'plin',
+            label: 'Plin',
+            detail: 'Billetera móvil',
+            amount: metrics.plin,
+            pct: metrics.pctPlin,
+            bar: 'bg-[#0097a7]',
+            dot: 'bg-[#0097a7]',
+            pill: 'bg-[#ecfafb] border-[#b7e8ee] text-[#0b5660]',
+            amountInk: 'text-[#0b5660]',
+        },
+        {
+            id: 'tarjeta',
+            label: 'Tarjeta / POS',
+            detail: 'Terminal bancario',
+            amount: metrics.tarjeta,
+            pct: metrics.pctTarjeta,
+            bar: 'bg-[#1d5fbf]',
+            dot: 'bg-[#1d5fbf]',
+            pill: 'bg-[#eff5ff] border-[#c8dcfb] text-[#144080]',
+            amountInk: 'text-[#144080]',
+        },
+        {
+            id: 'deposito',
+            label: 'Depósito / Transferencia',
+            detail: 'Abono en cuenta',
+            amount: metrics.deposito,
+            pct: metrics.pctDeposito,
+            bar: 'bg-[#c26d0a]',
+            dot: 'bg-[#c26d0a]',
+            pill: 'bg-[#fff8ec] border-[#f6d9a8] text-[#7a4204]',
+            amountInk: 'text-[#7a4204]',
+        },
+    ];
+
+    const activePaymentChannels = paymentChannels.filter((channel) => channel.amount > 0);
+
+    const revenueSources = [
+        {
+            id: 'hospedaje',
+            label: 'Hospedaje y alquileres',
+            detail: `${metrics.cantAlquileres} ${metrics.cantAlquileres === 1 ? 'liquidación' : 'liquidaciones'}`,
+            amount: metrics.alquileresTotal,
+            pct: metrics.pctAlquileres,
+            primary: true,
+            icon: KeyIcon,
+        },
+        {
+            id: 'adelantos',
+            label: 'Adelantos de reserva',
+            detail: `${metrics.cantAdelantos} ${metrics.cantAdelantos === 1 ? 'anticipo cobrado' : 'anticipos cobrados'}`,
+            amount: metrics.adelantoAlquilerTotal,
+            pct: metrics.pctAdelantos,
+            primary: false,
+            icon: CalendarDaysIcon,
+        },
+        {
+            id: 'ventas',
+            label: 'Ventas market y cafetería',
+            detail: `${metrics.cantVentas} ${metrics.cantVentas === 1 ? 'comprobante' : 'comprobantes'}`,
+            amount: metrics.ingresosVentaTotal,
+            pct: metrics.pctVentas,
+            primary: false,
+            icon: ShoppingBagIcon,
+        },
+        {
+            id: 'recojos',
+            label: 'Recojos y traslados',
+            detail: `${metrics.cantRecojos} ${metrics.cantRecojos === 1 ? 'servicio' : 'servicios'}`,
+            amount: metrics.recojosTotal,
+            pct: metrics.pctRecojos,
+            primary: false,
+            icon: TruckIcon,
+        },
+        {
+            id: 'otros',
+            label: 'Otros ingresos',
+            detail: `${metrics.cantOtrosIngresos} ${metrics.cantOtrosIngresos === 1 ? 'registro adicional' : 'registros adicionales'}`,
+            amount: metrics.otrosIngresosTotal,
+            pct: metrics.pctOtrosIngresos,
+            primary: false,
+            icon: BanknotesIcon,
+        },
+    ];
+
     return (
-        <div className="w-full max-w-7xl mx-auto space-y-6 p-3 sm:p-5 md:p-6 text-stone-100 font-sans">
+        <div className="light-form w-full max-w-7xl mx-auto space-y-6 pb-8 text-zinc-950">
             <ModalCerrarCaja
                 open={closemodal}
                 setOpen={setClosemodal}
                 idCaja={caja.id}
                 monto={metrics.saldoFinal}
+                efectivoEnCaja={metrics.efectivoEnCaja}
             />
 
-            {/* COMMAND BAR & SESSION STATUS */}
-            <div className="rounded-xl border border-stone-800 bg-stone-900/60 p-4 sm:p-5 backdrop-blur-sm">
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                    <div className="space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium">
-                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                                Turno Activo
-                            </span>
-                            <span className="text-xs text-stone-400 font-mono">
-                                Apertura: {fechaFormateada.fecha} • {fechaFormateada.hora}
-                            </span>
-                            {tiempoTranscurrido && (
-                                <span className="text-xs text-stone-400 font-mono hidden sm:inline">
-                                    • {tiempoTranscurrido} en servicio
-                                </span>
-                            )}
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5">
-                            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-                                Control de Caja
-                            </h1>
-                            <span className="text-sm text-stone-400 flex items-center gap-1.5">
-                                <Icon icon="solar:user-circle-linear" className="w-4 h-4 text-stone-400" />
-                                <span>Cajero:</span>
-                                <span className="font-medium text-stone-200">{cajeroNombre}</span>
-                            </span>
-                        </div>
+            {/* 1. PAGE TITLE & SHIFT CONTEXT */}
+            <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-zinc-200 pb-5">
+                <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
+                            Control de caja
+                        </h1>
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-900">
+                            <span
+                                aria-hidden="true"
+                                className="size-1.5 rounded-full bg-emerald-600"
+                            />
+                            Turno activo
+                        </span>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                        <button
-                            type="button"
-                            onClick={() => setClosemodal(true)}
-                            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white font-medium text-sm tracking-wide shadow-xs border border-rose-500/30 transition-colors cursor-pointer"
-                        >
-                            <Icon icon="solar:lock-keyhole-bold" className="w-4 h-4" />
-                            <span>Cerrar Caja</span>
-                        </button>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-zinc-600">
+                        <span className="inline-flex items-center gap-1.5">
+                            <UserIcon className="size-4 text-zinc-500 shrink-0" aria-hidden="true" />
+                            <span>
+                                Cajero:{' '}
+                                <strong className="font-medium text-zinc-900">{cajeroNombre}</strong>
+                            </span>
+                        </span>
+                        <span aria-hidden="true" className="text-zinc-300 hidden sm:inline">
+                            ·
+                        </span>
+                        <span className="tabular-nums">
+                            Apertura {fechaFormateada.fecha}, {fechaFormateada.hora}
+                            {tiempoTranscurrido ? ` (${tiempoTranscurrido} en curso)` : ''}
+                        </span>
                     </div>
                 </div>
-            </div>
 
-            {/* PRIMARY FINANCIAL METRICS - HAIRLINE GRID */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-stone-800 rounded-xl overflow-hidden border border-stone-800">
-                {/* 1. LEAD FIGURE: SALDO TOTAL ESTIMADO */}
-                <div className="bg-stone-900/90 p-5 flex flex-col justify-between space-y-3">
-                    <div className="space-y-1">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium uppercase tracking-wider text-stone-400">
-                                Balance Total en Libros
-                            </span>
-                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                Contable
-                            </span>
-                        </div>
-                        <p className="text-3xl sm:text-4xl font-mono tabular-nums font-bold text-white tracking-tight">
+                <button
+                    type="button"
+                    onClick={() => setClosemodal(true)}
+                    className="inline-flex h-9 w-full sm:w-auto items-center justify-center gap-2 rounded-md bg-zinc-900 hover:bg-zinc-800 active:bg-zinc-950 px-4 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer shrink-0"
+                >
+                    <LockClosedIcon className="size-4 shrink-0" aria-hidden="true" />
+                    <span>Cerrar caja</span>
+                </button>
+            </header>
+
+            {/* 2. DIVIDED KPI STRIP — LEAD FIGURE FIRST (1px hairlines, flat white surfaces) */}
+            <section
+                aria-label="Resumen financiero del turno"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-zinc-200 rounded-lg overflow-hidden border border-zinc-200"
+            >
+                {/* Lead answer figure: Balance total en libros */}
+                <div className="bg-white p-5 flex flex-col justify-between">
+                    <div>
+                        <span className="text-xs font-medium text-zinc-600 block">
+                            Balance total en libros
+                        </span>
+                        <p className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-zinc-950">
                             {formatPrice(metrics.saldoFinal)}
                         </p>
                     </div>
-                    <div className="pt-2 border-t border-stone-800/80 text-[11px] text-stone-400 flex items-center justify-between font-mono">
-                        <span>Apertura + Ingresos − Egresos</span>
-                        <span className="text-stone-300 font-semibold">{metrics.totalOperaciones} ops</span>
-                    </div>
+                    <p className="mt-3 text-xs text-zinc-600 tabular-nums">
+                        <span className="font-medium text-zinc-900">{metrics.totalOperaciones}</span>{' '}
+                        {metrics.totalOperaciones === 1 ? 'operación registrada' : 'operaciones registradas'}
+                    </p>
                 </div>
 
-                {/* 2. CASH IN HAND (PHYSICAL DRAWER RECONCILIATION) */}
-                <div className="bg-stone-900/90 p-5 flex flex-col justify-between space-y-3">
-                    <div className="space-y-1">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium uppercase tracking-wider text-amber-400">
-                                Efectivo en Caja
-                            </span>
-                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
-                                Físico
-                            </span>
-                        </div>
-                        <p className="text-3xl sm:text-4xl font-mono tabular-nums font-bold text-amber-400 tracking-tight">
+                {/* Efectivo físico esperado en gaveta */}
+                <div className="bg-white p-5 flex flex-col justify-between">
+                    <div>
+                        <span className="text-xs font-medium text-zinc-600 block">
+                            Efectivo en gaveta
+                        </span>
+                        <p
+                            className={cn(
+                                'mt-2 text-xl sm:text-2xl font-semibold tracking-tight tabular-nums',
+                                metrics.efectivoEnCaja === 0 ? 'text-zinc-500' : 'text-zinc-950'
+                            )}
+                        >
                             {formatPrice(metrics.efectivoEnCaja)}
                         </p>
                     </div>
-                    <div className="pt-2 border-t border-stone-800/80 text-[11px] text-stone-400 flex items-center justify-between font-mono">
-                        <span>Cobrado Cash:</span>
-                        <span className="text-amber-300 font-medium">+{formatPrice(metrics.efectivo)}</span>
-                    </div>
+                    <p className="mt-3 text-xs text-zinc-600 tabular-nums">
+                        Cobrado en efectivo:{' '}
+                        <span className="font-medium text-zinc-900">
+                            {formatPrice(metrics.efectivo)}
+                        </span>
+                    </p>
                 </div>
 
-                {/* 3. DIGITAL PAYMENTS TOTAL */}
-                <div className="bg-stone-900/90 p-5 flex flex-col justify-between space-y-3">
-                    <div className="space-y-1">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium uppercase tracking-wider text-stone-400">
-                                Recaudación Digital
-                            </span>
-                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
-                                Bancario
-                            </span>
-                        </div>
-                        <p className="text-3xl sm:text-4xl font-mono tabular-nums font-bold text-stone-100 tracking-tight">
+                {/* Recaudación digital */}
+                <div className="bg-white p-5 flex flex-col justify-between">
+                    <div>
+                        <span className="text-xs font-medium text-zinc-600 block">
+                            Recaudación digital
+                        </span>
+                        <p
+                            className={cn(
+                                'mt-2 text-xl sm:text-2xl font-semibold tracking-tight tabular-nums',
+                                metrics.pagosDigitales === 0 ? 'text-zinc-500' : 'text-zinc-950'
+                            )}
+                        >
                             {formatPrice(metrics.pagosDigitales)}
                         </p>
                     </div>
-                    <div className="pt-2 border-t border-stone-800/80 text-[11px] text-stone-400 flex items-center justify-between font-mono">
-                        <span>Yape, Plin, POS y Depósitos:</span>
-                        <span className="text-indigo-300 font-medium">{metrics.pctDigital}% del flujo</span>
-                    </div>
+                    <p className="mt-3 text-xs text-zinc-600 tabular-nums">
+                        <span className="font-medium text-zinc-900">{metrics.pctDigital}%</span> de los
+                        ingresos del turno
+                    </p>
                 </div>
 
-                {/* 4. TOTAL EXPENSES (SALIDAS) */}
-                <div className="bg-stone-900/90 p-5 flex flex-col justify-between space-y-3">
-                    <div className="space-y-1">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-medium uppercase tracking-wider text-rose-400">
-                                Total Egresos
-                            </span>
-                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                                {metrics.cantEgresos} salidas
-                            </span>
-                        </div>
-                        <p className="text-3xl sm:text-4xl font-mono tabular-nums font-bold text-rose-400 tracking-tight">
-                            -{formatPrice(metrics.egresosTotal)}
+                {/* Egresos */}
+                <div className="bg-white p-5 flex flex-col justify-between">
+                    <div>
+                        <span className="text-xs font-medium text-zinc-600 block">
+                            Egresos del turno
+                        </span>
+                        <p
+                            className={cn(
+                                'mt-2 text-xl sm:text-2xl font-semibold tracking-tight tabular-nums',
+                                metrics.egresosTotal > 0 ? 'text-rose-700' : 'text-zinc-500'
+                            )}
+                        >
+                            {metrics.egresosTotal > 0
+                                ? `-${formatPrice(metrics.egresosTotal)}`
+                                : formatPrice(0)}
                         </p>
                     </div>
-                    <div className="pt-2 border-t border-stone-800/80 text-[11px] text-stone-400 flex items-center justify-between font-mono">
-                        <span>Monto de apertura:</span>
-                        <span className="text-stone-300 font-medium">{formatPrice(metrics.montoApertura)}</span>
+                    <p className="mt-3 text-xs text-zinc-600 tabular-nums">
+                        {metrics.cantEgresos} {metrics.cantEgresos === 1 ? 'salida' : 'salidas'} ·
+                        Apertura{' '}
+                        <span className="font-medium text-zinc-900">
+                            {formatPrice(metrics.montoApertura)}
+                        </span>
+                    </p>
+                </div>
+            </section>
+
+            {/* 3. SHIFT RECONCILIATION LEDGER BAR */}
+            <section
+                aria-label="Cuadre contable del turno"
+                className="rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3.5 sm:px-5"
+            >
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-zinc-700">
+                        <CalculatorIcon className="size-4 text-zinc-500 shrink-0" aria-hidden="true" />
+                        <span className="text-sm font-medium text-zinc-900">Cuadre del turno</span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+                        <div className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1">
+                            <span className="text-zinc-600">Apertura</span>
+                            <span className="font-semibold text-zinc-950">
+                                {formatPrice(metrics.montoApertura)}
+                            </span>
+                        </div>
+
+                        <span className="text-zinc-500 font-medium" aria-hidden="true">
+                            +
+                        </span>
+
+                        <div className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1">
+                            <span className="text-zinc-600">Ingresos</span>
+                            <span
+                                className={cn(
+                                    'font-semibold',
+                                    metrics.totalIngresos > 0 ? 'text-emerald-700' : 'text-zinc-600'
+                                )}
+                            >
+                                +{formatPrice(metrics.totalIngresos)}
+                            </span>
+                        </div>
+
+                        <span className="text-zinc-500 font-medium" aria-hidden="true">
+                            −
+                        </span>
+
+                        <div className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2.5 py-1">
+                            <span className="text-zinc-600">Egresos</span>
+                            <span
+                                className={cn(
+                                    'font-semibold',
+                                    metrics.egresosTotal > 0 ? 'text-rose-700' : 'text-zinc-600'
+                                )}
+                            >
+                                -{formatPrice(metrics.egresosTotal)}
+                            </span>
+                        </div>
+
+                        <span className="text-zinc-500 font-medium" aria-hidden="true">
+                            =
+                        </span>
+
+                        <div className="inline-flex items-center gap-1.5 rounded-md border border-zinc-900 bg-white px-3 py-1">
+                            <span className="text-zinc-600">Saldo</span>
+                            <span className="font-semibold text-zinc-950">
+                                {formatPrice(metrics.saldoFinal)}
+                            </span>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            {/* AUDIT EQUATION LEDGER BAR */}
-            <div className="rounded-xl border border-stone-800 bg-stone-900/60 p-3 sm:p-4">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
-                    <div className="flex items-center gap-2 text-stone-400">
-                        <Icon icon="solar:calculator-minimalistic-linear" className="w-4 h-4 text-stone-400" />
-                        <span className="font-semibold uppercase tracking-wider text-[11px]">Cuadre de Turno:</span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-stone-800/80 border border-stone-700/50">
-                            <span className="text-stone-400 text-[11px]">Apertura</span>
-                            <span className="font-semibold text-stone-200">{formatPrice(metrics.montoApertura)}</span>
-                        </div>
-
-                        <span className="text-stone-500 font-bold">+</span>
-
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-stone-800/80 border border-stone-700/50">
-                            <span className="text-stone-400 text-[11px]">Ingresos</span>
-                            <span className="font-semibold text-emerald-400">+{formatPrice(metrics.totalIngresos)}</span>
-                        </div>
-
-                        <span className="text-stone-500 font-bold">−</span>
-
-                        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-stone-800/80 border border-stone-700/50">
-                            <span className="text-stone-400 text-[11px]">Egresos</span>
-                            <span className="font-semibold text-rose-400">-{formatPrice(metrics.egresosTotal)}</span>
-                        </div>
-
-                        <span className="text-stone-500 font-bold">=</span>
-
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-stone-800 border border-stone-600/60 text-white font-bold">
-                            <span className="text-stone-300 text-[11px]">Saldo</span>
-                            <span className="text-emerald-300">{formatPrice(metrics.saldoFinal)}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* TWO-COLUMN ANALYTICAL BREAKDOWN */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                {/* COLUMN 1: PAYMENT CHANNELS MIX */}
-                <div className="rounded-xl border border-stone-800 bg-stone-900/60 p-4 sm:p-5 space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-stone-800 gap-2">
-                        <div className="space-y-0.5">
-                            <h2 className="text-sm font-semibold text-white uppercase tracking-wider">
-                                Canales de Pago
+            {/* 4. TWO-COLUMN ANALYTICAL BREAKDOWN (Balanced 5-row structure) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+                {/* COLUMN 1: CANALES DE PAGO */}
+                <section className="rounded-lg border border-zinc-200 bg-white p-5 flex flex-col">
+                    <div className="flex items-baseline justify-between gap-3 pb-3.5 border-b border-zinc-100">
+                        <div className="min-w-0">
+                            <h2 className="text-base font-semibold text-zinc-950">
+                                Canales de pago
                             </h2>
-                            <p className="text-xs text-stone-400">
-                                Distribución de fondos cobrados en el turno
+                            <p className="text-xs text-zinc-600 mt-0.5">
+                                Distribución de cobros recibidos en el turno
                             </p>
                         </div>
-                        <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-stone-800 border border-stone-700/60 text-stone-300 self-start sm:self-auto">
-                            Total: {formatPrice(metrics.totalIngresos)}
+                        <span className="text-sm font-semibold tabular-nums text-zinc-950 shrink-0">
+                            {formatPrice(metrics.totalIngresos)}
                         </span>
                     </div>
 
-                    {/* PROPORTIONAL SEGMENTED BAR */}
-                    <div className="space-y-1.5">
-                        <div className="flex flex-wrap items-center justify-between text-xs text-stone-400 font-mono gap-1">
-                            <span className="flex items-center gap-1.5">
-                                <span className="w-2 h-2 rounded-full bg-amber-400" />
-                                Efectivo: <strong className="text-stone-200">{metrics.pctEfectivo}%</strong>
-                            </span>
-                            <span className="flex items-center gap-1.5">
-                                <span className="w-2 h-2 rounded-full bg-indigo-400" />
-                                Digital: <strong className="text-stone-200">{metrics.pctDigital}%</strong>
-                            </span>
+                    {/* Proportional 5-channel stacked bar with 2px seams (legend lists active channels only) */}
+                    <div className="py-3.5 border-b border-zinc-100 space-y-2">
+                        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs text-zinc-600 tabular-nums">
+                            {activePaymentChannels.length === 0 ? (
+                                <span>Sin cobros registrados en el turno</span>
+                            ) : (
+                                activePaymentChannels.map((channel) => (
+                                    <span
+                                        key={channel.id}
+                                        className="inline-flex items-center gap-1.5"
+                                    >
+                                        <span
+                                            aria-hidden="true"
+                                            className={cn('size-2 rounded-xs shrink-0', channel.dot)}
+                                        />
+                                        <span>{channel.label}</span>
+                                        <span className="font-medium text-zinc-950">
+                                            {channel.pct}%
+                                        </span>
+                                    </span>
+                                ))
+                            )}
                         </div>
-                        <div className="w-full h-2 rounded-full bg-stone-800 overflow-hidden flex">
-                            <div
-                                style={{ width: `${Math.max(metrics.pctEfectivo, metrics.totalIngresos ? 2 : 0)}%` }}
-                                className="h-full bg-amber-400 transition-all duration-300"
-                                title={`Efectivo: ${metrics.pctEfectivo}%`}
-                            />
-                            <div
-                                style={{ width: `${Math.max(metrics.pctDigital, metrics.totalIngresos ? 2 : 0)}%` }}
-                                className="h-full bg-indigo-400 transition-all duration-300"
-                                title={`Digital: ${metrics.pctDigital}%`}
-                            />
-                        </div>
-                    </div>
-
-                    {/* CHANNELS LIST - ADAPTIVE LIST WITH PROPORTIONAL FILLS */}
-                    <div className="space-y-2">
-                        {/* CASH */}
-                        <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-stone-800/80 bg-stone-900/80 hover:border-stone-700/60 transition-colors flex items-center justify-between gap-3">
-                            <div
-                                className="absolute left-0 top-0 bottom-0 bg-amber-400/5 pointer-events-none transition-all duration-300"
-                                style={{ width: `${metrics.pctEfectivo}%` }}
-                            />
-                            <div className="relative z-10 flex items-center gap-2.5 min-w-0">
-                                <span className="w-2 h-2 rounded-full shrink-0 bg-amber-400" />
-                                <div className="min-w-0">
-                                    <span className="text-xs sm:text-sm font-medium text-stone-200 block truncate">
-                                        Efectivo
-                                    </span>
-                                    <span className="text-[11px] text-stone-400 font-mono block">
-                                        Gaveta física
-                                    </span>
-                                </div>
-                            </div>
-                            <div className="relative z-10 text-right shrink-0">
-                                <span className="text-xs sm:text-sm font-bold font-mono tabular-nums text-amber-400 block">
-                                    {formatPrice(metrics.efectivo)}
-                                </span>
-                                <span className="text-[10px] text-stone-400 font-mono block">
-                                    {metrics.pctEfectivo}% del flujo
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* YAPE */}
-                        <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-stone-800/80 bg-stone-900/80 hover:border-stone-700/60 transition-colors flex items-center justify-between gap-3">
-                            <div
-                                className="absolute left-0 top-0 bottom-0 bg-purple-400/5 pointer-events-none transition-all duration-300"
-                                style={{ width: `${metrics.pctYape}%` }}
-                            />
-                            <div className="relative z-10 flex items-center gap-2.5 min-w-0">
-                                <span className="w-2 h-2 rounded-full shrink-0 bg-purple-400" />
-                                <div className="min-w-0">
-                                    <span className="text-xs sm:text-sm font-medium text-stone-200 block truncate">
-                                        Yape
-                                    </span>
-                                    <span className="text-[11px] text-stone-400 font-mono block">
-                                        Billetera móvil
-                                    </span>
-                                </div>
-                            </div>
-                            <div className="relative z-10 text-right shrink-0">
-                                <span className="text-xs sm:text-sm font-bold font-mono tabular-nums text-purple-300 block">
-                                    {formatPrice(metrics.yape)}
-                                </span>
-                                <span className="text-[10px] text-stone-400 font-mono block">
-                                    {metrics.pctYape}% del flujo
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* PLIN */}
-                        <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-stone-800/80 bg-stone-900/80 hover:border-stone-700/60 transition-colors flex items-center justify-between gap-3">
-                            <div
-                                className="absolute left-0 top-0 bottom-0 bg-cyan-400/5 pointer-events-none transition-all duration-300"
-                                style={{ width: `${metrics.pctPlin}%` }}
-                            />
-                            <div className="relative z-10 flex items-center gap-2.5 min-w-0">
-                                <span className="w-2 h-2 rounded-full shrink-0 bg-cyan-400" />
-                                <div className="min-w-0">
-                                    <span className="text-xs sm:text-sm font-medium text-stone-200 block truncate">
-                                        Plin
-                                    </span>
-                                    <span className="text-[11px] text-stone-400 font-mono block">
-                                        Billetera móvil
-                                    </span>
-                                </div>
-                            </div>
-                            <div className="relative z-10 text-right shrink-0">
-                                <span className="text-xs sm:text-sm font-bold font-mono tabular-nums text-cyan-300 block">
-                                    {formatPrice(metrics.plin)}
-                                </span>
-                                <span className="text-[10px] text-stone-400 font-mono block">
-                                    {metrics.pctPlin}% del flujo
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* CARD / POS */}
-                        <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-stone-800/80 bg-stone-900/80 hover:border-stone-700/60 transition-colors flex items-center justify-between gap-3">
-                            <div
-                                className="absolute left-0 top-0 bottom-0 bg-sky-400/5 pointer-events-none transition-all duration-300"
-                                style={{ width: `${metrics.pctTarjeta}%` }}
-                            />
-                            <div className="relative z-10 flex items-center gap-2.5 min-w-0">
-                                <span className="w-2 h-2 rounded-full shrink-0 bg-sky-400" />
-                                <div className="min-w-0">
-                                    <span className="text-xs sm:text-sm font-medium text-stone-200 block truncate">
-                                        Tarjeta / POS
-                                    </span>
-                                    <span className="text-[11px] text-stone-400 font-mono block">
-                                        Terminal bancario
-                                    </span>
-                                </div>
-                            </div>
-                            <div className="relative z-10 text-right shrink-0">
-                                <span className="text-xs sm:text-sm font-bold font-mono tabular-nums text-sky-300 block">
-                                    {formatPrice(metrics.tarjeta)}
-                                </span>
-                                <span className="text-[10px] text-stone-400 font-mono block">
-                                    {metrics.pctTarjeta}% del flujo
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* DEPOSITO / TRANSFERENCIA */}
-                        <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-stone-800/80 bg-stone-900/80 hover:border-stone-700/60 transition-colors flex items-center justify-between gap-3">
-                            <div
-                                className="absolute left-0 top-0 bottom-0 bg-teal-400/5 pointer-events-none transition-all duration-300"
-                                style={{ width: `${metrics.pctDeposito}%` }}
-                            />
-                            <div className="relative z-10 flex items-center gap-2.5 min-w-0">
-                                <span className="w-2 h-2 rounded-full shrink-0 bg-teal-400" />
-                                <div className="min-w-0">
-                                    <span className="text-xs sm:text-sm font-medium text-stone-200 block truncate">
-                                        Depósito / Transferencia
-                                    </span>
-                                    <span className="text-[11px] text-stone-400 font-mono block">
-                                        Abono en cuenta
-                                    </span>
-                                </div>
-                            </div>
-                            <div className="relative z-10 text-right shrink-0">
-                                <span className="text-xs sm:text-sm font-bold font-mono tabular-nums text-teal-300 block">
-                                    {formatPrice(metrics.deposito)}
-                                </span>
-                                <span className="text-[10px] text-stone-400 font-mono block">
-                                    {metrics.pctDeposito}% del flujo
-                                </span>
-                            </div>
+                        <div
+                            className="w-full h-2 rounded-full bg-zinc-100 overflow-hidden flex gap-0.5"
+                            role="img"
+                            aria-label={
+                                activePaymentChannels.length === 0
+                                    ? 'Sin cobros registrados'
+                                    : activePaymentChannels
+                                          .map((c) => `${c.label} ${c.pct}%`)
+                                          .join(', ')
+                            }
+                        >
+                            {activePaymentChannels.map((channel) => (
+                                <div
+                                    key={channel.id}
+                                    style={{
+                                        width: `${(channel.amount / metrics.totalIngresos) * 100}%`,
+                                    }}
+                                    className={cn(
+                                        'h-full transition-[width] duration-300 ease-out',
+                                        channel.bar
+                                    )}
+                                    title={`${channel.label}: ${formatPrice(channel.amount)} (${channel.pct}%)`}
+                                />
+                            ))}
                         </div>
                     </div>
-                </div>
 
-                {/* COLUMN 2: REVENUE BY SOURCE */}
-                <div className="rounded-xl border border-stone-800 bg-stone-900/60 p-4 sm:p-5 space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 border-b border-stone-800 gap-2">
-                        <div className="space-y-0.5">
-                            <h2 className="text-sm font-semibold text-white uppercase tracking-wider">
-                                Origen de Ingresos
+                    {/* 5 Payment channel rows with brand-coded pale pills, left indicator, and proportional bars */}
+                    <ul className="divide-y divide-zinc-100 mt-1 flex-1">
+                        {paymentChannels.map((channel) => (
+                            <li key={channel.id} className="py-3 flex items-stretch gap-3">
+                                <span
+                                    aria-hidden="true"
+                                    className={cn(
+                                        'w-1 rounded-full shrink-0 transition-opacity',
+                                        channel.bar,
+                                        channel.amount > 0 ? 'opacity-100' : 'opacity-25'
+                                    )}
+                                />
+                                <div className="flex-1 min-w-0 space-y-2">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="min-w-0 space-y-1">
+                                            <span
+                                                className={cn(
+                                                    'inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-xs font-semibold max-w-full',
+                                                    channel.pill
+                                                )}
+                                            >
+                                                <span
+                                                    aria-hidden="true"
+                                                    className={cn(
+                                                        'size-1.5 rounded-full shrink-0',
+                                                        channel.dot
+                                                    )}
+                                                />
+                                                <span className="truncate">{channel.label}</span>
+                                            </span>
+                                            <span className="text-xs text-zinc-600 block">
+                                                {channel.detail}
+                                            </span>
+                                        </div>
+                                        <div className="text-right shrink-0 tabular-nums">
+                                            <span
+                                                className={cn(
+                                                    'text-sm font-semibold block',
+                                                    channel.amount > 0
+                                                        ? channel.amountInk
+                                                        : 'text-zinc-500'
+                                                )}
+                                            >
+                                                {formatPrice(channel.amount)}
+                                            </span>
+                                            <span className="text-xs text-zinc-600 block">
+                                                {channel.pct}%
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div className="h-1.5 w-full rounded-full bg-zinc-100 overflow-hidden">
+                                        {channel.amount > 0 && (
+                                            <div
+                                                style={{
+                                                    width: `${(channel.amount / metrics.totalIngresos) * 100}%`,
+                                                }}
+                                                className={cn(
+                                                    'h-full rounded-full transition-[width] duration-300 ease-out',
+                                                    channel.bar
+                                                )}
+                                            />
+                                        )}
+                                    </div>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+
+                {/* COLUMN 2: ORIGEN DE INGRESOS */}
+                <section className="rounded-lg border border-zinc-200 bg-white p-5 flex flex-col">
+                    <div className="flex items-baseline justify-between gap-3 pb-3.5 border-b border-zinc-100">
+                        <div className="min-w-0">
+                            <h2 className="text-base font-semibold text-zinc-950">
+                                Origen de ingresos
                             </h2>
-                            <p className="text-xs text-stone-400">
+                            <p className="text-xs text-zinc-600 mt-0.5">
                                 Desglose por concepto operativo del hotel
                             </p>
                         </div>
-                        <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-stone-800 border border-stone-700/60 text-emerald-400 self-start sm:self-auto">
-                            {metrics.totalOperaciones} transacciones
+                        <span className="text-xs font-medium tabular-nums text-zinc-600 shrink-0">
+                            {metrics.totalOperaciones}{' '}
+                            {metrics.totalOperaciones === 1 ? 'operación' : 'operaciones'}
                         </span>
                     </div>
 
-                    <div className="space-y-2">
-                        {/* 1. HOSPEDAJE */}
-                        <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-stone-800/80 bg-stone-900/80 hover:border-stone-700/60 transition-colors flex items-center justify-between gap-3">
-                            <div
-                                className="absolute left-0 top-0 bottom-0 bg-emerald-400/5 pointer-events-none transition-all duration-300"
-                                style={{ width: `${metrics.pctAlquileres}%` }}
-                            />
-                            <div className="relative z-10 min-w-0 space-y-0.5">
-                                <span className="text-xs sm:text-sm font-medium text-stone-200 block truncate">
-                                    Hospedaje & Alquiler de Habitaciones
+                    {/* Proportional stacked bar — Hospedaje & Adelantos vs Market & Otros */}
+                    <div className="py-3.5 border-b border-zinc-100 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600 tabular-nums">
+                            <span className="inline-flex items-center gap-1.5">
+                                <span
+                                    aria-hidden="true"
+                                    className="size-2 rounded-xs bg-[#1d5fbf] shrink-0"
+                                />
+                                <span>Hospedaje y adelantos</span>
+                                <span className="font-medium text-zinc-950">
+                                    {metrics.pctHospedajeGrupo}%
                                 </span>
-                                <span className="text-[11px] text-stone-400 font-mono block">
-                                    {metrics.cantAlquileres} liquidaciones registradas
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                                <span
+                                    aria-hidden="true"
+                                    className="size-2 rounded-xs bg-zinc-400 shrink-0"
+                                />
+                                <span>Market y otros</span>
+                                <span className="font-medium text-zinc-950">
+                                    {metrics.pctComercialGrupo}%
                                 </span>
-                            </div>
-                            <div className="relative z-10 text-right shrink-0">
-                                <span className="text-xs sm:text-sm font-bold font-mono tabular-nums text-emerald-400 block">
-                                    {formatPrice(metrics.alquileresTotal)}
-                                </span>
-                                <span className="text-[10px] text-stone-400 font-mono block">
-                                    {metrics.pctAlquileres}% del total
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* 2. ADELANTOS */}
-                        <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-stone-800/80 bg-stone-900/80 hover:border-stone-700/60 transition-colors flex items-center justify-between gap-3">
-                            <div
-                                className="absolute left-0 top-0 bottom-0 bg-emerald-400/5 pointer-events-none transition-all duration-300"
-                                style={{ width: `${metrics.pctAdelantos}%` }}
-                            />
-                            <div className="relative z-10 min-w-0 space-y-0.5">
-                                <span className="text-xs sm:text-sm font-medium text-stone-200 block truncate">
-                                    Adelantos de Reserva & Garantías
-                                </span>
-                                <span className="text-[11px] text-stone-400 font-mono block">
-                                    {metrics.cantAdelantos} anticipos cobrados
-                                </span>
-                            </div>
-                            <div className="relative z-10 text-right shrink-0">
-                                <span className="text-xs sm:text-sm font-bold font-mono tabular-nums text-emerald-400 block">
-                                    {formatPrice(metrics.adelantoAlquilerTotal)}
-                                </span>
-                                <span className="text-[10px] text-stone-400 font-mono block">
-                                    {metrics.pctAdelantos}% del total
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* 3. MARKET / VENTAS */}
-                        <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-stone-800/80 bg-stone-900/80 hover:border-stone-700/60 transition-colors flex items-center justify-between gap-3">
-                            <div
-                                className="absolute left-0 top-0 bottom-0 bg-emerald-400/5 pointer-events-none transition-all duration-300"
-                                style={{ width: `${metrics.pctVentas}%` }}
-                            />
-                            <div className="relative z-10 min-w-0 space-y-0.5">
-                                <span className="text-xs sm:text-sm font-medium text-stone-200 block truncate">
-                                    Ventas Market & Cafetería
-                                </span>
-                                <span className="text-[11px] text-stone-400 font-mono block">
-                                    {metrics.cantVentas} boletas / notas de venta
-                                </span>
-                            </div>
-                            <div className="relative z-10 text-right shrink-0">
-                                <span className="text-xs sm:text-sm font-bold font-mono tabular-nums text-emerald-400 block">
-                                    {formatPrice(metrics.ingresosVentaTotal)}
-                                </span>
-                                <span className="text-[10px] text-stone-400 font-mono block">
-                                    {metrics.pctVentas}% del total
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* 4. OTROS & RECOJOS */}
-                        <div className="relative overflow-hidden p-2.5 sm:p-3 rounded-lg border border-stone-800/80 bg-stone-900/80 hover:border-stone-700/60 transition-colors flex items-center justify-between gap-3">
-                            <div
-                                className="absolute left-0 top-0 bottom-0 bg-emerald-400/5 pointer-events-none transition-all duration-300"
-                                style={{ width: `${metrics.pctOtros}%` }}
-                            />
-                            <div className="relative z-10 min-w-0 space-y-0.5">
-                                <span className="text-xs sm:text-sm font-medium text-stone-200 block truncate">
-                                    Otros Ingresos & Servicios Adicionales
-                                </span>
-                                <span className="text-[11px] text-stone-400 font-mono block">
-                                    {metrics.cantOtrosIngresos + metrics.cantRecojos} operaciones (recojos, varios)
-                                </span>
-                            </div>
-                            <div className="relative z-10 text-right shrink-0">
-                                <span className="text-xs sm:text-sm font-bold font-mono tabular-nums text-emerald-400 block">
-                                    {formatPrice(metrics.otrosIngresosTotal + metrics.recojosTotal)}
-                                </span>
-                                <span className="text-[10px] text-stone-400 font-mono block">
-                                    {metrics.pctOtros}% del total
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* SHIFT EXPENSES AUDIT LOG (EGRESOS DEL TURNO) */}
-            <div className="rounded-xl border border-stone-800 bg-stone-900/60 p-5 space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-stone-800">
-                    <div className="space-y-0.5">
-                        <div className="flex items-center gap-2">
-                            <h2 className="text-sm font-semibold text-white uppercase tracking-wider">
-                                Auditoría de Egresos del Turno
-                            </h2>
-                            <span className="text-xs font-mono px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                                {metrics.cantEgresos} {metrics.cantEgresos === 1 ? 'salida' : 'salidas'}
                             </span>
                         </div>
-                        <p className="text-xs text-stone-400">
+                        <div
+                            className="w-full h-1.5 rounded-full bg-zinc-100 overflow-hidden flex gap-0.5"
+                            role="img"
+                            aria-label={`Hospedaje y adelantos ${metrics.pctHospedajeGrupo}%, Market y otros ${metrics.pctComercialGrupo}%`}
+                        >
+                            {metrics.pctHospedajeGrupo > 0 && (
+                                <div
+                                    style={{ width: `${metrics.pctHospedajeGrupo}%` }}
+                                    className="h-full bg-[#1d5fbf] transition-[width] duration-300 ease-out"
+                                    title={`Hospedaje y adelantos: ${metrics.pctHospedajeGrupo}%`}
+                                />
+                            )}
+                            {metrics.pctComercialGrupo > 0 && (
+                                <div
+                                    style={{ width: `${metrics.pctComercialGrupo}%` }}
+                                    className="h-full bg-zinc-400 transition-[width] duration-300 ease-out"
+                                    title={`Market y otros: ${metrics.pctComercialGrupo}%`}
+                                />
+                            )}
+                        </div>
+                    </div>
+
+                    {/* 5 Revenue source rows matching left card geometry */}
+                    <ul className="divide-y divide-zinc-100 mt-1 flex-1">
+                        {revenueSources.map((source) => {
+                            const SourceIcon = source.icon;
+                            return (
+                                <li key={source.id} className="py-3 space-y-2">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="flex items-start gap-2.5 min-w-0">
+                                            <SourceIcon
+                                                aria-hidden="true"
+                                                className={cn(
+                                                    'size-4 shrink-0 mt-0.5',
+                                                    source.amount > 0
+                                                        ? 'text-zinc-700'
+                                                        : 'text-zinc-400'
+                                                )}
+                                            />
+                                            <div className="min-w-0">
+                                                <span className="text-sm font-medium text-zinc-950 block truncate">
+                                                    {source.label}
+                                                </span>
+                                                <span className="text-xs text-zinc-600 block tabular-nums">
+                                                    {source.detail}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div className="text-right shrink-0 tabular-nums">
+                                            <span
+                                                className={cn(
+                                                    'text-sm font-semibold block',
+                                                    source.amount > 0
+                                                        ? 'text-zinc-950'
+                                                        : 'text-zinc-500'
+                                                )}
+                                            >
+                                                {formatPrice(source.amount)}
+                                            </span>
+                                            <span className="text-xs text-zinc-600 block">
+                                                {source.pct}%
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div className="h-1.5 w-full rounded-full bg-zinc-100 overflow-hidden">
+                                        {source.amount > 0 && (
+                                            <div
+                                                style={{
+                                                    width: `${(source.amount / metrics.totalIngresos) * 100}%`,
+                                                }}
+                                                className={cn(
+                                                    'h-full rounded-full transition-[width] duration-300 ease-out',
+                                                    source.primary ? 'bg-[#1d5fbf]' : 'bg-zinc-400'
+                                                )}
+                                            />
+                                        )}
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </section>
+            </div>
+
+            {/* 5. SHIFT EXPENSES AUDIT TABLE (EGRESOS DEL TURNO) */}
+            <section className="rounded-lg border border-zinc-200 bg-white p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-3.5 border-b border-zinc-100">
+                    <div>
+                        <div className="flex items-center gap-2">
+                            <h2 className="text-base font-semibold text-zinc-950">
+                                Egresos del turno
+                            </h2>
+                            <span className="text-xs font-medium text-zinc-600 tabular-nums">
+                                {metrics.cantEgresos}{' '}
+                                {metrics.cantEgresos === 1 ? 'salida' : 'salidas'}
+                            </span>
+                        </div>
+                        <p className="text-xs text-zinc-600 mt-0.5">
                             Salidas de dinero registradas contra la caja activa
                         </p>
                     </div>
 
-                    <span className="font-mono text-sm font-bold text-rose-400">
-                        Total: -{formatPrice(metrics.egresosTotal)}
+                    <span
+                        className={cn(
+                            'text-sm font-semibold tabular-nums',
+                            metrics.egresosTotal > 0 ? 'text-rose-700' : 'text-zinc-500'
+                        )}
+                    >
+                        Total:{' '}
+                        {metrics.egresosTotal > 0
+                            ? `-${formatPrice(metrics.egresosTotal)}`
+                            : formatPrice(0)}
                     </span>
                 </div>
 
                 {egresos.length === 0 ? (
-                    <div className="p-8 text-center rounded-lg border border-dashed border-stone-800 bg-stone-900/40 text-stone-400 text-xs font-mono">
-                        No se han registrado salidas de dinero durante el turno activo.
+                    <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50/50 px-4 py-6 text-center text-sm text-zinc-600">
+                        No se han registrado egresos durante el turno activo.
                     </div>
                 ) : (
-                    <div className="rounded-lg border border-stone-800 overflow-hidden">
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-xs">
-                                <thead className="bg-stone-950/80 text-stone-400 uppercase tracking-wider font-semibold border-b border-stone-800">
-                                    <tr>
-                                        <th scope="col" className="px-4 py-2.5 font-medium">Motivo / Concepto</th>
-                                        <th scope="col" className="px-4 py-2.5 font-medium">Descripción</th>
-                                        <th scope="col" className="px-4 py-2.5 font-medium">Comprobante</th>
-                                        <th scope="col" className="px-4 py-2.5 font-medium text-right">Monto</th>
+                    <>
+                        {/* Desktop & tablet rule-based table (no header band, no zebra) */}
+                        <div className="hidden sm:block overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                                <thead>
+                                    <tr className="border-b border-zinc-200 text-xs font-medium text-zinc-600">
+                                        <th scope="col" className="py-2.5 pr-4 font-medium">
+                                            Motivo
+                                        </th>
+                                        <th scope="col" className="py-2.5 px-4 font-medium">
+                                            Descripción
+                                        </th>
+                                        <th scope="col" className="py-2.5 px-4 font-medium">
+                                            Comprobante
+                                        </th>
+                                        <th
+                                            scope="col"
+                                            className="py-2.5 pl-4 font-medium text-right"
+                                        >
+                                            Monto
+                                        </th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-stone-800/60 bg-stone-900/60">
-                                    {egresos.map((eg) => (
-                                        <tr key={eg.id} className="hover:bg-stone-800/40 transition-colors">
-                                            <td className="px-4 py-2.5 font-medium text-stone-200">
-                                                {eg.motivo || 'Egreso de caja'}
-                                            </td>
-                                            <td className="px-4 py-2.5 text-stone-400">
-                                                {eg.descripcion || '—'}
-                                            </td>
-                                            <td className="px-4 py-2.5 font-mono text-stone-400">
-                                                {eg.tipoDocumento ? `${eg.tipoDocumento} ${eg.serie ?? ''}-${eg.numero ?? ''}`.trim() : 'Recibo Interno'}
-                                            </td>
-                                            <td className="px-4 py-2.5 font-mono tabular-nums font-semibold text-rose-400 text-right">
-                                                -{formatPrice(eg.monto)}
-                                            </td>
-                                        </tr>
-                                    ))}
+                                <tbody className="divide-y divide-zinc-100 text-sm">
+                                    {egresos.map((eg) => {
+                                        const comprobante = eg.tipoDocumento
+                                            ? `${eg.tipoDocumento} ${eg.serie ?? ''}-${eg.numero ?? ''}`.trim()
+                                            : 'Recibo interno';
+                                        return (
+                                            <tr key={eg.id}>
+                                                <td className="py-3 pr-4 font-medium text-zinc-950">
+                                                    {eg.motivo || 'Egreso de caja'}
+                                                </td>
+                                                <td className="py-3 px-4 text-zinc-600">
+                                                    {eg.descripcion || '—'}
+                                                </td>
+                                                <td className="py-3 px-4 text-zinc-600 tabular-nums">
+                                                    {comprobante}
+                                                </td>
+                                                <td className="py-3 pl-4 font-medium tabular-nums text-rose-700 text-right whitespace-nowrap">
+                                                    -{formatPrice(eg.monto)}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </table>
                         </div>
-                    </div>
+
+                        {/* Phone two-line list view */}
+                        <ul className="sm:hidden divide-y divide-zinc-100">
+                            {egresos.map((eg) => {
+                                const comprobante = eg.tipoDocumento
+                                    ? `${eg.tipoDocumento} ${eg.serie ?? ''}-${eg.numero ?? ''}`.trim()
+                                    : 'Recibo interno';
+                                return (
+                                    <li key={eg.id} className="py-3 space-y-1">
+                                        <div className="flex items-baseline justify-between gap-3">
+                                            <span className="text-sm font-medium text-zinc-950 truncate">
+                                                {eg.motivo || 'Egreso de caja'}
+                                            </span>
+                                            <span className="text-sm font-medium tabular-nums text-rose-700 shrink-0">
+                                                -{formatPrice(eg.monto)}
+                                            </span>
+                                        </div>
+                                        <p className="text-xs text-zinc-600 tabular-nums">
+                                            {eg.descripcion ? `${eg.descripcion} · ` : ''}
+                                            {comprobante}
+                                        </p>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </>
                 )}
-            </div>
+            </section>
         </div>
     );
 };

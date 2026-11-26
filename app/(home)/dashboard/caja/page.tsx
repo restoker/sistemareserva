@@ -2,6 +2,7 @@ import db from "@/server";
 import Dashboard from "../_ui/Dashboard";
 import FormAbrirCaja from "./_ui/FormAbrirCaja";
 import CurrentCajaState from "./_ui/CurrentCajaState";
+import { LockClosedIcon } from "@heroicons/react/24/outline";
 
 export default async function CajaPage() {
 
@@ -19,18 +20,24 @@ export default async function CajaPage() {
 
     if (!caja) {
         return (
-            <Dashboard>
-                <div className="flex min-h-full flex-col justify-center py-12 sm:px-6 lg:px-8">
-                    <div className="sm:mx-auto sm:w-full sm:max-w-md">
+            <Dashboard theme="light">
+                <div className="w-full max-w-6xl mx-auto py-12 sm:py-16 flex flex-col items-center justify-center">
+                    <div className="w-full max-w-md space-y-6">
+                        <header className="space-y-2 text-center">
+                            <LockClosedIcon
+                                className="size-6 text-zinc-600 mx-auto"
+                                aria-hidden="true"
+                            />
+                            <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
+                                Abrir caja
+                            </h1>
+                            <p className="text-sm text-zinc-600 leading-relaxed">
+                                Registra el monto inicial en gaveta para iniciar el turno y habilitar cobros, ventas y egresos.
+                            </p>
+                        </header>
 
-                        <h2 className="mt-6 text-center text-2xl/9 font-bold tracking-tight text-gray-900 dark:text-lime-400">
-                            Abrir caja
-                        </h2>
-                    </div>
-
-                    <div className="mt-10 sm:mx-auto sm:w-full sm:max-w-[480px]">
-                        <div className="bg-white/5 backdrop-blur-md px-6 py-12 shadow-sm sm:rounded-lg sm:px-12 dark:bg-zinc-800/50 dark:shadow-none dark:outline dark:-outline-offset-1 dark:outline-white/10">
-                            <FormAbrirCaja />
+                        <div className="rounded-lg border border-zinc-200 bg-white p-6 sm:p-7">
+                            <FormAbrirCaja theme="light" />
                         </div>
                     </div>
                 </div>
@@ -137,8 +144,7 @@ export default async function CajaPage() {
     })
     // console.log(ingresos);
     return (
-        <Dashboard>
-            {/* <h1 className="text-white">Caja Page</h1> */}
+        <Dashboard theme="light">
             <CurrentCajaState
                 caja={caja}
                 egresos={egresosCaja}

@@ -1,31 +1,29 @@
 'use client';
 
 import { Caja, Producto, Proveedores, TipoComprobante, TipoDocumento } from '@/interfaces';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import ModalAddProduct from './ModalAddProduct';
 import { reabastecerStore } from '@/store/reabastecerStore';
 import {
     ChevronDownIcon,
     PlusIcon,
+    MinusIcon,
     TrashIcon,
     UserPlusIcon,
     ShoppingBagIcon,
-    CheckCircleIcon,
-    ClockIcon,
     ArrowPathIcon,
-    HashtagIcon,
-    CalendarIcon,
 } from '@heroicons/react/24/outline';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import z from 'zod';
 import { compraSchema } from '@/types/compra-schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAction } from 'next-safe-action/hooks';
 import { compraAction } from '@/server/actions/compras/compra-action';
-import { addToast, useDisclosure } from '@heroui/react';
+import { addToast, cn, useDisclosure } from '@heroui/react';
 import Image from 'next/image';
 import formatPrice from '@/lib/format-price';
 import ModalNewProveedorForm from '../../proveedor/_ui/ModalNewProveedorForm';
+import { useRouter } from 'next/navigation';
 
 interface FormReabastecerProps {
     caja: Caja;
@@ -35,10 +33,18 @@ interface FormReabastecerProps {
     productos: Producto[];
 }
 
-const formaPago = [
+const FORMA_PAGO = [
     { id: '1', title: 'Efectivo', desc: 'Pago inmediato en caja' },
     { id: '2', title: 'Crédito', desc: 'Pago a plazos con proveedor' },
-];
+] as const;
+
+const LOW_STOCK_THRESHOLD = 5;
+
+function formatPersonName(name?: string | null, lastname?: string | null): string {
+    const raw = `${name || ''} ${lastname || ''}`.trim();
+    if (!raw) return 'Caja principal';
+    return raw.replace(/\b\p{L}/gu, (c) => c.toUpperCase());
+}
 
 export default function FormReabastecer({
     caja,
@@ -48,26 +54,38 @@ export default function FormReabastecer({
     productos,
 }: FormReabastecerProps) {
     const [loading, setLoading] = useState(false);
-    const [total, setTotal] = useState(0);
-    const [igv, setIgv] = useState(0);
-    const [montobase, setMontobase] = useState(0);
+    const [modalProduct, setModalProduct] = useState<Producto | null>(null);
     const { isOpen, onOpen, onOpenChange } = useDisclosure();
-    const { handleOpen, idProducts, deleteProduct, clearProducts } = reabastecerStore();
+    const { handleOpen, idProducts, addProduct, deleteProduct, clearProducts } = reabastecerStore();
+    const router = useRouter();
 
-    useEffect(() => {
-        const totalCalculated = idProducts.reduce(
-            (acc, product) => acc + (Number(product.cantidad) || 0) * (Number(product.precioCompra) || 0),
-            0
-        );
-        const montoBaseCalc = totalCalculated / 1.18;
-        const igvCalc = totalCalculated - montoBaseCalc;
-        setTotal(totalCalculated);
-        setIgv(igvCalc);
-        setMontobase(montoBaseCalc);
-    }, [idProducts]);
+    // Derived financial & inventory totals (reconciled to the exact cent)
+    const total = Number(
+        idProducts
+            .reduce(
+                (acc, product) =>
+                    acc + (Number(product.cantidad) || 0) * (Number(product.precioCompra) || 0),
+                0
+            )
+            .toFixed(2)
+    );
+    const montobase = Number((total / 1.18).toFixed(2));
+    const igv = Number((total - montobase).toFixed(2));
+    const totalUnidades = idProducts.reduce((acc, p) => acc + (Number(p.cantidad) || 0), 0);
+
+    const productoById = new Map<string, Producto>();
+    for (const p of productos) {
+        productoById.set(p.id, p);
+    }
+
+    const inOrderIds = new Set(idProducts.map((p) => p.productoId));
+    const lowStockSuggestions = productos
+        .filter((p) => !inOrderIds.has(p.id) && (p.stock ?? 0) <= LOW_STOCK_THRESHOLD)
+        .sort((a, b) => (a.stock ?? 0) - (b.stock ?? 0))
+        .slice(0, 5);
 
     const form = useForm<z.infer<typeof compraSchema>>({
-        mode: 'all',
+        mode: 'onBlur',
         resolver: zodResolver(compraSchema),
         defaultValues: {
             cajaId: caja.id,
@@ -82,19 +100,47 @@ export default function FormReabastecer({
         },
     });
 
+    const [
+        selectedTipoPago,
+        selectedProveedorId,
+        selectedComprobanteId,
+        numeroComprobante,
+        numeroDiasCredito,
+    ] = useWatch({
+        control: form.control,
+        name: [
+            'tipoPago',
+            'idProveedor',
+            'comprobanteId',
+            'numeroComprobante',
+            'numeroDiasCredito',
+        ],
+    });
+
     const { execute } = useAction(compraAction, {
         onSuccess: ({ data }) => {
             setLoading(false);
             if (data) {
                 if (data.ok) {
                     addToast({
-                        title: 'Orden de compra realizada',
+                        title: 'Orden de compra registrada',
                         description: data.msg,
                         color: 'success',
                         shouldShowTimeoutProgress: true,
                     });
-                    form.reset();
+                    form.reset({
+                        cajaId: caja.id,
+                        fechaComprobante: new Date(),
+                        idProveedor: '',
+                        isACredito: false,
+                        numeroComprobante: '',
+                        idsProductos: [],
+                        comprobanteId: '',
+                        tipoPago: '',
+                        numeroDiasCredito: 0,
+                    });
                     clearProducts();
+                    router.refresh();
                 } else {
                     addToast({
                         title: 'Error en registro',
@@ -108,7 +154,7 @@ export default function FormReabastecer({
         onError: () => {
             addToast({
                 title: 'Error de conexión',
-                description: 'No se pudo comunicar con el servidor',
+                description: 'No se pudo comunicar con el servidor.',
                 color: 'danger',
                 shouldShowTimeoutProgress: true,
             });
@@ -120,7 +166,7 @@ export default function FormReabastecer({
         if (idProducts.length === 0) {
             addToast({
                 title: 'Orden vacía',
-                description: 'Debe agregar al menos un producto para registrar la compra',
+                description: 'Agrega al menos un producto para registrar la compra.',
                 color: 'danger',
                 shouldShowTimeoutProgress: true,
                 timeout: 2500,
@@ -128,498 +174,722 @@ export default function FormReabastecer({
             return;
         }
         setLoading(true);
-        data.idsProductos = idProducts;
-        if (data.tipoPago === '2') {
-            data.isACredito = true;
-        }
-        execute(data);
+        execute({
+            ...data,
+            idsProductos: idProducts,
+            isACredito: data.tipoPago === '2',
+        });
     };
 
-    const selectedTipoPago = form.watch('tipoPago');
-    const totalUnidades = idProducts.reduce((acc, p) => acc + (Number(p.cantidad) || 0), 0);
+    const openModalWithProduct = (producto: Producto | null) => {
+        setModalProduct(producto);
+        handleOpen(true);
+    };
+
+    const handleAdjustQuantity = (
+        item: (typeof idProducts)[number],
+        delta: number,
+        index: number
+    ) => {
+        const nextQty = item.cantidad + delta;
+        if (nextQty <= 0) {
+            deleteProduct(item.productoId, index);
+            return;
+        }
+        addProduct(item, nextQty, item.precioCompra);
+    };
+
+    const selectedProveedor = proveedores.find((p) => String(p.id) === String(selectedProveedorId));
+    const selectedComprobante = tiposComprobantes.find(
+        (c) => String(c.id) === String(selectedComprobanteId)
+    );
+    const cajaOwner = formatPersonName(caja.usuario?.name, caja.usuario?.lastname);
+
+    const fieldClass = (hasError?: boolean) =>
+        cn(
+            'h-10 w-full rounded-md border bg-white px-3 text-sm text-zinc-950 placeholder:text-zinc-500 focus:outline-none focus:ring-1 transition-colors',
+            hasError
+                ? 'border-rose-500 focus:border-rose-600 focus:ring-rose-600'
+                : 'border-zinc-300 focus:border-zinc-900 focus:ring-zinc-900'
+        );
+
+    const paymentLabel =
+        selectedTipoPago === '1'
+            ? 'Efectivo'
+            : selectedTipoPago === '2'
+              ? numeroDiasCredito && numeroDiasCredito > 0
+                  ? `Crédito (${numeroDiasCredito} días)`
+                  : 'Crédito'
+              : null;
+
+    const voucherLabel =
+        selectedComprobante || numeroComprobante?.trim()
+            ? [selectedComprobante?.nombre, numeroComprobante?.trim()].filter(Boolean).join(' · ')
+            : null;
 
     return (
-        <div data-ui="reabastecer-form" className="w-full space-y-6 pb-12 font-sans">
-            {/* Loading Overlay */}
-            {loading && (
-                <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/80">
-                    <div className="animate-spin rounded-full h-9 w-9 border-2 border-zinc-600 border-t-white mb-3" />
-                    <p className="text-xs font-medium text-zinc-200">
-                        Procesando orden de compra...
-                    </p>
-                </div>
-            )}
-
-            <ModalAddProduct productos={productos} />
+        <div data-ui="reabastecer-form" className="light-form w-full space-y-6">
+            <ModalAddProduct
+                productos={productos}
+                selectedProduct={modalProduct}
+                onSelectProduct={setModalProduct}
+            />
             <ModalNewProveedorForm
                 isOpen={isOpen}
                 onOpenChange={onOpenChange}
                 tipoDocumentos={tipoDocumentos}
+                theme="light"
             />
 
-            {/* 1. Header: Page Title and Scope */}
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-zinc-800/80 pb-5">
-                <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
-                        Reabastecimiento de Inventario
+            {/* 1. Header: Title, Scope & Cash Register Status */}
+            <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-zinc-200">
+                <div className="min-w-0">
+                    <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
+                        Reabastecimiento de inventario
                     </h1>
-                    <p className="mt-1.5 text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed">
-                        Registre comprobantes de compra a proveedores e incremente el stock físico de productos en el almacén.
+                    <p className="mt-1 text-sm text-zinc-600">
+                        Registra comprobantes de compra a proveedores e incrementa el stock físico del almacén.
                     </p>
                 </div>
 
-                <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
-                    {/* Active Cash Register Badge */}
-                    <div className="flex items-center gap-2.5 bg-zinc-900 border border-zinc-800 rounded-lg px-3.5 py-2">
-                        <span className="relative flex h-2 w-2">
-                            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                        </span>
-                        <div className="text-xs">
-                            <span className="text-zinc-500 block text-[11px] font-medium">Caja activa</span>
-                            <span className="text-zinc-200 font-medium">
-                                {caja.usuario?.name ? `${caja.usuario.name} ${caja.usuario.lastname || ''}` : 'Caja Principal'}
-                            </span>
-                        </div>
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start sm:self-end">
+                    <div className="inline-flex h-9 items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-3 text-xs">
+                        <span
+                            aria-hidden="true"
+                            className="size-2 rounded-full bg-emerald-600 shrink-0"
+                        />
+                        <span className="text-zinc-600">Caja activa:</span>
+                        <span className="font-medium text-zinc-950">{cajaOwner}</span>
                     </div>
 
-                    {/* Reset / Clear Cart Button */}
                     {idProducts.length > 0 && (
                         <button
                             type="button"
                             onClick={() => clearProducts()}
-                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white text-xs font-medium transition-colors cursor-pointer"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 px-3 text-xs font-medium text-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
                         >
-                            <ArrowPathIcon className="w-3.5 h-3.5 text-zinc-400" />
+                            <ArrowPathIcon className="size-3.5 text-zinc-600" aria-hidden="true" />
                             <span>Limpiar orden</span>
                         </button>
                     )}
                 </div>
-            </div>
+            </header>
 
-            {/* 2. Key Operational Metrics Strip (Divided Hairlines - Lead Figure First) */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/10 rounded-xl overflow-hidden border border-white/10">
-                {/* Metric 1: Lead Answer Figure (Total Orden de Compra) */}
-                <div className="bg-zinc-950 p-4 sm:p-5 flex flex-col justify-between">
-                    <span className="text-xs font-medium text-zinc-400">
-                        Total de la orden
-                    </span>
-                    <div className="mt-2 flex items-baseline gap-2">
-                        <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight tabular-nums">
-                            {formatPrice(total)}
-                        </span>
-                    </div>
-                    <div className="mt-3">
-                        <p className="text-xs text-zinc-400 tabular-nums">
-                            <span className="font-semibold text-zinc-200">{idProducts.length}</span> {idProducts.length === 1 ? 'producto en orden' : 'productos en orden'}
-                        </p>
-                    </div>
-                </div>
+            {/* 2. Main 2-Column Workspace (8 cols order + voucher / 4 cols summary rail) */}
+            <form
+                onSubmit={form.handleSubmit(onSubmit)}
+                className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+            >
+                {/* LEFT MAIN COLUMN (8 cols) */}
+                <div className="lg:col-span-8 space-y-6 min-w-0">
+                    {/* Panel A: Order Line Items */}
+                    <section className="rounded-lg border border-zinc-200 bg-white overflow-hidden">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-b border-zinc-200">
+                            <div>
+                                <h2 className="text-base font-semibold text-zinc-950">
+                                    Productos de la orden
+                                </h2>
+                                <p className="text-xs text-zinc-600 mt-0.5 tabular-nums">
+                                    {idProducts.length === 0
+                                        ? 'Sin productos agregados todavía'
+                                        : `${idProducts.length} ${idProducts.length === 1 ? 'producto' : 'productos'} · ${totalUnidades} ${totalUnidades === 1 ? 'unidad a ingresar' : 'unidades a ingresar'}`}
+                                </p>
+                            </div>
 
-                {/* Metric 2: Subtotal / Base Imponible */}
-                <div className="bg-zinc-950 p-4 sm:p-5 flex flex-col justify-between">
-                    <span className="text-xs font-medium text-zinc-400">
-                        Base imponible
-                    </span>
-                    <div className="mt-2 flex items-baseline gap-2">
-                        <span className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums">
-                            {formatPrice(montobase)}
-                        </span>
-                    </div>
-                    <div className="mt-3">
-                        <p className="text-xs text-zinc-400">
-                            Neto antes de impuestos
-                        </p>
-                    </div>
-                </div>
+                            <button
+                                type="button"
+                                onClick={() => openModalWithProduct(null)}
+                                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 px-3.5 text-sm font-medium text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer self-start sm:self-auto"
+                            >
+                                <PlusIcon className="size-4 text-zinc-700" aria-hidden="true" />
+                                <span>Agregar producto</span>
+                            </button>
+                        </div>
 
-                {/* Metric 3: IGV (18%) */}
-                <div className="bg-zinc-950 p-4 sm:p-5 flex flex-col justify-between">
-                    <span className="text-xs font-medium text-zinc-400">
-                        IGV liquidable (18%)
-                    </span>
-                    <div className="mt-2 flex items-baseline gap-2">
-                        <span className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums">
-                            {formatPrice(igv)}
-                        </span>
-                    </div>
-                    <div className="mt-3">
-                        <p className="text-xs text-zinc-400">
-                            Crédito fiscal registrado
-                        </p>
-                    </div>
-                </div>
+                        {idProducts.length === 0 ? (
+                            <div className="py-10 px-6 text-center space-y-2">
+                                <ShoppingBagIcon
+                                    className="size-6 text-zinc-400 mx-auto"
+                                    aria-hidden="true"
+                                />
+                                <p className="text-sm font-medium text-zinc-950">
+                                    La orden de compra está vacía
+                                </p>
+                                <p className="text-xs text-zinc-600 max-w-sm mx-auto leading-relaxed">
+                                    Busca productos del catálogo para definir su costo unitario de compra y las unidades a ingresar.
+                                </p>
+                            </div>
+                        ) : (
+                            <>
+                                {/* Mobile Stacked Rows (< sm) */}
+                                <ul className="divide-y divide-zinc-200 sm:hidden">
+                                    {idProducts.map((product, i) => {
+                                        const catalogItem = productoById.get(product.productoId);
+                                        const currentStock = catalogItem?.stock ?? 0;
+                                        const projectedStock = currentStock + product.cantidad;
+                                        const lineTotal = product.cantidad * product.precioCompra;
 
-                {/* Metric 4: Unidades Totales a Ingresar */}
-                <div className="bg-zinc-950 p-4 sm:p-5 flex flex-col justify-between">
-                    <span className="text-xs font-medium text-zinc-400">
-                        Unidades a ingresar
-                    </span>
-                    <div className="mt-2 flex items-baseline gap-2">
-                        <span className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums">
-                            {totalUnidades}
-                        </span>
-                        <span className="text-xs text-zinc-500 font-medium">unidades</span>
-                    </div>
-                    <div className="mt-3">
-                        <p className="text-xs text-zinc-400">
-                            Stock físico total proyectado
-                        </p>
-                    </div>
-                </div>
-            </div>
+                                        return (
+                                            <li key={product.productoId} className="p-4 space-y-3">
+                                                <div className="flex items-start justify-between gap-3">
+                                                    <div className="flex items-center gap-3 min-w-0">
+                                                        <div className="size-10 rounded-md border border-zinc-200 bg-zinc-50 shrink-0 relative overflow-hidden flex items-center justify-center">
+                                                            {product.imagen ? (
+                                                                <Image
+                                                                    src={product.imagen}
+                                                                    alt={product.nombre}
+                                                                    fill
+                                                                    className="object-cover"
+                                                                />
+                                                            ) : (
+                                                                <ShoppingBagIcon
+                                                                    className="size-4 text-zinc-500"
+                                                                    aria-hidden="true"
+                                                                />
+                                                            )}
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <p className="text-sm font-medium text-zinc-950 truncate">
+                                                                {product.nombre}
+                                                            </p>
+                                                            <p className="text-xs text-zinc-600 tabular-nums mt-0.5">
+                                                                Stock: {currentStock} → {projectedStock} unds · Unit. {formatPrice(product.precioCompra)}
+                                                            </p>
+                                                        </div>
+                                                    </div>
 
-            {/* 3. Main Form Grid */}
-            <form onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {/* LEFT COLUMN: Voucher & Supplier Info (7 Cols) */}
-                <div className="lg:col-span-7 bg-zinc-900 border border-zinc-800 rounded-xl p-5 sm:p-6 space-y-5">
-                    <div className="border-b border-zinc-800 pb-3">
-                        <h2 className="text-sm font-semibold text-zinc-100">
-                            Datos del comprobante y proveedor
-                        </h2>
-                        <p className="text-xs text-zinc-400 mt-0.5">
-                            Ingrese los datos fiscales y condiciones de pago correspondientes a la compra.
-                        </p>
-                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => deleteProduct(product.productoId, i)}
+                                                        aria-label={`Quitar ${product.nombre}`}
+                                                        className="size-8 rounded-md text-zinc-500 hover:text-rose-700 hover:bg-rose-50 inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                                                    >
+                                                        <TrashIcon className="size-4" aria-hidden="true" />
+                                                    </button>
+                                                </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {/* Tipo de Comprobante */}
-                        <Controller
-                            control={form.control}
-                            name="comprobanteId"
-                            render={({ field: { value, onChange } }) => (
-                                <div className="space-y-1.5">
-                                    <label htmlFor="comprobanteId" className="block text-xs font-medium text-zinc-300">
-                                        Tipo de comprobante
-                                    </label>
-                                    <div className="relative">
-                                        <select
-                                            value={value}
-                                            onChange={onChange}
-                                            id="comprobanteId"
-                                            className="w-full appearance-none rounded-lg bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500 transition-colors cursor-pointer"
-                                        >
-                                            <option disabled value="" className="bg-zinc-900 text-zinc-500">
-                                                Seleccionar comprobante
-                                            </option>
-                                            {tiposComprobantes.map((tipo) => (
-                                                <option key={tipo.id} value={tipo.id} className="bg-zinc-900 text-zinc-100">
-                                                    {tipo.nombre}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
-                                    </div>
-                                    {form.formState.errors.comprobanteId && (
-                                        <p className="text-xs text-rose-400 font-medium">
-                                            {form.formState.errors.comprobanteId.message}
-                                        </p>
-                                    )}
+                                                <div className="flex items-center justify-between">
+                                                    <div className="inline-flex items-center rounded-md border border-zinc-300 bg-white">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleAdjustQuantity(product, -1, i)}
+                                                            aria-label={`Reducir cantidad de ${product.nombre}`}
+                                                            className="size-8 inline-flex items-center justify-center text-zinc-700 hover:bg-zinc-50 rounded-l-md cursor-pointer"
+                                                        >
+                                                            <MinusIcon className="size-3.5" aria-hidden="true" />
+                                                        </button>
+                                                        <span className="px-3 text-xs font-medium text-zinc-950 tabular-nums">
+                                                            {product.cantidad}
+                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleAdjustQuantity(product, 1, i)}
+                                                            aria-label={`Aumentar cantidad de ${product.nombre}`}
+                                                            className="size-8 inline-flex items-center justify-center text-zinc-700 hover:bg-zinc-50 rounded-r-md cursor-pointer"
+                                                        >
+                                                            <PlusIcon className="size-3.5" aria-hidden="true" />
+                                                        </button>
+                                                    </div>
+
+                                                    <span className="text-sm font-semibold text-zinc-950 tabular-nums">
+                                                        {formatPrice(lineTotal)}
+                                                    </span>
+                                                </div>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+
+                                {/* Desktop Clean Table (>= sm) */}
+                                <div className="hidden sm:block overflow-x-auto">
+                                    <table className="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr className="border-b border-zinc-200 text-xs font-medium text-zinc-600">
+                                                <th className="py-3 pl-5 pr-3 font-medium">Producto</th>
+                                                <th className="py-3 px-3 font-medium text-right">Precio unit.</th>
+                                                <th className="py-3 px-3 font-medium text-center">Cantidad</th>
+                                                <th className="py-3 px-3 font-medium text-right">Subtotal</th>
+                                                <th className="py-3 pl-2 pr-5 font-medium text-right">
+                                                    <span className="sr-only">Quitar</span>
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-zinc-100 text-sm">
+                                            {idProducts.map((product, i) => {
+                                                const catalogItem = productoById.get(product.productoId);
+                                                const currentStock = catalogItem?.stock ?? 0;
+                                                const projectedStock = currentStock + product.cantidad;
+                                                const lineTotal = product.cantidad * product.precioCompra;
+
+                                                return (
+                                                    <tr key={product.productoId}>
+                                                        <td className="py-3.5 pl-5 pr-3">
+                                                            <div className="flex items-center gap-3 min-w-0">
+                                                                <div className="size-10 rounded-md border border-zinc-200 bg-zinc-50 shrink-0 relative overflow-hidden flex items-center justify-center">
+                                                                    {product.imagen ? (
+                                                                        <Image
+                                                                            src={product.imagen}
+                                                                            alt={product.nombre}
+                                                                            fill
+                                                                            className="object-cover"
+                                                                        />
+                                                                    ) : (
+                                                                        <ShoppingBagIcon
+                                                                            className="size-4 text-zinc-500"
+                                                                            aria-hidden="true"
+                                                                        />
+                                                                    )}
+                                                                </div>
+                                                                <div className="min-w-0">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => {
+                                                                            if (catalogItem) {
+                                                                                openModalWithProduct(catalogItem);
+                                                                            }
+                                                                        }}
+                                                                        className="text-sm font-medium text-zinc-950 hover:underline text-left truncate block max-w-[240px] cursor-pointer"
+                                                                    >
+                                                                        {product.nombre}
+                                                                    </button>
+                                                                    <p className="text-xs text-zinc-600 tabular-nums mt-0.5">
+                                                                        Stock: {currentStock} →{' '}
+                                                                        <span className="font-medium text-zinc-900">
+                                                                            {projectedStock} unds
+                                                                        </span>
+                                                                    </p>
+                                                                </div>
+                                                            </div>
+                                                        </td>
+
+                                                        <td className="py-3.5 px-3 text-right text-zinc-700 tabular-nums whitespace-nowrap">
+                                                            {formatPrice(product.precioCompra)}
+                                                        </td>
+
+                                                        <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                                                            <div className="inline-flex items-center rounded-md border border-zinc-300 bg-white">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleAdjustQuantity(product, -1, i)}
+                                                                    aria-label={`Reducir cantidad de ${product.nombre}`}
+                                                                    className="size-7 inline-flex items-center justify-center text-zinc-700 hover:bg-zinc-50 rounded-l-md focus-visible:outline-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                                                                >
+                                                                    <MinusIcon className="size-3.5" aria-hidden="true" />
+                                                                </button>
+                                                                <span className="min-w-[32px] px-2 text-xs font-medium text-zinc-950 tabular-nums text-center">
+                                                                    {product.cantidad}
+                                                                </span>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleAdjustQuantity(product, 1, i)}
+                                                                    aria-label={`Aumentar cantidad de ${product.nombre}`}
+                                                                    className="size-7 inline-flex items-center justify-center text-zinc-700 hover:bg-zinc-50 rounded-r-md focus-visible:outline-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                                                                >
+                                                                    <PlusIcon className="size-3.5" aria-hidden="true" />
+                                                                </button>
+                                                            </div>
+                                                        </td>
+
+                                                        <td className="py-3.5 px-3 text-right font-medium text-zinc-950 tabular-nums whitespace-nowrap">
+                                                            {formatPrice(lineTotal)}
+                                                        </td>
+
+                                                        <td className="py-3.5 pl-2 pr-5 text-right">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => deleteProduct(product.productoId, i)}
+                                                                aria-label={`Quitar ${product.nombre}`}
+                                                                title="Quitar producto"
+                                                                className="size-8 rounded-md text-zinc-500 hover:text-rose-700 hover:bg-rose-50 inline-flex items-center justify-center focus-visible:outline-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                                                            >
+                                                                <TrashIcon className="size-4" aria-hidden="true" />
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
                                 </div>
-                            )}
-                        />
+                            </>
+                        )}
 
-                        {/* N° Comprobante */}
-                        <Controller
-                            control={form.control}
-                            name="numeroComprobante"
-                            render={({ field: { value, onChange } }) => (
-                                <div className="space-y-1.5">
-                                    <label htmlFor="numeroComprobante" className="block text-xs font-medium text-zinc-300">
-                                        N° comprobante / guía
-                                    </label>
-                                    <div className="relative">
+                        {/* Product-Specific Quick-Pick: Real Low-Stock Inventory Items */}
+                        {lowStockSuggestions.length > 0 && (
+                            <div className="border-t border-zinc-200 bg-zinc-50/70 px-5 py-3.5 space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-xs font-medium text-zinc-700">
+                                        Stock bajo en almacén
+                                    </span>
+                                    <span className="text-xs text-zinc-600">
+                                        Selecciona para agregar a la orden
+                                    </span>
+                                </div>
+
+                                <div className="flex flex-wrap gap-2">
+                                    {lowStockSuggestions.map((item) => {
+                                        const isOut = (item.stock ?? 0) <= 0;
+                                        return (
+                                            <button
+                                                key={item.id}
+                                                type="button"
+                                                onClick={() => openModalWithProduct(item)}
+                                                className="inline-flex h-8 items-center gap-2 rounded-md border border-zinc-200 bg-white hover:border-zinc-400 hover:bg-zinc-50 px-2.5 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
+                                            >
+                                                <span className="font-medium truncate max-w-[160px]">
+                                                    {item.nombre}
+                                                </span>
+                                                <span
+                                                    className={cn(
+                                                        'inline-flex flex-none whitespace-nowrap items-center px-1.5 py-0.5 rounded text-xs font-medium tabular-nums border',
+                                                        isOut
+                                                            ? 'bg-rose-50 text-rose-950 border-rose-200'
+                                                            : 'bg-amber-50 text-amber-950 border-amber-200'
+                                                    )}
+                                                >
+                                                    {item.stock ?? 0} unds
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+                    </section>
+
+                    {/* Panel B: Voucher & Supplier Details */}
+                    <section className="rounded-lg border border-zinc-200 bg-white p-5 sm:p-6 space-y-5">
+                        <div className="pb-3.5 border-b border-zinc-200">
+                            <h2 className="text-base font-semibold text-zinc-950">
+                                Datos del comprobante y proveedor
+                            </h2>
+                            <p className="text-xs text-zinc-600 mt-0.5">
+                                Completa los datos fiscales y la condición de pago de la compra.
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {/* Tipo de Comprobante */}
+                            <Controller
+                                control={form.control}
+                                name="comprobanteId"
+                                render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+                                    <div>
+                                        <label
+                                            htmlFor="comprobanteId"
+                                            className="block text-sm font-medium text-zinc-800 mb-1.5"
+                                        >
+                                            Tipo de comprobante
+                                        </label>
+                                        <div className="relative">
+                                            <select
+                                                ref={ref}
+                                                value={value}
+                                                onChange={onChange}
+                                                onBlur={onBlur}
+                                                id="comprobanteId"
+                                                aria-invalid={Boolean(error)}
+                                                className={cn(fieldClass(Boolean(error)), 'appearance-none pr-9 cursor-pointer')}
+                                            >
+                                                <option disabled value="">
+                                                    Seleccionar comprobante
+                                                </option>
+                                                {tiposComprobantes.map((tipo) => (
+                                                    <option key={tipo.id} value={tipo.id}>
+                                                        {tipo.nombre}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <ChevronDownIcon
+                                                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500"
+                                                aria-hidden="true"
+                                            />
+                                        </div>
+                                        {error && (
+                                            <p className="mt-1.5 text-xs text-rose-700">
+                                                {error.message}
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
+                            />
+
+                            {/* N° Comprobante */}
+                            <Controller
+                                control={form.control}
+                                name="numeroComprobante"
+                                render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+                                    <div>
+                                        <label
+                                            htmlFor="numeroComprobante"
+                                            className="block text-sm font-medium text-zinc-800 mb-1.5"
+                                        >
+                                            N° comprobante / guía
+                                        </label>
                                         <input
+                                            ref={ref}
                                             value={value}
                                             onChange={onChange}
+                                            onBlur={onBlur}
                                             id="numeroComprobante"
                                             type="text"
-                                            placeholder="Ej: F001-0004521"
-                                            className="w-full rounded-lg bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500 transition-colors"
+                                            placeholder="Ej. F001-0004521"
+                                            aria-invalid={Boolean(error)}
+                                            className={fieldClass(Boolean(error))}
                                         />
-                                        <HashtagIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+                                        {error && (
+                                            <p className="mt-1.5 text-xs text-rose-700">
+                                                {error.message}
+                                            </p>
+                                        )}
                                     </div>
-                                    {form.formState.errors.numeroComprobante && (
-                                        <p className="text-xs text-rose-400 font-medium">
-                                            {form.formState.errors.numeroComprobante.message}
-                                        </p>
-                                    )}
-                                </div>
-                            )}
-                        />
+                                )}
+                            />
 
-                        {/* Modalidad de Pago */}
-                        <Controller
-                            control={form.control}
-                            name="tipoPago"
-                            render={({ field: { value, onChange } }) => (
-                                <div className="space-y-1.5">
-                                    <label htmlFor="tipoPago" className="block text-xs font-medium text-zinc-300">
-                                        Modalidad de pago
-                                    </label>
-                                    <div className="relative">
-                                        <select
-                                            id="tipoPago"
-                                            value={value}
-                                            onChange={onChange}
-                                            className="w-full appearance-none rounded-lg bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500 transition-colors cursor-pointer"
+                            {/* Modalidad de Pago */}
+                            <Controller
+                                control={form.control}
+                                name="tipoPago"
+                                render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+                                    <div>
+                                        <label
+                                            htmlFor="tipoPago"
+                                            className="block text-sm font-medium text-zinc-800 mb-1.5"
                                         >
-                                            <option disabled value="" className="bg-zinc-900 text-zinc-500">
-                                                Seleccionar modalidad
-                                            </option>
-                                            {formaPago.map((forma) => (
-                                                <option key={forma.id} value={forma.id} className="bg-zinc-900 text-zinc-100">
-                                                    {forma.title} ({forma.desc})
+                                            Modalidad de pago
+                                        </label>
+                                        <div className="relative">
+                                            <select
+                                                ref={ref}
+                                                id="tipoPago"
+                                                value={value}
+                                                onChange={onChange}
+                                                onBlur={onBlur}
+                                                aria-invalid={Boolean(error)}
+                                                className={cn(fieldClass(Boolean(error)), 'appearance-none pr-9 cursor-pointer')}
+                                            >
+                                                <option disabled value="">
+                                                    Seleccionar modalidad
                                                 </option>
-                                            ))}
-                                        </select>
-                                        <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+                                                {FORMA_PAGO.map((forma) => (
+                                                    <option key={forma.id} value={forma.id}>
+                                                        {forma.title} ({forma.desc})
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <ChevronDownIcon
+                                                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500"
+                                                aria-hidden="true"
+                                            />
+                                        </div>
+                                        {error && (
+                                            <p className="mt-1.5 text-xs text-rose-700">
+                                                {error.message}
+                                            </p>
+                                        )}
                                     </div>
-                                    {form.formState.errors.tipoPago && (
-                                        <p className="text-xs text-rose-400 font-medium">
-                                            {form.formState.errors.tipoPago.message}
-                                        </p>
-                                    )}
-                                </div>
-                            )}
-                        />
+                                )}
+                            />
 
-                        {/* Fecha Comprobante */}
-                        <Controller
-                            name="fechaComprobante"
-                            control={form.control}
-                            render={({ field: { value } }) => (
-                                <div className="space-y-1.5">
-                                    <label htmlFor="fechaComprobante" className="block text-xs font-medium text-zinc-300">
-                                        Fecha de emisión
-                                    </label>
-                                    <div className="relative">
+                            {/* Fecha de Emisión */}
+                            <Controller
+                                name="fechaComprobante"
+                                control={form.control}
+                                render={({ field: { value } }) => (
+                                    <div>
+                                        <label
+                                            htmlFor="fechaComprobante"
+                                            className="block text-sm font-medium text-zinc-800 mb-1.5"
+                                        >
+                                            Fecha de emisión
+                                        </label>
                                         <input
                                             disabled
                                             id="fechaComprobante"
                                             type="date"
-                                            value={value?.toISOString().split('T')[0]}
-                                            className="w-full rounded-lg bg-zinc-950/60 border border-zinc-800/80 px-3 py-2 text-sm text-zinc-400 cursor-not-allowed"
+                                            value={value instanceof Date ? value.toISOString().split('T')[0] : ''}
+                                            className="h-10 w-full rounded-md border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-700 tabular-nums cursor-not-allowed"
                                         />
-                                        <CalendarIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
                                     </div>
+                                )}
+                            />
+
+                            {/* Conditional: Días de Crédito */}
+                            {selectedTipoPago === '2' && (
+                                <div className="sm:col-span-2 rounded-md border border-zinc-200 bg-zinc-50 p-4">
+                                    <Controller
+                                        control={form.control}
+                                        name="numeroDiasCredito"
+                                        render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+                                            <div className="max-w-xs">
+                                                <label
+                                                    htmlFor="numeroDiasCredito"
+                                                    className="block text-sm font-medium text-zinc-800 mb-1.5"
+                                                >
+                                                    Días de crédito acordados
+                                                </label>
+                                                <input
+                                                    ref={ref}
+                                                    type="number"
+                                                    id="numeroDiasCredito"
+                                                    min={1}
+                                                    value={value || ''}
+                                                    onChange={(e) => onChange(Number(e.target.value))}
+                                                    onBlur={onBlur}
+                                                    placeholder="Ej. 30"
+                                                    aria-invalid={Boolean(error)}
+                                                    className={cn(fieldClass(Boolean(error)), 'tabular-nums')}
+                                                />
+                                                {error && (
+                                                    <p className="mt-1.5 text-xs text-rose-700">
+                                                        {error.message}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
+                                    />
                                 </div>
                             )}
-                        />
 
-                        {/* Conditional: Crédito Days */}
-                        {selectedTipoPago === '2' && (
+                            {/* Proveedor */}
                             <div className="sm:col-span-2">
                                 <Controller
+                                    name="idProveedor"
                                     control={form.control}
-                                    name="numeroDiasCredito"
-                                    render={({ field: { value, onChange } }) => (
-                                        <div className="space-y-1.5 bg-zinc-950 p-3 rounded-lg border border-zinc-800">
-                                            <label htmlFor="numeroDiasCredito" className="text-xs font-medium text-zinc-200 flex items-center gap-1.5">
-                                                <ClockIcon className="w-4 h-4 text-amber-400" />
-                                                Días de crédito acordados
-                                            </label>
-                                            <input
-                                                type="number"
-                                                id="numeroDiasCredito"
-                                                min={1}
-                                                value={value || ''}
-                                                onChange={(e) => onChange(Number(e.target.value))}
-                                                placeholder="Ej: 30 días"
-                                                className="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500"
-                                            />
-                                            {form.formState.errors.numeroDiasCredito && (
-                                                <p className="text-xs text-rose-400 font-medium">
-                                                    {form.formState.errors.numeroDiasCredito.message}
+                                    render={({ field: { value, onChange, onBlur, ref }, fieldState: { error } }) => (
+                                        <div>
+                                            <div className="flex items-center justify-between gap-2 mb-1.5">
+                                                <label
+                                                    htmlFor="proveedor"
+                                                    className="block text-sm font-medium text-zinc-800"
+                                                >
+                                                    Proveedor asignado
+                                                </label>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => onOpen()}
+                                                    className="inline-flex items-center gap-1 text-xs font-medium text-zinc-800 hover:text-zinc-950 hover:underline focus-visible:outline-2 focus-visible:outline-zinc-900 rounded transition-colors cursor-pointer"
+                                                >
+                                                    <UserPlusIcon className="size-3.5 text-zinc-600" aria-hidden="true" />
+                                                    <span>Nuevo proveedor</span>
+                                                </button>
+                                            </div>
+                                            <div className="relative">
+                                                <select
+                                                    ref={ref}
+                                                    value={value}
+                                                    onChange={onChange}
+                                                    onBlur={onBlur}
+                                                    id="proveedor"
+                                                    aria-invalid={Boolean(error)}
+                                                    className={cn(fieldClass(Boolean(error)), 'appearance-none pr-9 cursor-pointer')}
+                                                >
+                                                    <option disabled value="">
+                                                        Seleccione un proveedor registrado
+                                                    </option>
+                                                    {proveedores.map((proveedor) => (
+                                                        <option key={proveedor.id} value={proveedor.id}>
+                                                            {proveedor.nombre}
+                                                            {proveedor.numeroDocumento
+                                                                ? ` (${proveedor.numeroDocumento})`
+                                                                : ''}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                                <ChevronDownIcon
+                                                    className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500"
+                                                    aria-hidden="true"
+                                                />
+                                            </div>
+                                            {error && (
+                                                <p className="mt-1.5 text-xs text-rose-700">
+                                                    {error.message}
                                                 </p>
                                             )}
                                         </div>
                                     )}
                                 />
                             </div>
-                        )}
-
-                        {/* Proveedor Input with Add Action */}
-                        <div className="sm:col-span-2 space-y-1.5">
-                            <Controller
-                                name="idProveedor"
-                                control={form.control}
-                                render={({ field: { value, onChange } }) => (
-                                    <>
-                                        <div className="flex items-center justify-between">
-                                            <label htmlFor="proveedor" className="block text-xs font-medium text-zinc-300">
-                                                Proveedor asignado
-                                            </label>
-                                            <button
-                                                type="button"
-                                                onClick={() => onOpen()}
-                                                className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer"
-                                            >
-                                                <UserPlusIcon className="w-3.5 h-3.5" />
-                                                <span>Nuevo proveedor</span>
-                                            </button>
-                                        </div>
-                                        <div className="relative">
-                                            <select
-                                                value={value}
-                                                onChange={onChange}
-                                                id="proveedor"
-                                                className="w-full appearance-none rounded-lg bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-500 transition-colors cursor-pointer"
-                                            >
-                                                <option disabled value="" className="bg-zinc-900 text-zinc-500">
-                                                    Seleccione un proveedor registrado
-                                                </option>
-                                                {proveedores.map((proveedor) => (
-                                                    <option key={proveedor.id} value={proveedor.id} className="bg-zinc-900 text-zinc-100">
-                                                        {proveedor.nombre} {proveedor.numeroDocumento ? `(${proveedor.numeroDocumento})` : ''}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
-                                        </div>
-                                        {form.formState.errors.idProveedor && (
-                                            <p className="text-xs text-rose-400 font-medium">
-                                                {form.formState.errors.idProveedor.message}
-                                            </p>
-                                        )}
-                                    </>
-                                )}
-                            />
                         </div>
-                    </div>
+                    </section>
                 </div>
 
-                {/* RIGHT COLUMN: Order Summary Bento Card (5 Cols) */}
-                <div className="lg:col-span-5 bg-zinc-900 border border-zinc-800 rounded-xl p-5 sm:p-6 flex flex-col justify-between space-y-6">
-                    <div>
-                        {/* Card Header & Add Product Trigger */}
-                        <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-                            <div>
-                                <h2 className="text-sm font-semibold text-zinc-100">
-                                    Detalle de productos
-                                </h2>
-                                <p className="text-xs text-zinc-400 mt-0.5">
-                                    {idProducts.length === 0
-                                        ? 'Ningún producto agregado'
-                                        : `${idProducts.length} ${idProducts.length === 1 ? 'producto en lista' : 'productos en lista'}`}
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    handleOpen(true);
-                                }}
-                                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors cursor-pointer"
-                            >
-                                <PlusIcon className="w-3.5 h-3.5 stroke-2" />
-                                <span>Agregar producto</span>
-                            </button>
-                        </div>
-
-                        {/* Product List */}
-                        <div className="mt-4 max-h-80 overflow-y-auto pr-1 space-y-2">
-                            {idProducts.length === 0 ? (
-                                <div className="py-10 px-4 text-center border border-dashed border-zinc-800 rounded-lg bg-zinc-950/40">
-                                    <ShoppingBagIcon className="w-8 h-8 mx-auto text-zinc-600 mb-2" />
-                                    <p className="text-xs font-semibold text-zinc-300">
-                                        No hay productos en la orden de compra
-                                    </p>
-                                    <p className="text-[11px] text-zinc-500 mt-1 max-w-xs mx-auto">
-                                        Presione &quot;Agregar producto&quot; para buscar en el catálogo y definir precios y cantidades.
-                                    </p>
-                                </div>
-                            ) : (
-                                idProducts.map((product, i) => (
-                                    <div
-                                        key={product.productoId}
-                                        className="group flex items-center gap-3 p-2.5 rounded-lg bg-zinc-950 border border-zinc-800/80 hover:border-zinc-700 transition-colors"
-                                    >
-                                        <div className="w-10 h-10 rounded-md bg-zinc-900 border border-zinc-800 shrink-0 relative overflow-hidden flex items-center justify-center">
-                                            {product.imagen ? (
-                                                <Image
-                                                    src={product.imagen}
-                                                    alt={product.nombre}
-                                                    fill
-                                                    className="object-cover"
-                                                />
-                                            ) : (
-                                                <ShoppingBagIcon className="w-4 h-4 text-zinc-600" />
-                                            )}
-                                        </div>
-
-                                        <div className="flex-1 min-w-0">
-                                            <h3 className="text-xs font-semibold text-zinc-100 truncate">
-                                                {product.nombre}
-                                            </h3>
-                                            <div className="flex items-center gap-2 mt-0.5 text-[11px] text-zinc-400">
-                                                <span className="text-zinc-300 tabular-nums">
-                                                    {product.cantidad} {product.cantidad === 1 ? 'und' : 'unds'}
-                                                </span>
-                                                <span>•</span>
-                                                <span className="text-zinc-400 tabular-nums">
-                                                    Unit: {formatPrice(product.precioCompra)}
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <div className="text-right shrink-0">
-                                            <div className="text-xs font-semibold tabular-nums text-zinc-100">
-                                                {formatPrice(product.cantidad * product.precioCompra)}
-                                            </div>
-                                        </div>
-
-                                        <button
-                                            type="button"
-                                            onClick={() => deleteProduct(product.productoId, i)}
-                                            className="p-1.5 rounded-md text-zinc-500 hover:text-rose-400 hover:bg-zinc-900 transition-colors cursor-pointer"
-                                            title="Eliminar producto"
-                                        >
-                                            <TrashIcon className="w-3.5 h-3.5" />
-                                        </button>
-                                    </div>
-                                ))
-                            )}
-                        </div>
+                {/* RIGHT SUMMARY RAIL (4 cols) */}
+                <aside className="lg:col-span-4 lg:sticky lg:top-6 rounded-lg border border-zinc-200 bg-white p-5 sm:p-6 space-y-5">
+                    <div className="pb-4 border-b border-zinc-200">
+                        <h2 className="text-sm font-medium text-zinc-600">
+                            Total de la orden
+                        </h2>
+                        <p className="mt-1.5 text-3xl font-semibold tracking-tight text-zinc-950 tabular-nums">
+                            {formatPrice(total)}
+                        </p>
+                        <p className="mt-1 text-xs text-zinc-600 tabular-nums">
+                            {idProducts.length} {idProducts.length === 1 ? 'producto' : 'productos'} · {totalUnidades}{' '}
+                            {totalUnidades === 1 ? 'unidad' : 'unidades'}
+                        </p>
                     </div>
 
-                    {/* Financial Totals Breakdown */}
-                    <div className="border-t border-zinc-800 pt-4 space-y-3">
-                        <div className="space-y-1.5 text-xs text-zinc-400">
-                            <div className="flex justify-between items-center">
-                                <span>Subtotal (Base imponible)</span>
-                                <span className="tabular-nums text-zinc-200">{formatPrice(montobase)}</span>
-                            </div>
-                            <div className="flex justify-between items-center">
-                                <span>IGV (18%)</span>
-                                <span className="tabular-nums text-zinc-200">{formatPrice(igv)}</span>
-                            </div>
+                    {/* Tax Breakdown */}
+                    <dl className="space-y-2.5 text-sm">
+                        <div className="flex items-center justify-between gap-2">
+                            <dt className="text-zinc-600">Base imponible</dt>
+                            <dd className="font-medium text-zinc-950 tabular-nums">
+                                {formatPrice(montobase)}
+                            </dd>
                         </div>
-
-                        <div className="p-3.5 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-between">
-                            <div>
-                                <span className="text-xs font-medium text-zinc-400 block">
-                                    Total general
-                                </span>
-                                <span className="text-xl sm:text-2xl font-bold tabular-nums text-white">
-                                    {formatPrice(total)}
-                                </span>
-                            </div>
-                            <div className="text-right text-xs text-zinc-400 tabular-nums">
-                                {idProducts.length} {idProducts.length === 1 ? 'ítem' : 'ítems'}
-                            </div>
+                        <div className="flex items-center justify-between gap-2">
+                            <dt className="text-zinc-600">IGV (18%)</dt>
+                            <dd className="font-medium text-zinc-950 tabular-nums">
+                                {formatPrice(igv)}
+                            </dd>
                         </div>
+                    </dl>
 
-                        {/* Submit Order Action Button */}
+                    {/* Order Metadata Summary */}
+                    <dl className="pt-4 border-t border-zinc-200 space-y-2.5 text-xs">
+                        <div className="flex items-start justify-between gap-3">
+                            <dt className="text-zinc-600 shrink-0">Proveedor</dt>
+                            <dd className="text-right font-medium text-zinc-900 truncate">
+                                {selectedProveedor ? selectedProveedor.nombre : <span className="text-zinc-500 font-normal">—</span>}
+                            </dd>
+                        </div>
+                        <div className="flex items-start justify-between gap-3">
+                            <dt className="text-zinc-600 shrink-0">Comprobante</dt>
+                            <dd className="text-right font-medium text-zinc-900 truncate tabular-nums">
+                                {voucherLabel ?? <span className="text-zinc-500 font-normal">—</span>}
+                            </dd>
+                        </div>
+                        <div className="flex items-start justify-between gap-3">
+                            <dt className="text-zinc-600 shrink-0">Pago</dt>
+                            <dd className="text-right font-medium text-zinc-900">
+                                {paymentLabel ?? <span className="text-zinc-500 font-normal">—</span>}
+                            </dd>
+                        </div>
+                    </dl>
+
+                    {/* Primary Submit Action */}
+                    <div className="pt-2 space-y-2">
                         <button
                             type="submit"
                             disabled={loading || idProducts.length === 0}
-                            className="w-full h-10 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full h-10 rounded-md bg-zinc-900 hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-600 text-white text-sm font-medium flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer disabled:cursor-not-allowed"
                         >
-                            <CheckCircleIcon className="w-4 h-4" />
-                            <span>Registrar orden de compra</span>
+                            {loading && (
+                                <span
+                                    aria-hidden="true"
+                                    className="size-3.5 rounded-full border-2 border-zinc-400 border-t-white animate-spin"
+                                />
+                            )}
+                            <span>{loading ? 'Registrando orden...' : 'Registrar orden de compra'}</span>
                         </button>
+
+                        {idProducts.length === 0 && (
+                            <p className="text-xs text-zinc-600 text-center">
+                                Agrega al menos un producto para registrar la compra.
+                            </p>
+                        )}
                     </div>
-                </div>
+                </aside>
             </form>
         </div>
     );

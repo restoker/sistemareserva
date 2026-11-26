@@ -4,40 +4,41 @@ import FormAbrirCaja from "../../caja/_ui/FormAbrirCaja";
 import FormReabastecer from "./_ui/FormReabastecer";
 import { LockClosedIcon } from "@heroicons/react/24/outline";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export default async function ReabastecerPage() {
     const caja = await db.query.caja.findFirst({
-        where: (caja, { eq }) => eq(caja.estado, 'abierto'),
+        where: (caja, { eq }) => eq(caja.estado, "abierto"),
         with: {
             usuario: {
                 columns: {
                     name: true,
                     lastname: true,
-                }
-            }
-        }
+                },
+            },
+        },
     });
 
     if (!caja) {
         return (
-            <Dashboard>
-                <div className="w-full min-w-0 max-w-full flex-1 flex flex-col justify-center items-center px-4 py-16 font-sans">
+            <Dashboard theme="light">
+                <div className="w-full max-w-6xl mx-auto py-12 sm:py-16 flex flex-col items-center justify-center">
                     <div className="w-full max-w-md space-y-6">
-                        <div className="text-center space-y-2">
-                            <div className="size-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mx-auto text-amber-400">
-                                <LockClosedIcon className="size-6" />
-                            </div>
-                            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-100">
+                        <header className="space-y-2 text-center">
+                            <LockClosedIcon
+                                className="size-6 text-zinc-600 mx-auto"
+                                aria-hidden="true"
+                            />
+                            <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
                                 Caja no aperturada
                             </h1>
-                            <p className="text-xs sm:text-sm text-zinc-400 max-w-sm mx-auto leading-relaxed">
-                                Para registrar órdenes de compra e ingresar stock al inventario, es necesario tener una caja abierta en el turno actual.
+                            <p className="text-sm text-zinc-600 leading-relaxed">
+                                Para registrar órdenes de compra e ingresar stock al inventario, primero apertura la caja del turno actual.
                             </p>
-                        </div>
+                        </header>
 
-                        <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-6 sm:p-8">
-                            <FormAbrirCaja />
+                        <div className="rounded-lg border border-zinc-200 bg-white p-6 sm:p-7">
+                            <FormAbrirCaja theme="light" />
                         </div>
                     </div>
                 </div>
@@ -54,7 +55,7 @@ export default async function ReabastecerPage() {
             lugarVenta: {
                 columns: {
                     nombre: true,
-                }
+                },
             },
             productoVenta: true,
             kardex: true,
@@ -63,8 +64,8 @@ export default async function ReabastecerPage() {
     });
 
     return (
-        <Dashboard>
-            <div className="w-full min-w-0 max-w-full space-y-6 px-3 py-4 sm:px-6 sm:py-6 overflow-x-hidden font-sans">
+        <Dashboard theme="light">
+            <div className="w-full max-w-6xl mx-auto pb-10">
                 <FormReabastecer
                     caja={caja}
                     tipoDocumentos={tipoDocumentos}

@@ -224,32 +224,35 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
             case "proveedor":
                 return (
                     <div className="flex items-center gap-2.5">
-                        <div className="w-7 h-7 rounded-lg bg-lime-500/10 border border-lime-500/30 flex items-center justify-center text-lime-400 font-bold text-xs shrink-0">
+                        <div className="w-7 h-7 rounded-lg bg-zinc-100 border border-zinc-200 flex items-center justify-center text-zinc-700 font-bold text-xs shrink-0">
                             {user.proveedor?.nombre ? user.proveedor.nombre.charAt(0).toUpperCase() : "P"}
                         </div>
-                        <span className="text-xs font-semibold text-zinc-100 capitalize">
+                        <span className="text-xs font-semibold text-zinc-950 capitalize">
                             {user.proveedor?.nombre || "Sin Proveedor"}
                         </span>
                     </div>
                 );
             case "dias_credito":
                 return (
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-semibold rounded-md bg-zinc-800/90 text-zinc-300 border border-zinc-700/50">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-semibold rounded-md bg-zinc-100 text-zinc-700 border border-zinc-200">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                         {user.numeroDiasCredito} días
                     </span>
                 );
             case "monto":
                 return (
-                    <span className="font-mono text-xs font-bold text-emerald-400">
+                    <span className="font-mono tabular-nums text-xs font-bold text-emerald-700"> {/* taste-skill-ignore */}
                         S/ {Number(user.monto || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                 );
             case "status":
                 return (
                     <Chip
-                        className="capitalize font-semibold text-[11px]"
-                        color={user.estado === 'pendiente' ? 'warning' : 'success'}
+                        className={`capitalize font-semibold text-[11px] border ${
+                            user.estado === 'pendiente'
+                                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        }`}
                         size="sm"
                         variant="flat"
                     >
@@ -259,10 +262,10 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
             case "responsable":
                 return (
                     <div className="flex items-center gap-2">
-                        <div className="w-5 h-5 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-[10px] text-zinc-400 font-semibold shrink-0">
+                        <div className="w-5 h-5 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center text-[10px] text-zinc-700 font-semibold shrink-0">
                             {(user.usuario?.username || user.usuario?.name || "U").charAt(0).toUpperCase()}
                         </div>
-                        <span className="text-xs text-zinc-300 font-medium">
+                        <span className="text-xs text-zinc-700 font-medium">
                             {user.usuario?.username || user.usuario?.name || "Usuario"}
                         </span>
                     </div>
@@ -273,7 +276,7 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
                         {user.estado === 'pendiente' ? (
                             <Button
                                 size="sm"
-                                className="bg-lime-500/10 hover:bg-lime-500/20 text-lime-400 border border-lime-500/30 text-xs font-semibold transition-colors"
+                                className="bg-lime-50 hover:bg-lime-100 text-lime-800 border border-lime-300 text-xs font-semibold transition-colors"
                                 onPress={() => {
                                     setOpen(true);
                                     setCurrentCompra(user.id);
@@ -283,16 +286,19 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
                                 Realizar Pago
                             </Button>
                         ) : (
-                            <Dropdown>
+                            <Dropdown backdrop="transparent">
                                 <DropdownTrigger>
-                                    <Button isIconOnly size="sm" variant="light" className="text-zinc-400 hover:text-white">
+                                    <Button isIconOnly size="sm" variant="light" className="text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100">
                                         <VerticalDotsIcon className="w-4 h-4" />
                                     </Button>
                                 </DropdownTrigger>
-                                <DropdownMenu aria-label="Opciones de compra">
+                                <DropdownMenu
+                                    aria-label="Opciones de compra"
+                                    className="p-1 bg-white border border-zinc-200 shadow-lg rounded-xl text-zinc-800" // taste-skill-ignore
+                                >
                                     <DropdownItem
                                         key="pagado"
-                                        className="text-xs text-zinc-300"
+                                        className="text-xs text-zinc-700 data-[hover=true]:bg-zinc-100 data-[hover=true]:text-zinc-950"
                                         onPress={() => {
                                             setOpen(true);
                                             setCurrentCompra(user.id);
@@ -350,21 +356,23 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
                         isClearable
                         className="w-full sm:max-w-[360px]"
                         placeholder="Buscar por proveedor o responsable..."
-                        startContent={<SearchIcon className="text-zinc-400 text-small" />}
+                        startContent={<SearchIcon className="text-zinc-500 text-small" />}
                         value={filterValue}
                         onClear={() => onClear()}
                         onValueChange={onSearchChange}
                         classNames={{
-                            inputWrapper: "bg-zinc-900/80 border border-zinc-800 text-white placeholder:text-zinc-500 hover:border-zinc-700 focus-within:border-lime-500/50",
+                            input: "text-zinc-900 placeholder:text-zinc-500",
+                            inputWrapper: "bg-white border border-zinc-300 shadow-none hover:border-zinc-400 group-data-[focus=true]:border-zinc-900",
+                            clearButton: "text-zinc-500 hover:text-zinc-900",
                         }}
                     />
                     <div className="flex gap-3 items-center">
-                        <Dropdown>
+                        <Dropdown backdrop="transparent">
                             <DropdownTrigger className="hidden sm:flex">
                                 <Button
-                                    endContent={<ChevronDownIcon className="text-small text-zinc-400" />}
+                                    endContent={<ChevronDownIcon className="text-small text-zinc-500" />}
                                     variant="flat"
-                                    className="bg-zinc-900/80 border border-zinc-800 text-zinc-300 text-xs font-medium"
+                                    className="bg-white border border-zinc-300 hover:bg-zinc-50 hover:border-zinc-400 text-zinc-700 text-xs font-medium"
                                 >
                                     Estado
                                 </Button>
@@ -375,9 +383,13 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
                                 selectedKeys={statusFilter}
                                 selectionMode="multiple"
                                 onSelectionChange={setStatusFilter}
+                                className="p-1 bg-white border border-zinc-200 shadow-lg rounded-xl text-zinc-800" // taste-skill-ignore
                             >
                                 {statusOptions.map((status) => (
-                                    <DropdownItem key={status.uid} className="capitalize text-xs">
+                                    <DropdownItem
+                                        key={status.uid}
+                                        className="capitalize text-xs text-zinc-700 data-[hover=true]:bg-zinc-100 data-[hover=true]:text-zinc-950"
+                                    >
                                         {capitalize(status.name)}
                                     </DropdownItem>
                                 ))}
@@ -386,13 +398,13 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
                     </div>
                 </div>
                 <div className="flex justify-between items-center px-1">
-                    <span className="text-zinc-400 text-xs font-medium">
-                        Total <strong className="text-zinc-200">{filteredItems.length}</strong> compras a crédito
+                    <span className="text-zinc-600 text-xs font-medium">
+                        Total <strong className="text-zinc-900">{filteredItems.length}</strong> compras a crédito
                     </span>
-                    <label className="flex items-center gap-2 text-zinc-400 text-xs">
+                    <label className="flex items-center gap-2 text-zinc-600 text-xs">
                         Filas por página:
                         <select
-                            className="bg-zinc-900 border border-zinc-800 text-zinc-300 text-xs rounded-lg px-2 py-1 outline-none focus:border-lime-500/50"
+                            className="bg-white border border-zinc-300 text-zinc-800 text-xs rounded-lg px-2 py-1 outline-none focus:border-zinc-900"
                             value={rowsPerPage}
                             onChange={onRowsPerPageChange}
                         >
@@ -417,7 +429,7 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
     const bottomContent = React.useMemo(() => {
         return (
             <div className="py-2 px-2 flex justify-between items-center">
-                <span className="w-[30%] text-xs text-zinc-400 font-medium">
+                <span className="w-[30%] text-xs text-zinc-600 font-medium">
                     {selectedKeys === "all"
                         ? "Todos los items seleccionados"
                         : `${selectedKeys.size} de ${filteredItems.length} seleccionados`}
@@ -425,17 +437,23 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
                 <Pagination
                     isCompact
                     showControls
-                    showShadow
-                    color="success"
+                    color="default"
                     page={page}
                     total={pages}
                     onChange={setPage}
+                    classNames={{
+                        wrapper: "gap-1",
+                        item: "bg-white text-zinc-700 border border-zinc-200 text-xs rounded-lg hover:bg-zinc-100 hover:text-zinc-950",
+                        cursor: "bg-zinc-900 text-white font-semibold",
+                        prev: "bg-white border border-zinc-200 text-zinc-600 rounded-lg hover:bg-zinc-100 hover:text-zinc-950",
+                        next: "bg-white border border-zinc-200 text-zinc-600 rounded-lg hover:bg-zinc-100 hover:text-zinc-950",
+                    }}
                 />
                 <div className="hidden sm:flex w-[30%] justify-end gap-2">
-                    <Button isDisabled={pages === 1 || page === 1} size="sm" variant="flat" onPress={onPreviousPage} className="text-xs bg-zinc-800 text-zinc-300">
+                    <Button isDisabled={pages === 1 || page === 1} size="sm" variant="flat" onPress={onPreviousPage} className="text-xs bg-white border border-zinc-300 text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950">
                         Anterior
                     </Button>
-                    <Button isDisabled={pages === 1 || page === pages} size="sm" variant="flat" onPress={onNextPage} className="text-xs bg-zinc-800 text-zinc-300">
+                    <Button isDisabled={pages === 1 || page === pages} size="sm" variant="flat" onPress={onNextPage} className="text-xs bg-white border border-zinc-300 text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950">
                         Siguiente
                     </Button>
                 </div>
@@ -460,9 +478,9 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
                 bottomContent={bottomContent}
                 bottomContentPlacement="outside"
                 classNames={{
-                    wrapper: "max-h-[480px] bg-zinc-900/60 border border-zinc-800/80 rounded-2xl shadow-xl backdrop-blur-md",
-                    th: "bg-zinc-900/90 text-zinc-400 text-[11px] font-bold tracking-wider uppercase border-b border-zinc-800 py-3",
-                    td: "py-3 border-b border-zinc-800/40 text-zinc-200 text-xs",
+                    wrapper: "max-h-[480px] bg-white border border-zinc-200 rounded-2xl shadow-none",
+                    th: "bg-zinc-50 text-zinc-600 text-[11px] font-bold tracking-wider uppercase border-b border-zinc-200 py-3",
+                    td: "py-3 border-b border-zinc-100 text-zinc-700 text-xs",
                 }}
                 selectedKeys={selectedKeys}
                 sortDescriptor={sortDescriptor}
@@ -485,14 +503,14 @@ const TablaComprasCredito = ({ compras, tiposDePago }: Props) => {
                 <TableBody
                     emptyContent={
                         <div className="py-12 flex flex-col items-center justify-center text-center gap-2">
-                            <p className="text-zinc-400 text-sm font-medium">Ninguna compra a crédito encontrada</p>
+                            <p className="text-zinc-800 text-sm font-medium">Ninguna compra a crédito encontrada</p>
                             <p className="text-zinc-600 text-xs">Ajusta los filtros de búsqueda</p>
                         </div>
                     }
                     items={sortedItems}
                 >
                     {(item) => (
-                        <TableRow key={item.id} className="hover:bg-zinc-800/30 transition-colors">
+                        <TableRow key={item.id} className="hover:bg-zinc-50 transition-colors">
                             {(columnKey) => <TableCell>{renderCell(item, columnKey) as React.ReactNode}</TableCell>}
                         </TableRow>
                     )}

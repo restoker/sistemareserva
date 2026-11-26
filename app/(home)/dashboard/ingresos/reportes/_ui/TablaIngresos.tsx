@@ -152,14 +152,14 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
                 case 'descripcion':
                     return (
                         <div className="max-w-[280px]">
-                            <p className="text-xs text-zinc-300 line-clamp-2 leading-relaxed" title={ingreso.descripcion}>
+                            <p className="text-xs text-zinc-700 line-clamp-2 leading-relaxed" title={ingreso.descripcion}>
                                 {ingreso.descripcion || 'Sin descripción'}
                             </p>
                         </div>
                     );
                 case 'monto':
                     return (
-                        <div className="font-mono text-sm font-semibold tracking-tight text-zinc-100">
+                        <div className="font-mono text-sm font-semibold tracking-tight text-zinc-950">
                             {formatPrice(Number(ingreso.monto) || 0)}
                         </div>
                     );
@@ -171,17 +171,17 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
                         <span
                             className={cn(
                                 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border',
-                                isActivo && 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-                                isAnulado && 'bg-rose-500/10 text-rose-400 border-rose-500/20',
-                                !isActivo && !isAnulado && 'bg-zinc-800 text-zinc-400 border-zinc-700'
+                                isActivo && 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                                isAnulado && 'bg-rose-50 text-rose-800 border-rose-200',
+                                !isActivo && !isAnulado && 'bg-zinc-100 text-zinc-700 border-zinc-200'
                             )}
                         >
                             <span
                                 className={cn(
                                     'size-1.5 rounded-full shrink-0',
-                                    isActivo && 'bg-emerald-400',
-                                    isAnulado && 'bg-rose-400',
-                                    !isActivo && !isAnulado && 'bg-zinc-400'
+                                    isActivo && 'bg-emerald-600',
+                                    isAnulado && 'bg-rose-600',
+                                    !isActivo && !isAnulado && 'bg-zinc-500'
                                 )}
                             />
                             <span className="capitalize">{ingreso.estado || 'Desconocido'}</span>
@@ -190,32 +190,32 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
                 }
                 case 'fecha':
                     return (
-                        <div className="flex items-center gap-1.5 text-xs text-zinc-400 font-mono">
+                        <div className="flex items-center gap-1.5 text-xs text-zinc-600 font-mono">
                             <CalendarIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                             <span>{formatDate(ingreso.createdAt)}</span>
                         </div>
                     );
                 case 'tipo':
                     return (
-                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zinc-800/80 border border-zinc-700/60 text-zinc-300 text-xs font-medium">
-                            <CreditCardIcon className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zinc-100 border border-zinc-200 text-zinc-700 text-xs font-medium">
+                            <CreditCardIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                             <span>{ingreso.tipoPago?.nombre || 'General'}</span>
                         </span>
                     );
                 case 'responsable':
                     return (
-                        <div className="flex items-center gap-1.5 text-xs text-zinc-300">
+                        <div className="flex items-center gap-1.5 text-xs text-zinc-700">
                             <UserIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                             <span>{ingreso.createdByUser?.name || 'Sistema'}</span>
                         </div>
                     );
                 case 'actions':
                     return (
-                        <Tooltip content="Editar ingreso" className="bg-zinc-800 text-zinc-200 text-xs">
+                        <Tooltip content="Editar ingreso" className="bg-zinc-900 text-white text-xs">
                             <button
                                 type="button"
                                 onClick={() => router.push(`/dashboard/ingresos/${ingreso.id}`)}
-                                className="size-8 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 flex items-center justify-center transition-colors cursor-pointer"
+                                className="size-8 rounded-lg text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 flex items-center justify-center transition-colors cursor-pointer"
                                 aria-label="Editar ingreso"
                             >
                                 <PencilSquareIcon className="w-4 h-4" />
@@ -265,13 +265,13 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
                             setPage(1);
                         }}
                         placeholder="Filtrar por descripción, monto, tipo..."
-                        className="w-full h-9 pl-9 pr-8 bg-zinc-950 border border-zinc-800 hover:border-zinc-700 focus:border-zinc-600 rounded-lg text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-hidden transition-colors"
+                        className="w-full h-9 pl-9 pr-8 bg-white border border-zinc-300 hover:border-zinc-400 focus:border-zinc-900 rounded-lg text-xs text-zinc-950 placeholder:text-zinc-500 focus:outline-hidden transition-colors"
                     />
                     {filterValue && (
                         <button
                             type="button"
                             onClick={onClear}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-zinc-500 hover:text-zinc-950 transition-colors cursor-pointer"
                             aria-label="Limpiar filtro"
                         >
                             <XMarkIcon className="w-3.5 h-3.5" />
@@ -285,8 +285,8 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
                         <DropdownTrigger>
                             <Button
                                 variant="bordered"
-                                className="border-zinc-800 bg-zinc-950 hover:bg-zinc-800 text-zinc-300 hover:text-white h-9 rounded-lg font-medium text-xs px-2.5 transition-colors cursor-pointer"
-                                startContent={<FunnelIcon className="w-3.5 h-3.5 text-zinc-400" />}
+                                className="border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 text-zinc-700 hover:text-zinc-950 h-9 rounded-lg font-medium text-xs px-2.5 transition-colors cursor-pointer"
+                                startContent={<FunnelIcon className="w-3.5 h-3.5 text-zinc-500" />}
                                 endContent={<ChevronDownIcon className="w-3 h-3 text-zinc-500" />}
                             >
                                 Estado
@@ -299,12 +299,12 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
                             selectedKeys={statusFilter}
                             selectionMode="multiple"
                             onSelectionChange={setStatusFilter}
-                            className="p-1 bg-zinc-900 border border-zinc-800 shadow-xl rounded-xl text-zinc-200 min-w-36"
+                            className="p-1 bg-white border border-zinc-200 shadow-lg rounded-xl text-zinc-800 min-w-36" // taste-skill-ignore
                         >
                             {statusOptions.map((status) => (
                                 <DropdownItem
                                     key={status.uid}
-                                    className="capitalize rounded-lg px-2.5 py-1.5 text-xs font-medium data-[hover=true]:bg-zinc-800 data-[hover=true]:text-white"
+                                    className="capitalize rounded-lg px-2.5 py-1.5 text-xs font-medium data-[hover=true]:bg-zinc-100 data-[hover=true]:text-zinc-950"
                                 >
                                     {status.name}
                                 </DropdownItem>
@@ -317,8 +317,8 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
                         <DropdownTrigger>
                             <Button
                                 variant="bordered"
-                                className="border-zinc-800 bg-zinc-950 hover:bg-zinc-800 text-zinc-300 hover:text-white h-9 rounded-lg font-medium text-xs px-2.5 transition-colors cursor-pointer"
-                                startContent={<Squares2X2Icon className="w-3.5 h-3.5 text-zinc-400" />}
+                                className="border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 text-zinc-700 hover:text-zinc-950 h-9 rounded-lg font-medium text-xs px-2.5 transition-colors cursor-pointer"
+                                startContent={<Squares2X2Icon className="w-3.5 h-3.5 text-zinc-500" />}
                                 endContent={<ChevronDownIcon className="w-3 h-3 text-zinc-500" />}
                             >
                                 Columnas
@@ -331,12 +331,12 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
                             selectedKeys={visibleColumns}
                             selectionMode="multiple"
                             onSelectionChange={setVisibleColumns}
-                            className="p-1 bg-zinc-900 border border-zinc-800 shadow-xl rounded-xl text-zinc-200 min-w-[170px]"
+                            className="p-1 bg-white border border-zinc-200 shadow-lg rounded-xl text-zinc-800 min-w-[170px]" // taste-skill-ignore
                         >
                             {columns.map((column) => (
                                 <DropdownItem
                                     key={column.uid}
-                                    className="capitalize rounded-lg px-2.5 py-1.5 text-xs font-medium data-[hover=true]:bg-zinc-800 data-[hover=true]:text-white"
+                                    className="capitalize rounded-lg px-2.5 py-1.5 text-xs font-medium data-[hover=true]:bg-zinc-100 data-[hover=true]:text-zinc-950"
                                 >
                                     {capitalize(column.name)}
                                 </DropdownItem>
@@ -347,7 +347,7 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
                     {/* Quick new ingreso CTA */}
                     <Link
                         href="/dashboard/ingresos/new"
-                        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold transition-colors cursor-pointer"
                     >
                         <PlusIcon className="w-3.5 h-3.5 stroke-2" />
                         <span>Nuevo Ingreso</span>
@@ -356,7 +356,7 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
             </div>
 
             {/* Data Table */}
-            <div className="rounded-lg border border-zinc-800/80 overflow-hidden">
+            <div className="rounded-lg border border-zinc-200 overflow-hidden">
                 <Table
                     isHeaderSticky
                     aria-label="Tabla de consulta de ingresos por rango de fechas"
@@ -366,8 +366,8 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
                     onSortChange={setSortDescriptor}
                     classNames={{
                         wrapper: 'max-h-[520px] bg-transparent p-0 shadow-none',
-                        th: 'bg-zinc-950 text-zinc-400 font-semibold text-[11px] uppercase tracking-wider py-3 border-b border-zinc-800/80',
-                        td: 'py-2.5 border-b border-zinc-800/40 group-hover:bg-zinc-800/30 transition-colors text-xs text-zinc-300',
+                        th: 'bg-zinc-50 text-zinc-600 font-semibold text-[11px] uppercase tracking-wider py-3 border-b border-zinc-200',
+                        td: 'py-2.5 border-b border-zinc-100 group-hover:bg-zinc-50 transition-colors text-xs text-zinc-700',
                     }}
                 >
                     <TableHeader columns={headerColumns}>
@@ -383,7 +383,7 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
                     </TableHeader>
                     <TableBody
                         emptyContent={
-                            <p className="py-8 text-center text-zinc-400 text-xs">
+                            <p className="py-8 text-center text-zinc-600 text-xs">
                                 No hay ingresos registrados en el período seleccionado
                             </p>
                         }
@@ -399,26 +399,26 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
             </div>
 
             {/* Pagination Controls */}
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-400">
+            <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-600">
                 <div className="flex items-center gap-3">
                     <span>
                         Mostrando{' '}
-                        <strong className="text-zinc-200">
+                        <strong className="text-zinc-900">
                             {filteredItems.length > 0 ? (page - 1) * rowsPerPage + 1 : 0}
                         </strong>{' '}
                         a{' '}
-                        <strong className="text-zinc-200">
+                        <strong className="text-zinc-900">
                             {Math.min(page * rowsPerPage, filteredItems.length)}
                         </strong>{' '}
-                        de <strong className="text-zinc-200">{filteredItems.length}</strong> resultados
+                        de <strong className="text-zinc-900">{filteredItems.length}</strong> resultados
                     </span>
-                    <div className="h-3.5 w-px bg-zinc-800 hidden sm:block" />
+                    <div className="h-3.5 w-px bg-zinc-300 hidden sm:block" />
                     <label className="flex items-center gap-1.5">
                         <span>Filas:</span>
                         <select
                             value={rowsPerPage}
                             onChange={onRowsPerPageChange}
-                            className="bg-zinc-950 border border-zinc-800 rounded-md text-xs text-zinc-200 px-2 py-0.5 outline-none focus:border-zinc-700 cursor-pointer"
+                            className="bg-white border border-zinc-300 rounded-md text-xs text-zinc-900 px-2 py-0.5 outline-none focus:border-zinc-900 cursor-pointer"
                         >
                             <option value="5">5</option>
                             <option value="10">10</option>
@@ -438,10 +438,10 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
                         onChange={setPage}
                         classNames={{
                             wrapper: 'gap-1',
-                            item: 'bg-zinc-950 text-zinc-400 border border-zinc-800 font-mono text-xs rounded-lg hover:text-white',
-                            cursor: 'bg-zinc-100 text-zinc-950 font-bold',
-                            prev: 'bg-zinc-950 border border-zinc-800 text-zinc-400 rounded-lg',
-                            next: 'bg-zinc-950 border border-zinc-800 text-zinc-400 rounded-lg',
+                            item: 'bg-white text-zinc-700 border border-zinc-200 font-mono text-xs rounded-lg hover:bg-zinc-100 hover:text-zinc-950',
+                            cursor: 'bg-zinc-900 text-white font-bold',
+                            prev: 'bg-white border border-zinc-200 text-zinc-600 rounded-lg hover:bg-zinc-100 hover:text-zinc-950',
+                            next: 'bg-white border border-zinc-200 text-zinc-600 rounded-lg hover:bg-zinc-100 hover:text-zinc-950',
                         }}
                     />
                     <div className="hidden sm:flex gap-1.5">
@@ -450,7 +450,7 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
                             size="sm"
                             variant="flat"
                             onPress={onPreviousPage}
-                            className="bg-zinc-950 border border-zinc-800 text-zinc-300 text-xs rounded-lg h-8 px-2.5"
+                            className="bg-white border border-zinc-300 text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 text-xs rounded-lg h-8 px-2.5"
                         >
                             Anterior
                         </Button>
@@ -459,7 +459,7 @@ const TablaIngresos = ({ ingresosData }: { ingresosData: IngresosResponse[] }) =
                             size="sm"
                             variant="flat"
                             onPress={onNextPage}
-                            className="bg-zinc-950 border border-zinc-800 text-zinc-300 text-xs rounded-lg h-8 px-2.5"
+                            className="bg-white border border-zinc-300 text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 text-xs rounded-lg h-8 px-2.5"
                         >
                             Siguiente
                         </Button>

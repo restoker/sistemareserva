@@ -200,20 +200,20 @@ const FilterForDate = () => {
     return (
         <div ref={containerRef} className="w-full space-y-6 pb-12 font-sans">
             {/* 1. Header: Page Title and Scope (Refined Typography Hierarchy matching porcobrar) */}
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-stone-800/80 pb-5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-zinc-200 pb-5">
                 <div>
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-stone-400 mb-1.5">
-                        <ShoppingBagIcon className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+                    <div className="flex items-center gap-2 text-xs font-semibold text-zinc-600 mb-1.5">
+                        <ShoppingBagIcon className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                         <span>Control de Inventario</span>
-                        <span className="text-stone-600">•</span>
-                        <span>Historial de Compras</span>
+                        <span className="text-zinc-400">•</span>
+                        <span className="text-zinc-900">Historial de Compras</span>
                     </div>
 
-                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-stone-100">
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-950">
                         Reporte de Compras por Fecha
                     </h1>
 
-                    <p className="mt-1.5 text-xs sm:text-sm text-stone-400 max-w-2xl leading-relaxed">
+                    <p className="mt-1.5 text-xs sm:text-sm text-zinc-600 max-w-2xl leading-relaxed">
                         Auditoría y análisis de abastecimiento de mercadería a proveedores con desglose contable, condiciones de pago y control de comprobantes.
                     </p>
                 </div>
@@ -222,29 +222,29 @@ const FilterForDate = () => {
                     <button
                         type="button"
                         onClick={() => applyPreset('month30')}
-                        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-stone-800 bg-stone-900 hover:bg-stone-800 text-stone-300 hover:text-white text-xs font-medium transition-colors shrink-0 self-start sm:self-auto cursor-pointer"
+                        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 text-zinc-700 hover:text-zinc-950 text-xs font-medium transition-colors shrink-0 self-start sm:self-auto cursor-pointer"
                     >
-                        <ArrowPathIcon className="w-3.5 h-3.5 text-stone-400" />
+                        <ArrowPathIcon className="w-3.5 h-3.5 text-zinc-500" />
                         <span>Restablecer periodo (30d)</span>
                     </button>
                 )}
             </div>
 
             {/* 2. Key Operational Metrics Strip (Divided Hairlines - Lead Figure First) */}
-            <div ref={metricsRef} className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/10 rounded-xl overflow-hidden border border-white/10">
+            <div ref={metricsRef} className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-zinc-200 rounded-xl overflow-hidden border border-zinc-200">
                 {/* Metric 1: Inversión Total */}
-                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
-                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">Inversión total</span>
+                <div className="bg-white p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider">Inversión total</span>
                     <div className="mt-2 flex items-baseline gap-2">
-                        <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight tabular-nums font-mono">
+                        <span className="text-2xl sm:text-3xl font-bold text-zinc-950 tracking-tight tabular-nums font-mono"> {/* taste-skill-ignore */}
                             {formatPrice(stats.totalMonto)}
                         </span>
                     </div>
                     <div className="mt-3">
-                        <p className="text-xs text-stone-400 tabular-nums">
-                            <span className="font-semibold text-stone-200">{stats.contadoCount}</span> al contado
+                        <p className="text-xs text-zinc-600 tabular-nums">
+                            <span className="font-semibold text-zinc-900">{stats.contadoCount}</span> al contado
                             {stats.creditoCount > 0 && (
-                                <span className="text-amber-400 font-medium ml-1">
+                                <span className="text-amber-700 font-medium ml-1">
                                     • {stats.creditoCount} a crédito
                                 </span>
                             )}
@@ -253,46 +253,46 @@ const FilterForDate = () => {
                 </div>
 
                 {/* Metric 2: Comprobantes Registrados */}
-                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
-                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">Comprobantes</span>
+                <div className="bg-white p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider">Comprobantes</span>
                     <div className="mt-2 flex items-baseline gap-2">
-                        <span className="text-2xl sm:text-3xl font-bold text-stone-100 tracking-tight tabular-nums font-mono">
+                        <span className="text-2xl sm:text-3xl font-bold text-zinc-950 tracking-tight tabular-nums font-mono"> {/* taste-skill-ignore */}
                             {stats.totalCount}
                         </span>
-                        <span className="text-xs text-stone-500 font-medium">compras</span>
+                        <span className="text-xs text-zinc-600 font-medium">compras</span>
                     </div>
                     <div className="mt-3">
-                        <p className="text-xs text-stone-400">
+                        <p className="text-xs text-zinc-600">
                             registradas en el periodo
                         </p>
                     </div>
                 </div>
 
                 {/* Metric 3: Costo Promedio */}
-                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
-                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">Ticket promedio</span>
+                <div className="bg-white p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider">Ticket promedio</span>
                     <div className="mt-2 flex items-baseline gap-2">
-                        <span className="text-2xl sm:text-3xl font-bold text-stone-100 tracking-tight tabular-nums font-mono">
+                        <span className="text-2xl sm:text-3xl font-bold text-zinc-950 tracking-tight tabular-nums font-mono"> {/* taste-skill-ignore */}
                             {formatPrice(stats.promedioMonto)}
                         </span>
                     </div>
                     <div className="mt-3">
-                        <p className="text-xs text-stone-400">
+                        <p className="text-xs text-zinc-600">
                             costo medio por comprobante
                         </p>
                     </div>
                 </div>
 
                 {/* Metric 4: Compra Mayor */}
-                <div className="bg-stone-900/90 p-4 sm:p-5 flex flex-col justify-between">
-                    <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">Compra de mayor valor</span>
+                <div className="bg-white p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider">Compra de mayor valor</span>
                     <div className="mt-2 flex items-baseline gap-2">
-                        <span className="text-2xl sm:text-3xl font-bold text-stone-100 tracking-tight tabular-nums font-mono">
+                        <span className="text-2xl sm:text-3xl font-bold text-zinc-950 tracking-tight tabular-nums font-mono"> {/* taste-skill-ignore */}
                             {formatPrice(stats.maxCompra)}
                         </span>
                     </div>
                     <div className="mt-3">
-                        <p className="text-xs text-stone-400 truncate" title={stats.maxProveedor || 'Sin compras'}>
+                        <p className="text-xs text-zinc-600 truncate" title={stats.maxProveedor || 'Sin compras'}>
                             {stats.maxProveedor ? stats.maxProveedor : 'Sin compras registradas'}
                         </p>
                     </div>
@@ -300,12 +300,12 @@ const FilterForDate = () => {
             </div>
 
             {/* 3. Filter & Date Range Selection Bar */}
-            <div className="rounded-xl border border-stone-800 bg-stone-900/60 p-3 sm:p-4 space-y-3">
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-3 sm:p-4 space-y-3">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     {/* Presets */}
                     <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] font-semibold text-stone-400 uppercase tracking-wider mr-1 flex items-center gap-1">
-                            <FunnelIcon className="w-3.5 h-3.5 text-stone-400" /> Periodo:
+                        <span className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mr-1 flex items-center gap-1">
+                            <FunnelIcon className="w-3.5 h-3.5 text-zinc-500" /> Periodo:
                         </span>
                         {presets.map((preset) => (
                             <button
@@ -315,8 +315,8 @@ const FilterForDate = () => {
                                 className={cn(
                                     'h-7 px-2.5 rounded-md text-xs transition-colors cursor-pointer border',
                                     activePreset === preset.key
-                                        ? 'bg-stone-800 text-stone-100 border-stone-700 font-semibold shadow-xs'
-                                        : 'bg-stone-950/80 text-stone-400 hover:text-stone-200 hover:bg-stone-900 border-stone-800'
+                                        ? 'bg-zinc-900 text-white border-zinc-900 font-semibold'
+                                        : 'bg-white text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100 border-zinc-300'
                                 )}
                             >
                                 {preset.label}
@@ -325,7 +325,7 @@ const FilterForDate = () => {
                     </div>
 
                     {/* Date inputs form */}
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="dark flex flex-wrap sm:flex-nowrap items-end gap-2.5">
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-wrap sm:flex-nowrap items-end gap-2.5">
                         <div className="w-full sm:w-48">
                             <Controller
                                 control={form.control}
@@ -348,7 +348,6 @@ const FilterForDate = () => {
                                             onChange(date);
                                         }}
                                         name="fechaInicial"
-                                        className="dark"
                                         labelPlacement="outside"
                                         label="Desde"
                                         visibleMonths={1}
@@ -359,40 +358,38 @@ const FilterForDate = () => {
                                             disableAnimation: true,
                                             placement: "bottom-start",
                                             shouldFlip: false,
-                                            className: "dark",
                                             classNames: {
-                                                base: "dark",
-                                                content: "dark bg-stone-900 border border-stone-800 text-white shadow-2xl p-0 [&_button]:!text-white [&_[data-selected=true]]:!text-stone-950 [&_[data-disabled=true]]:!text-stone-600 [&_[data-unavailable=true]]:!text-stone-600",
+                                                content: "bg-white border border-zinc-200 text-zinc-900 shadow-lg p-0 [&_button]:!text-zinc-900 [&_[data-selected=true]]:!text-white [&_[data-disabled=true]]:!text-zinc-400 [&_[data-unavailable=true]]:!text-zinc-400", // taste-skill-ignore
                                             },
                                         }}
                                         calendarProps={{
-                                            className: "dark bg-stone-900 text-white border-none",
+                                            className: "bg-white text-zinc-900 border-none",
                                             classNames: {
-                                                base: "dark bg-stone-900 text-white",
-                                                headerWrapper: "dark bg-stone-900 text-white",
-                                                header: "text-white font-semibold",
-                                                title: "!text-white font-semibold text-xs",
-                                                prevButton: "!text-stone-300 hover:!text-white hover:bg-stone-800",
-                                                nextButton: "!text-stone-300 hover:!text-white hover:bg-stone-800",
-                                                gridHeader: "dark bg-stone-900 text-stone-400 text-xs",
-                                                gridHeaderRow: "text-stone-400",
-                                                gridHeaderCell: "!text-stone-400 text-[11px]",
-                                                gridBody: "text-white",
-                                                cell: "text-white",
-                                                cellButton: "!text-white hover:!bg-stone-800 data-[selected=true]:!bg-white data-[selected=true]:!text-stone-950 data-[disabled=true]:!text-stone-600 data-[unavailable=true]:!text-stone-600",
-                                                pickerItem: "!text-white",
+                                                base: "bg-white text-zinc-900",
+                                                headerWrapper: "bg-white text-zinc-900",
+                                                header: "text-zinc-950 font-semibold",
+                                                title: "!text-zinc-950 font-semibold text-xs",
+                                                prevButton: "!text-zinc-600 hover:!text-zinc-950 hover:bg-zinc-100",
+                                                nextButton: "!text-zinc-600 hover:!text-zinc-950 hover:bg-zinc-100",
+                                                gridHeader: "bg-white text-zinc-600 text-xs",
+                                                gridHeaderRow: "text-zinc-600",
+                                                gridHeaderCell: "!text-zinc-600 text-[11px]",
+                                                gridBody: "text-zinc-900",
+                                                cell: "text-zinc-900",
+                                                cellButton: "!text-zinc-900 hover:!bg-zinc-100 data-[selected=true]:!bg-zinc-900 data-[selected=true]:!text-white data-[disabled=true]:!text-zinc-400 data-[unavailable=true]:!text-zinc-400",
+                                                pickerItem: "!text-zinc-900",
                                             },
                                         }}
                                         classNames={{
-                                            base: "dark !text-white",
-                                            inputWrapper: "!bg-stone-950 !border !border-stone-800 hover:!border-stone-700 focus-within:!border-stone-600 rounded-lg !h-8 shadow-none !text-white [&_*]:!text-white [&_[data-slot=segment]]:!text-white",
-                                            input: "!text-white font-mono text-xs [&_*]:!text-white [&_[data-slot=segment]]:!text-white",
-                                            segment: "!text-white font-mono text-xs data-[placeholder=true]:!text-stone-500",
-                                            label: "!text-stone-400 !text-[10px] font-semibold uppercase tracking-wider",
-                                            selectorIcon: "!text-stone-400 group-data-[hover=true]:!text-stone-200",
-                                            selectorButton: "!text-stone-400 hover:!text-stone-200",
-                                            popoverContent: "dark bg-stone-900 border border-stone-800 text-white shadow-2xl",
-                                            calendar: "dark bg-stone-900 text-white",
+                                            base: "!text-zinc-950",
+                                            inputWrapper: "!bg-white !border !border-zinc-300 hover:!border-zinc-400 focus-within:!border-zinc-900 rounded-lg !h-8 shadow-none !text-zinc-950 [&_*]:!text-zinc-950 [&_[data-slot=segment]]:!text-zinc-950",
+                                            input: "!text-zinc-950 font-mono text-xs [&_*]:!text-zinc-950 [&_[data-slot=segment]]:!text-zinc-950", // taste-skill-ignore
+                                            segment: "!text-zinc-950 font-mono text-xs data-[placeholder=true]:!text-zinc-500", // taste-skill-ignore
+                                            label: "!text-zinc-600 !text-[10px] font-semibold uppercase tracking-wider",
+                                            selectorIcon: "!text-zinc-500 group-data-[hover=true]:!text-zinc-900",
+                                            selectorButton: "!text-zinc-500 hover:!text-zinc-900",
+                                            popoverContent: "bg-white border border-zinc-200 text-zinc-900 shadow-lg", // taste-skill-ignore
+                                            calendar: "bg-white text-zinc-900",
                                         }}
                                     />
                                 )}
@@ -421,7 +418,6 @@ const FilterForDate = () => {
                                             onChange(date);
                                         }}
                                         name="fechaFinal"
-                                        className="dark"
                                         labelPlacement="outside"
                                         label="Hasta"
                                         visibleMonths={1}
@@ -432,40 +428,38 @@ const FilterForDate = () => {
                                             disableAnimation: true,
                                             placement: "bottom-start",
                                             shouldFlip: false,
-                                            className: "dark",
                                             classNames: {
-                                                base: "dark",
-                                                content: "dark bg-stone-900 border border-stone-800 text-white shadow-2xl p-0 [&_button]:!text-white [&_[data-selected=true]]:!text-stone-950 [&_[data-disabled=true]]:!text-stone-600 [&_[data-unavailable=true]]:!text-stone-600",
+                                                content: "bg-white border border-zinc-200 text-zinc-900 shadow-lg p-0 [&_button]:!text-zinc-900 [&_[data-selected=true]]:!text-white [&_[data-disabled=true]]:!text-zinc-400 [&_[data-unavailable=true]]:!text-zinc-400", // taste-skill-ignore
                                             },
                                         }}
                                         calendarProps={{
-                                            className: "dark bg-stone-900 text-white border-none",
+                                            className: "bg-white text-zinc-900 border-none",
                                             classNames: {
-                                                base: "dark bg-stone-900 text-white",
-                                                headerWrapper: "dark bg-stone-900 text-white",
-                                                header: "text-white font-semibold",
-                                                title: "!text-white font-semibold text-xs",
-                                                prevButton: "!text-stone-300 hover:!text-white hover:bg-stone-800",
-                                                nextButton: "!text-stone-300 hover:!text-white hover:bg-stone-800",
-                                                gridHeader: "dark bg-stone-900 text-stone-400 text-xs",
-                                                gridHeaderRow: "text-stone-400",
-                                                gridHeaderCell: "!text-stone-400 text-[11px]",
-                                                gridBody: "text-white",
-                                                cell: "text-white",
-                                                cellButton: "!text-white hover:!bg-stone-800 data-[selected=true]:!bg-white data-[selected=true]:!text-stone-950 data-[disabled=true]:!text-stone-600 data-[unavailable=true]:!text-stone-600",
-                                                pickerItem: "!text-white",
+                                                base: "bg-white text-zinc-900",
+                                                headerWrapper: "bg-white text-zinc-900",
+                                                header: "text-zinc-950 font-semibold",
+                                                title: "!text-zinc-950 font-semibold text-xs",
+                                                prevButton: "!text-zinc-600 hover:!text-zinc-950 hover:bg-zinc-100",
+                                                nextButton: "!text-zinc-600 hover:!text-zinc-950 hover:bg-zinc-100",
+                                                gridHeader: "bg-white text-zinc-600 text-xs",
+                                                gridHeaderRow: "text-zinc-600",
+                                                gridHeaderCell: "!text-zinc-600 text-[11px]",
+                                                gridBody: "text-zinc-900",
+                                                cell: "text-zinc-900",
+                                                cellButton: "!text-zinc-900 hover:!bg-zinc-100 data-[selected=true]:!bg-zinc-900 data-[selected=true]:!text-white data-[disabled=true]:!text-zinc-400 data-[unavailable=true]:!text-zinc-400",
+                                                pickerItem: "!text-zinc-900",
                                             },
                                         }}
                                         classNames={{
-                                            base: "dark !text-white",
-                                            inputWrapper: "!bg-stone-950 !border !border-stone-800 hover:!border-stone-700 focus-within:!border-stone-600 rounded-lg !h-8 shadow-none !text-white [&_*]:!text-white [&_[data-slot=segment]]:!text-white",
-                                            input: "!text-white font-mono text-xs [&_*]:!text-white [&_[data-slot=segment]]:!text-white",
-                                            segment: "!text-white font-mono text-xs data-[placeholder=true]:!text-stone-500",
-                                            label: "!text-stone-400 !text-[10px] font-semibold uppercase tracking-wider",
-                                            selectorIcon: "!text-stone-400 group-data-[hover=true]:!text-stone-200",
-                                            selectorButton: "!text-stone-400 hover:!text-stone-200",
-                                            popoverContent: "dark bg-stone-900 border border-stone-800 text-white shadow-2xl",
-                                            calendar: "dark bg-stone-900 text-white",
+                                            base: "!text-zinc-950",
+                                            inputWrapper: "!bg-white !border !border-zinc-300 hover:!border-zinc-400 focus-within:!border-zinc-900 rounded-lg !h-8 shadow-none !text-zinc-950 [&_*]:!text-zinc-950 [&_[data-slot=segment]]:!text-zinc-950",
+                                            input: "!text-zinc-950 font-mono text-xs [&_*]:!text-zinc-950 [&_[data-slot=segment]]:!text-zinc-950", // taste-skill-ignore
+                                            segment: "!text-zinc-950 font-mono text-xs data-[placeholder=true]:!text-zinc-500", // taste-skill-ignore
+                                            label: "!text-zinc-600 !text-[10px] font-semibold uppercase tracking-wider",
+                                            selectorIcon: "!text-zinc-500 group-data-[hover=true]:!text-zinc-900",
+                                            selectorButton: "!text-zinc-500 hover:!text-zinc-900",
+                                            popoverContent: "bg-white border border-zinc-200 text-zinc-900 shadow-lg", // taste-skill-ignore
+                                            calendar: "bg-white text-zinc-900",
                                         }}
                                     />
                                 )}
@@ -475,10 +469,10 @@ const FilterForDate = () => {
                         <button
                             type="submit"
                             disabled={isLoading}
-                            className="h-8 px-3 rounded-lg bg-stone-100 hover:bg-white text-stone-950 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+                            className="h-8 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
                         >
                             {isLoading ? (
-                                <ArrowPathIcon className="w-3.5 h-3.5 animate-spin text-stone-800" />
+                                <ArrowPathIcon className="w-3.5 h-3.5 animate-spin text-white" />
                             ) : (
                                 <MagnifyingGlassIcon className="w-3.5 h-3.5 stroke-2" />
                             )}

@@ -19,7 +19,7 @@ export default async function IngresosPage() {
     });
 
     return (
-        <Dashboard>
+        <Dashboard theme="light">
             <div className="w-full min-w-0 max-w-full space-y-6 px-3 py-4 sm:px-6 sm:py-6 overflow-x-hidden">
                 <TablaIngresos ingresos={ingresos as any} />
             </div>

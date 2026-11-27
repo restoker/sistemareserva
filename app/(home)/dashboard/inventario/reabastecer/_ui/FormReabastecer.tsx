@@ -217,10 +217,10 @@ export default function FormReabastecer({
         selectedTipoPago === '1'
             ? 'Efectivo'
             : selectedTipoPago === '2'
-              ? numeroDiasCredito && numeroDiasCredito > 0
-                  ? `Crédito (${numeroDiasCredito} días)`
-                  : 'Crédito'
-              : null;
+                ? numeroDiasCredito && numeroDiasCredito > 0
+                    ? `Crédito (${numeroDiasCredito} días)`
+                    : 'Crédito'
+                : null;
 
     const voucherLabel =
         selectedComprobante || numeroComprobante?.trim()
@@ -448,7 +448,7 @@ export default function FormReabastecer({
                                                                                 openModalWithProduct(catalogItem);
                                                                             }
                                                                         }}
-                                                                        className="text-sm font-medium text-zinc-950 hover:underline text-left truncate block max-w-[240px] cursor-pointer"
+                                                                        className="text-sm font-medium text-zinc-950 hover:underline text-left truncate block max-w-60 cursor-pointer"
                                                                     >
                                                                         {product.nombre}
                                                                     </button>
@@ -476,7 +476,7 @@ export default function FormReabastecer({
                                                                 >
                                                                     <MinusIcon className="size-3.5" aria-hidden="true" />
                                                                 </button>
-                                                                <span className="min-w-[32px] px-2 text-xs font-medium text-zinc-950 tabular-nums text-center">
+                                                                <span className="min-w-8 px-2 text-xs font-medium text-zinc-950 tabular-nums text-center">
                                                                     {product.cantidad}
                                                                 </span>
                                                                 <button
@@ -536,7 +536,7 @@ export default function FormReabastecer({
                                                 onClick={() => openModalWithProduct(item)}
                                                 className="inline-flex h-8 items-center gap-2 rounded-md border border-zinc-200 bg-white hover:border-zinc-400 hover:bg-zinc-50 px-2.5 text-xs text-zinc-900 focus-visible:outline-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
                                             >
-                                                <span className="font-medium truncate max-w-[160px]">
+                                                <span className="font-medium truncate max-w-40">
                                                     {item.nombre}
                                                 </span>
                                                 <span

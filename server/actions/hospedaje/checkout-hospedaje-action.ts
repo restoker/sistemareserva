@@ -460,7 +460,8 @@ export const checkoutHospedajeAction = actionClient
                     const noches = currentEstadia ? getNightsBetweenDates(entrada, salida) : 1;
                     const huespedPrincipal = currentEstadia?.huespedes?.[0];
 
-                    const paisIso = (huespedPrincipal?.pais ?? '').trim().toUpperCase();
+                    const paisPasaporteIso = (huespedPrincipal?.pais ?? '').trim().toUpperCase();
+                    const paisResidenciaIso = (huespedPrincipal?.paisResidencia ?? '').trim().toUpperCase();
                     const fechaIngresoPais = huespedPrincipal?.fechaIngresoPais
                         ? new Date(huespedPrincipal.fechaIngresoPais)
                         : null;
@@ -469,8 +470,9 @@ export const checkoutHospedajeAction = actionClient
                         sunatTipoDoc === '01' &&
                         (clientTipoDoc === '7' || clientTipoDoc === '0') &&
                         Boolean(isRoom && currentEstadia) &&
-                        /^[A-Z]{2}$/.test(paisIso) &&
-                        paisIso !== 'PE' &&
+                        /^[A-Z]{2}$/.test(paisPasaporteIso) &&
+                        /^[A-Z]{2}$/.test(paisResidenciaIso) &&
+                        paisResidenciaIso !== 'PE' &&
                         fechaIngresoPais !== null &&
                         fechaIngresoPais <= entrada &&
                         noches >= 1 &&
@@ -538,8 +540,8 @@ export const checkoutHospedajeAction = actionClient
 
                     const baseExportAttributes: SunatDetailAttribute[] = esExportacionHospedaje && fechaIngresoPais
                         ? [
-                            { code: '4000', name: 'Pais de emision del pasaporte', value: paisIso },
-                            { code: '4001', name: 'Pais de residencia del sujeto no domiciliado', value: paisIso },
+                            { code: '4000', name: 'Pais de emision del pasaporte', value: paisPasaporteIso },
+                            { code: '4001', name: 'Pais de residencia del sujeto no domiciliado', value: paisResidenciaIso },
                             { code: '4002', name: 'Fecha de ingreso al pais', value: formatDateYMD(fechaIngresoPais) },
                             { code: '4003', name: 'Fecha de ingreso al establecimiento', value: formatDateYMD(entrada) },
                             { code: '4004', name: 'Fecha de salida del establecimiento', value: formatDateYMD(salida) },

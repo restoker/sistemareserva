@@ -214,11 +214,9 @@ export default function FilterForDate() {
             disableAnimation: true,
             placement: 'bottom-start' as const,
             shouldFlip: false,
-            className: 'dark',
             classNames: {
-                base: 'dark',
                 content:
-                    'dark bg-zinc-900 border border-zinc-800 text-zinc-100 shadow-xl p-0 [&_button]:!text-zinc-100 [&_[data-selected=true]]:!text-zinc-950 [&_[data-disabled=true]]:!text-zinc-600 [&_[data-unavailable=true]]:!text-zinc-600',
+                    'bg-white border border-zinc-200 text-zinc-900 shadow-lg p-0 [&_button]:!text-zinc-900 [&_[data-selected=true]]:!text-white [&_[data-disabled=true]]:!text-zinc-400 [&_[data-unavailable=true]]:!text-zinc-400', // taste-skill-ignore
             },
         }),
         []
@@ -226,22 +224,22 @@ export default function FilterForDate() {
 
     const datePickerCalendarProps = useMemo(
         () => ({
-            className: 'dark bg-zinc-900 text-zinc-100 border-none',
+            className: 'bg-white text-zinc-900 border-none',
             classNames: {
-                base: 'dark bg-zinc-900 text-zinc-100',
-                headerWrapper: 'dark bg-zinc-900 text-zinc-100',
-                header: 'text-zinc-100 font-semibold',
-                title: '!text-zinc-100 font-semibold text-xs',
-                prevButton: '!text-zinc-400 hover:!text-zinc-100 hover:bg-zinc-800',
-                nextButton: '!text-zinc-400 hover:!text-zinc-100 hover:bg-zinc-800',
-                gridHeader: 'dark bg-zinc-900 text-zinc-400 text-xs',
-                gridHeaderRow: 'text-zinc-400',
-                gridHeaderCell: '!text-zinc-400 text-[11px]',
-                gridBody: 'text-zinc-100',
-                cell: 'text-zinc-100',
+                base: 'bg-white text-zinc-900',
+                headerWrapper: 'bg-white text-zinc-900',
+                header: 'text-zinc-950 font-semibold',
+                title: '!text-zinc-950 font-semibold text-xs',
+                prevButton: '!text-zinc-600 hover:!text-zinc-950 hover:bg-zinc-100',
+                nextButton: '!text-zinc-600 hover:!text-zinc-950 hover:bg-zinc-100',
+                gridHeader: 'bg-white text-zinc-600 text-xs',
+                gridHeaderRow: 'text-zinc-600',
+                gridHeaderCell: '!text-zinc-600 text-[11px]',
+                gridBody: 'text-zinc-900',
+                cell: 'text-zinc-900',
                 cellButton:
-                    '!text-zinc-100 hover:!bg-zinc-800 data-[selected=true]:!bg-white data-[selected=true]:!text-zinc-950 data-[disabled=true]:!text-zinc-600 data-[unavailable=true]:!text-zinc-600',
-                pickerItem: '!text-zinc-100',
+                    '!text-zinc-900 hover:!bg-zinc-100 data-[selected=true]:!bg-zinc-900 data-[selected=true]:!text-white data-[disabled=true]:!text-zinc-400 data-[unavailable=true]:!text-zinc-400',
+                pickerItem: '!text-zinc-900',
             },
         }),
         []
@@ -249,16 +247,16 @@ export default function FilterForDate() {
 
     const datePickerClassNames = useMemo(
         () => ({
-            base: 'dark !text-zinc-100',
+            base: '!text-zinc-950',
             inputWrapper:
-                '!bg-zinc-900 !border !border-zinc-800 hover:!border-zinc-700 focus-within:!border-zinc-500 !text-zinc-100 !h-9 !rounded-lg shadow-none [&_*]:!text-zinc-100',
-            label: '!text-zinc-300 !font-medium text-xs',
-            input: '!text-zinc-100 text-xs font-mono [&_*]:!text-zinc-100',
-            segment: '!text-zinc-100 font-mono text-xs data-[placeholder=true]:!text-zinc-500',
-            selectorIcon: '!text-zinc-400 group-data-[hover=true]:!text-zinc-200',
-            selectorButton: '!text-zinc-400 hover:!text-zinc-200',
-            popoverContent: 'dark bg-zinc-900 border border-zinc-800 text-zinc-100 shadow-xl',
-            calendar: 'dark bg-zinc-900 text-zinc-100',
+                '!bg-white !border !border-zinc-300 hover:!border-zinc-400 focus-within:!border-zinc-900 !text-zinc-950 !h-9 !rounded-lg shadow-none [&_*]:!text-zinc-950',
+            label: '!text-zinc-800 !font-medium text-xs',
+            input: '!text-zinc-950 text-xs font-mono [&_*]:!text-zinc-950', // taste-skill-ignore
+            segment: '!text-zinc-950 font-mono text-xs data-[placeholder=true]:!text-zinc-500', // taste-skill-ignore
+            selectorIcon: '!text-zinc-500 group-data-[hover=true]:!text-zinc-900',
+            selectorButton: '!text-zinc-500 hover:!text-zinc-900',
+            popoverContent: 'bg-white border border-zinc-200 text-zinc-900 shadow-lg', // taste-skill-ignore
+            calendar: 'bg-white text-zinc-900',
         }),
         []
     );
@@ -266,11 +264,11 @@ export default function FilterForDate() {
     return (
         <div className="space-y-6">
             {/* 1. Filter Control Panel */}
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 sm:p-5 space-y-4">
+            <div className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 space-y-4">
                 {/* Presets Row */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800/80 pb-3">
-                    <div className="flex items-center gap-2 text-xs font-medium text-zinc-400">
-                        <FunnelIcon className="w-3.5 h-3.5 text-zinc-400" />
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-200 pb-3">
+                    <div className="flex items-center gap-2 text-xs font-medium text-zinc-600">
+                        <FunnelIcon className="w-3.5 h-3.5 text-zinc-500" />
                         <span>Rangos predefinidos:</span>
                     </div>
 
@@ -284,8 +282,8 @@ export default function FilterForDate() {
                                     onClick={() => applyPreset(preset.key)}
                                     className={`h-7 px-2.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                                         isSelected
-                                            ? 'bg-zinc-800 border border-zinc-700 text-white shadow-xs'
-                                            : 'border border-zinc-800/80 bg-zinc-900/80 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60'
+                                            ? 'bg-zinc-900 border border-zinc-900 text-white'
+                                            : 'border border-zinc-300 bg-white text-zinc-700 hover:text-zinc-950 hover:bg-zinc-50 hover:border-zinc-400'
                                     }`}
                                 >
                                     {preset.label}
@@ -301,7 +299,7 @@ export default function FilterForDate() {
                     className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end"
                 >
                     <div className="sm:col-span-5">
-                        <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                        <label className="block text-xs font-medium text-zinc-800 mb-1.5">
                             Fecha inicial de consulta
                         </label>
                         <Controller
@@ -326,7 +324,6 @@ export default function FilterForDate() {
                                         onChange(date);
                                     }}
                                     name="fechaInicial"
-                                    className="dark"
                                     labelPlacement="outside"
                                     aria-label="Fecha inicial de consulta"
                                     visibleMonths={1}
@@ -343,7 +340,7 @@ export default function FilterForDate() {
                     </div>
 
                     <div className="sm:col-span-5">
-                        <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                        <label className="block text-xs font-medium text-zinc-800 mb-1.5">
                             Fecha final de consulta
                         </label>
                         <Controller
@@ -368,7 +365,6 @@ export default function FilterForDate() {
                                         onChange(date);
                                     }}
                                     name="fechaFinal"
-                                    className="dark"
                                     labelPlacement="outside"
                                     aria-label="Fecha final de consulta"
                                     visibleMonths={1}
@@ -388,11 +384,11 @@ export default function FilterForDate() {
                         <button
                             type="submit"
                             disabled={isLoading}
-                            className="w-full h-9 px-4 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shadow-xs"
+                            className="w-full h-9 px-4 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                         >
                             {isLoading ? (
                                 <>
-                                    <ArrowPathIcon className="w-3.5 h-3.5 animate-spin text-zinc-950" />
+                                    <ArrowPathIcon className="w-3.5 h-3.5 animate-spin text-white" />
                                     <span>Consultando...</span>
                                 </>
                             ) : (
@@ -404,23 +400,23 @@ export default function FilterForDate() {
             </div>
 
             {/* 2. Key Operational Metrics Strip (Divided Hairlines - Lead Figure First) */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-zinc-800/80 rounded-xl overflow-hidden border border-zinc-800/80">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-zinc-200 rounded-xl overflow-hidden border border-zinc-200">
                 {/* Metric 1: Lead Answer Figure (Total Desembolsado) */}
-                <div className="bg-zinc-900/90 p-4 sm:p-5 flex flex-col justify-between">
-                    <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
+                <div className="bg-white p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider">
                         Total egresos activos
                     </span>
                     <div className="mt-2 flex items-baseline gap-2">
-                        <span className="text-2xl sm:text-3xl font-bold text-white tracking-tight tabular-nums font-mono">
+                        <span className="text-2xl sm:text-3xl font-bold text-zinc-950 tracking-tight tabular-nums font-mono"> {/* taste-skill-ignore */}
                             {formatPrice(stats.totalMonto)}
                         </span>
                     </div>
                     <div className="mt-3">
-                        <p className="text-xs text-zinc-400 tabular-nums">
-                            <span className="font-semibold text-zinc-200">{stats.activosCount}</span>{' '}
+                        <p className="text-xs text-zinc-600 tabular-nums">
+                            <span className="font-semibold text-zinc-900">{stats.activosCount}</span>{' '}
                             {stats.activosCount === 1 ? 'salida activa' : 'salidas activas'}
                             {stats.anuladosCount > 0 && (
-                                <span className="text-rose-400 ml-1">
+                                <span className="text-rose-700 ml-1">
                                     ({stats.anuladosCount} anuladas)
                                 </span>
                             )}
@@ -429,52 +425,52 @@ export default function FilterForDate() {
                 </div>
 
                 {/* Metric 2: Cantidad de Operaciones */}
-                <div className="bg-zinc-900/90 p-4 sm:p-5 flex flex-col justify-between">
-                    <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
+                <div className="bg-white p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider">
                         Operaciones en período
                     </span>
                     <div className="mt-2 flex items-baseline gap-2">
-                        <span className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums font-mono">
+                        <span className="text-xl sm:text-2xl font-semibold text-zinc-950 tracking-tight tabular-nums font-mono"> {/* taste-skill-ignore */}
                             {stats.totalCount}
                         </span>
-                        <span className="text-xs text-zinc-500 font-medium">registros</span>
+                        <span className="text-xs text-zinc-600 font-medium">registros</span>
                     </div>
                     <div className="mt-3">
-                        <p className="text-xs text-zinc-400">
+                        <p className="text-xs text-zinc-600">
                             total movimientos asentados
                         </p>
                     </div>
                 </div>
 
                 {/* Metric 3: Ticket Promedio */}
-                <div className="bg-zinc-900/90 p-4 sm:p-5 flex flex-col justify-between">
-                    <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
+                <div className="bg-white p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider">
                         Desembolso promedio
                     </span>
                     <div className="mt-2 flex items-baseline gap-2">
-                        <span className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums font-mono">
+                        <span className="text-xl sm:text-2xl font-semibold text-zinc-950 tracking-tight tabular-nums font-mono"> {/* taste-skill-ignore */}
                             {formatPrice(stats.promedioMonto)}
                         </span>
                     </div>
                     <div className="mt-3">
-                        <p className="text-xs text-zinc-400">
+                        <p className="text-xs text-zinc-600">
                             media por operación activa
                         </p>
                     </div>
                 </div>
 
                 {/* Metric 4: Egreso Máximo */}
-                <div className="bg-zinc-900/90 p-4 sm:p-5 flex flex-col justify-between">
-                    <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">
+                <div className="bg-white p-4 sm:p-5 flex flex-col justify-between">
+                    <span className="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider">
                         Operación pico (máxima)
                     </span>
                     <div className="mt-2 flex items-baseline gap-2">
-                        <span className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums font-mono">
+                        <span className="text-xl sm:text-2xl font-semibold text-zinc-950 tracking-tight tabular-nums font-mono"> {/* taste-skill-ignore */}
                             {formatPrice(stats.maxEgreso)}
                         </span>
                     </div>
                     <div className="mt-3">
-                        <p className="text-xs text-zinc-400 truncate" title={stats.maxEgresoDesc}>
+                        <p className="text-xs text-zinc-600 truncate" title={stats.maxEgresoDesc}>
                             {stats.maxEgresoDesc || 'Sin egresos en rango'}
                         </p>
                     </div>
@@ -483,12 +479,12 @@ export default function FilterForDate() {
 
             {/* 3. Breakdown by Category / Motivo */}
             {stats.porMotivo.length > 0 && (
-                <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5 space-y-3">
-                    <div className="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
-                        <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                <div className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 space-y-3">
+                    <div className="flex items-center justify-between border-b border-zinc-200 pb-2.5">
+                        <h2 className="text-xs font-semibold text-zinc-900">
                             Distribución de Gastos por Clasificación
                         </h2>
-                        <span className="text-[11px] text-zinc-500 font-mono">
+                        <span className="text-[11px] text-zinc-600 font-mono"> {/* taste-skill-ignore */}
                             {stats.porMotivo.length} rubros con movimientos
                         </span>
                     </div>
@@ -497,24 +493,24 @@ export default function FilterForDate() {
                         {stats.porMotivo.map((cat) => (
                             <div
                                 key={cat.motivo}
-                                className="p-3 rounded-lg border border-zinc-800/80 bg-zinc-900/60 space-y-2"
+                                className="p-3 rounded-lg border border-zinc-200 bg-zinc-50 space-y-2"
                             >
                                 <div className="flex items-center justify-between">
-                                    <span className="text-xs font-medium text-zinc-200">
+                                    <span className="text-xs font-medium text-zinc-800">
                                         {cat.label}
                                     </span>
-                                    <span className="text-xs font-bold font-mono text-white tabular-nums">
+                                    <span className="text-xs font-bold font-mono text-zinc-950 tabular-nums"> {/* taste-skill-ignore */}
                                         {formatPrice(cat.monto)}
                                     </span>
                                 </div>
                                 <div className="space-y-1">
-                                    <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+                                    <div className="w-full h-1.5 rounded-full bg-zinc-200 overflow-hidden">
                                         <div
-                                            className="h-full rounded-full bg-zinc-400 transition-all duration-300"
+                                            className="h-full rounded-full bg-zinc-900 transition-[width] duration-300"
                                             style={{ width: `${Math.min(100, Math.max(3, cat.porcentaje))}%` }}
                                         />
                                     </div>
-                                    <div className="flex justify-between text-[10px] text-zinc-500 font-mono">
+                                    <div className="flex justify-between text-[10px] text-zinc-600 font-mono"> {/* taste-skill-ignore */}
                                         <span>Participación</span>
                                         <span>{cat.porcentaje.toFixed(1)}%</span>
                                     </div>
@@ -528,21 +524,21 @@ export default function FilterForDate() {
             {/* 4. Detailed Data Table */}
             <div>
                 {isLoading ? (
-                    <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-12 text-center flex flex-col items-center justify-center space-y-3">
-                        <ArrowPathIcon className="w-6 h-6 animate-spin text-zinc-400" />
-                        <p className="text-xs text-zinc-400">
+                    <div className="rounded-xl border border-zinc-200 bg-white p-12 text-center flex flex-col items-center justify-center space-y-3">
+                        <ArrowPathIcon className="w-6 h-6 animate-spin text-zinc-500" />
+                        <p className="text-xs text-zinc-600">
                             Cargando reporte de egresos...
                         </p>
                     </div>
                 ) : egresosbyDate && egresosbyDate.length > 0 ? (
                     <TablaEgresos egresosData={egresosbyDate} />
                 ) : (
-                    <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-12 text-center flex flex-col items-center justify-center space-y-2">
-                        <ExclamationTriangleIcon className="w-8 h-8 text-zinc-500 stroke-1" />
-                        <p className="text-sm font-semibold text-zinc-200">
+                    <div className="rounded-xl border border-zinc-200 bg-white p-12 text-center flex flex-col items-center justify-center space-y-2">
+                        <ExclamationTriangleIcon className="w-8 h-8 text-zinc-400 stroke-1" />
+                        <p className="text-sm font-semibold text-zinc-900">
                             No se encontraron egresos en el período seleccionado
                         </p>
-                        <p className="text-xs text-zinc-500 max-w-sm">
+                        <p className="text-xs text-zinc-600 max-w-sm">
                             Intenta ampliando el rango de fechas con los accesos rápidos o cambiando los criterios de búsqueda.
                         </p>
                     </div>

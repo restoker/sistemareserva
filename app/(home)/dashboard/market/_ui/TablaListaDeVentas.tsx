@@ -34,33 +34,33 @@ export const CHANNEL_CONFIG: Record<
 > = {
     all: {
         name: "Todos los canales",
-        dotBg: "bg-zinc-300",
-        filterActiveCls: "bg-zinc-800/80 border-zinc-400 text-white",
+        dotBg: "bg-zinc-500",
+        filterActiveCls: "bg-zinc-100 border-zinc-900 text-zinc-950",
         barBg: "bg-zinc-500",
     },
     efectivo: {
         name: "Efectivo",
-        dotBg: "bg-emerald-400",
-        filterActiveCls: "bg-emerald-950/25 border-emerald-500/70 text-white",
-        barBg: "bg-emerald-400",
+        dotBg: "bg-emerald-600",
+        filterActiveCls: "bg-emerald-50 border-emerald-600 text-zinc-950",
+        barBg: "bg-emerald-600",
     },
     yape: {
         name: "Yape / Plin",
-        dotBg: "bg-teal-400",
-        filterActiveCls: "bg-teal-950/25 border-teal-500/70 text-white",
-        barBg: "bg-teal-400",
+        dotBg: "bg-teal-600",
+        filterActiveCls: "bg-teal-50 border-teal-600 text-zinc-950",
+        barBg: "bg-teal-600",
     },
     tarjeta: {
         name: "Tarjeta",
-        dotBg: "bg-sky-400",
-        filterActiveCls: "bg-sky-950/25 border-sky-500/70 text-white",
-        barBg: "bg-sky-400",
+        dotBg: "bg-sky-600",
+        filterActiveCls: "bg-sky-50 border-sky-600 text-zinc-950",
+        barBg: "bg-sky-600",
     },
     transferencia: {
         name: "Transferencia",
-        dotBg: "bg-amber-400",
-        filterActiveCls: "bg-amber-950/25 border-amber-500/70 text-white",
-        barBg: "bg-amber-400",
+        dotBg: "bg-amber-600",
+        filterActiveCls: "bg-amber-50 border-amber-600 text-zinc-950",
+        barBg: "bg-amber-600",
     },
 };
 
@@ -79,47 +79,47 @@ export function getPaymentChannelStyle(nombreTipo: string): ChannelStyle {
         return {
             key: "efectivo",
             label: nombreTipo || "Efectivo",
-            dotBg: "bg-emerald-400",
-            badgeCls: "bg-emerald-950/40 text-emerald-300 border-emerald-800/60",
+            dotBg: "bg-emerald-600",
+            badgeCls: "bg-emerald-50 text-emerald-800 border-emerald-200",
             filterActiveCls: CHANNEL_CONFIG.efectivo.filterActiveCls,
-            barBg: "bg-emerald-400",
+            barBg: "bg-emerald-600",
         };
     }
     if (matchPaymentChannel(nombreTipo, "yape")) {
         return {
             key: "yape",
             label: nombreTipo || "Yape / Plin",
-            dotBg: "bg-teal-400",
-            badgeCls: "bg-teal-950/40 text-teal-300 border-teal-800/60",
+            dotBg: "bg-teal-600",
+            badgeCls: "bg-teal-50 text-teal-800 border-teal-200",
             filterActiveCls: CHANNEL_CONFIG.yape.filterActiveCls,
-            barBg: "bg-teal-400",
+            barBg: "bg-teal-600",
         };
     }
     if (matchPaymentChannel(nombreTipo, "tarjeta")) {
         return {
             key: "tarjeta",
             label: nombreTipo || "Tarjeta",
-            dotBg: "bg-sky-400",
-            badgeCls: "bg-sky-950/40 text-sky-300 border-sky-800/60",
+            dotBg: "bg-sky-600",
+            badgeCls: "bg-sky-50 text-sky-800 border-sky-200",
             filterActiveCls: CHANNEL_CONFIG.tarjeta.filterActiveCls,
-            barBg: "bg-sky-400",
+            barBg: "bg-sky-600",
         };
     }
     if (matchPaymentChannel(nombreTipo, "transferencia")) {
         return {
             key: "transferencia",
             label: nombreTipo || "Transferencia",
-            dotBg: "bg-amber-400",
-            badgeCls: "bg-amber-950/40 text-amber-300 border-amber-800/60",
+            dotBg: "bg-amber-600",
+            badgeCls: "bg-amber-50 text-amber-800 border-amber-200",
             filterActiveCls: CHANNEL_CONFIG.transferencia.filterActiveCls,
-            barBg: "bg-amber-400",
+            barBg: "bg-amber-600",
         };
     }
     return {
         key: "all",
         label: nombreTipo || "Otro",
-        dotBg: "bg-zinc-400",
-        badgeCls: "bg-zinc-800/90 text-zinc-200 border-zinc-700/80",
+        dotBg: "bg-zinc-500",
+        badgeCls: "bg-zinc-100 text-zinc-800 border-zinc-200",
         filterActiveCls: CHANNEL_CONFIG.all.filterActiveCls,
         barBg: "bg-zinc-500",
     };
@@ -410,29 +410,29 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
 
     return (
         <div className="w-full space-y-6 pb-12">
-            {/* 1. HEADER & BREADCRUMB (True-black flat style: noun h1, factual finding line, inverted primary CTA) */}
-            <header className="space-y-3 border-b border-zinc-800/80 pb-5">
-                <nav aria-label="Migas de pan" className="flex items-center gap-1.5 text-xs text-zinc-400">
-                    <Link href="/dashboard" className="hover:text-zinc-200 transition-colors">
+            {/* 1. HEADER & BREADCRUMB (Light flat style: noun h1, factual finding line, primary CTA) */}
+            <header className="space-y-3 border-b border-zinc-200 pb-5">
+                <nav aria-label="Migas de pan" className="flex items-center gap-1.5 text-xs text-zinc-600">
+                    <Link href="/dashboard" className="hover:text-zinc-950 transition-colors">
                         Dashboard
                     </Link>
-                    <span className="text-zinc-600">/</span>
-                    <span className="text-zinc-200 font-medium">Ventas comerciales</span>
+                    <span className="text-zinc-400">/</span>
+                    <span className="text-zinc-900 font-medium">Ventas comerciales</span>
                 </nav>
 
                 <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
                     <div className="space-y-1">
-                        <h1 className="text-2xl font-semibold tracking-tight text-white">
+                        <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
                             Registro de ventas comerciales
                         </h1>
-                        <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl leading-relaxed tabular-nums">
+                        <p className="text-xs sm:text-sm text-zinc-600 max-w-2xl leading-relaxed tabular-nums">
                             {stats.totalOperaciones > 0 ? (
                                 <>
                                     Recaudación acumulada de{" "}
-                                    <span className="text-zinc-200 font-medium">{formatPrice(stats.totalMonto)}</span> en{" "}
-                                    <span className="text-zinc-200 font-medium">{stats.totalOperaciones}</span>{" "}
+                                    <span className="text-zinc-950 font-medium">{formatPrice(stats.totalMonto)}</span> en{" "}
+                                    <span className="text-zinc-950 font-medium">{stats.totalOperaciones}</span>{" "}
                                     {stats.totalOperaciones === 1 ? "operación" : "operaciones"} · Hoy:{" "}
-                                    <span className="text-zinc-200 font-medium">{stats.ventasHoy}</span>{" "}
+                                    <span className="text-zinc-950 font-medium">{stats.ventasHoy}</span>{" "}
                                     {stats.ventasHoy === 1 ? "venta" : "ventas"} ({formatPrice(stats.montoHoy)}).
                                 </>
                             ) : (
@@ -444,24 +444,24 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                         <Link
                             href="/dashboard/market/products"
-                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-800 text-xs font-medium transition-colors"
+                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-white hover:bg-zinc-50 hover:border-zinc-400 text-zinc-700 hover:text-zinc-950 border border-zinc-300 text-xs font-medium transition-colors"
                         >
-                            <Icon icon="solar:box-linear" width={15} className="text-zinc-400" />
+                            <Icon icon="solar:box-linear" width={15} className="text-zinc-500" />
                             <span>Inventario</span>
                         </Link>
 
                         <Link
                             href="/dashboard/market/reporte"
-                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-800 text-xs font-medium transition-colors"
+                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-white hover:bg-zinc-50 hover:border-zinc-400 text-zinc-700 hover:text-zinc-950 border border-zinc-300 text-xs font-medium transition-colors"
                         >
-                            <Icon icon="solar:chart-square-linear" width={15} className="text-zinc-400" />
+                            <Icon icon="solar:chart-square-linear" width={15} className="text-zinc-500" />
                             <span>Reporte de ventas</span>
                         </Link>
 
                         <button
                             type="button"
                             onClick={() => router.push("/dashboard/market/venta")}
-                            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold transition-colors cursor-pointer"
                         >
                             <Icon icon="solar:add-circle-linear" width={16} />
                             <span>Nueva venta</span>
@@ -473,48 +473,48 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
             {/* 2. DIVIDED EXECUTIVE LEDGER STRIP (One flat container split by 1px hairlines, lead figure first) */}
             <section
                 aria-label="Indicadores principales de ventas"
-                className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-zinc-800/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+                className="bg-white border border-zinc-200 rounded-xl overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-zinc-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
             >
                 {/* Cell 1: Lead Answer Figure */}
                 <div className="p-4 sm:p-5 flex flex-col justify-between space-y-2">
-                    <span className="text-xs font-medium text-zinc-400">
+                    <span className="text-xs font-medium text-zinc-600">
                         Recaudación acumulada
                     </span>
-                    <div className="text-2xl sm:text-3xl font-semibold text-white tracking-tight tabular-nums">
+                    <div className="text-2xl sm:text-3xl font-semibold text-zinc-950 tracking-tight tabular-nums">
                         {formatPrice(stats.totalMonto)}
                     </div>
-                    <p className="text-xs text-zinc-400 tabular-nums">
-                        Hoy: <span className="text-zinc-200 font-medium">{formatPrice(stats.montoHoy)}</span> en{" "}
+                    <p className="text-xs text-zinc-600 tabular-nums">
+                        Hoy: <span className="text-zinc-950 font-medium">{formatPrice(stats.montoHoy)}</span> en{" "}
                         {stats.ventasHoy} {stats.ventasHoy === 1 ? "operación" : "operaciones"}
                     </p>
                 </div>
 
                 {/* Cell 2: Operaciones y unidades */}
                 <div className="p-4 sm:p-5 flex flex-col justify-between space-y-2">
-                    <span className="text-xs font-medium text-zinc-400">
+                    <span className="text-xs font-medium text-zinc-600">
                         Operaciones emitidas
                     </span>
                     <div className="flex items-baseline gap-2">
-                        <span className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums">
+                        <span className="text-xl sm:text-2xl font-semibold text-zinc-950 tracking-tight tabular-nums">
                             {stats.totalOperaciones}
                         </span>
-                        <span className="text-xs text-zinc-400">comprobantes</span>
+                        <span className="text-xs text-zinc-600">comprobantes</span>
                     </div>
-                    <p className="text-xs text-zinc-400 tabular-nums">
-                        <span className="text-zinc-200 font-medium">{stats.totalUnidades}</span>{" "}
+                    <p className="text-xs text-zinc-600 tabular-nums">
+                        <span className="text-zinc-950 font-medium">{stats.totalUnidades}</span>{" "}
                         {stats.totalUnidades === 1 ? "unidad despachada" : "unidades despachadas"}
                     </p>
                 </div>
 
                 {/* Cell 3: Ticket promedio */}
                 <div className="p-4 sm:p-5 flex flex-col justify-between space-y-2">
-                    <span className="text-xs font-medium text-zinc-400">
+                    <span className="text-xs font-medium text-zinc-600">
                         Ticket promedio
                     </span>
-                    <div className="text-xl sm:text-2xl font-semibold text-zinc-100 tracking-tight tabular-nums">
+                    <div className="text-xl sm:text-2xl font-semibold text-zinc-950 tracking-tight tabular-nums">
                         {formatPrice(stats.ticketPromedio)}
                     </div>
-                    <p className="text-xs text-zinc-400">
+                    <p className="text-xs text-zinc-600">
                         Importe medio por comprobante emitido
                     </p>
                 </div>
@@ -522,10 +522,10 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                 {/* Cell 4: Composición por canal de cobro (Parco, distintivo y proporcional) */}
                 <div className="p-4 sm:p-5 flex flex-col justify-between space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium text-zinc-400">
+                        <span className="text-xs font-medium text-zinc-600">
                             Composición por canal
                         </span>
-                        <span className="text-xs text-zinc-400 tabular-nums truncate">
+                        <span className="text-xs text-zinc-600 tabular-nums truncate">
                             {stats.channelsBreakdown
                                 .filter((ch) => ch.monto > 0)
                                 .map((ch) => `${ch.shortName} ${ch.pct}%`)
@@ -534,7 +534,7 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                     </div>
 
                     {/* Proportional 6px progress bar across all 4 channels with true ratio (no stub at zero) */}
-                    <div className="h-2 w-full rounded-full bg-zinc-800 overflow-hidden flex">
+                    <div className="h-2 w-full rounded-full bg-zinc-100 overflow-hidden flex">
                         {stats.channelsBreakdown.map((ch) =>
                             ch.pct > 0 ? (
                                 <div
@@ -547,7 +547,7 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                         )}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-zinc-400 tabular-nums">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-zinc-600 tabular-nums">
                         {stats.channelsBreakdown
                             .filter((ch) => ch.monto > 0)
                             .slice(0, 3)
@@ -581,21 +581,21 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                             }}
                             className={`p-3 rounded-lg border text-left transition-colors cursor-pointer flex flex-col justify-between gap-1.5 ${isSelected
                                     ? conf.filterActiveCls
-                                    : "bg-zinc-900 border-zinc-800 hover:border-zinc-700 text-zinc-200"
+                                    : "bg-white border-zinc-200 hover:border-zinc-400 text-zinc-800"
                                 }`}
                         >
                             <div className="flex items-center justify-between gap-2">
                                 <span className="inline-flex items-center gap-1.5 text-xs font-medium">
                                     <span className={`h-1.5 w-1.5 rounded-full ${conf.dotBg} shrink-0`} />
-                                    <span className={isSelected ? "text-white font-semibold" : "text-zinc-400"}>
+                                    <span className={isSelected ? "text-zinc-950 font-semibold" : "text-zinc-600"}>
                                         {opt.name}
                                     </span>
                                 </span>
-                                <span className="text-xs text-zinc-400 tabular-nums">
+                                <span className="text-xs text-zinc-600 tabular-nums">
                                     {channelStat.count} {channelStat.count === 1 ? "op." : "ops."}
                                 </span>
                             </div>
-                            <div className="text-sm font-semibold text-white tabular-nums tracking-tight">
+                            <div className="text-sm font-semibold text-zinc-950 tabular-nums tracking-tight">
                                 {formatPrice(channelStat.monto)}
                             </div>
                         </button>
@@ -622,7 +622,7 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                             }}
                             placeholder="Buscar por comprobante, cliente, DNI/RUC, producto o cajero…"
                             aria-label="Buscar ventas"
-                            className="w-full h-9 pl-9 pr-8 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 focus:border-zinc-500 rounded-lg text-xs text-white placeholder:text-zinc-500 focus:outline-hidden transition-colors"
+                            className="w-full h-9 pl-9 pr-8 bg-white border border-zinc-300 hover:border-zinc-400 focus:border-zinc-900 rounded-lg text-xs text-zinc-950 placeholder:text-zinc-500 focus:outline-hidden transition-colors"
                         />
                         {filterValue && (
                             <button
@@ -632,7 +632,7 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                     setPage(1);
                                 }}
                                 aria-label="Limpiar búsqueda"
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-950 transition-colors cursor-pointer"
                             >
                                 <Icon icon="solar:close-circle-linear" width={15} />
                             </button>
@@ -648,7 +648,7 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                 setLugarFilter(e.target.value);
                                 setPage(1);
                             }}
-                            className="h-9 px-3 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 focus:border-zinc-500 rounded-lg text-xs text-zinc-200 focus:outline-hidden cursor-pointer"
+                            className="h-9 px-3 bg-white border border-zinc-300 hover:border-zinc-400 focus:border-zinc-900 rounded-lg text-xs text-zinc-900 focus:outline-hidden cursor-pointer"
                         >
                             <option value="all">Todos los puntos de venta</option>
                             {lugaresDisponibles.map((lugar) => (
@@ -663,7 +663,7 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                         <button
                             type="button"
                             onClick={resetFilters}
-                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 hover:text-white transition-colors cursor-pointer shrink-0"
+                            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-white hover:bg-zinc-50 hover:border-zinc-400 border border-zinc-300 text-xs text-zinc-700 hover:text-zinc-950 transition-colors cursor-pointer shrink-0"
                         >
                             <Icon icon="solar:restart-linear" width={14} />
                             <span>Restablecer</span>
@@ -673,15 +673,15 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
 
                 {/* Right controls: Scope count & View switcher */}
                 <div className="flex items-center justify-between sm:justify-end gap-2.5">
-                    <span className="text-xs text-zinc-400 tabular-nums">
+                    <span className="text-xs text-zinc-600 tabular-nums">
                         {sortedFilteredItems.length} {sortedFilteredItems.length === 1 ? "registro" : "registros"} ·{" "}
-                        <strong className="text-zinc-200 font-medium">{formatPrice(viewTotals.filteredSum)}</strong>
+                        <strong className="text-zinc-950 font-medium">{formatPrice(viewTotals.filteredSum)}</strong>
                     </span>
 
                     <div
                         role="group"
                         aria-label="Modo de visualización"
-                        className="inline-flex items-center bg-zinc-900 p-0.5 rounded-lg border border-zinc-800 h-9"
+                        className="inline-flex items-center bg-zinc-100 p-0.5 rounded-lg border border-zinc-200 h-9"
                     >
                         <button
                             type="button"
@@ -689,8 +689,8 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                             aria-label="Vista de tabla"
                             aria-pressed={viewMode === "table"}
                             className={`inline-flex items-center gap-1.5 px-2.5 h-7 rounded-md text-xs font-medium transition-colors cursor-pointer ${viewMode === "table"
-                                    ? "bg-zinc-800 text-white"
-                                    : "text-zinc-400 hover:text-zinc-200"
+                                    ? "bg-white text-zinc-950 border border-zinc-200"
+                                    : "text-zinc-600 hover:text-zinc-950 border border-transparent"
                                 }`}
                         >
                             <Icon icon="solar:list-linear" width={15} />
@@ -702,8 +702,8 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                             aria-label="Vista de tarjetas"
                             aria-pressed={viewMode === "grid"}
                             className={`inline-flex items-center gap-1.5 px-2.5 h-7 rounded-md text-xs font-medium transition-colors cursor-pointer ${viewMode === "grid"
-                                    ? "bg-zinc-800 text-white"
-                                    : "text-zinc-400 hover:text-zinc-200"
+                                    ? "bg-white text-zinc-950 border border-zinc-200"
+                                    : "text-zinc-600 hover:text-zinc-950 border border-transparent"
                                 }`}
                         >
                             <Icon icon="solar:widget-5-linear" width={15} />
@@ -715,11 +715,11 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
 
             {/* 5. DATA TABLE OR GRID CARDS */}
             {viewMode === "table" ? (
-                <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
+                <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className="border-b border-zinc-800 text-zinc-400 text-xs font-medium">
+                                <tr className="border-b border-zinc-200 text-zinc-600 text-xs font-medium">
                                     <th className="py-3 px-4 font-medium">Comprobante</th>
                                     <th className="py-3 px-4 font-medium">Cliente</th>
                                     <th className="py-3 px-4 font-medium">Detalle de consumo</th>
@@ -728,14 +728,14 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                         <button
                                             type="button"
                                             onClick={() => handleSort("responsable")}
-                                            className="inline-flex items-center gap-1 hover:text-zinc-200 transition-colors cursor-pointer"
+                                            className="inline-flex items-center gap-1 hover:text-zinc-950 transition-colors cursor-pointer"
                                         >
                                             <span>Responsable</span>
                                             {sortField === "responsable" && (
                                                 <Icon
                                                     icon={sortDirection === "asc" ? "solar:alt-arrow-up-linear" : "solar:alt-arrow-down-linear"}
                                                     width={13}
-                                                    className="text-zinc-200"
+                                                    className="text-zinc-900"
                                                 />
                                             )}
                                         </button>
@@ -744,14 +744,14 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                         <button
                                             type="button"
                                             onClick={() => handleSort("fecha")}
-                                            className="inline-flex items-center justify-end gap-1 hover:text-zinc-200 transition-colors cursor-pointer ml-auto"
+                                            className="inline-flex items-center justify-end gap-1 hover:text-zinc-950 transition-colors cursor-pointer ml-auto"
                                         >
                                             <span>Emisión</span>
                                             {sortField === "fecha" && (
                                                 <Icon
                                                     icon={sortDirection === "asc" ? "solar:alt-arrow-up-linear" : "solar:alt-arrow-down-linear"}
                                                     width={13}
-                                                    className="text-zinc-200"
+                                                    className="text-zinc-900"
                                                 />
                                             )}
                                         </button>
@@ -760,14 +760,14 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                         <button
                                             type="button"
                                             onClick={() => handleSort("unidades")}
-                                            className="inline-flex items-center justify-end gap-1 hover:text-zinc-200 transition-colors cursor-pointer ml-auto"
+                                            className="inline-flex items-center justify-end gap-1 hover:text-zinc-950 transition-colors cursor-pointer ml-auto"
                                         >
                                             <span>Unidades</span>
                                             {sortField === "unidades" && (
                                                 <Icon
                                                     icon={sortDirection === "asc" ? "solar:alt-arrow-up-linear" : "solar:alt-arrow-down-linear"}
                                                     width={13}
-                                                    className="text-zinc-200"
+                                                    className="text-zinc-900"
                                                 />
                                             )}
                                         </button>
@@ -776,14 +776,14 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                         <button
                                             type="button"
                                             onClick={() => handleSort("monto")}
-                                            className="inline-flex items-center justify-end gap-1 hover:text-zinc-200 transition-colors cursor-pointer ml-auto"
+                                            className="inline-flex items-center justify-end gap-1 hover:text-zinc-950 transition-colors cursor-pointer ml-auto"
                                         >
                                             <span>Monto cobrado</span>
                                             {sortField === "monto" && (
                                                 <Icon
                                                     icon={sortDirection === "asc" ? "solar:alt-arrow-up-linear" : "solar:alt-arrow-down-linear"}
                                                     width={13}
-                                                    className="text-zinc-200"
+                                                    className="text-zinc-900"
                                                 />
                                             )}
                                         </button>
@@ -792,15 +792,15 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                 </tr>
                             </thead>
 
-                            <tbody className="divide-y divide-zinc-800/70 text-sm">
+                            <tbody className="divide-y divide-zinc-100 text-sm">
                                 {paginatedItems.length === 0 ? (
                                     <tr>
                                         <td colSpan={9} className="py-14 px-4 text-center">
                                             <div className="max-w-sm mx-auto space-y-2">
-                                                <p className="text-sm font-medium text-zinc-200">
+                                                <p className="text-sm font-medium text-zinc-900">
                                                     No se encontraron ventas en esta vista
                                                 </p>
-                                                <p className="text-xs text-zinc-400">
+                                                <p className="text-xs text-zinc-600">
                                                     {hasActiveFilters
                                                         ? "Ningún comprobante coincide con los filtros activos."
                                                         : "Aún no se han emitido comprobantes de venta comercial."}
@@ -809,7 +809,7 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                                     <button
                                                         type="button"
                                                         onClick={resetFilters}
-                                                        className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-200 hover:text-white underline underline-offset-4 cursor-pointer"
+                                                        className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-800 hover:text-zinc-950 underline underline-offset-4 cursor-pointer"
                                                     >
                                                         Restablecer filtros
                                                     </button>
@@ -830,15 +830,15 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                         return (
                                             <tr
                                                 key={venta.id}
-                                                className="hover:bg-zinc-800/40 transition-colors"
+                                                className="hover:bg-zinc-50 transition-colors"
                                             >
                                                 {/* 1. Comprobante */}
                                                 <td className="py-3 px-4 align-middle whitespace-nowrap">
                                                     <div className="flex flex-col">
-                                                        <span className="text-xs font-semibold text-white tabular-nums">
+                                                        <span className="text-xs font-semibold text-zinc-950 tabular-nums">
                                                             {codigoComprobante}
                                                         </span>
-                                                        <span className="text-xs text-zinc-400">
+                                                        <span className="text-xs text-zinc-600">
                                                             {tipoCompNombre} · {lugarNombre}
                                                         </span>
                                                     </div>
@@ -847,14 +847,14 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                                 {/* 2. Cliente */}
                                                 <td className="py-3 px-4 align-middle">
                                                     <div className="flex items-center gap-2.5 min-w-[170px]">
-                                                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-200">
+                                                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-100 border border-zinc-200 text-xs font-medium text-zinc-700">
                                                             {(venta.cliente || "C").charAt(0).toUpperCase()}
                                                         </div>
                                                         <div className="flex flex-col min-w-0">
-                                                            <span className="text-sm font-medium text-zinc-100 truncate">
+                                                            <span className="text-sm font-medium text-zinc-950 truncate">
                                                                 {venta.cliente || "Cliente general"}
                                                             </span>
-                                                            <span className="text-xs text-zinc-400 tabular-nums truncate">
+                                                            <span className="text-xs text-zinc-600 tabular-nums truncate">
                                                                 {venta.numeroDocument
                                                                     ? `${venta.tipoDocumento || "Doc."}: ${venta.numeroDocument}`
                                                                     : "Sin documento"}
@@ -869,7 +869,7 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                                         <span className="text-xs text-zinc-500">Sin detalle</span>
                                                     ) : (
                                                         <div className="max-w-60">
-                                                            <p className="text-xs text-zinc-200 truncate">
+                                                            <p className="text-xs text-zinc-800 truncate">
                                                                 {itemsVenta
                                                                     .slice(0, 2)
                                                                     .map(
@@ -882,12 +882,12 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => setSelectedVenta(venta)}
-                                                                    className="text-xs text-zinc-400 hover:text-zinc-200 underline underline-offset-2 transition-colors cursor-pointer"
+                                                                    className="text-xs text-zinc-600 hover:text-zinc-950 underline underline-offset-2 transition-colors cursor-pointer"
                                                                 >
                                                                     +{itemsVenta.length - 2} {itemsVenta.length - 2 === 1 ? "ítem más" : "ítems más"}
                                                                 </button>
                                                             ) : (
-                                                                <span className="text-xs text-zinc-400 tabular-nums">
+                                                                <span className="text-xs text-zinc-600 tabular-nums">
                                                                     {itemsVenta.length} {itemsVenta.length === 1 ? "línea" : "líneas"} de venta
                                                                 </span>
                                                             )}
@@ -895,7 +895,7 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                                     )}
                                                 </td>
 
-                                                {/* 4. Canal de cobro (Parco, distintivo con indicador visual y fondo oscuro atenuado) */}
+                                                {/* 4. Canal de cobro */}
                                                 <td className="py-3 px-4 align-middle whitespace-nowrap">
                                                     <span
                                                         className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium border ${channelStyle.badgeCls}`}
@@ -907,7 +907,7 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
 
                                                 {/* 5. Responsable */}
                                                 <td className="py-3 px-4 align-middle whitespace-nowrap">
-                                                    <span className="text-xs text-zinc-300">
+                                                    <span className="text-xs text-zinc-700">
                                                         {venta.user?.name || "Sin asignar"}
                                                     </span>
                                                 </td>
@@ -915,10 +915,10 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                                 {/* 6. Emisión (Date over time, right-aligned tabular) */}
                                                 <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
                                                     <div className="flex flex-col items-end tabular-nums">
-                                                        <span className="text-xs text-zinc-200">
+                                                        <span className="text-xs text-zinc-800">
                                                             {formatFecha(venta.createdAt)}
                                                         </span>
-                                                        <span className="text-xs text-zinc-400">
+                                                        <span className="text-xs text-zinc-600">
                                                             {formatHora(venta.createdAt)}
                                                         </span>
                                                     </div>
@@ -926,15 +926,15 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
 
                                                 {/* 7. Unidades (Right-aligned tabular) */}
                                                 <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums">
-                                                    <span className="text-xs font-medium text-zinc-200">
+                                                    <span className="text-xs font-medium text-zinc-800">
                                                         {unidades}
                                                     </span>
-                                                    <span className="text-xs text-zinc-400 ml-1">und.</span>
+                                                    <span className="text-xs text-zinc-600 ml-1">und.</span>
                                                 </td>
 
                                                 {/* 8. Monto cobrado (Right-aligned tabular, primary ink) */}
                                                 <td className="py-3 px-4 align-middle text-right whitespace-nowrap tabular-nums">
-                                                    <span className="text-sm font-semibold text-white">
+                                                    <span className="text-sm font-semibold text-zinc-950">
                                                         {formatPrice(monto)}
                                                     </span>
                                                 </td>
@@ -947,7 +947,7 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                                             onClick={() => setSelectedVenta(venta)}
                                                             aria-label={`Inspeccionar venta ${codigoComprobante}`}
                                                             title="Ver desglose rápido"
-                                                            className="h-7 px-2 rounded-md bg-zinc-800/80 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700/70 text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1"
+                                                            className="h-7 px-2 rounded-md bg-white hover:bg-zinc-100 hover:border-zinc-400 text-zinc-700 hover:text-zinc-950 border border-zinc-300 text-xs font-medium transition-colors cursor-pointer inline-flex items-center gap-1"
                                                         >
                                                             <Icon icon="solar:eye-linear" width={14} />
                                                             <span>Detalle</span>
@@ -956,7 +956,7 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                                             href={`/dashboard/recivos/${venta.id}`}
                                                             aria-label={`Abrir comprobante ${codigoComprobante}`}
                                                             title="Abrir e imprimir comprobante"
-                                                            className="h-7 px-2 rounded-md bg-zinc-800/80 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700/70 text-xs font-medium transition-colors inline-flex items-center gap-1"
+                                                            className="h-7 px-2 rounded-md bg-white hover:bg-zinc-100 hover:border-zinc-400 text-zinc-700 hover:text-zinc-950 border border-zinc-300 text-xs font-medium transition-colors inline-flex items-center gap-1"
                                                         >
                                                             <Icon icon="solar:document-text-linear" width={14} />
                                                             <span>Recibo</span>
@@ -971,24 +971,24 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
 
                             {/* Table Footer: Arithmetic reconciliation */}
                             {paginatedItems.length > 0 && (
-                                <tfoot className="border-t border-zinc-800 bg-zinc-950/60 text-xs">
+                                <tfoot className="border-t border-zinc-200 bg-zinc-50 text-xs">
                                     <tr>
-                                        <td colSpan={6} className="py-3 px-4 text-zinc-400">
+                                        <td colSpan={6} className="py-3 px-4 text-zinc-600">
                                             Subtotal en página ({paginatedItems.length}{" "}
                                             {paginatedItems.length === 1 ? "fila" : "filas"})
                                             {sortedFilteredItems.length > paginatedItems.length && (
-                                                <span className="ml-2 text-zinc-400">
+                                                <span className="ml-2 text-zinc-600">
                                                     · Total filtrado ({sortedFilteredItems.length}):{" "}
-                                                    <strong className="text-zinc-200 font-medium tabular-nums">
+                                                    <strong className="text-zinc-950 font-medium tabular-nums">
                                                         {formatPrice(viewTotals.filteredSum)}
                                                     </strong>
                                                 </span>
                                             )}
                                         </td>
-                                        <td className="py-3 px-4 text-right font-medium text-zinc-200 tabular-nums whitespace-nowrap">
-                                            {viewTotals.pageUnits} <span className="text-zinc-400 font-normal">und.</span>
+                                        <td className="py-3 px-4 text-right font-medium text-zinc-900 tabular-nums whitespace-nowrap">
+                                            {viewTotals.pageUnits} <span className="text-zinc-600 font-normal">und.</span>
                                         </td>
-                                        <td className="py-3 px-4 text-right font-semibold text-white tabular-nums whitespace-nowrap">
+                                        <td className="py-3 px-4 text-right font-semibold text-zinc-950 tabular-nums whitespace-nowrap">
                                             {formatPrice(viewTotals.pageSum)}
                                         </td>
                                         <td className="py-3 px-4" />
@@ -1002,9 +1002,9 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                 /* GRID CARDS VIEW (Flat cards, equal height alignment, no gradients or glass) */
                 <div>
                     {paginatedItems.length === 0 ? (
-                        <div className="bg-zinc-900 border border-zinc-800 p-12 rounded-xl text-center space-y-2">
-                            <p className="text-sm font-medium text-zinc-200">Sin ventas que mostrar</p>
-                            <p className="text-xs text-zinc-400 max-w-sm mx-auto">
+                        <div className="bg-white border border-zinc-200 p-12 rounded-xl text-center space-y-2">
+                            <p className="text-sm font-medium text-zinc-900">Sin ventas que mostrar</p>
+                            <p className="text-xs text-zinc-600 max-w-sm mx-auto">
                                 No hay registros de ventas que coincidan con la búsqueda o filtro seleccionado.
                             </p>
                         </div>
@@ -1020,19 +1020,19 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                 return (
                                     <article
                                         key={venta.id}
-                                        className="bg-zinc-900 border border-zinc-800 hover:border-zinc-700 p-4 rounded-xl flex flex-col justify-between gap-4 transition-colors"
+                                        className="bg-white border border-zinc-200 hover:border-zinc-300 p-4 rounded-xl flex flex-col justify-between gap-4 transition-colors"
                                     >
                                         <div className="space-y-3">
                                             {/* Header */}
                                             <div className="flex items-start justify-between gap-2">
                                                 <div className="min-w-0">
-                                                    <span className="text-xs text-zinc-400 tabular-nums block">
+                                                    <span className="text-xs text-zinc-600 tabular-nums block">
                                                         {codigoComprobante} · {venta.lugarVenta?.nombre || "Market"}
                                                     </span>
-                                                    <h3 className="text-sm font-semibold text-white truncate mt-0.5">
+                                                    <h3 className="text-sm font-semibold text-zinc-950 truncate mt-0.5">
                                                         {venta.cliente || "Cliente general"}
                                                     </h3>
-                                                    <span className="text-xs text-zinc-400 tabular-nums block truncate">
+                                                    <span className="text-xs text-zinc-600 tabular-nums block truncate">
                                                         {venta.numeroDocument
                                                             ? `${venta.tipoDocumento || "Doc."}: ${venta.numeroDocument}`
                                                             : "Sin documento"}
@@ -1048,19 +1048,19 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                             </div>
 
                                             {/* Key-value well */}
-                                            <div className="p-3 rounded-lg bg-zinc-950/70 border border-zinc-800/80 space-y-1.5 text-xs">
+                                            <div className="p-3 rounded-lg bg-zinc-50 border border-zinc-200 space-y-1.5 text-xs">
                                                 <div className="flex items-center justify-between">
-                                                    <span className="text-zinc-400">Importe cobrado</span>
-                                                    <span className="text-base font-semibold text-white tabular-nums">
+                                                    <span className="text-zinc-600">Importe cobrado</span>
+                                                    <span className="text-base font-semibold text-zinc-950 tabular-nums">
                                                         {formatPrice(monto)}
                                                     </span>
                                                 </div>
-                                                <div className="flex items-center justify-between text-zinc-400 tabular-nums">
+                                                <div className="flex items-center justify-between text-zinc-600 tabular-nums">
                                                     <span>Artículos despachados</span>
-                                                    <span className="text-zinc-200 font-medium">{unidades} und.</span>
+                                                    <span className="text-zinc-900 font-medium">{unidades} und.</span>
                                                 </div>
                                                 {itemsVenta.length > 0 && (
-                                                    <p className="text-zinc-400 truncate pt-1 border-t border-zinc-800/80">
+                                                    <p className="text-zinc-600 truncate pt-1 border-t border-zinc-200">
                                                         {itemsVenta
                                                             .map((i) => `${i.cantidad}× ${i.producto?.nombre || "Producto"}`)
                                                             .join(", ")}
@@ -1070,7 +1070,7 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                         </div>
 
                                         {/* Footer */}
-                                        <div className="pt-2 border-t border-zinc-800/80 flex items-center justify-between gap-2 text-xs text-zinc-400">
+                                        <div className="pt-2 border-t border-zinc-200 flex items-center justify-between gap-2 text-xs text-zinc-600">
                                             <span className="truncate tabular-nums">
                                                 {formatFecha(venta.createdAt)} · {formatHora(venta.createdAt)}
                                             </span>
@@ -1078,13 +1078,13 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                                 <button
                                                     type="button"
                                                     onClick={() => setSelectedVenta(venta)}
-                                                    className="px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium transition-colors cursor-pointer"
+                                                    className="px-2 py-1 rounded bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-300 font-medium transition-colors cursor-pointer"
                                                 >
                                                     Detalle
                                                 </button>
                                                 <Link
                                                     href={`/dashboard/recivos/${venta.id}`}
-                                                    className="px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium transition-colors"
+                                                    className="px-2 py-1 rounded bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-300 font-medium transition-colors"
                                                 >
                                                     Recibo
                                                 </Link>
@@ -1099,21 +1099,21 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
             )}
 
             {/* 6. PAGINATION FOOTER */}
-            <div className="bg-zinc-900 border border-zinc-800 px-4 py-3 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="flex items-center gap-3 text-xs text-zinc-400 tabular-nums">
+            <div className="bg-white border border-zinc-200 px-4 py-3 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div className="flex items-center gap-3 text-xs text-zinc-600 tabular-nums">
                     <span>
                         Mostrando{" "}
-                        <strong className="text-zinc-200 font-medium">
+                        <strong className="text-zinc-950 font-medium">
                             {sortedFilteredItems.length === 0 ? 0 : (page - 1) * rowsPerPage + 1}–
                             {Math.min(page * rowsPerPage, sortedFilteredItems.length)}
                         </strong>{" "}
-                        de <strong className="text-zinc-200 font-medium">{sortedFilteredItems.length}</strong> ventas
+                        de <strong className="text-zinc-950 font-medium">{sortedFilteredItems.length}</strong> ventas
                     </span>
-                    <label className="hidden sm:inline-flex items-center gap-1.5 text-zinc-400">
+                    <label className="hidden sm:inline-flex items-center gap-1.5 text-zinc-600">
                         <span>Filas:</span>
                         <select
                             aria-label="Filas por página"
-                            className="bg-zinc-950 border border-zinc-800 text-zinc-200 rounded-md px-2 py-1 text-xs focus:outline-hidden focus:border-zinc-600 cursor-pointer"
+                            className="bg-white border border-zinc-300 text-zinc-900 rounded-md px-2 py-1 text-xs focus:outline-hidden focus:border-zinc-900 cursor-pointer"
                             value={rowsPerPage}
                             onChange={(e) => {
                                 setRowsPerPage(Number(e.target.value));
@@ -1133,22 +1133,22 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                         type="button"
                         disabled={page <= 1}
                         onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-white hover:bg-zinc-50 hover:border-zinc-400 text-zinc-700 hover:text-zinc-950 border border-zinc-300 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                         <Icon icon="solar:alt-arrow-left-linear" width={14} />
                         <span>Anterior</span>
                     </button>
 
-                    <span className="px-2.5 text-xs text-zinc-400 tabular-nums">
-                        Página <strong className="text-zinc-200 font-medium">{page}</strong> de{" "}
-                        <strong className="text-zinc-200 font-medium">{pages}</strong>
+                    <span className="px-2.5 text-xs text-zinc-600 tabular-nums">
+                        Página <strong className="text-zinc-950 font-medium">{page}</strong> de{" "}
+                        <strong className="text-zinc-950 font-medium">{pages}</strong>
                     </span>
 
                     <button
                         type="button"
                         disabled={page >= pages}
                         onClick={() => setPage((p) => Math.min(pages, p + 1))}
-                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-zinc-950 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg bg-white hover:bg-zinc-50 hover:border-zinc-400 text-zinc-700 hover:text-zinc-950 border border-zinc-300 text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                         <span>Siguiente</span>
                         <Icon icon="solar:alt-arrow-right-linear" width={14} />
@@ -1162,24 +1162,24 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="modal-venta-title"
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75"
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/40"
                     onClick={() => setSelectedVenta(null)}
                 >
                     <div
                         data-ui="venta-detail-dialog"
-                        className="w-full max-w-lg bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden shadow-2xl" /* taste-skill-ignore */
+                        className="w-full max-w-lg bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-lg" /* taste-skill-ignore */
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="flex items-start justify-between gap-3 p-4 sm:p-5 border-b border-zinc-800">
+                        <div className="flex items-start justify-between gap-3 p-4 sm:p-5 border-b border-zinc-200">
                             <div>
-                                <span className="text-xs text-zinc-400 tabular-nums">
+                                <span className="text-xs text-zinc-600 tabular-nums">
                                     {selectedVenta.comprobantePago?.tipoComprobantePago?.nombre || "Comprobante"} ·{" "}
                                     {formatComprobanteCodigo(selectedVenta)}
                                 </span>
-                                <h2 id="modal-venta-title" className="text-base font-semibold text-white mt-0.5">
+                                <h2 id="modal-venta-title" className="text-base font-semibold text-zinc-950 mt-0.5">
                                     {selectedVenta.cliente || "Cliente general"}
                                 </h2>
-                                <p className="text-xs text-zinc-400 tabular-nums mt-0.5">
+                                <p className="text-xs text-zinc-600 tabular-nums mt-0.5">
                                     {formatFecha(selectedVenta.createdAt)} a las {formatHora(selectedVenta.createdAt)} ·{" "}
                                     {selectedVenta.lugarVenta?.nombre || "Market"}
                                 </p>
@@ -1188,7 +1188,7 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                 type="button"
                                 onClick={() => setSelectedVenta(null)}
                                 aria-label="Cerrar detalle de venta"
-                                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
+                                className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 transition-colors cursor-pointer"
                             >
                                 <Icon icon="solar:close-circle-linear" width={18} />
                             </button>
@@ -1199,9 +1199,9 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                             {(() => {
                                 const modalChannelStyle = getPaymentChannelStyle(selectedVenta.tipoDePago?.nombre || "");
                                 return (
-                                    <div className="grid grid-cols-3 gap-2 p-3 rounded-lg bg-zinc-950 border border-zinc-800 text-xs">
+                                    <div className="grid grid-cols-3 gap-2 p-3 rounded-lg bg-zinc-50 border border-zinc-200 text-xs">
                                         <div>
-                                            <span className="text-zinc-400 block">Canal de cobro</span>
+                                            <span className="text-zinc-600 block">Canal de cobro</span>
                                             <span
                                                 className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium border mt-1 ${modalChannelStyle.badgeCls}`}
                                             >
@@ -1210,14 +1210,14 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                             </span>
                                         </div>
                                         <div>
-                                            <span className="text-zinc-400 block">Responsable</span>
-                                            <span className="text-zinc-100 font-medium mt-1 block truncate">
+                                            <span className="text-zinc-600 block">Responsable</span>
+                                            <span className="text-zinc-950 font-medium mt-1 block truncate">
                                                 {selectedVenta.user?.name || "Sin asignar"}
                                             </span>
                                         </div>
                                         <div className="text-right">
-                                            <span className="text-zinc-400 block">Total cobrado</span>
-                                            <span className="text-white font-semibold tabular-nums mt-1 block">
+                                            <span className="text-zinc-600 block">Total cobrado</span>
+                                            <span className="text-zinc-950 font-semibold tabular-nums mt-1 block">
                                                 {formatPrice(selectedVenta.comprobantePago?.monto || 0)}
                                             </span>
                                         </div>
@@ -1226,20 +1226,20 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                             })()}
 
                             {/* Items table */}
-                            <div className="border border-zinc-800 rounded-lg overflow-hidden">
+                            <div className="border border-zinc-200 rounded-lg overflow-hidden">
                                 <table className="w-full text-left border-collapse text-xs">
                                     <thead>
-                                        <tr className="border-b border-zinc-800 bg-zinc-950/60 text-zinc-400">
+                                        <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-600">
                                             <th className="py-2 px-3 font-medium">Producto</th>
                                             <th className="py-2 px-3 font-medium text-right">Cant.</th>
                                             <th className="py-2 px-3 font-medium text-right">P. Unit.</th>
                                             <th className="py-2 px-3 font-medium text-right">Subtotal</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-zinc-800/70">
+                                    <tbody className="divide-y divide-zinc-100">
                                         {getItemsFromVenta(selectedVenta).length === 0 ? (
                                             <tr>
-                                                <td colSpan={4} className="py-6 px-3 text-center text-zinc-400">
+                                                <td colSpan={4} className="py-6 px-3 text-center text-zinc-600">
                                                     Sin desglose de artículos registrado
                                                 </td>
                                             </tr>
@@ -1248,16 +1248,16 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                                                 const subtotal = (Number(item.cantidad) || 0) * (Number(item.precio) || 0);
                                                 return (
                                                     <tr key={idx}>
-                                                        <td className="py-2 px-3 text-zinc-200">
+                                                        <td className="py-2 px-3 text-zinc-800">
                                                             {item.producto?.nombre || `Artículo #${idx + 1}`}
                                                         </td>
-                                                        <td className="py-2 px-3 text-right text-zinc-300 tabular-nums">
+                                                        <td className="py-2 px-3 text-right text-zinc-700 tabular-nums">
                                                             {item.cantidad}
                                                         </td>
-                                                        <td className="py-2 px-3 text-right text-zinc-300 tabular-nums">
+                                                        <td className="py-2 px-3 text-right text-zinc-700 tabular-nums">
                                                             {formatPrice(item.precio)}
                                                         </td>
-                                                        <td className="py-2 px-3 text-right font-medium text-white tabular-nums">
+                                                        <td className="py-2 px-3 text-right font-medium text-zinc-950 tabular-nums">
                                                             {formatPrice(subtotal)}
                                                         </td>
                                                     </tr>
@@ -1269,17 +1269,17 @@ const TablaListaDeVentas = ({ ventas }: { ventas: Venta[] }) => {
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-end gap-2 px-4 sm:px-5 py-3 border-t border-zinc-800 bg-zinc-950/50">
+                        <div className="flex items-center justify-end gap-2 px-4 sm:px-5 py-3 border-t border-zinc-200 bg-zinc-50">
                             <button
                                 type="button"
                                 onClick={() => setSelectedVenta(null)}
-                                className="h-8 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition-colors cursor-pointer"
+                                className="h-8 px-3 rounded-lg bg-white hover:bg-zinc-100 text-zinc-800 border border-zinc-300 text-xs font-medium transition-colors cursor-pointer"
                             >
                                 Cerrar
                             </button>
                             <Link
                                 href={`/dashboard/recivos/${selectedVenta.id}`}
-                                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold transition-colors"
+                                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold transition-colors"
                             >
                                 <Icon icon="solar:printer-linear" width={14} />
                                 <span>Abrir comprobante completo</span>

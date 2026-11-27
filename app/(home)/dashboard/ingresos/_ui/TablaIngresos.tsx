@@ -266,7 +266,7 @@ const TablaIngresos = ({ ingresos }: { ingresos: Ingresos[] }) => {
                                 <DropdownMenu
                                     aria-label="Acciones del ingreso"
                                     variant="flat"
-                                    className="p-1 bg-white border border-zinc-200 shadow-lg rounded-xl min-w-[160px] text-zinc-800" // taste-skill-ignore
+                                    className="p-1 bg-white border border-zinc-200 shadow-lg rounded-xl min-w-40 text-zinc-800" // taste-skill-ignore
                                 >
                                     <DropdownSection
                                         title="Gestión"

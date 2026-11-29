@@ -147,8 +147,8 @@ export default async function ReportePage() {
     }
 
     return (
-        <Dashboard>
-            <div className="w-full min-w-0 max-w-full space-y-6 px-3 py-4 sm:px-6 sm:py-6 overflow-x-hidden font-sans">
+        <Dashboard theme="light">
+            <div className="light-form w-full min-w-0 max-w-7xl mx-auto space-y-6 px-3 py-4 sm:px-6 sm:py-6 overflow-x-hidden font-sans">
                 <ResumentChart
                     productos={productos}
                     ventasItems={ventasItems}

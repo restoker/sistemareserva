@@ -1,0 +1,1 @@
+ALTER TABLE "huesped" DROP CONSTRAINT "huesped_numeroDocumento_unique";

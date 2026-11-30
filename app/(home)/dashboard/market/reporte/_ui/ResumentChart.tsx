@@ -47,7 +47,7 @@ const NUMBER_FORMAT = new Intl.NumberFormat("es-PE");
 const DATA_HUE = "#1d5fbf";
 const SECONDARY_BAR_NEUTRAL = "#a1a1aa";
 
-const emptySubscribe = () => () => {};
+const emptySubscribe = () => () => { };
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
 
@@ -108,7 +108,7 @@ function ChartTooltip({ active, payload, metricType }: ChartTooltipProps) {
             className="bg-white border border-zinc-200 p-3 rounded-lg shadow-lg min-w-[210px] space-y-2 text-xs text-zinc-950 pointer-events-none select-none" // taste-skill-ignore
         >
             <div className="flex items-center justify-between gap-2 border-b border-zinc-100 pb-1.5">
-                <span className="font-semibold text-zinc-950 truncate max-w-[160px]">
+                <span className="font-semibold text-zinc-950 truncate max-w-40">
                     {data.nombre || data.mesCompleto || data.nombreProducto || "Detalle"}
                 </span>
                 {data.type && data.rank !== undefined && (
@@ -346,9 +346,9 @@ export default function ResumentChart({
 
         const topProduct =
             sortedByMetric.length > 0 &&
-            (metricType === "cantidad"
-                ? sortedByMetric[0].cantidadVendida > 0
-                : sortedByMetric[0].totalRecaudado > 0)
+                (metricType === "cantidad"
+                    ? sortedByMetric[0].cantidadVendida > 0
+                    : sortedByMetric[0].totalRecaudado > 0)
                 ? sortedByMetric[0]
                 : null;
         const bottomProduct =
@@ -558,8 +558,8 @@ export default function ResumentChart({
                     ? (unidades / kpis.totalUnidades) * 100
                     : 0
                 : kpis.totalIngresos > 0
-                  ? (recaudacion / kpis.totalIngresos) * 100
-                  : 0;
+                    ? (recaudacion / kpis.totalIngresos) * 100
+                    : 0;
         return { unidades, recaudacion, stockTotal, share };
     }, [filteredTableProducts, kpis.totalIngresos, kpis.totalUnidades, metricType]);
 
@@ -608,10 +608,10 @@ export default function ResumentChart({
         id: "top_bottom" | "single_product" | "monthly_overview";
         label: string;
     }[] = [
-        { id: "top_bottom", label: "Top 5 comparativa" },
-        { id: "single_product", label: "Evolución por producto" },
-        { id: "monthly_overview", label: "Visión anual 12 meses" },
-    ];
+            { id: "top_bottom", label: "Top 5 comparativa" },
+            { id: "single_product", label: "Evolución por producto" },
+            { id: "monthly_overview", label: "Visión anual 12 meses" },
+        ];
 
     return (
         <div className="w-full space-y-5 pb-12 font-sans text-zinc-950">
@@ -883,8 +883,8 @@ export default function ResumentChart({
                                         isSelected
                                             ? "bg-zinc-900 text-white border-zinc-900"
                                             : hasSales
-                                              ? "bg-white border-zinc-200 text-zinc-900 hover:bg-zinc-50"
-                                              : "bg-zinc-50 border-zinc-200 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                                                ? "bg-white border-zinc-200 text-zinc-900 hover:bg-zinc-50"
+                                                : "bg-zinc-50 border-zinc-200 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
                                     )}
                                 >
                                     <span>{m.short}</span>
@@ -1093,9 +1093,9 @@ export default function ResumentChart({
                                         const barWidth =
                                             numerator > 0
                                                 ? Math.min(
-                                                      (numerator / maxMetricInTable) * 100,
-                                                      100
-                                                  )
+                                                    (numerator / maxMetricInTable) * 100,
+                                                    100
+                                                )
                                                 : 0;
 
                                         const isTopRank = index < 5 && numerator > 0;
@@ -1258,18 +1258,16 @@ export default function ResumentChart({
                             </h2>
                             <p className="text-xs text-zinc-600 tabular-nums">
                                 {viewMode === "top_bottom" &&
-                                    `${periodText} · ${
-                                        metricType === "cantidad"
-                                            ? "Unidades vendidas"
-                                            : "Ingresos totales (S/)"
+                                    `${periodText} · ${metricType === "cantidad"
+                                        ? "Unidades vendidas"
+                                        : "Ingresos totales (S/)"
                                     }`}
                                 {viewMode === "single_product" &&
                                     `${selectedProductName} en ${selectedYear} · ${NUMBER_FORMAT.format(selectedProductAnnualTotal.totalQty)} uds (${formatPrice(selectedProductAnnualTotal.totalMonto)}) · Pico en ${selectedProductAnnualTotal.peakMonth}`}
                                 {viewMode === "monthly_overview" &&
-                                    `Consolidado mensual del año ${selectedYear} · ${
-                                        metricType === "cantidad"
-                                            ? "Unidades vendidas"
-                                            : "Ingresos totales (S/)"
+                                    `Consolidado mensual del año ${selectedYear} · ${metricType === "cantidad"
+                                        ? "Unidades vendidas"
+                                        : "Ingresos totales (S/)"
                                     }`}
                             </p>
                         </div>

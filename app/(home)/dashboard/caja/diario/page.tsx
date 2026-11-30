@@ -21,6 +21,8 @@ export default async function CajaDiarioPage() {
         egresos: [],
         alquileres: [],
         ventas: [],
+        alquileresFaltaPagar: [],
+        ventasFaltaPagar: [],
         recojos: [],
         cajaDia: null,
         ingresosActivos: [],

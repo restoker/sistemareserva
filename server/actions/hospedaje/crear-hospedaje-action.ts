@@ -20,18 +20,19 @@ function parseOptionalDate(value?: Date | string | null): Date | undefined {
     return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 }
 
+function isFaltaPagarNombre(nombre?: string | null): boolean {
+    return nombre?.trim().toLowerCase() === 'falta pagar';
+}
+
 export const crearHospedajeAction = actionClient
     .inputSchema(hospedajeSchema)
     .action(async ({ clientInput: { adelanto, tipoPagoId, id, total, numHuespedes, dataRange, fechaEntrada, fechaSalida, habitacionId, precioHabitacion, duracion, estadia: tipoEstadia, huespedes, fechaEntradaNormlz, fechaSalidaNormlz, clienteReservanteId, fromReserva, reservaId, incluyeTraslado, horaTrasladoNormlz, tipoPagoTraslado, precioTraslado, observacionesTraslado, incluyeRuc, ruc, razonSocial, tipoComprobantePagoId } }) => {
-        // console.log({ adelanto, tipoPagoId, id, total, numHuespedes, dataRange, fechaEntrada, fechaSalida, habitacionId, precioHabitacion, duracion, estadia: tipoEstadia, huespedes, fechaEntradaNormlz, fechaSalidaNormlz, clienteReservanteId });
-        // return { ok: true, msg: 'Todo bien' };
-        // console.log(id);
         try {
             if (total === 0) return { ok: false, msg: 'No se pudo realizar la operación' };
             const session = await auth();
             if (!session?.user) return { ok: false, msg: 'No tiene autorización para esta operación' };
             const usuarioId = session.user.id;
-            // if (!usuarioId) return { ok: false, msg: 'El usuario no existe' };
+
             // verificar si el id de la habitacion existe
             const hab = await db.query.habitacion.findFirst({
                 where: (habitacion, { eq }) => eq(habitacion.id, habitacionId)
@@ -48,29 +49,16 @@ export const crearHospedajeAction = actionClient
                 where: (caja, { eq }) => eq(caja.estado, 'abierto'),
             });
 
-            if (!cajaExiste) return { ok: false, mag: 'No hay ninguna caja abierta' };
+            if (!cajaExiste) return { ok: false, msg: 'No hay ninguna caja abierta' };
 
-            const tipoComprobanteExiste = await db.query.tipoComprobantePago.findFirst({
-                where: (tipoComprobantePago, { eq }) => eq(tipoComprobantePago.id, Number(tipoComprobantePagoId))
-            });
+            const reservaExist = reservaId
+                ? await db.query.reserva.findFirst({
+                    where: (reserva, { eq }) => eq(reserva.id, reservaId)
+                })
+                : undefined;
 
-            if (!tipoComprobanteExiste) return { ok: false, msg: 'El tipo de comprobante de pago no existe' };
-
-            // const boletaComprobanteExiste = await db.query.tipoComprobantePago.findFirst({
-            //     where: (tipoComprobantePago, { eq }) => eq(tipoComprobantePago.nombre, 'Boleta')
-            // });
-
-            // if (!boletaComprobanteExiste) return { ok: false, msg: 'El tipo de comprobante de pago no existe' };
-
-            const reservaExist = await db.query.reserva.findFirst({
-                where: (reserva, { eq }) => eq(reserva.id, reservaId as string)
-            });
-
-            // if (!reservaExist) return { ok: false, msg: 'La reserva ingresada no existe' };
-            // const recojoExiste = await db.query.recojo.findFirst({
-            //     where: (recojo, { eq, and }) => and(eq(recojo.reservaId, reservaExist.id), eq(recojo.isActive, true))
-            // });
-            // let estadiasCreadas: string[] = [];
+            const isHospedajeFaltaPagar = isFaltaPagarNombre(tipoPagoExist.nombre);
+            const adelantoEfectivo = isHospedajeFaltaPagar ? 0 : adelanto;
 
             if (id) {
                 // actualizar hospedaje
@@ -83,36 +71,81 @@ export const crearHospedajeAction = actionClient
                     ...(fechaEntrada && { fechaEntrada: fechaEntradaNormlz as Date }),
                     ...(fechaSalida && { fechaSalida: fechaSalidaNormlz as Date }),
                     ...(tipoPagoId && { tipoPagoId }),
-                    // estadoPago: ade4lanto === total ? 'pagado' : 'pendiente',
                     ...(habitacionId && { habitacionId }),
                     ...(clienteReservanteId && { clienteReservanteId }),
                     ...(precioHabitacion && { precioAcordado: precioHabitacion }),
-                    ...(usuarioId && { modifiedByUserId: usuarioId }),//alamcena al usuario que modifica la estadia
-                    // ...(estadiaExist.huespedId && { huespedId: estadiaExist.huespedId }),
+                    ...(usuarioId && { modifiedByUserId: usuarioId }),
                     ...(total && { pago: Number(total) }),
-                    ...({ estadoPago: adelanto === total ? 'pagado' : 'pendiente' }),
+                    ...({ estadoPago: adelantoEfectivo === total ? 'pagado' : 'pendiente' }),
                 }).where(eq(estadia.id, id));
-                // cambiar el estado de la habitación
                 revalidatePath('/dashboard/recepcion');
                 return { ok: true, msg: 'Hospedaje actualizado correctamente' };
             } else {
-                //console.log(huespedes);
-                // await db.transaction(async (tx) => {
+                const recojoReservaExist = reservaExist
+                    ? await db.query.recojo.findFirst({
+                        where: (recojo, { eq, and }) => and(eq(recojo.reservaId, reservaExist.id), eq(recojo.isActive, true))
+                    })
+                    : undefined;
+
+                const debeCrearTraslado = Boolean(incluyeTraslado && !recojoReservaExist);
+                let tipoDePagoTrasladoExiste: typeof tipoPagoExist | undefined = undefined;
+
+                if (debeCrearTraslado) {
+                    if (!tipoPagoTraslado) {
+                        return { ok: false, msg: 'Tipo de pago de traslado no encontrado' };
+                    }
+                    tipoDePagoTrasladoExiste = await db.query.tipoPago.findFirst({
+                        where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoTraslado)
+                    });
+                    if (!tipoDePagoTrasladoExiste) {
+                        return { ok: false, msg: 'Tipo de pago de traslado no encontrado' };
+                    }
+                }
+
+                const isTrasladoPagado = Boolean(
+                    debeCrearTraslado &&
+                    tipoDePagoTrasladoExiste &&
+                    !isFaltaPagarNombre(tipoDePagoTrasladoExiste.nombre)
+                );
+
+                // Solo se genera comprobante si hay un pago efectivo (adelanto de hospedaje distinto a "Falta pagar"
+                // o traslado con método de pago distinto a "Falta pagar").
+                // Si en ambos casos el método de pago es "Falta pagar", no se genera ningún comprobante.
+                const debeGenerarComprobanteHospedaje = !isHospedajeFaltaPagar && adelantoEfectivo > 0;
+                const debeGenerarComprobante = debeGenerarComprobanteHospedaje || isTrasladoPagado;
+
+                let tipoComprobanteExiste: typeof tipoComprobantePago.$inferSelect | undefined = undefined;
+                if (debeGenerarComprobante) {
+                    const comprobanteIdNum = Number(tipoComprobantePagoId);
+                    if (!tipoComprobantePagoId || Number.isNaN(comprobanteIdNum)) {
+                        return { ok: false, msg: 'El tipo de comprobante de pago no existe' };
+                    }
+                    tipoComprobanteExiste = await db.query.tipoComprobantePago.findFirst({
+                        where: (tipoComprobantePago, { eq }) => eq(tipoComprobantePago.id, comprobanteIdNum)
+                    });
+                    if (!tipoComprobanteExiste) {
+                        return { ok: false, msg: 'El tipo de comprobante de pago no existe' };
+                    }
+                }
+
                 const result = await db.transaction(async (tx) => {
-                    if (adelanto > 0) {
-                        // crear ingreso
+                    let comprobanteId: number | undefined = undefined;
 
-                        tipoComprobanteExiste.correlative = tipoComprobanteExiste.correlative + 1;
+                    if (debeGenerarComprobante && tipoComprobanteExiste) {
+                        const nuevoCorrelative = tipoComprobanteExiste.correlative + 1;
 
-                        await db.update(tipoComprobantePago).set({
-                            correlative: tipoComprobanteExiste.correlative,
+                        await tx.update(tipoComprobantePago).set({
+                            correlative: nuevoCorrelative,
                         }).where(eq(tipoComprobantePago.id, tipoComprobanteExiste.id));
 
-                        const newNumero = String(tipoComprobanteExiste.correlative).padStart(9, '0');
+                        const newNumero = String(nuevoCorrelative).padStart(9, '0');
+                        const montoComprobante =
+                            (debeGenerarComprobanteHospedaje ? adelantoEfectivo : 0) +
+                            (isTrasladoPagado ? Number(precioTraslado || 0) : 0);
 
-                        const nuevoComprobante = await db.insert(comprobantePago).values({
+                        const nuevoComprobante = await tx.insert(comprobantePago).values({
                             numero: newNumero,
-                            monto: incluyeTraslado ? adelanto + (precioTraslado || 0) : adelanto,
+                            monto: montoComprobante,
                             estado: true,
                             createdAt: new Date(),
                             updateAt: new Date(),
@@ -120,431 +153,145 @@ export const crearHospedajeAction = actionClient
                             tipoComprobantePagoId: tipoComprobanteExiste.id,
                         }).returning();
 
+                        comprobanteId = nuevoComprobante[0].id;
+                    }
+
+                    if (debeGenerarComprobanteHospedaje && comprobanteId) {
                         await tx.insert(ingreso).values({
-                            monto: adelanto,
+                            monto: adelantoEfectivo,
                             descripcion: `Adelanto de la ${hab.nombre}`,
                             tipoPagoId: tipoPagoExist.id,
                             createdByUserId: usuarioId!,
                             cajaId: cajaExiste.id,
-                            comprobantePagoId: nuevoComprobante[0].id,
+                            comprobantePagoId: comprobanteId,
                             isfromAdelanto: true,
                         });
+                    }
 
-                        // crear el hospedaje
-                        const newEstadia = await tx.insert(estadia).values({
-                            fechaEntrada: fechaEntradaNormlz as Date,
-                            fechaSalida: fechaSalidaNormlz as Date,
-                            tipoPagoId: tipoPagoId,
-                            estadoPago: adelanto === total ? 'pagado' : 'pendiente',
-                            habitacionId: hab.id,
-                            clienteReservanteId: clienteReservanteId,
-                            createdByUserId: usuarioId,
-                            // huespedId: newHuesped[0].id,
-                            pago: Number(total),
-                            precioAcordado: precioHabitacion,
-                            adelanto,
-                            numeroPersonas: huespedes.length,
-                            comprobantePagoId: nuevoComprobante[0].id,
-                        }).returning();
+                    // crear el hospedaje
+                    const newEstadia = await tx.insert(estadia).values({
+                        fechaEntrada: fechaEntradaNormlz as Date,
+                        fechaSalida: fechaSalidaNormlz as Date,
+                        tipoPagoId: tipoPagoId,
+                        estadoPago: adelantoEfectivo === total ? 'pagado' : 'pendiente',
+                        habitacionId: hab.id,
+                        clienteReservanteId: clienteReservanteId,
+                        createdByUserId: usuarioId,
+                        pago: Number(total),
+                        precioAcordado: precioHabitacion,
+                        adelanto: adelantoEfectivo,
+                        numeroPersonas: huespedes.length,
+                        ...(debeGenerarComprobanteHospedaje && comprobanteId ? { comprobantePagoId: comprobanteId } : {}),
+                    }).returning();
 
+                    if (debeGenerarComprobanteHospedaje && comprobanteId) {
                         await tx.insert(adelantoHabitacion).values({
                             descripcion: `Adelanto de la ${hab.nombre}`,
                             cajaId: cajaExiste.id,
                             roomId: hab.id,
                             createdByUserId: usuarioId,
                             tipoPagoId: tipoPagoExist.id,
-                            monto: adelanto as number,
+                            monto: adelantoEfectivo,
                             createdAt: new Date(),
                             estadiaId: newEstadia[0].id,
-                            comprobantePagoId: nuevoComprobante[0].id,
+                            comprobantePagoId: comprobanteId,
                         });
-
-                        for await (const [i, huesp] of huespedes.entries()) {
-                            const huespedExist = await tx.query.huesped.findFirst({
-                                where: (huesped, { eq }) => eq(huesped.numeroDocumento, huesp.numeroDocumento),
-                            });
-
-                            // Procesar y guardar documento adjunto de forma única en carpeta local
-                            const docToSave = huesp.documentoAdjunto;
-                            const docPath = docToSave ? await saveDocumentoAdjunto(docToSave, huesp.numeroDocumento) : null;
-                            const fechaIngresoPais = parseOptionalDate(huesp.fechaIngresoPais);
-
-                            if (!huespedExist) {
-                                // crear huesped
-                                const newHuesped = await tx.insert(huesped).values({
-                                    nombreCompleto: huesp.nombreCompleto,
-                                    tipoDocumentoId: huesp.tipoDocumentoId,
-                                    telefono: huesp.telefono,
-                                    ...(huesp.email && { email: huesp.email }),
-                                    direccion: huesp.direccion ?? '',
-                                    pais: huesp.pais,
-                                    times: 1,
-                                    numeroDocumento: huesp.numeroDocumento,
-                                    tipoHuesped: huesp.tipoHuesped,
-                                    habitacionId: hab.id,
-                                    estadiaId: newEstadia[0].id,
-                                    edad: huesp.edad ?? 18,
-                                    genero: (huesp.genero as "M" | "F") ?? "M",
-                                    ciudad: huesp.ciudad ?? '',//nuevo
-                                    procedencia: huesp.procedencia ?? '',//nuevo
-                                    destino: huesp.destino ?? '',//nuevo
-                                    motivoViaje: huesp.motivoViaje as 'turismo' | 'negocios' | 'otro' ?? 'otro',
-                                    medioTransporte: huesp.medioTransporte ?? '',//nuevo
-                                    // firma: huesp.firma ?? '',//nuevo
-                                    // firmaRecepcionista: huesp.firmaRecepcionista ?? '',//nuevo
-                                    ...(incluyeRuc && {
-                                        facurarNumeroDocumento: ruc,
-                                        facurarRazonSocial: razonSocial
-                                    }),
-                                    ...(docPath && { documentoEscaneado: docPath }),
-                                    ...(fechaIngresoPais && { fechaIngresoPais }),
-                                }).returning();
-                            } else {
-                                // actualizar huesped
-                                const newHuesped = await tx.insert(huesped).values({
-                                    nombreCompleto: huesp.nombreCompleto,
-                                    tipoDocumentoId: huesp.tipoDocumentoId,
-                                    telefono: huesp.telefono,
-                                    ...(huesp.email && { email: huesp.email }),
-                                    direccion: huesp.direccion ?? '',
-                                    pais: huesp.pais,
-                                    times: huespedExist.times! + 1,
-                                    numeroDocumento: huesp.numeroDocumento,
-                                    tipoHuesped: huesp.tipoHuesped,
-                                    habitacionId: hab.id,
-                                    estadiaId: newEstadia[0].id,
-                                    edad: huesp.edad ?? 18,
-                                    genero: (huesp.genero as "M" | "F") ?? "M",
-                                    ciudad: huesp.ciudad ?? '',//nuevo
-                                    procedencia: huesp.procedencia ?? '',//nuevo
-                                    destino: huesp.destino ?? '',//nuevo
-                                    motivoViaje: huesp.motivoViaje as 'turismo' | 'negocios' | 'otro' ?? 'otro',
-                                    medioTransporte: huesp.medioTransporte ?? '',//nuevo
-                                    // firma: huesp.firma ?? '',//nuevo
-                                    // firmaRecepcionista: huesp.firmaRecepcionista ?? '',//nuevo
-                                    ...(incluyeRuc && {
-                                        facurarNumeroDocumento: ruc,
-                                        facurarRazonSocial: razonSocial
-                                    }),
-                                    ...(docPath && { documentoEscaneado: docPath }),
-                                    ...(fechaIngresoPais && { fechaIngresoPais }),
-                                }).returning();
-                            }
-                        }
-
-
-                        if (reservaExist) {
-                            const recojoExiste = await db.query.recojo.findFirst({
-                                where: (recojo, { eq, and }) => and(eq(recojo.reservaId, reservaExist.id), eq(recojo.isActive, true))
-                            });
-
-                            // si hay recojo asignar el recojo a la estadia
-                            if (recojoExiste) {
-                                await tx.update(recojo).set({
-                                    estanciaId: newEstadia[0].id,
-                                }).where(eq(recojo.id, recojoExiste.id));
-                            } else {
-                                // crear recojo
-                                if (incluyeTraslado) {
-                                    const tipoDePagoTrasladoExiste = await db.query.tipoPago.findFirst({
-                                        where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoTraslado as string)
-                                    });
-
-                                    if (!tipoDePagoTrasladoExiste) {
-                                        tx.rollback();
-                                        return { ok: false, msg: 'Tipo de pago de traslado no encontrado' };
-                                    }
-                                    await tx.insert(recojo).values({
-                                        hora: horaTrasladoNormlz as Date,
-                                        precio: precioTraslado as number,
-                                        observacion: observacionesTraslado as string,
-                                        estanciaId: newEstadia[0].id,
-                                        roomId: hab.id,
-                                        cajaId: tipoDePagoTrasladoExiste.nombre !== 'Falta pagar' ? cajaExiste.id : null,
-                                        esSoloTraslado: true,
-                                        reservaId: tipoDePagoTrasladoExiste.nombre !== 'Falta pagar' ? reservaExist.id : null,
-                                        comprobantePagoId: nuevoComprobante[0].id,
-                                        tipoPagoRecojoId: tipoDePagoTrasladoExiste.id,
-                                        isPaid: tipoDePagoTrasladoExiste.nombre !== 'Falta pagar' ? true : false,
-                                    });
-                                }
-                            }
-                        } else {
-                            if (incluyeTraslado) {
-
-                                const tipoDePagoTrasladoExiste = await db.query.tipoPago.findFirst({
-                                    where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoTraslado as string)
-                                });
-
-                                if (!tipoDePagoTrasladoExiste) {
-                                    tx.rollback();
-                                    return { ok: false, msg: 'Tipo de pago de traslado no encontrado' };
-                                }
-                                // crear recojo
-                                await tx.insert(recojo).values({
-                                    hora: horaTrasladoNormlz as Date,
-                                    precio: precioTraslado as number,
-                                    observacion: observacionesTraslado as string,
-                                    estanciaId: newEstadia[0].id,
-                                    roomId: hab.id,
-                                    esSoloTraslado: true,
-                                    cajaId: tipoDePagoTrasladoExiste.nombre !== 'Falta pagar' ? cajaExiste.id : null,
-                                    comprobantePagoId: nuevoComprobante[0].id,
-                                    tipoPagoRecojoId: tipoDePagoTrasladoExiste.id,
-                                    isPaid: tipoDePagoTrasladoExiste.nombre !== 'Falta pagar' ? true : false,
-                                });
-                            }
-                        }
-
-
-                    } else {
-                        //validar data para crear 
-                        // if (fromReserva && reservaExist) {
-                        //     if (Number(reservaExist.precioRecojo) > 0) {
-                        //         await tx.insert(ingreso).values({
-                        //             descripcion: `Recojo de la reserva`,
-                        //             tipoPagoId: reservaExist.tipoPagoId,
-                        //             monto: Number(reservaExist.precioRecojo),
-                        //             cajaId: cajaExiste.id,
-                        //             createdByUserId: usuarioId,
-                        //             createdAt: new Date(),
-                        //         });
-
-                        //         ticketComprobanteExiste.correlative = ticketComprobanteExiste.correlative + 1;
-
-                        //         await tx.update(tipoComprobantePago).set({
-                        //             correlative: ticketComprobanteExiste.correlative,
-                        //         }).where(eq(tipoComprobantePago.id, ticketComprobanteExiste.id));
-
-                        //         const newNumero = String(ticketComprobanteExiste.correlative).padStart(9, '0');
-
-                        //         const nuevoComprobante = await tx.insert(comprobantePago).values({
-                        //             numero: newNumero,
-                        //             monto: Number(reservaExist.precioRecojo),
-                        //             estado: true,
-                        //             createdAt: new Date(),
-                        //             updateAt: new Date(),
-                        //             createdByUserId: usuarioId,
-                        //             tipoComprobantePagoId: ticketComprobanteExiste.id,
-                        //         }).returning();
-
-                        //         await tx.insert(recojo).values({
-                        //             hora: reservaExist.horaRecojo as Date,
-                        //             roomId: hab.id,
-                        //             cliente: reservaExist.clienteReservanteId,
-                        //             tipoComprobantePagoId: nuevoComprobante[0].id,
-                        //         });
-                        //     }
-                        // }
-
-                        // crear el hospedaje
-                        const newEstadia = await tx.insert(estadia).values({
-                            fechaEntrada: fechaEntradaNormlz as Date,
-                            fechaSalida: fechaSalidaNormlz as Date,
-                            tipoPagoId: tipoPagoId,
-                            estadoPago: adelanto === total ? 'pagado' : 'pendiente',
-                            habitacionId: hab.id,
-                            clienteReservanteId: clienteReservanteId,
-                            createdByUserId: usuarioId,
-                            numeroPersonas: huespedes.length,
-                            // huespedId: newHuesped[0].id,
-                            pago: Number(total),
-                            precioAcordado: precioHabitacion,
-                            adelanto,
-                        }).returning();
-
-                        for await (const [i, huesp] of huespedes.entries()) {
-                            const huespedExist = await tx.query.huesped.findFirst({
-                                where: (huesped, { eq }) => eq(huesped.numeroDocumento, huesp.numeroDocumento),
-                            });
-
-                            // Procesar y guardar documento adjunto de forma única en carpeta local
-                            const docToSave = huesp.documentoAdjunto;
-                            const docPath = docToSave ? await saveDocumentoAdjunto(docToSave, huesp.numeroDocumento) : null;
-                            const fechaIngresoPais = parseOptionalDate(huesp.fechaIngresoPais);
-
-                            if (!huespedExist) {
-                                // crear huesped
-                                const newHuesped = await tx.insert(huesped).values({
-                                    nombreCompleto: huesp.nombreCompleto,
-                                    tipoDocumentoId: huesp.tipoDocumentoId,
-                                    telefono: huesp.telefono,
-                                    ...(huesp.email && { email: huesp.email }),
-                                    direccion: huesp.direccion ?? '',
-                                    pais: huesp.pais,
-                                    times: 1,
-                                    numeroDocumento: huesp.numeroDocumento,
-                                    tipoHuesped: huesp.tipoHuesped,
-                                    habitacionId: hab.id,
-                                    estadiaId: newEstadia[0].id,
-                                    edad: huesp.edad ?? 18,
-                                    genero: (huesp.genero as "M" | "F") ?? "M",
-                                    ciudad: huesp.ciudad ?? '',//nuevo
-                                    procedencia: huesp.procedencia ?? '',//nuevo
-                                    destino: huesp.destino ?? '',//nuevo
-                                    motivoViaje: huesp.motivoViaje as 'turismo' | 'negocios' | 'otro' ?? 'otro',
-                                    medioTransporte: huesp.medioTransporte ?? '',//nuevo
-                                    // firma: huesp.firma ?? '',//nuevo
-                                    // firmaRecepcionista: huesp.firmaRecepcionista ?? '',//nuevo
-                                    ...(incluyeRuc && {
-                                        facurarNumeroDocumento: ruc,
-                                        facurarRazonSocial: razonSocial
-                                    }),
-                                    ...(docPath && { documentoEscaneado: docPath }),
-                                    ...(fechaIngresoPais && { fechaIngresoPais }),
-                                }).returning();
-                            } else {
-                                // actualizar huesped
-                                const newHuesped = await tx.insert(huesped).values({
-                                    nombreCompleto: huesp.nombreCompleto,
-                                    tipoDocumentoId: huesp.tipoDocumentoId,
-                                    telefono: huesp.telefono,
-                                    ...(huesp.email && { email: huesp.email }),
-                                    direccion: huesp.direccion ?? '',
-                                    pais: huesp.pais,
-                                    times: huespedExist.times! + 1,
-                                    numeroDocumento: huesp.numeroDocumento,
-                                    tipoHuesped: huesp.tipoHuesped,
-                                    habitacionId: hab.id,
-                                    estadiaId: newEstadia[0].id,
-                                    edad: huesp.edad ?? 18,
-                                    genero: (huesp.genero as "M" | "F") ?? "M",
-                                    ciudad: huesp.ciudad ?? '',//nuevo
-                                    procedencia: huesp.procedencia ?? '',//nuevo
-                                    destino: huesp.destino ?? '',//nuevo
-                                    motivoViaje: huesp.motivoViaje as 'turismo' | 'negocios' | 'otro' ?? 'otro',
-                                    medioTransporte: huesp.medioTransporte ?? '',//nuevo
-                                    // firma: huesp.firma ?? '',//nuevo
-                                    // firmaRecepcionista: huesp.firmaRecepcionista ?? '',//nuevo
-                                    ...(incluyeRuc && {
-                                        facurarNumeroDocumento: ruc,
-                                        facurarRazonSocial: razonSocial
-                                    }),
-                                    ...(docPath && { documentoEscaneado: docPath }),
-                                    ...(fechaIngresoPais && { fechaIngresoPais }),
-                                }).returning();
-                            }
-                        }
-
-                        if (reservaExist) {
-                            const recojoExiste = await db.query.recojo.findFirst({
-                                where: (recojo, { eq, and }) => and(eq(recojo.reservaId, reservaExist.id), eq(recojo.isActive, true))
-                            });
-
-                            // si hay recojo asignar el recojo a la estadia
-                            if (recojoExiste) {
-                                await tx.update(recojo).set({
-                                    estanciaId: newEstadia[0].id,
-                                }).where(eq(recojo.id, recojoExiste.id));
-                            } else {
-                                if (incluyeTraslado) {
-                                    const tipoDePagoTrasladoExiste = await db.query.tipoPago.findFirst({
-                                        where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoTraslado as string)
-                                    });
-
-                                    if (!tipoDePagoTrasladoExiste) {
-                                        tx.rollback();
-                                        return { ok: false, msg: 'Tipo de pago de traslado no encontrado' };
-                                    }
-                                    // crear recojo
-                                    await tx.insert(recojo).values({
-                                        hora: horaTrasladoNormlz as Date,
-                                        precio: precioTraslado as number,
-                                        observacion: observacionesTraslado as string,
-                                        estanciaId: newEstadia[0].id,
-                                        roomId: hab.id,
-                                        cajaId: tipoDePagoTrasladoExiste.nombre !== 'Falta pagar' ? cajaExiste.id : null,
-                                        reservaId: reservaExist.id,
-                                        esSoloTraslado: true,
-                                        tipoPagoRecojoId: tipoDePagoTrasladoExiste.id,
-                                        isPaid: tipoDePagoTrasladoExiste.nombre !== 'Falta pagar' ? true : false,
-                                    });
-                                }
-                            }
-                        } else {
-                            if (incluyeTraslado) {
-
-                                const tipoDePagoTrasladoExiste = await db.query.tipoPago.findFirst({
-                                    where: (tipoPago, { eq }) => eq(tipoPago.id, tipoPagoTraslado as string)
-                                });
-
-                                if (!tipoDePagoTrasladoExiste) {
-                                    tx.rollback();
-                                    return { ok: false, msg: 'Tipo de pago de traslado no encontrado' };
-                                }
-                                // crear recojo
-                                await tx.insert(recojo).values({
-                                    hora: horaTrasladoNormlz as Date,
-                                    precio: precioTraslado as number,
-                                    observacion: observacionesTraslado as string,
-                                    estanciaId: newEstadia[0].id,
-                                    roomId: hab.id,
-                                    cajaId: tipoDePagoTrasladoExiste.nombre !== 'Falta pagar' ? cajaExiste.id : null,
-                                    esSoloTraslado: true,
-                                    tipoPagoRecojoId: tipoDePagoTrasladoExiste.id,
-                                    isPaid: tipoDePagoTrasladoExiste.nombre !== 'Falta pagar' ? true : false,
-                                });
-                            }
-                        }
-
-                        // si hay recojo asignar el recojo a la estadia
-                        // if (recojoExiste) {
-                        //     await tx.update(recojo).set({
-                        //         estanciaId: newEstadia[0].id,
-                        //     }).where(eq(recojo.id, recojoExiste.id));
-                        // }
                     }
 
-                    // cambiar el estado de la habitacion a ocupada
-                    // await tx.update(habitacion).set({
-                    //     estado: 'ocupado',
-                    // }).where(eq(habitacion.id, habitacionId));
-                    // });
+                    const aplicarRuc = Boolean(incluyeRuc && !isHospedajeFaltaPagar);
+
+                    for await (const [, huesp] of huespedes.entries()) {
+                        const huespedExist = await tx.query.huesped.findFirst({
+                            where: (huesped, { eq }) => eq(huesped.numeroDocumento, huesp.numeroDocumento),
+                            orderBy: (huesped, { desc }) => [desc(huesped.times), desc(huesped.id)],
+                        });
+
+                        // Procesar y guardar documento adjunto de forma única en carpeta local
+                        const docToSave = huesp.documentoAdjunto;
+                        const docPath = docToSave ? await saveDocumentoAdjunto(docToSave, huesp.numeroDocumento) : null;
+                        const fechaIngresoPais = parseOptionalDate(huesp.fechaIngresoPais);
+
+                        await tx.insert(huesped).values({
+                            nombreCompleto: huesp.nombreCompleto,
+                            tipoDocumentoId: huesp.tipoDocumentoId,
+                            telefono: huesp.telefono,
+                            ...(huesp.email && { email: huesp.email }),
+                            direccion: huesp.direccion ?? '',
+                            pais: huesp.pais,
+                            paisResidencia: huesp.paisResidencia || huesp.pais,
+                            times: huespedExist ? huespedExist.times! + 1 : 1,
+                            numeroDocumento: huesp.numeroDocumento,
+                            tipoHuesped: huesp.tipoHuesped,
+                            habitacionId: hab.id,
+                            estadiaId: newEstadia[0].id,
+                            edad: huesp.edad ?? 18,
+                            genero: (huesp.genero as "M" | "F") ?? "M",
+                            ciudad: huesp.ciudad ?? '',
+                            procedencia: huesp.procedencia ?? '',
+                            destino: huesp.destino ?? '',
+                            motivoViaje: huesp.motivoViaje as 'turismo' | 'negocios' | 'otro' ?? 'otro',
+                            medioTransporte: huesp.medioTransporte ?? '',
+                            ...(aplicarRuc && {
+                                facurarNumeroDocumento: ruc,
+                                facurarRazonSocial: razonSocial
+                            }),
+                            ...(docPath && { documentoEscaneado: docPath }),
+                            ...(fechaIngresoPais && { fechaIngresoPais }),
+                        }).returning();
+                    }
+
+                    if (recojoReservaExist) {
+                        // si hay recojo previo de reserva, asignarlo a la estadia
+                        await tx.update(recojo).set({
+                            estanciaId: newEstadia[0].id,
+                        }).where(eq(recojo.id, recojoReservaExist.id));
+                    } else if (debeCrearTraslado && tipoDePagoTrasladoExiste) {
+                        await tx.insert(recojo).values({
+                            hora: horaTrasladoNormlz as Date,
+                            precio: Number(precioTraslado || 0),
+                            observacion: observacionesTraslado ?? '',
+                            estanciaId: newEstadia[0].id,
+                            roomId: hab.id,
+                            cajaId: isTrasladoPagado ? cajaExiste.id : null,
+                            esSoloTraslado: true,
+                            ...(reservaExist && { reservaId: isTrasladoPagado ? reservaExist.id : null }),
+                            ...(isTrasladoPagado && comprobanteId ? { comprobantePagoId: comprobanteId } : {}),
+                            tipoPagoRecojoId: tipoDePagoTrasladoExiste.id,
+                            isPaid: isTrasladoPagado,
+                        });
+                    }
+
                     if (fromReserva) {
-                        const reservaExist = await tx.query.reserva.findFirst({
+                        const reservaTxExist = await tx.query.reserva.findFirst({
                             where: (reserva, { eq }) => eq(reserva.id, reservaId!),
                         });
-                        if (!reservaExist) return { ok: false, msg: 'La reserva no existe' };
-
-                        // const recojoExiste = await tx.query.recojo.findFirst({
-                        //     where: (recojo, { eq }) => eq(recojo.reservaId, reservaId!),
-                        // });
-
-                        // if (recojoExiste) {
-                        //     await tx.update(recojo).set({
-                        //         estanciaId: esta,
-                        //     }).where(eq(recojo.id, recojoExiste.id));
-                        // }
+                        if (!reservaTxExist) return { ok: false, msg: 'La reserva no existe' };
 
                         await tx.update(reserva).set({
                             estado: 'tomado',
                         }).where(eq(reserva.id, reservaId!));
                     }
+
                     await tx.update(habitacion).set({
                         estado: 'ocupado',
                     }).where(eq(habitacion.id, habitacionId));
-                    return { ok: true, msg: 'Todo salio bien' }
-                })
+
+                    return { ok: true, msg: 'Todo salio bien' };
+                });
+
                 if (result.ok) {
                     revalidatePath('/dashboard/recepcion');
                     return { ok: true, msg: 'Hospedaje creado correctamente' };
                 } else {
-                    return { ok: false, msg: result.msg }
+                    return { ok: false, msg: result.msg };
                 }
-
             }
-            // revalidatePath('/dashboard/recepcion');
-            // return { ok: true, msg: 'La reserva se creo exitosamente' };
         } catch (e) {
-            // console.log(e);
             return {
                 ok: false,
                 msg: 'Error la crear el hospedaje, revise su conexión a internet'
-            }
-
+            };
         } finally {
             revalidatePath('/dashboard/recepcion');
-            // revalidatePath('/dashboard/hospedajes');
         }
-
     })

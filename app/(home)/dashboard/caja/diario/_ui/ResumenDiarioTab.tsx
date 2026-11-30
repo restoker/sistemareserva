@@ -6,11 +6,34 @@ import {
     ArrowPathIcon,
     CalculatorIcon,
     CalendarIcon,
+    ClockIcon,
+    KeyIcon,
     MagnifyingGlassIcon,
+    ShoppingBagIcon,
     XMarkIcon,
 } from '@heroicons/react/24/outline';
 import formatPrice from '@/lib/format-price';
 import type { CajaDiarioData } from './CajaDiarioView';
+
+const isFaltaPagarNombre = (nombre?: string | null) =>
+    nombre?.trim().toLowerCase() === 'falta pagar';
+
+const getVentaMonto = (ventaItem: CajaDiarioData['ventas'][number]) => {
+    const montoComprobante = Number(ventaItem.comprobantePago?.monto ?? 0);
+    if (montoComprobante > 0) return montoComprobante;
+    return (
+        ventaItem.productoVenta?.reduce(
+            (sum, item) => sum + Number(item.precio || 0) * Number(item.cantidad || 0),
+            0
+        ) || 0
+    );
+};
+
+const getAlquilerPendienteMonto = (alq: CajaDiarioData['alquileres'][number]) => {
+    if (Number(alq.recivio || 0) > 0) return Number(alq.recivio);
+    const neto = Math.max(0, Number(alq.total || 0) - Number(alq.descuento || 0));
+    return neto > 0 ? neto : Number(alq.total || 0);
+};
 
 export interface MovimientoConsolidado {
     id: string;
@@ -30,7 +53,14 @@ export interface MovimientoConsolidado {
 interface ResumenDiarioTabProps {
     data: Pick<
         CajaDiarioData,
-        'ingresos' | 'egresos' | 'alquileres' | 'ventas' | 'recojos' | 'cajaDia'
+        | 'ingresos'
+        | 'egresos'
+        | 'alquileres'
+        | 'ventas'
+        | 'alquileresFaltaPagar'
+        | 'ventasFaltaPagar'
+        | 'recojos'
+        | 'cajaDia'
     >;
     fechaSeleccionada: string;
     onChangeFecha: (fecha: string) => void;
@@ -47,11 +77,35 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
     const [metodoFiltro, setMetodoFiltro] = useState<string>('todos');
     const [searchQuery, setSearchQuery] = useState<string>('');
 
-    // Consolidated chronological movements
+    const alquileresPagados = useMemo(
+        () => data.alquileres.filter((alq) => !isFaltaPagarNombre(alq.tipoPago?.nombre)),
+        [data.alquileres]
+    );
+    const alquileresPendientesAll = useMemo(
+        () => [
+            ...(data.alquileresFaltaPagar ?? []),
+            ...data.alquileres.filter((alq) => isFaltaPagarNombre(alq.tipoPago?.nombre)),
+        ],
+        [data.alquileres, data.alquileresFaltaPagar]
+    );
+
+    const ventasPagadas = useMemo(
+        () => data.ventas.filter((v) => !isFaltaPagarNombre(v.tipoDePago?.nombre)),
+        [data.ventas]
+    );
+    const ventasPendientesAll = useMemo(
+        () => [
+            ...(data.ventasFaltaPagar ?? []),
+            ...data.ventas.filter((v) => isFaltaPagarNombre(v.tipoDePago?.nombre)),
+        ],
+        [data.ventas, data.ventasFaltaPagar]
+    );
+
+    // Consolidated chronological movements (paid operations only; excludes "Falta pagar")
     const movimientos = useMemo<MovimientoConsolidado[]>(() => {
         const list: MovimientoConsolidado[] = [];
 
-        data.alquileres.forEach((alq) => {
+        alquileresPagados.forEach((alq) => {
             const dateObj = new Date(alq.createdAt);
             list.push({
                 id: `alq-${alq.id}`,
@@ -72,7 +126,43 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
             });
         });
 
+        ventasPagadas.forEach((v) => {
+            const dateObj = new Date(v.createdAt);
+            const monto = getVentaMonto(v);
+            const responsable = v.user
+                ? `${v.user.name ?? ''} ${v.user.lastname ?? ''}`.trim() || 'Recepción'
+                : 'Recepción';
+            const productosResumen = v.productoVenta
+                ?.map((pv) =>
+                    pv.producto?.nombre ? `${pv.cantidad}x ${pv.producto.nombre}` : null
+                )
+                .filter(Boolean)
+                .join(', ');
+            const descripcion = [v.cliente || 'Cliente general', productosResumen]
+                .filter(Boolean)
+                .join(' · ');
+
+            list.push({
+                id: `venta-${v.id}`,
+                tipo: 'ingreso',
+                categoria: 'Venta de productos',
+                descripcion: descripcion || 'Venta directa',
+                monto,
+                metodoPago: v.tipoDePago?.nombre || 'Efectivo',
+                responsable,
+                fecha: dateObj,
+                hora: dateObj.toLocaleTimeString('es-PE', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true,
+                }),
+                estado: 'activo',
+                source: 'venta',
+            });
+        });
+
         data.ingresos.forEach((ing) => {
+            if (isFaltaPagarNombre(ing.tipoPago?.nombre)) return;
             const dateObj = ing.createdAt ? new Date(ing.createdAt) : new Date();
             let categoria = 'Otro ingreso';
             if (ing.isfromAdelanto) {
@@ -107,6 +197,7 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
         });
 
         data.recojos.forEach((rec) => {
+            if (isFaltaPagarNombre(rec.tipoPagoRecojo?.nombre)) return;
             const dateObj = new Date(rec.createdAt || rec.hora);
             list.push({
                 id: `rec-${rec.id}`,
@@ -156,9 +247,9 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
         });
 
         return list.sort((a, b) => b.fecha.getTime() - a.fecha.getTime());
-    }, [data]);
+    }, [alquileresPagados, ventasPagadas, data.ingresos, data.recojos, data.egresos]);
 
-    // Financial metrics calculations (preserving original daily breakdown)
+    // Financial metrics calculations (excludes "Falta pagar", tracked separately)
     const metrics = useMemo(() => {
         let totalIngresos = 0;
         let totalEgresos = 0;
@@ -178,6 +269,7 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
             if (mov.estado === 'anulado') return;
 
             if (mov.tipo === 'ingreso') {
+                if (isFaltaPagarNombre(mov.metodoPago)) return;
                 totalIngresos += mov.monto;
 
                 const lowerMetodo = (mov.metodoPago || '').toLowerCase();
@@ -210,13 +302,26 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
 
                 if (mov.source === 'alquiler') totalHospedajes += mov.monto;
                 if (mov.categoria.includes('Adelanto')) totalAdelantos += mov.monto;
-                if (mov.categoria.includes('Venta')) totalVentas += mov.monto;
+                if (mov.source === 'venta' || mov.categoria.includes('Venta')) totalVentas += mov.monto;
                 if (mov.categoria.includes('Otro')) totalOtros += mov.monto;
                 if (mov.source === 'recojo') totalRecojos += mov.monto;
             } else if (mov.tipo === 'egreso') {
                 totalEgresos += mov.monto;
             }
         });
+
+        // Totales separados para "Falta pagar" (NO se suman al balance ni al efectivo)
+        let alquileresFaltaPagarTotal = 0;
+        alquileresPendientesAll.forEach((alq) => {
+            alquileresFaltaPagarTotal += getAlquilerPendienteMonto(alq);
+        });
+
+        let ventasFaltaPagarTotal = 0;
+        ventasPendientesAll.forEach((v) => {
+            ventasFaltaPagarTotal += getVentaMonto(v);
+        });
+
+        const faltaPagarTotal = alquileresFaltaPagarTotal + ventasFaltaPagarTotal;
 
         const montoApertura = Number(data.cajaDia?.montoApertura) || 0;
         const balanceNeto = totalIngresos - totalEgresos;
@@ -269,6 +374,12 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
             totalVentas,
             totalOtros,
             totalRecojos,
+            alquileresFaltaPagarTotal,
+            ventasFaltaPagarTotal,
+            faltaPagarTotal,
+            cantAlquileresFaltaPagar: alquileresPendientesAll.length,
+            cantVentasFaltaPagar: ventasPendientesAll.length,
+            cantFaltaPagar: alquileresPendientesAll.length + ventasPendientesAll.length,
             cantidadIngresos: movimientos.filter(
                 (m) => m.tipo === 'ingreso' && m.estado === 'activo'
             ).length,
@@ -277,7 +388,7 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
             ).length,
             totalOperaciones: movimientos.filter((m) => m.estado === 'activo').length,
         };
-    }, [movimientos, data.cajaDia]);
+    }, [movimientos, data.cajaDia, alquileresPendientesAll, ventasPendientesAll]);
 
     // Filtered transaction list
     const movimientosFiltrados = useMemo(() => {
@@ -423,7 +534,7 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
         {
             id: 'hospedaje',
             label: 'Hospedaje y checkouts de habitación',
-            detail: `${data.alquileres.length} ${data.alquileres.length === 1 ? 'liquidación registrada' : 'liquidaciones registradas'}`,
+            detail: `${alquileresPagados.length} ${alquileresPagados.length === 1 ? 'liquidación registrada' : 'liquidaciones registradas'}`,
             amount: metrics.totalHospedajes,
             pct: metrics.pctAlquileres,
         },
@@ -437,7 +548,7 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
         {
             id: 'ventas',
             label: 'Ventas market y cafetería',
-            detail: `${data.ventas.length} ${data.ventas.length === 1 ? 'venta directa registrada' : 'ventas directas registradas'}`,
+            detail: `${ventasPagadas.length} ${ventasPagadas.length === 1 ? 'venta directa registrada' : 'ventas directas registradas'}`,
             amount: metrics.totalVentas,
             pct: metrics.pctVentas,
         },
@@ -839,6 +950,264 @@ const ResumenDiarioTab: React.FC<ResumenDiarioTabProps> = ({
                     </div>
                 </section>
             </div>
+
+            {/* 3.5 PENDING PAYMENTS SECTION (FALTA PAGAR — SEPARATE FROM DAILY CASH TOTALS) */}
+            <section
+                aria-label="Pendientes de cobro del día (Falta pagar)"
+                className="rounded-lg border border-zinc-200 bg-white p-5 space-y-4"
+            >
+                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-3.5 border-b border-zinc-100">
+                    <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <ClockIcon className="size-4 text-amber-700 shrink-0" aria-hidden="true" />
+                            <h2 className="text-base font-semibold text-zinc-950">
+                                Pendiente de cobro (Falta pagar)
+                            </h2>
+                            <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900 tabular-nums">
+                                {metrics.cantFaltaPagar}{' '}
+                                {metrics.cantFaltaPagar === 1 ? 'registro' : 'registros'}
+                            </span>
+                        </div>
+                        <p className="text-xs text-zinc-600 mt-0.5">
+                            Alquileres y ventas del día con método de pago &ldquo;Falta pagar&rdquo;. No se suman al balance ni al efectivo en caja.
+                        </p>
+                    </div>
+
+                    <span
+                        className={cn(
+                            'text-sm font-semibold tabular-nums shrink-0',
+                            metrics.faltaPagarTotal > 0 ? 'text-amber-800' : 'text-zinc-500'
+                        )}
+                    >
+                        Total pendiente: {formatPrice(metrics.faltaPagarTotal)}
+                    </span>
+                </div>
+
+                {/* Divided summary strip: Alquileres vs Ventas pendientes */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-zinc-200 rounded-md overflow-hidden border border-zinc-200">
+                    <div className="bg-zinc-50 px-4 py-3 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <KeyIcon
+                                className={cn(
+                                    'size-4 shrink-0',
+                                    metrics.alquileresFaltaPagarTotal > 0
+                                        ? 'text-amber-700'
+                                        : 'text-zinc-400'
+                                )}
+                                aria-hidden="true"
+                            />
+                            <div className="min-w-0">
+                                <span className="text-sm font-medium text-zinc-950 block truncate">
+                                    Alquileres por cobrar
+                                </span>
+                                <span className="text-xs text-zinc-600 tabular-nums">
+                                    {metrics.cantAlquileresFaltaPagar}{' '}
+                                    {metrics.cantAlquileresFaltaPagar === 1
+                                        ? 'alquiler pendiente'
+                                        : 'alquileres pendientes'}
+                                </span>
+                            </div>
+                        </div>
+                        <span
+                            className={cn(
+                                'text-sm font-semibold tabular-nums shrink-0',
+                                metrics.alquileresFaltaPagarTotal > 0
+                                    ? 'text-amber-800'
+                                    : 'text-zinc-500'
+                            )}
+                        >
+                            {formatPrice(metrics.alquileresFaltaPagarTotal)}
+                        </span>
+                    </div>
+
+                    <div className="bg-zinc-50 px-4 py-3 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <ShoppingBagIcon
+                                className={cn(
+                                    'size-4 shrink-0',
+                                    metrics.ventasFaltaPagarTotal > 0
+                                        ? 'text-amber-700'
+                                        : 'text-zinc-400'
+                                )}
+                                aria-hidden="true"
+                            />
+                            <div className="min-w-0">
+                                <span className="text-sm font-medium text-zinc-950 block truncate">
+                                    Ventas por cobrar
+                                </span>
+                                <span className="text-xs text-zinc-600 tabular-nums">
+                                    {metrics.cantVentasFaltaPagar}{' '}
+                                    {metrics.cantVentasFaltaPagar === 1
+                                        ? 'venta pendiente'
+                                        : 'ventas pendientes'}
+                                </span>
+                            </div>
+                        </div>
+                        <span
+                            className={cn(
+                                'text-sm font-semibold tabular-nums shrink-0',
+                                metrics.ventasFaltaPagarTotal > 0
+                                    ? 'text-amber-800'
+                                    : 'text-zinc-500'
+                            )}
+                        >
+                            {formatPrice(metrics.ventasFaltaPagarTotal)}
+                        </span>
+                    </div>
+                </div>
+
+                {metrics.cantFaltaPagar === 0 ? (
+                    <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50/50 px-4 py-5 text-center text-sm text-zinc-600">
+                        No hay alquileres ni ventas con método de pago &ldquo;Falta pagar&rdquo; en la fecha seleccionada.
+                    </div>
+                ) : (
+                    <>
+                        <div className="hidden sm:block overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                                <thead>
+                                    <tr className="border-b border-zinc-200 text-xs font-medium text-zinc-600">
+                                        <th scope="col" className="py-2.5 pr-4 font-medium">
+                                            Concepto
+                                        </th>
+                                        <th scope="col" className="py-2.5 px-4 font-medium">
+                                            Detalle / Cliente
+                                        </th>
+                                        <th scope="col" className="py-2.5 px-4 font-medium">
+                                            Hora
+                                        </th>
+                                        <th
+                                            scope="col"
+                                            className="py-2.5 pl-4 font-medium text-right"
+                                        >
+                                            Monto pendiente
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-zinc-100 text-sm">
+                                    {alquileresPendientesAll.map((alq) => {
+                                        const monto = getAlquilerPendienteMonto(alq);
+                                        const hora = alq.createdAt
+                                            ? new Date(alq.createdAt).toLocaleTimeString('es-PE', {
+                                                  hour: '2-digit',
+                                                  minute: '2-digit',
+                                                  hour12: true,
+                                              })
+                                            : '—';
+                                        return (
+                                            <tr key={`alq-fp-${alq.id}`}>
+                                                <td className="py-3 pr-4 font-medium text-zinc-950">
+                                                    <span className="inline-flex items-center rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">
+                                                        Alquiler
+                                                    </span>
+                                                </td>
+                                                <td className="py-3 px-4 text-zinc-600">
+                                                    Liquidación de habitación (Falta pagar)
+                                                </td>
+                                                <td className="py-3 px-4 text-zinc-600 tabular-nums">
+                                                    {hora}
+                                                </td>
+                                                <td className="py-3 pl-4 font-medium tabular-nums text-amber-800 text-right whitespace-nowrap">
+                                                    {formatPrice(monto)}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                    {ventasPendientesAll.map((ventaItem) => {
+                                        const monto = getVentaMonto(ventaItem);
+                                        const hora = ventaItem.createdAt
+                                            ? new Date(ventaItem.createdAt).toLocaleTimeString('es-PE', {
+                                                  hour: '2-digit',
+                                                  minute: '2-digit',
+                                                  hour12: true,
+                                              })
+                                            : '—';
+                                        const productosResumen = ventaItem.productoVenta
+                                            ?.map((pv) =>
+                                                pv.producto?.nombre
+                                                    ? `${pv.cantidad}x ${pv.producto.nombre}`
+                                                    : null
+                                            )
+                                            .filter(Boolean)
+                                            .join(', ');
+                                        return (
+                                            <tr key={`venta-fp-${ventaItem.id}`}>
+                                                <td className="py-3 pr-4 font-medium text-zinc-950">
+                                                    <span className="inline-flex items-center rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">
+                                                        Venta
+                                                    </span>
+                                                </td>
+                                                <td className="py-3 px-4 text-zinc-600">
+                                                    {ventaItem.cliente || 'Cliente general'}
+                                                    {productosResumen ? ` · ${productosResumen}` : ''}
+                                                </td>
+                                                <td className="py-3 px-4 text-zinc-600 tabular-nums">
+                                                    {hora}
+                                                </td>
+                                                <td className="py-3 pl-4 font-medium tabular-nums text-amber-800 text-right whitespace-nowrap">
+                                                    {formatPrice(monto)}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <ul className="sm:hidden divide-y divide-zinc-100">
+                            {alquileresPendientesAll.map((alq) => {
+                                const monto = getAlquilerPendienteMonto(alq);
+                                const hora = alq.createdAt
+                                    ? new Date(alq.createdAt).toLocaleTimeString('es-PE', {
+                                          hour: '2-digit',
+                                          minute: '2-digit',
+                                          hour12: true,
+                                      })
+                                    : '—';
+                                return (
+                                    <li key={`alq-fp-m-${alq.id}`} className="py-3 space-y-1">
+                                        <div className="flex items-baseline justify-between gap-3">
+                                            <span className="text-sm font-medium text-zinc-950 truncate">
+                                                Alquiler · Liquidación de habitación
+                                            </span>
+                                            <span className="text-sm font-medium tabular-nums text-amber-800 shrink-0">
+                                                {formatPrice(monto)}
+                                            </span>
+                                        </div>
+                                        <p className="text-xs text-zinc-600 tabular-nums">
+                                            Falta pagar · {hora}
+                                        </p>
+                                    </li>
+                                );
+                            })}
+                            {ventasPendientesAll.map((ventaItem) => {
+                                const monto = getVentaMonto(ventaItem);
+                                const hora = ventaItem.createdAt
+                                    ? new Date(ventaItem.createdAt).toLocaleTimeString('es-PE', {
+                                          hour: '2-digit',
+                                          minute: '2-digit',
+                                          hour12: true,
+                                      })
+                                    : '—';
+                                return (
+                                    <li key={`venta-fp-m-${ventaItem.id}`} className="py-3 space-y-1">
+                                        <div className="flex items-baseline justify-between gap-3">
+                                            <span className="text-sm font-medium text-zinc-950 truncate">
+                                                Venta · {ventaItem.cliente || 'Cliente general'}
+                                            </span>
+                                            <span className="text-sm font-medium tabular-nums text-amber-800 shrink-0">
+                                                {formatPrice(monto)}
+                                            </span>
+                                        </div>
+                                        <p className="text-xs text-zinc-600 tabular-nums">
+                                            Falta pagar · {hora}
+                                        </p>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </>
+                )}
+            </section>
 
             {/* 4. INTERACTIVE FILTER & SEARCH TOOLBAR */}
             <section

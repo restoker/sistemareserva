@@ -18,6 +18,8 @@ export type ReviewAndPaymentFormProps = React.HTMLAttributes<HTMLDivElement>;
 type FormData = z.infer<typeof hospedajeSchema>;
 
 const formatCorrelative = (num: number) => String(num).padStart(8, "0"); // taste-skill-ignore
+const isFaltaPagarNombre = (nombre?: string | null) =>
+  nombre?.trim().toLowerCase() === "falta pagar";
 
 const ReviewAndPaymentForm = React.forwardRef<
   HTMLDivElement,
@@ -28,22 +30,43 @@ const ReviewAndPaymentForm = React.forwardRef<
   const numHuespedes = form.watch("numHuespedes") || 0;
   const huespedes = form.watch("huespedes") || [];
   const adelanto = form.watch("adelanto") || 0;
+  const tipoPagoId = form.watch("tipoPagoId");
   const incluyeRuc = form.watch("incluyeRuc");
   const total = form.watch("total") || 0;
   const ruc = form.watch("ruc");
   const razonSocial = form.watch("razonSocial");
   const incluyeTraslado = form.watch("incluyeTraslado") ?? false;
   const precioTraslado = form.watch("precioTraslado") || 0;
+  const tipoPagoTraslado = form.watch("tipoPagoTraslado");
   const tipoComprobantePagoId = form.watch("tipoComprobantePagoId");
+
+  const selectedTipoPago = tiposPago.find((tipo) => tipo.id === tipoPagoId);
+  const isHospedajeFaltaPagar = isFaltaPagarNombre(selectedTipoPago?.nombre);
+
+  const selectedTipoPagoTraslado = tiposPago.find((tipo) => tipo.id === tipoPagoTraslado);
+  const isTrasladoPagado = Boolean(
+    incluyeTraslado &&
+      selectedTipoPagoTraslado &&
+      !isFaltaPagarNombre(selectedTipoPagoTraslado.nombre)
+  );
+
+  const mostrarComprobante = !isHospedajeFaltaPagar || isTrasladoPagado;
 
   const selectedComprobante = tiposComprobantesPagos?.find(
     (tipo) => String(tipo.id) === String(tipoComprobantePagoId)
   );
 
   React.useEffect(() => {
+    if (!mostrarComprobante) {
+      if (form.getValues("tipoComprobantePagoId")) {
+        form.setValue("tipoComprobantePagoId", "", { shouldValidate: true });
+      }
+      return;
+    }
+
     const currentVal = form.getValues("tipoComprobantePagoId");
     if (!currentVal && tiposComprobantesPagos && tiposComprobantesPagos.length > 0) {
-      if (incluyeRuc) {
+      if (incluyeRuc && !isHospedajeFaltaPagar) {
         const factura = tiposComprobantesPagos.find((t) =>
           t.nombre.toLowerCase().includes("factura")
         );
@@ -53,7 +76,7 @@ const ReviewAndPaymentForm = React.forwardRef<
         }
       }
       const boletaOTicket = tiposComprobantesPagos.find((t) =>
-        !incluyeRuc
+        !incluyeRuc || isHospedajeFaltaPagar
           ? t.nombre.toLowerCase().includes("boleta") || t.nombre.toLowerCase().includes("ticket")
           : true
       );
@@ -63,11 +86,12 @@ const ReviewAndPaymentForm = React.forwardRef<
         { shouldValidate: true }
       );
     }
-  }, [incluyeRuc, tiposComprobantesPagos, form]);
+  }, [mostrarComprobante, incluyeRuc, isHospedajeFaltaPagar, tiposComprobantesPagos, form]);
 
   const mainGuestName = huespedes[0]?.nombreCompleto || "Sin registrar";
   const totalCalculado = Number(total) + (incluyeTraslado ? Number(precioTraslado) : 0);
-  const saldoPendiente = Math.max(0, totalCalculado - Number(adelanto));
+  const montoTrasladoPagado = isTrasladoPagado ? Number(precioTraslado) : 0;
+  const saldoPendiente = Math.max(0, totalCalculado - Number(adelanto) - montoTrasladoPagado);
 
   return (
     <div
@@ -82,10 +106,12 @@ const ReviewAndPaymentForm = React.forwardRef<
       {/* Header */}
       <header className="border-b border-zinc-200 bg-zinc-50/70 px-5 py-4 sm:px-6">
         <h2 className="text-lg font-semibold tracking-tight text-zinc-950">
-          Resumen, comprobante y confirmación
+          {mostrarComprobante ? "Resumen, comprobante y confirmación" : "Resumen y confirmación"}
         </h2>
         <p className="mt-1 text-sm text-zinc-600 leading-relaxed">
-          Revise el balance de la estancia, seleccione el comprobante de pago y configure el traslado opcional.
+          {mostrarComprobante
+            ? "Revise el balance de la estancia, seleccione el comprobante de pago y configure el traslado opcional."
+            : "Revise el balance de la estancia y configure el traslado opcional. No se generará comprobante mientras el pago esté pendiente."}
         </p>
       </header>
 
@@ -108,14 +134,22 @@ const ReviewAndPaymentForm = React.forwardRef<
           <div className="bg-zinc-50 px-4 py-3.5 flex flex-col justify-between gap-1">
             <span className="text-xs font-medium text-zinc-600">Comprobante</span>
             <p className="text-base font-semibold text-zinc-950 truncate">
-              {selectedComprobante
-                ? `${selectedComprobante.nombre}${selectedComprobante.serie ? ` (${selectedComprobante.serie})` : ""}`
-                : incluyeRuc
-                  ? `Factura RUC ${ruc}`
-                  : "Ticket de venta"}
+              {!mostrarComprobante
+                ? "Sin comprobante"
+                : selectedComprobante
+                  ? `${selectedComprobante.nombre}${selectedComprobante.serie ? ` (${selectedComprobante.serie})` : ""}`
+                  : incluyeRuc
+                    ? `Factura RUC ${ruc}`
+                    : "Ticket de venta"}
             </p>
             <p className="text-xs text-zinc-600 truncate">
-              {incluyeRuc ? razonSocial || (ruc ? `RUC ${ruc}` : "Empresa") : "Persona natural"}
+              {!mostrarComprobante
+                ? "Pago pendiente (Falta pagar)"
+                : isHospedajeFaltaPagar && isTrasladoPagado
+                  ? "Solo por servicio de traslado"
+                  : incluyeRuc
+                    ? razonSocial || (ruc ? `RUC ${ruc}` : "Empresa")
+                    : "Persona natural"}
             </p>
           </div>
 
@@ -136,95 +170,104 @@ const ReviewAndPaymentForm = React.forwardRef<
         </section>
 
         {/* Tipo de Comprobante de Pago */}
-        <section className="space-y-3 pt-2 border-t border-zinc-200">
-          <div className="flex items-center gap-2 pt-3">
-            <DocumentTextIcon className="size-4 text-zinc-500 shrink-0" aria-hidden="true" />
-            <h3 className="text-base font-semibold text-zinc-950">
-              Tipo de comprobante de pago
-            </h3>
-          </div>
-          <p className="text-xs text-zinc-600">
-            Seleccione el comprobante que se emitirá para registrar el pago o adelanto del alojamiento.
-          </p>
-
-          <div>
-            <Controller
-              control={form.control}
-              name="tipoComprobantePagoId"
-              render={({ field: { value, onChange }, fieldState: { error } }) => (
-                <Select
-                  aria-label="Tipo de comprobante de pago"
-                  placeholder="Elija el tipo de comprobante a emitir"
-                  selectedKeys={value ? [String(value)] : []}
-                  isInvalid={!!error}
-                  errorMessage={error?.message}
-                  onSelectionChange={(keys) => {
-                    const selectedKey = Array.from(keys)[0];
-                    onChange(selectedKey ? String(selectedKey) : "");
-                  }}
-                  variant="bordered"
-                  classNames={{
-                    trigger:
-                      "bg-white border border-zinc-300 rounded-md hover:border-zinc-400 focus-within:border-zinc-900 min-h-10 h-10 shadow-none",
-                    value: "text-zinc-950 text-sm font-medium",
-                    popoverContent:
-                      "bg-white border border-zinc-200 text-zinc-950 rounded-lg p-1.5",
-                  }}
-                >
-                  {tiposComprobantesPagos.map((tipo) => (
-                    <SelectItem
-                      key={String(tipo.id)}
-                      textValue={`${tipo.nombre} ${tipo.serie ? `(${tipo.serie})` : ""}`}
-                      className="rounded-md data-[hover=true]:bg-zinc-100 py-2"
-                    >
-                      <div className="flex items-center justify-between gap-2 w-full">
-                        <div className="flex flex-col text-left">
-                          <span className="text-sm font-medium text-zinc-950">
-                            {tipo.nombre}
-                          </span>
-                          <span className="text-xs text-zinc-600 tabular-nums">
-                            Serie: {tipo.serie || "S/N"}
-                            {tipo.correlative !== undefined
-                              ? ` · Correlativo: ${formatCorrelative(tipo.correlative)}`
-                              : ""}
-                          </span>
-                        </div>
-                        {tipo.nombreSunat ? (
-                          <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-800 border border-zinc-200 shrink-0">
-                            SUNAT: {tipo.nombreSunat}
-                          </span>
-                        ) : (
-                          <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-zinc-50 text-zinc-600 border border-zinc-200 shrink-0">
-                            Interno
-                          </span>
-                        )}
-                      </div>
-                    </SelectItem>
-                  ))}
-                </Select>
-              )}
-            />
-            {form.formState.errors.tipoComprobantePagoId && (
-              <p className="text-xs text-rose-700 mt-1.5">
-                {String(form.formState.errors.tipoComprobantePagoId.message)}
-              </p>
-            )}
-          </div>
-
-          {selectedComprobante && (
-            <div className="flex items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-xs text-zinc-700">
-              <CheckCircleIcon className="size-4 text-emerald-700 shrink-0" aria-hidden="true" />
-              <span className="tabular-nums">
-                Comprobante seleccionado:{" "}
-                <strong className="font-semibold text-zinc-950">{selectedComprobante.nombre}</strong>
-                {selectedComprobante.serie ? ` (${selectedComprobante.serie})` : ""}
-                {selectedComprobante.correlative !== undefined
-                  ? ` · Próximo correlativo: ${formatCorrelative(selectedComprobante.correlative + 1)}`
-                  : ""}
-              </span>
+        {mostrarComprobante ? (
+          <section className="space-y-3 pt-2 border-t border-zinc-200">
+            <div className="flex items-center gap-2 pt-3">
+              <DocumentTextIcon className="size-4 text-zinc-500 shrink-0" aria-hidden="true" />
+              <h3 className="text-base font-semibold text-zinc-950">
+                Tipo de comprobante de pago
+              </h3>
             </div>
-          )}
-        </section>
+            <p className="text-xs text-zinc-600">
+              {isHospedajeFaltaPagar && isTrasladoPagado
+                ? "Seleccione el comprobante que se emitirá únicamente por el servicio de traslado."
+                : "Seleccione el comprobante que se emitirá para registrar el pago o adelanto del alojamiento."}
+            </p>
+
+            <div>
+              <Controller
+                control={form.control}
+                name="tipoComprobantePagoId"
+                render={({ field: { value, onChange }, fieldState: { error } }) => (
+                  <Select
+                    aria-label="Tipo de comprobante de pago"
+                    placeholder="Elija el tipo de comprobante a emitir"
+                    selectedKeys={value ? [String(value)] : []}
+                    isInvalid={!!error}
+                    errorMessage={error?.message}
+                    onSelectionChange={(keys) => {
+                      const selectedKey = Array.from(keys)[0];
+                      onChange(selectedKey ? String(selectedKey) : "");
+                    }}
+                    variant="bordered"
+                    classNames={{
+                      trigger:
+                        "bg-white border border-zinc-300 rounded-md hover:border-zinc-400 focus-within:border-zinc-900 min-h-10 h-10 shadow-none",
+                      value: "text-zinc-950 text-sm font-medium",
+                      popoverContent:
+                        "bg-white border border-zinc-200 text-zinc-950 rounded-lg p-1.5",
+                    }}
+                  >
+                    {tiposComprobantesPagos.map((tipo) => (
+                      <SelectItem
+                        key={String(tipo.id)}
+                        textValue={`${tipo.nombre} ${tipo.serie ? `(${tipo.serie})` : ""}`}
+                        className="rounded-md data-[hover=true]:bg-zinc-100 py-2"
+                      >
+                        <div className="flex items-center justify-between gap-2 w-full">
+                          <div className="flex flex-col text-left">
+                            <span className="text-sm font-medium text-zinc-950">
+                              {tipo.nombre}
+                            </span>
+                            <span className="text-xs text-zinc-600 tabular-nums">
+                              Serie: {tipo.serie || "S/N"}
+                              {tipo.correlative !== undefined
+                                ? ` · Correlativo: ${formatCorrelative(tipo.correlative)}`
+                                : ""}
+                            </span>
+                          </div>
+                          {tipo.nombreSunat ? (
+                            <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-800 border border-zinc-200 shrink-0">
+                              SUNAT: {tipo.nombreSunat}
+                            </span>
+                          ) : (
+                            <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-zinc-50 text-zinc-600 border border-zinc-200 shrink-0">
+                              Interno
+                            </span>
+                          )}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </Select>
+                )}
+              />
+              {form.formState.errors.tipoComprobantePagoId && (
+                <p className="text-xs text-rose-700 mt-1.5">
+                  {String(form.formState.errors.tipoComprobantePagoId.message)}
+                </p>
+              )}
+            </div>
+
+            {selectedComprobante && (
+              <div className="flex items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-xs text-zinc-700">
+                <CheckCircleIcon className="size-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                <span className="tabular-nums">
+                  Comprobante seleccionado:{" "}
+                  <strong className="font-semibold text-zinc-950">{selectedComprobante.nombre}</strong>
+                  {selectedComprobante.serie ? ` (${selectedComprobante.serie})` : ""}
+                  {selectedComprobante.correlative !== undefined
+                    ? ` · Próximo correlativo: ${formatCorrelative(selectedComprobante.correlative + 1)}`
+                    : ""}
+                </span>
+              </div>
+            )}
+          </section>
+        ) : (
+          <div className="rounded-md border border-zinc-200 bg-zinc-50 px-4 py-3 text-xs text-zinc-700 leading-relaxed">
+            No se generará ningún comprobante porque el tipo de pago seleccionado es{" "}
+            <strong className="font-semibold text-zinc-950">Falta pagar</strong>. Si agrega un servicio de traslado con un método de pago diferente, podrá seleccionar el comprobante correspondiente.
+          </div>
+        )}
 
         {/* Servicio de Traslado */}
         <section className="space-y-4 pt-5 border-t border-zinc-200">

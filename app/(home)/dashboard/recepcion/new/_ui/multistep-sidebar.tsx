@@ -15,6 +15,7 @@ export type MultiStepSidebarProps = React.HTMLAttributes<HTMLDivElement> & {
   onBack: () => void;
   onNext: () => void;
   onChangePage: (page: number) => void;
+  skipRucStep?: boolean;
 };
 
 const stepperClasses = cn(
@@ -29,29 +30,49 @@ const stepperClasses = cn(
   "[--inactive-color:#71717a]",
 );
 
-const stepsData = [
+const allStepsData = [
   {
+    page: 0,
     title: "General",
     description: "Fechas, tarifa y forma de pago",
   },
   {
+    page: 1,
     title: "Huéspedes",
     description: "Registro de titular y acompañantes",
   },
   {
+    page: 2,
     title: "Facturación (RUC)",
     description: "Datos fiscales opcionales",
   },
   {
+    page: 3,
     title: "Confirmación",
     description: "Comprobante, traslado y cierre",
   },
 ];
 
 const MultiStepSidebar = React.forwardRef<HTMLDivElement, MultiStepSidebarProps>(
-  ({ children, className, currentPage, onBack, onNext, onChangePage, ...props }, ref) => {
-    const totalSteps = stepsData.length;
-    const progressPercentage = Math.round(((currentPage + 1) / totalSteps) * 100);
+  ({ children, className, currentPage, onBack, onNext, onChangePage, skipRucStep = false, ...props }, ref) => {
+    const visibleSteps = React.useMemo(
+      () =>
+        allStepsData
+          .filter((step) => !(skipRucStep && step.page === 2))
+          .map((step) =>
+            skipRucStep && step.page === 3
+              ? { ...step, description: "Resumen, traslado y cierre" }
+              : step
+          ),
+      [skipRucStep]
+    );
+
+    const totalSteps = visibleSteps.length;
+    const visualStepIndex = Math.max(
+      0,
+      visibleSteps.findIndex((step) => step.page === currentPage)
+    );
+    const progressPercentage = Math.round(((visualStepIndex + 1) / totalSteps) * 100);
 
     const formContext = useFormContext();
     const watch = formContext?.watch;
@@ -88,8 +109,9 @@ const MultiStepSidebar = React.forwardRef<HTMLDivElement, MultiStepSidebarProps>
             ? !isStep2Valid
             : false;
 
-    const handleStepChange = (targetStep: number) => {
-      if (targetStep === currentPage) return;
+    const handleStepChange = (targetVisualIndex: number) => {
+      const targetStep = visibleSteps[targetVisualIndex]?.page;
+      if (targetStep === undefined || targetStep === currentPage) return;
       if (targetStep < currentPage) {
         onChangePage(targetStep);
         return;
@@ -107,7 +129,7 @@ const MultiStepSidebar = React.forwardRef<HTMLDivElement, MultiStepSidebarProps>
         return;
       }
       if (targetStep === 3) {
-        if (isStep0Valid && isStep1Valid && isStep2Valid) {
+        if (skipRucStep ? isStep0Valid && isStep1Valid : isStep0Valid && isStep1Valid && isStep2Valid) {
           onChangePage(targetStep);
         }
         return;
@@ -148,7 +170,7 @@ const MultiStepSidebar = React.forwardRef<HTMLDivElement, MultiStepSidebarProps>
 
           <div className="flex items-center gap-3 self-start sm:self-end shrink-0">
             <span className="text-xs font-medium text-zinc-600 tabular-nums">
-              Paso {currentPage + 1} de {totalSteps} ({progressPercentage}%)
+              Paso {visualStepIndex + 1} de {totalSteps} ({progressPercentage}%)
             </span>
           </div>
         </header>
@@ -158,8 +180,8 @@ const MultiStepSidebar = React.forwardRef<HTMLDivElement, MultiStepSidebarProps>
           <div className="flex justify-start sm:justify-center overflow-x-auto">
             <RowSteps
               className={cn("px-1", stepperClasses)}
-              currentStep={currentPage}
-              steps={stepsData.map((s) => ({ title: s.title }))}
+              currentStep={visualStepIndex}
+              steps={visibleSteps.map((s) => ({ title: s.title }))}
               onStepChange={handleStepChange}
             />
           </div>
@@ -174,15 +196,15 @@ const MultiStepSidebar = React.forwardRef<HTMLDivElement, MultiStepSidebarProps>
                 Pasos del check-in
               </span>
               <span className="rounded-md border border-zinc-200 bg-zinc-50 px-2 py-0.5 text-xs font-medium text-zinc-700 tabular-nums">
-                {currentPage + 1}/{totalSteps}
+                {visualStepIndex + 1}/{totalSteps}
               </span>
             </div>
 
             <VerticalSteps
               className={stepperClasses}
               color="default"
-              currentStep={currentPage}
-              steps={stepsData}
+              currentStep={visualStepIndex}
+              steps={visibleSteps}
               onStepChange={handleStepChange}
             />
 
@@ -217,7 +239,9 @@ const MultiStepSidebar = React.forwardRef<HTMLDivElement, MultiStepSidebarProps>
                       currentPage === 0
                         ? "Continuar a huéspedes"
                         : currentPage === 1
-                          ? "Continuar a facturación"
+                          ? skipRucStep
+                            ? "Continuar a confirmación"
+                            : "Continuar a facturación"
                           : "Continuar a pago",
                   }}
                   onBack={onBack}

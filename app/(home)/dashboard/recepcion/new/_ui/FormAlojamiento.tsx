@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import SignUpForm from './signup-form';
 import CompanyInformationForm from './company-information-form';
 import ReviewAndPaymentForm from './review-and-payment-form';
@@ -45,34 +45,13 @@ interface FormAlojamientoProps {
     tiposComprobantesPagos: TipoComprobante[];
 }
 
+const isFaltaPagarNombre = (nombre?: string | null) =>
+    nombre?.trim().toLowerCase() === 'falta pagar';
+
 const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises, tiposComprobantesPagos }: FormAlojamientoProps) => {
     const [[page, direction], setPage] = useState([0, 0]);
     const [loading, setLoading] = useState(false);
     const router = useRouter();
-
-    const paginate = useCallback((newDirection: number) => {
-        setPage((prev) => {
-            const nextPage = prev[0] + newDirection;
-            if (nextPage < 0 || nextPage > 3) return prev;
-            return [nextPage, newDirection];
-        });
-    }, []);
-
-    const onChangePage = useCallback((newPage: number) => {
-        setPage((prev) => {
-            if (newPage < 0 || newPage > 3) return prev;
-            const currentPage = prev[0];
-            return [newPage, newPage > currentPage ? 1 : -1];
-        });
-    }, []);
-
-    const onBack = useCallback(() => {
-        paginate(-1);
-    }, [paginate]);
-
-    const onNext = useCallback(() => {
-        paginate(1);
-    }, [paginate]);
 
     const { execute, status } = useAction(crearHospedajeAction, {
         onExecute: ({ input }) => {
@@ -138,6 +117,87 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
         },
     });
 
+    const precioHabitacion = Number(form.watch('precioHabitacion') || 0);
+    const numHuespedes = Number(form.watch('numHuespedes') || 0);
+    const tipoPagoId = form.watch('tipoPagoId');
+    const dataRange = form.watch('dataRange');
+    const incluyeRuc = form.watch('incluyeRuc');
+    const rucValue = form.watch('ruc');
+    const razonSocialValue = form.watch('razonSocial');
+    const adelanto = Number(form.watch('adelanto') ?? 0);
+    const incluyeTraslado = Boolean(form.watch('incluyeTraslado'));
+    const tipoPagoTraslado = form.watch('tipoPagoTraslado');
+
+    const selectedTipoPago = useMemo(
+        () => tiposPago.find((tipo) => tipo.id === tipoPagoId),
+        [tiposPago, tipoPagoId]
+    );
+    const isHospedajeFaltaPagar = isFaltaPagarNombre(selectedTipoPago?.nombre);
+
+    const selectedTipoPagoTraslado = useMemo(
+        () => tiposPago.find((tipo) => tipo.id === tipoPagoTraslado),
+        [tiposPago, tipoPagoTraslado]
+    );
+    const isTrasladoPagado = Boolean(
+        incluyeTraslado &&
+        selectedTipoPagoTraslado &&
+        !isFaltaPagarNombre(selectedTipoPagoTraslado.nombre)
+    );
+
+    const skipRucStep = isHospedajeFaltaPagar;
+    const requiereComprobante = !isHospedajeFaltaPagar || isTrasladoPagado;
+
+    const activeSteps = useMemo(
+        () => (skipRucStep ? [0, 1, 3] : [0, 1, 2, 3]),
+        [skipRucStep]
+    );
+
+    useEffect(() => {
+        if (isHospedajeFaltaPagar) {
+            form.setValue('adelanto', 0);
+            form.setValue('incluyeRuc', false);
+            form.setValue('ruc', '');
+            form.setValue('razonSocial', '');
+            form.setValue('direccionFiscal', '');
+            if (page === 2) {
+                setPage([3, 1]);
+            }
+        }
+    }, [isHospedajeFaltaPagar, form, page]);
+
+    useEffect(() => {
+        if (!requiereComprobante) {
+            form.setValue('tipoComprobantePagoId', '', { shouldValidate: true });
+            form.clearErrors('tipoComprobantePagoId');
+        }
+    }, [requiereComprobante, form]);
+
+    const paginate = useCallback((newDirection: number) => {
+        setPage((prev) => {
+            const currentIdx = activeSteps.indexOf(prev[0]);
+            if (currentIdx === -1) return prev;
+            const nextIdx = currentIdx + newDirection;
+            if (nextIdx < 0 || nextIdx >= activeSteps.length) return prev;
+            return [activeSteps[nextIdx], newDirection];
+        });
+    }, [activeSteps]);
+
+    const onChangePage = useCallback((newPage: number) => {
+        setPage((prev) => {
+            if (!activeSteps.includes(newPage)) return prev;
+            const currentPage = prev[0];
+            return [newPage, newPage > currentPage ? 1 : -1];
+        });
+    }, [activeSteps]);
+
+    const onBack = useCallback(() => {
+        paginate(-1);
+    }, [paginate]);
+
+    const onNext = useCallback(() => {
+        paginate(1);
+    }, [paginate]);
+
     const content = useMemo(() => {
         let component = <SignUpForm
             roomData={roomData}
@@ -182,29 +242,64 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
     }, [direction, page, paises, roomData, reservas, tiposDocumento, tiposPago, tiposComprobantesPagos]);
 
     const onSubmit: SubmitHandler<z.infer<typeof hospedajeSchema>> = (data: z.infer<typeof hospedajeSchema>) => {
+        if (requiereComprobante && !data.tipoComprobantePagoId) {
+            form.setError('tipoComprobantePagoId', {
+                type: 'manual',
+                message: 'El tipo de comprobante de pago es requerido',
+            });
+            addToast({
+                title: 'Atención',
+                description: 'Debe seleccionar un tipo de comprobante de pago',
+                color: 'warning',
+            });
+            return;
+        }
+
+        if (data.incluyeTraslado) {
+            if (!data.tipoPagoTraslado) {
+                addToast({
+                    title: 'Atención',
+                    description: 'Debe seleccionar el tipo de pago del traslado',
+                    color: 'warning',
+                });
+                return;
+            }
+            if (!data.horaTraslado) {
+                form.setError('horaTraslado', {
+                    type: 'manual',
+                    message: 'La hora de traslado es requerida',
+                });
+                addToast({
+                    title: 'Atención',
+                    description: 'Debe ingresar la hora programada del traslado',
+                    color: 'warning',
+                });
+                return;
+            }
+        }
+
         const copiaData = { ...data };
         const { dataRange: { start, end }, horaTraslado } = copiaData;
         const fechaEntradaNormalized = new Date(Number(start.year), Number(start.month) - 1, Number(start.day), Number(start.hour), Number(start.minute), 0);
         const fechaSalidaNormalized = new Date(Number(end.year), Number(end.month) - 1, Number(end.day), Number(end.hour), Number(end.minute), 0);
-        if (copiaData.incluyeTraslado) {
-            const fechaRecojoNormalized = new Date(Number(start.year), Number(start.month) - 1, Number(start.day), Number(horaTraslado?.hour), Number(horaTraslado?.minute), 0);
+        if (copiaData.incluyeTraslado && horaTraslado) {
+            const fechaRecojoNormalized = new Date(Number(start.year), Number(start.month) - 1, Number(start.day), Number(horaTraslado.hour), Number(horaTraslado.minute), 0);
             data.horaTrasladoNormlz = fechaRecojoNormalized;
+        }
+        if (!requiereComprobante) {
+            data.tipoComprobantePagoId = '';
+        }
+        if (isHospedajeFaltaPagar) {
+            data.adelanto = 0;
+            data.incluyeRuc = false;
+            data.ruc = '';
+            data.razonSocial = '';
+            data.direccionFiscal = '';
         }
         data.fechaEntradaNormlz = fechaEntradaNormalized;
         data.fechaSalidaNormlz = fechaSalidaNormalized;
         execute(data);
-        // console.log(data);
     };
-
-    const precioHabitacion = Number(form.watch('precioHabitacion') || 0);
-    const numHuespedes = Number(form.watch('numHuespedes') || 0);
-    const tipoPagoId = form.watch('tipoPagoId');
-    const dataRange = form.watch('dataRange');
-    const incluyeRuc = form.watch('incluyeRuc');
-    const rucValue = form.watch('ruc');
-    const razonSocialValue = form.watch('razonSocial');
-
-    const adelanto = Number(form.watch('adelanto') ?? 0);
 
     const isStep0Valid =
         precioHabitacion > 0 &&
@@ -215,6 +310,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
 
     const isStep1Valid = isStep0Valid && (form.watch('huespedes')?.length || 0) === numHuespedes;
     const isStep2Valid = isStep1Valid && (
+        skipRucStep ||
         !incluyeRuc || (
             Boolean(rucValue && rucValue.trim().length === 11) &&
             Boolean(razonSocialValue && razonSocialValue.trim().length > 0)
@@ -243,6 +339,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                     onBack={onBack}
                     onChangePage={onChangePage}
                     onNext={onNext}
+                    skipRucStep={skipRucStep}
                 >
                     <form
                         onSubmit={(e) => {
@@ -263,7 +360,7 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                                     onClick={onBack}
                                     className="h-10 inline-flex items-center justify-center rounded-md border border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400 px-4 text-sm font-medium text-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 transition-colors cursor-pointer"
                                 >
-                                    Volver a facturación
+                                    {skipRucStep ? 'Volver a huéspedes' : 'Volver a facturación'}
                                 </button>
                                 <button
                                     type="submit"
@@ -280,7 +377,13 @@ const FormAlojamiento = ({ roomData, tiposPago, reservas, tiposDocumento, paises
                                 nextButtonProps={{
                                     isDisabled: isNextDisabled || status === 'executing' || loading,
                                     disabled: isNextDisabled || status === 'executing' || loading,
-                                    children: page === 0 ? "Continuar a huéspedes" : page === 1 ? "Continuar a facturación" : page === 2 ? "Continuar a pago" : "Finalizar",
+                                    children: page === 0
+                                        ? "Continuar a huéspedes"
+                                        : page === 1
+                                            ? (skipRucStep ? "Continuar a confirmación" : "Continuar a facturación")
+                                            : page === 2
+                                                ? "Continuar a pago"
+                                                : "Finalizar",
                                 }}
                                 onBack={onBack}
                                 onNext={() => {

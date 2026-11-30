@@ -4,6 +4,9 @@ import FormAbrirCaja from "./_ui/FormAbrirCaja";
 import CurrentCajaState from "./_ui/CurrentCajaState";
 import { LockClosedIcon } from "@heroicons/react/24/outline";
 
+const isFaltaPagarNombre = (nombre?: string | null) =>
+    nombre?.trim().toLowerCase() === 'falta pagar';
+
 export default async function CajaPage() {
 
     const caja = await db.query.caja.findFirst({
@@ -141,17 +144,27 @@ export default async function CajaPage() {
                 }
             }
         }
-    })
-    // console.log(ingresos);
+    });
+
+    const ventasPagadas = ventas.filter((v) => !isFaltaPagarNombre(v.tipoDePago?.nombre));
+    const ventasFaltaPagar = ventas.filter((v) => isFaltaPagarNombre(v.tipoDePago?.nombre));
+
+    const alquileresPagados = alquileres.filter((a) => !isFaltaPagarNombre(a.tipoPago?.nombre));
+    const alquileresFaltaPagar = alquileres.filter((a) => isFaltaPagarNombre(a.tipoPago?.nombre));
+
+    const ingresosVentasPagados = ingresosVentas.filter((i) => !isFaltaPagarNombre(i.tipoPago?.nombre));
+
     return (
         <Dashboard theme="light">
             <CurrentCajaState
                 caja={caja}
                 egresos={egresosCaja}
                 otrosIngresos={otrosIngresos}
-                ingresosVenta={ingresosVentas}
-                alquileres={alquileres}
-                ventas={ventas}
+                ingresosVenta={ingresosVentasPagados}
+                alquileres={alquileresPagados}
+                ventas={ventasPagadas}
+                alquileresFaltaPagar={alquileresFaltaPagar}
+                ventasFaltaPagar={ventasFaltaPagar}
                 recojos={recojos}
                 ingresosAdelantosAlquiler={ingresosAdelantosAlquiler}
             />

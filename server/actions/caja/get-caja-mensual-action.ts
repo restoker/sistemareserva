@@ -21,13 +21,37 @@ export interface DatosDiaCaja {
     bcp: number; // efectivo pagado via BCP con boleta o factura
     efectivoSinComprobante: number; // efectivo sin boleta ni factura
     totalDia: number;
+    faltaPagar: number; // alquileres y ventas pendientes (NO se suma a totalDia)
+}
+
+export interface PendienteMensualItem {
+    id: string;
+    tipo: 'alquiler' | 'venta';
+    dia: number;
+    fecha: string;
+    detalle: string;
+    monto: number;
+}
+
+export interface ResumenFaltaPagarMensual {
+    alquileresTotal: number;
+    cantAlquileres: number;
+    ventasTotal: number;
+    cantVentas: number;
+    totalPendiente: number;
+    cantTotal: number;
+    items: PendienteMensualItem[];
 }
 
 export interface GetCajaMensualResult {
     ok: boolean;
     msg: string;
     data: DatosDiaCaja[] | null;
+    faltaPagar?: ResumenFaltaPagarMensual | null;
 }
+
+const isFaltaPagarNombre = (nombre?: string | null) =>
+    nombre?.trim().toLowerCase() === 'falta pagar';
 
 export const getCajaMensualAction = async ({
     month,
@@ -169,16 +193,25 @@ export const getCajaMensualAction = async ({
                 bcp: 0,
                 efectivoSinComprobante: 0,
                 totalDia: 0,
+                faltaPagar: 0,
             });
         }
 
-        // Process a generic record
+        // Track alquileres and ventas with "Falta pagar" separately
+        let alquileresFaltaPagarTotal = 0;
+        let cantAlquileresFaltaPagar = 0;
+        let ventasFaltaPagarTotal = 0;
+        let cantVentasFaltaPagar = 0;
+        const pendientesItems: PendienteMensualItem[] = [];
+
+        // Process a generic paid record (excludes "Falta pagar")
         const processRecord = (
             dia: number,
             monto: number,
             tipoPagoNombre: string | undefined,
             comprobante: any
         ) => {
+            if (isFaltaPagarNombre(tipoPagoNombre)) return;
             const dayData = diasData.get(dia);
             if (!dayData) return;
 
@@ -224,18 +257,64 @@ export const getCajaMensualAction = async ({
             processRecord(dia, Number(ing.monto) || 0, ing.tipoPago?.nombre, ing.comprobantePago);
         });
 
-        // Process alquileres
+        // Process alquileres (separating "Falta pagar")
         alquileresDelMes.forEach((alq) => {
             const dia = getDia(alq.createdAt);
             if (dia === 0) return;
+            if (isFaltaPagarNombre(alq.tipoPago?.nombre)) {
+                const montoPendiente =
+                    Number(alq.recivio || 0) > 0
+                        ? Number(alq.recivio)
+                        : Math.max(0, Number(alq.total || 0) - Number(alq.descuento || 0)) ||
+                          Number(alq.total || 0);
+                const dayData = diasData.get(dia);
+                if (dayData) dayData.faltaPagar += montoPendiente;
+                alquileresFaltaPagarTotal += montoPendiente;
+                cantAlquileresFaltaPagar += 1;
+                pendientesItems.push({
+                    id: `alq-${alq.id}`,
+                    tipo: 'alquiler',
+                    dia,
+                    fecha:
+                        dayData?.fecha ||
+                        `${year}-${String(month).padStart(2, '0')}-${String(dia).padStart(2, '0')}`,
+                    detalle: 'Liquidación de habitación (Falta pagar)',
+                    monto: montoPendiente,
+                });
+                return;
+            }
             processRecord(dia, Number(alq.recivio) || 0, alq.tipoPago?.nombre, alq.comprobantePago);
         });
 
-        // Process ventas
+        // Process ventas (separating "Falta pagar")
         ventasDelMes.forEach((v) => {
             const dia = getDia(v.createdAt);
             if (dia === 0) return;
-            const total = v.productoVenta?.reduce((sum: number, pv: any) => sum + (Number(pv.precio) * Number(pv.cantidad)), 0) || 0;
+            const montoComprobante = Number(v.comprobantePago?.monto ?? 0);
+            const totalProductos =
+                v.productoVenta?.reduce(
+                    (sum: number, pv: any) => sum + Number(pv.precio) * Number(pv.cantidad),
+                    0
+                ) || 0;
+            const total = montoComprobante > 0 ? montoComprobante : totalProductos;
+
+            if (isFaltaPagarNombre(v.tipoDePago?.nombre)) {
+                const dayData = diasData.get(dia);
+                if (dayData) dayData.faltaPagar += total;
+                ventasFaltaPagarTotal += total;
+                cantVentasFaltaPagar += 1;
+                pendientesItems.push({
+                    id: `venta-${v.id}`,
+                    tipo: 'venta',
+                    dia,
+                    fecha:
+                        dayData?.fecha ||
+                        `${year}-${String(month).padStart(2, '0')}-${String(dia).padStart(2, '0')}`,
+                    detalle: v.cliente || 'Cliente general',
+                    monto: total,
+                });
+                return;
+            }
             processRecord(dia, total, v.tipoDePago?.nombre, v.comprobantePago);
         });
 
@@ -248,11 +327,21 @@ export const getCajaMensualAction = async ({
         });
 
         const result = Array.from(diasData.values()).sort((a, b) => a.dia - b.dia);
+        pendientesItems.sort((a, b) => b.dia - a.dia);
 
         return {
             ok: true,
             msg: 'Datos mensuales obtenidos exitosamente',
             data: result,
+            faltaPagar: {
+                alquileresTotal: alquileresFaltaPagarTotal,
+                cantAlquileres: cantAlquileresFaltaPagar,
+                ventasTotal: ventasFaltaPagarTotal,
+                cantVentas: cantVentasFaltaPagar,
+                totalPendiente: alquileresFaltaPagarTotal + ventasFaltaPagarTotal,
+                cantTotal: cantAlquileresFaltaPagar + cantVentasFaltaPagar,
+                items: pendientesItems,
+            },
         };
     } catch (error) {
         console.error('Error in getCajaMensualAction:', error);
@@ -260,6 +349,7 @@ export const getCajaMensualAction = async ({
             ok: false,
             msg: 'Error al obtener los datos del reporte mensual de caja',
             data: null,
+            faltaPagar: null,
         };
     }
 };

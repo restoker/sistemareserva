@@ -16,6 +16,7 @@ import TablaMensual from './TablaMensual';
 import {
     getCajaMensualAction,
     type DatosDiaCaja,
+    type ResumenFaltaPagarMensual,
 } from '@/server/actions/caja/get-caja-mensual-action';
 
 interface MonthYear {
@@ -48,6 +49,7 @@ const CajaMensualView = () => {
     }));
     const [panelYear, setPanelYear] = useState<number>(() => new Date().getFullYear());
     const [datos, setDatos] = useState<DatosDiaCaja[]>([]);
+    const [faltaPagar, setFaltaPagar] = useState<ResumenFaltaPagarMensual | null>(null);
     const [isPending, startTransition] = useTransition();
     const [hasFetched, setHasFetched] = useState(false);
 
@@ -75,8 +77,10 @@ const CajaMensualView = () => {
             const res = await getCajaMensualAction({ month: month + 1, year });
             if (res.ok && res.data) {
                 setDatos(res.data);
+                setFaltaPagar(res.faltaPagar ?? null);
             } else {
                 setDatos([]);
+                setFaltaPagar(null);
             }
             setHasFetched(true);
         });
@@ -332,6 +336,7 @@ const CajaMensualView = () => {
             ) : hasFetched ? (
                 <TablaMensual
                     datos={datos}
+                    faltaPagar={faltaPagar}
                     mes={selected.month}
                     anio={selected.year}
                     isLoading={false}

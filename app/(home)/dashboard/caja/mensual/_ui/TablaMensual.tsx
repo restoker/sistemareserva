@@ -5,13 +5,20 @@ import { cn } from '@heroui/react';
 import {
     ChartBarIcon,
     ChartPieIcon,
+    ClockIcon,
+    KeyIcon,
+    ShoppingBagIcon,
     XMarkIcon,
 } from '@heroicons/react/24/outline';
 import formatPrice from '@/lib/format-price';
-import type { DatosDiaCaja } from '@/server/actions/caja/get-caja-mensual-action';
+import type {
+    DatosDiaCaja,
+    ResumenFaltaPagarMensual,
+} from '@/server/actions/caja/get-caja-mensual-action';
 
 interface TablaMensualProps {
     datos: DatosDiaCaja[];
+    faltaPagar?: ResumenFaltaPagarMensual | null;
     mes: number; // 0-11
     anio: number;
     isLoading: boolean;
@@ -61,7 +68,13 @@ function getNiceScale(maxValue: number) {
     };
 }
 
-const TablaMensual: React.FC<TablaMensualProps> = ({ datos, mes, anio, isLoading }) => {
+const TablaMensual: React.FC<TablaMensualProps> = ({
+    datos,
+    faltaPagar,
+    mes,
+    anio,
+    isLoading,
+}) => {
     const [filtroDias, setFiltroDias] = useState<'todos' | 'activos'>('todos');
     const [activeModal, setActiveModal] = useState<'none' | 'breakdown' | 'charts'>('none');
     const [chartSeries, setChartSeries] = useState<'total' | 'canales' | 'facturado'>('total');
@@ -88,6 +101,7 @@ const TablaMensual: React.FC<TablaMensualProps> = ({ datos, mes, anio, isLoading
                 bcp: sum.bcp + d.bcp,
                 efectivoSinComprobante: sum.efectivoSinComprobante + d.efectivoSinComprobante,
                 totalDia: sum.totalDia + d.totalDia,
+                faltaPagar: sum.faltaPagar + (d.faltaPagar || 0),
             }),
             {
                 tarjeta: 0,
@@ -97,6 +111,7 @@ const TablaMensual: React.FC<TablaMensualProps> = ({ datos, mes, anio, isLoading
                 bcp: 0,
                 efectivoSinComprobante: 0,
                 totalDia: 0,
+                faltaPagar: 0,
             }
         );
 
@@ -540,6 +555,12 @@ const TablaMensual: React.FC<TablaMensualProps> = ({ datos, mes, anio, isLoading
                                     >
                                         Total día
                                     </th>
+                                    <th
+                                        scope="col"
+                                        className="py-3 px-4 text-right font-medium text-amber-800 border-l border-zinc-200 bg-amber-50/40"
+                                    >
+                                        Falta pagar
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-zinc-100">
@@ -718,6 +739,21 @@ const TablaMensual: React.FC<TablaMensualProps> = ({ datos, mes, anio, isLoading
                                                         : '-'}
                                                 </span>
                                             </td>
+
+                                            {/* Falta pagar (separado, no suma a Total día) */}
+                                            <td className="py-2.5 px-4 text-right tabular-nums whitespace-nowrap border-l border-zinc-200 bg-amber-50/20">
+                                                <span
+                                                    className={
+                                                        (dia.faltaPagar || 0) > 0
+                                                            ? 'text-amber-800 font-semibold'
+                                                            : 'text-zinc-400'
+                                                    }
+                                                >
+                                                    {(dia.faltaPagar || 0) > 0
+                                                        ? formatPrice(dia.faltaPagar)
+                                                        : '-'}
+                                                </span>
+                                            </td>
                                         </tr>
                                     );
                                 })}
@@ -750,10 +786,191 @@ const TablaMensual: React.FC<TablaMensualProps> = ({ datos, mes, anio, isLoading
                                     <td className="py-3.5 px-4 text-right tabular-nums text-sm font-semibold text-zinc-950 whitespace-nowrap">
                                         {formatPrice(totales.totalDia)}
                                     </td>
+                                    <td className="py-3.5 px-4 text-right tabular-nums text-sm font-semibold text-amber-800 whitespace-nowrap border-l border-zinc-200 bg-amber-50/40">
+                                        {formatPrice(totales.faltaPagar)}
+                                    </td>
                                 </tr>
                             </tfoot>
                         </table>
                     </div>
+                )}
+            </section>
+
+            {/* 2.5 PENDING PAYMENTS SECTION (FALTA PAGAR — SEPARATE FROM MONTHLY CASH TOTALS) */}
+            <section
+                aria-label="Pendientes de cobro del mes (Falta pagar)"
+                className="rounded-lg border border-zinc-200 bg-white p-5 space-y-4"
+            >
+                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-3.5 border-b border-zinc-100">
+                    <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <ClockIcon className="size-4 text-amber-700 shrink-0" aria-hidden="true" />
+                            <h2 className="text-base font-semibold text-zinc-950">
+                                Pendiente de cobro (Falta pagar) · {MESES[mes]} {anio}
+                            </h2>
+                            <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900 tabular-nums">
+                                {faltaPagar?.cantTotal ?? 0}{' '}
+                                {(faltaPagar?.cantTotal ?? 0) === 1 ? 'registro' : 'registros'}
+                            </span>
+                        </div>
+                        <p className="text-xs text-zinc-600 mt-0.5">
+                            Alquileres y ventas del mes con método de pago &ldquo;Falta pagar&rdquo;. No se suman a la recaudación total ni al efectivo.
+                        </p>
+                    </div>
+
+                    <span
+                        className={cn(
+                            'text-sm font-semibold tabular-nums shrink-0',
+                            (faltaPagar?.totalPendiente ?? totales.faltaPagar) > 0
+                                ? 'text-amber-800'
+                                : 'text-zinc-500'
+                        )}
+                    >
+                        Total pendiente:{' '}
+                        {formatPrice(faltaPagar?.totalPendiente ?? totales.faltaPagar)}
+                    </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-zinc-200 rounded-md overflow-hidden border border-zinc-200">
+                    <div className="bg-zinc-50 px-4 py-3 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <KeyIcon
+                                className={cn(
+                                    'size-4 shrink-0',
+                                    (faltaPagar?.alquileresTotal ?? 0) > 0
+                                        ? 'text-amber-700'
+                                        : 'text-zinc-400'
+                                )}
+                                aria-hidden="true"
+                            />
+                            <div className="min-w-0">
+                                <span className="text-sm font-medium text-zinc-950 block truncate">
+                                    Alquileres por cobrar
+                                </span>
+                                <span className="text-xs text-zinc-600 tabular-nums">
+                                    {faltaPagar?.cantAlquileres ?? 0}{' '}
+                                    {(faltaPagar?.cantAlquileres ?? 0) === 1
+                                        ? 'alquiler pendiente'
+                                        : 'alquileres pendientes'}
+                                </span>
+                            </div>
+                        </div>
+                        <span
+                            className={cn(
+                                'text-sm font-semibold tabular-nums shrink-0',
+                                (faltaPagar?.alquileresTotal ?? 0) > 0
+                                    ? 'text-amber-800'
+                                    : 'text-zinc-500'
+                            )}
+                        >
+                            {formatPrice(faltaPagar?.alquileresTotal ?? 0)}
+                        </span>
+                    </div>
+
+                    <div className="bg-zinc-50 px-4 py-3 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <ShoppingBagIcon
+                                className={cn(
+                                    'size-4 shrink-0',
+                                    (faltaPagar?.ventasTotal ?? 0) > 0
+                                        ? 'text-amber-700'
+                                        : 'text-zinc-400'
+                                )}
+                                aria-hidden="true"
+                            />
+                            <div className="min-w-0">
+                                <span className="text-sm font-medium text-zinc-950 block truncate">
+                                    Ventas por cobrar
+                                </span>
+                                <span className="text-xs text-zinc-600 tabular-nums">
+                                    {faltaPagar?.cantVentas ?? 0}{' '}
+                                    {(faltaPagar?.cantVentas ?? 0) === 1
+                                        ? 'venta pendiente'
+                                        : 'ventas pendientes'}
+                                </span>
+                            </div>
+                        </div>
+                        <span
+                            className={cn(
+                                'text-sm font-semibold tabular-nums shrink-0',
+                                (faltaPagar?.ventasTotal ?? 0) > 0
+                                    ? 'text-amber-800'
+                                    : 'text-zinc-500'
+                            )}
+                        >
+                            {formatPrice(faltaPagar?.ventasTotal ?? 0)}
+                        </span>
+                    </div>
+                </div>
+
+                {!faltaPagar || faltaPagar.items.length === 0 ? (
+                    <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50/50 px-4 py-5 text-center text-sm text-zinc-600">
+                        No hay alquileres ni ventas con método de pago &ldquo;Falta pagar&rdquo; en {MESES[mes]} {anio}.
+                    </div>
+                ) : (
+                    <>
+                        <div className="hidden sm:block overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                                <thead>
+                                    <tr className="border-b border-zinc-200 text-xs font-medium text-zinc-600">
+                                        <th scope="col" className="py-2.5 pr-4 font-medium">
+                                            Fecha
+                                        </th>
+                                        <th scope="col" className="py-2.5 px-4 font-medium">
+                                            Concepto
+                                        </th>
+                                        <th scope="col" className="py-2.5 px-4 font-medium">
+                                            Detalle / Cliente
+                                        </th>
+                                        <th
+                                            scope="col"
+                                            className="py-2.5 pl-4 font-medium text-right"
+                                        >
+                                            Monto pendiente
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-zinc-100 text-sm">
+                                    {faltaPagar.items.map((item) => (
+                                        <tr key={item.id}>
+                                            <td className="py-3 pr-4 text-xs text-zinc-600 tabular-nums whitespace-nowrap">
+                                                {item.fecha}
+                                            </td>
+                                            <td className="py-3 px-4 font-medium text-zinc-950 whitespace-nowrap">
+                                                <span className="inline-flex items-center rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">
+                                                    {item.tipo === 'alquiler' ? 'Alquiler' : 'Venta'}
+                                                </span>
+                                            </td>
+                                            <td className="py-3 px-4 text-zinc-600">
+                                                {item.detalle}
+                                            </td>
+                                            <td className="py-3 pl-4 font-medium tabular-nums text-amber-800 text-right whitespace-nowrap">
+                                                {formatPrice(item.monto)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <ul className="sm:hidden divide-y divide-zinc-100">
+                            {faltaPagar.items.map((item) => (
+                                <li key={`m-${item.id}`} className="py-3 space-y-1">
+                                    <div className="flex items-baseline justify-between gap-3">
+                                        <span className="text-sm font-medium text-zinc-950 truncate">
+                                            {item.tipo === 'alquiler' ? 'Alquiler' : 'Venta'} · {item.detalle}
+                                        </span>
+                                        <span className="text-sm font-medium tabular-nums text-amber-800 shrink-0">
+                                            {formatPrice(item.monto)}
+                                        </span>
+                                    </div>
+                                    <p className="text-xs text-zinc-600 tabular-nums">
+                                        Falta pagar · {item.fecha}
+                                    </p>
+                                </li>
+                            ))}
+                        </ul>
+                    </>
                 )}
             </section>
 

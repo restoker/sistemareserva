@@ -61,6 +61,9 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
     const totalValue = Number(watch('total') || 0);
     const adelantoValue = Number(watch('adelanto') || 0);
     const saldoPendiente = Math.max(0, totalValue - adelantoValue);
+    const tipoPagoIdValue = watch('tipoPagoId');
+    const selectedTipoPago = tiposPago.find((tipo) => tipo.id === tipoPagoIdValue);
+    const isFaltaPagar = selectedTipoPago?.nombre?.trim().toLowerCase() === 'falta pagar';
 
     const daysBetween = (date1: Date, date2: Date) => {
       const ONE_DAY_MS = 1000 * 60 * 60 * 24;
@@ -381,7 +384,13 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                 name="tipoPagoId"
                 render={({ field: { value, onChange } }) => (
                   <select
-                    onChange={onChange}
+                    onChange={(e) => {
+                      onChange(e);
+                      const nextTipo = tiposPago.find((tipo) => tipo.id === e.target.value);
+                      if (nextTipo?.nombre?.trim().toLowerCase() === 'falta pagar') {
+                        setValue('adelanto', 0, { shouldValidate: true });
+                      }
+                    }}
                     value={value || ''}
                     id="tipoPagoId"
                     name="tipoPagoId"
@@ -411,14 +420,20 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
               <BanknotesIcon className="w-4 h-4 text-zinc-500 shrink-0" />
               <span>Adelanto</span>
             </label>
-            <div className={CHECKIN_LIGHT_CONTROL_WRAPPER_CLASS}>
+            <div
+              className={cn(
+                CHECKIN_LIGHT_CONTROL_WRAPPER_CLASS,
+                isFaltaPagar && 'bg-zinc-50 opacity-75 cursor-not-allowed'
+              )}
+            >
               <span className="text-xs font-medium text-zinc-500 select-none mr-1.5 shrink-0">S/</span>
               <Controller
                 control={control}
                 name="adelanto"
                 render={({ field: { value, onChange } }) => (
                   <input
-                    value={value ?? 0}
+                    value={isFaltaPagar ? 0 : (value ?? 0)}
+                    disabled={isFaltaPagar}
                     onChange={(e) => {
                       if (!watch('tipoPagoId')) {
                         addToast({
@@ -437,7 +452,10 @@ const SignUpForm = React.forwardRef<HTMLDivElement, SignUpFormProps>(
                     step="0.01"
                     min="0"
                     placeholder="0.00"
-                    className="flex-1 min-w-0 bg-transparent text-sm text-zinc-950 placeholder:text-zinc-500 outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className={cn(
+                      'flex-1 min-w-0 bg-transparent text-sm text-zinc-950 placeholder:text-zinc-500 outline-none tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
+                      isFaltaPagar && 'text-zinc-500 cursor-not-allowed'
+                    )}
                   />
                 )}
               />

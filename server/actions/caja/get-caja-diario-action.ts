@@ -6,6 +6,9 @@ export interface GetCajaDiarioParams {
     fecha: string; // ISO date string (YYYY-MM-DD or full ISO)
 }
 
+const isFaltaPagarNombre = (nombre?: string | null) =>
+    nombre?.trim().toLowerCase() === 'falta pagar';
+
 export const getCajaDiarioAction = async ({ fecha }: GetCajaDiarioParams) => {
     try {
         // Parse date carefully handling local/UTC day boundaries
@@ -186,23 +189,47 @@ export const getCajaDiarioAction = async ({ fecha }: GetCajaDiarioParams) => {
             orderBy: (ingreso, { desc }) => [desc(ingreso.createdAt)],
         });
 
+        const alquileresPagados = alquileres.filter(
+            (alq) => !isFaltaPagarNombre(alq.tipoPago?.nombre)
+        );
+        const alquileresFaltaPagar = alquileres.filter((alq) =>
+            isFaltaPagarNombre(alq.tipoPago?.nombre)
+        );
+
+        const ventasPagadas = ventas.filter(
+            (v) => !isFaltaPagarNombre(v.tipoDePago?.nombre)
+        );
+        const ventasFaltaPagar = ventas.filter((v) =>
+            isFaltaPagarNombre(v.tipoDePago?.nombre)
+        );
+
+        const ingresosPagados = ingresos.filter(
+            (ing) => !isFaltaPagarNombre(ing.tipoPago?.nombre)
+        );
+
+        const recojosPagados = recojos.filter(
+            (rec) => !isFaltaPagarNombre(rec.tipoPagoRecojo?.nombre)
+        );
+
         return {
             ok: true,
             msg: 'Datos obtenidos exitosamente',
             data: {
                 fecha: `${yearStr}-${monthStr}-${dayStr}`,
-                ingresos,
+                ingresos: ingresosPagados,
                 egresos,
-                alquileres,
-                ventas,
-                recojos,
+                alquileres: alquileresPagados,
+                ventas: ventasPagadas,
+                alquileresFaltaPagar,
+                ventasFaltaPagar,
+                recojos: recojosPagados,
                 cajaDia: cajaDia || null,
                 ingresosActivos,
             }
         };
 
-    } catch (error) {
-        console.error('Error in getCajaDiarioAction:', error);
+    } catch (e) {
+        // console.error('Error in getCajaDiarioAction:', error);
         return {
             ok: false,
             msg: 'Error al obtener los datos del reporte diario de caja',

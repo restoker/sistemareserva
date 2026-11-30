@@ -7,6 +7,7 @@ import {
     BanknotesIcon,
     CalculatorIcon,
     CalendarDaysIcon,
+    ClockIcon,
     KeyIcon,
     LockClosedIcon,
     ShoppingBagIcon,
@@ -23,9 +24,31 @@ interface IProps {
     ingresosVenta: Ingresos[];
     alquileres: Alquileres[];
     ventas: Venta[];
+    alquileresFaltaPagar?: Alquileres[];
+    ventasFaltaPagar?: Venta[];
     recojos: Recojo[];
     ingresosAdelantosAlquiler: Ingresos[];
 }
+
+const isFaltaPagarNombre = (nombre?: string | null) =>
+    nombre?.trim().toLowerCase() === 'falta pagar';
+
+const getVentaMonto = (ventaItem: Venta) => {
+    const montoComprobante = Number(ventaItem.comprobantePago?.monto ?? 0);
+    if (montoComprobante > 0) return montoComprobante;
+    return (
+        ventaItem.productoVenta?.reduce(
+            (sum, item) => sum + Number(item.precio || 0) * Number(item.cantidad || 0),
+            0
+        ) || 0
+    );
+};
+
+const getAlquilerPendienteMonto = (alq: Alquileres) => {
+    if (Number(alq.recivio || 0) > 0) return Number(alq.recivio);
+    const neto = Math.max(0, Number(alq.total || 0) - Number(alq.descuento || 0));
+    return neto > 0 ? neto : Number(alq.total || 0);
+};
 
 const CurrentCajaState = ({
     caja,
@@ -34,12 +57,14 @@ const CurrentCajaState = ({
     ingresosVenta,
     alquileres,
     ventas,
+    alquileresFaltaPagar = [],
+    ventasFaltaPagar = [],
     recojos,
     ingresosAdelantosAlquiler,
 }: IProps) => {
     const [closemodal, setClosemodal] = useState(false);
 
-    // Pure memoized financial calculations incorporating room advances
+    // Pure memoized financial calculations incorporating room advances and paid sales
     const metrics = useMemo(() => {
         let plin = 0;
         let yape = 0;
@@ -48,7 +73,7 @@ const CurrentCajaState = ({
         let efectivo = 0;
 
         const processPayment = (nombre?: string | null, monto: number = 0) => {
-            if (!nombre || !monto) return;
+            if (!nombre || !monto || isFaltaPagarNombre(nombre)) return;
             const lower = nombre.toLowerCase();
             if (lower.includes('plin')) {
                 plin += monto;
@@ -72,30 +97,69 @@ const CurrentCajaState = ({
 
         let otrosIngresosTotal = 0;
         otrosIngresos.forEach((ing) => {
+            if (isFaltaPagarNombre(ing.tipoPago?.nombre)) return;
             otrosIngresosTotal += ing.monto;
             processPayment(ing.tipoPago?.nombre, ing.monto);
         });
 
+        // Ventas pagadas (excluye tipo de pago "Falta pagar")
+        const ventasPagadasList = ventas.filter((v) => !isFaltaPagarNombre(v.tipoDePago?.nombre));
+        const ventasPendientesExtra = ventas.filter((v) => isFaltaPagarNombre(v.tipoDePago?.nombre));
+        const ventasPendientesAll = [...ventasFaltaPagar, ...ventasPendientesExtra];
+
+        const ingresosVentaPagadosList = ingresosVenta.filter(
+            (ing) => !isFaltaPagarNombre(ing.tipoPago?.nombre)
+        );
+
         let ingresosVentaTotal = 0;
-        ingresosVenta.forEach((ing) => {
+        ventasPagadasList.forEach((v) => {
+            const monto = getVentaMonto(v);
+            ingresosVentaTotal += monto;
+            processPayment(v.tipoDePago?.nombre, monto);
+        });
+        ingresosVentaPagadosList.forEach((ing) => {
             ingresosVentaTotal += ing.monto;
             processPayment(ing.tipoPago?.nombre, ing.monto);
         });
 
+        // Alquileres pagados (excluye tipo de pago "Falta pagar")
+        const alquileresPagadosList = alquileres.filter(
+            (alq) => !isFaltaPagarNombre(alq.tipoPago?.nombre)
+        );
+        const alquileresPendientesExtra = alquileres.filter((alq) =>
+            isFaltaPagarNombre(alq.tipoPago?.nombre)
+        );
+        const alquileresPendientesAll = [...alquileresFaltaPagar, ...alquileresPendientesExtra];
+
         let alquileresTotal = 0;
-        alquileres.forEach((alq) => {
+        alquileresPagadosList.forEach((alq) => {
             alquileresTotal += alq.recivio;
             processPayment(alq.tipoPago?.nombre, alq.recivio);
         });
 
+        // Totales separados para "Falta pagar" (NO se suman a caja ni a efectivo)
+        let alquileresFaltaPagarTotal = 0;
+        alquileresPendientesAll.forEach((alq) => {
+            alquileresFaltaPagarTotal += getAlquilerPendienteMonto(alq);
+        });
+
+        let ventasFaltaPagarTotal = 0;
+        ventasPendientesAll.forEach((v) => {
+            ventasFaltaPagarTotal += getVentaMonto(v);
+        });
+
+        const faltaPagarTotal = alquileresFaltaPagarTotal + ventasFaltaPagarTotal;
+
         let adelantoAlquilerTotal = 0;
         ingresosAdelantosAlquiler.forEach((ing) => {
+            if (isFaltaPagarNombre(ing.tipoPago?.nombre)) return;
             adelantoAlquilerTotal += ing.monto;
             processPayment(ing.tipoPago?.nombre, ing.monto);
         });
 
         let recojosTotal = 0;
         recojos.forEach((rec) => {
+            if (isFaltaPagarNombre(rec.tipoPagoRecojo?.nombre)) return;
             recojosTotal += rec.precio;
             processPayment(rec.tipoPagoRecojo?.nombre, rec.precio);
         });
@@ -136,6 +200,8 @@ const CurrentCajaState = ({
         const pctRecojos = pct(recojosTotal);
         const pctOtrosIngresos = pct(otrosIngresosTotal);
 
+        const cantVentasPagadas = ventasPagadasList.length + ingresosVentaPagadosList.length;
+
         return {
             montoApertura: caja.montoApertura,
             otrosIngresosTotal,
@@ -151,6 +217,14 @@ const CurrentCajaState = ({
             pagosDigitales,
             hospedajeGrupoTotal,
             comercialGrupoTotal,
+            alquileresFaltaPagarTotal,
+            ventasFaltaPagarTotal,
+            faltaPagarTotal,
+            alquileresPendientesAll,
+            ventasPendientesAll,
+            cantAlquileresFaltaPagar: alquileresPendientesAll.length,
+            cantVentasFaltaPagar: ventasPendientesAll.length,
+            cantFaltaPagar: alquileresPendientesAll.length + ventasPendientesAll.length,
             plin,
             yape,
             tarjeta,
@@ -168,16 +242,16 @@ const CurrentCajaState = ({
             pctVentas,
             pctRecojos,
             pctOtrosIngresos,
-            cantAlquileres: alquileres.length,
+            cantAlquileres: alquileresPagadosList.length,
             cantAdelantos: ingresosAdelantosAlquiler.length,
-            cantVentas: ventas.length,
+            cantVentas: cantVentasPagadas,
             cantOtrosIngresos: otrosIngresos.length,
             cantEgresos: egresos.length,
             cantRecojos: recojos.length,
             totalOperaciones:
-                alquileres.length +
+                alquileresPagadosList.length +
                 ingresosAdelantosAlquiler.length +
-                ventas.length +
+                cantVentasPagadas +
                 otrosIngresos.length +
                 recojos.length,
         };
@@ -186,10 +260,12 @@ const CurrentCajaState = ({
         otrosIngresos,
         ingresosVenta,
         alquileres,
+        alquileresFaltaPagar,
         ingresosAdelantosAlquiler,
         recojos,
         egresos,
         ventas,
+        ventasFaltaPagar,
     ]);
 
     const fechaFormateada = useMemo(() => {
@@ -813,6 +889,259 @@ const CurrentCajaState = ({
                     </ul>
                 </section>
             </div>
+
+            {/* 4.5 PENDING PAYMENTS SECTION (FALTA PAGAR — SEPARATE FROM CASH TOTALS) */}
+            <section
+                aria-label="Pendientes de cobro (Falta pagar)"
+                className="rounded-lg border border-zinc-200 bg-white p-5 space-y-4"
+            >
+                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-3.5 border-b border-zinc-100">
+                    <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <ClockIcon className="size-4 text-amber-700 shrink-0" aria-hidden="true" />
+                            <h2 className="text-base font-semibold text-zinc-950">
+                                Pendiente de cobro (Falta pagar)
+                            </h2>
+                            <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900 tabular-nums">
+                                {metrics.cantFaltaPagar}{' '}
+                                {metrics.cantFaltaPagar === 1 ? 'registro' : 'registros'}
+                            </span>
+                        </div>
+                        <p className="text-xs text-zinc-600 mt-0.5">
+                            Alquileres y ventas con método de pago &ldquo;Falta pagar&rdquo;. No se suman al saldo ni al efectivo en caja.
+                        </p>
+                    </div>
+
+                    <span
+                        className={cn(
+                            'text-sm font-semibold tabular-nums shrink-0',
+                            metrics.faltaPagarTotal > 0 ? 'text-amber-800' : 'text-zinc-500'
+                        )}
+                    >
+                        Total pendiente: {formatPrice(metrics.faltaPagarTotal)}
+                    </span>
+                </div>
+
+                {/* Divided summary strip: Alquileres vs Ventas pendientes */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-zinc-200 rounded-md overflow-hidden border border-zinc-200">
+                    <div className="bg-zinc-50 px-4 py-3 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <KeyIcon
+                                className={cn(
+                                    'size-4 shrink-0',
+                                    metrics.alquileresFaltaPagarTotal > 0
+                                        ? 'text-amber-700'
+                                        : 'text-zinc-400'
+                                )}
+                                aria-hidden="true"
+                            />
+                            <div className="min-w-0">
+                                <span className="text-sm font-medium text-zinc-950 block truncate">
+                                    Alquileres por cobrar
+                                </span>
+                                <span className="text-xs text-zinc-600 tabular-nums">
+                                    {metrics.cantAlquileresFaltaPagar}{' '}
+                                    {metrics.cantAlquileresFaltaPagar === 1
+                                        ? 'alquiler pendiente'
+                                        : 'alquileres pendientes'}
+                                </span>
+                            </div>
+                        </div>
+                        <span
+                            className={cn(
+                                'text-sm font-semibold tabular-nums shrink-0',
+                                metrics.alquileresFaltaPagarTotal > 0
+                                    ? 'text-amber-800'
+                                    : 'text-zinc-500'
+                            )}
+                        >
+                            {formatPrice(metrics.alquileresFaltaPagarTotal)}
+                        </span>
+                    </div>
+
+                    <div className="bg-zinc-50 px-4 py-3 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                            <ShoppingBagIcon
+                                className={cn(
+                                    'size-4 shrink-0',
+                                    metrics.ventasFaltaPagarTotal > 0
+                                        ? 'text-amber-700'
+                                        : 'text-zinc-400'
+                                )}
+                                aria-hidden="true"
+                            />
+                            <div className="min-w-0">
+                                <span className="text-sm font-medium text-zinc-950 block truncate">
+                                    Ventas por cobrar
+                                </span>
+                                <span className="text-xs text-zinc-600 tabular-nums">
+                                    {metrics.cantVentasFaltaPagar}{' '}
+                                    {metrics.cantVentasFaltaPagar === 1
+                                        ? 'venta pendiente'
+                                        : 'ventas pendientes'}
+                                </span>
+                            </div>
+                        </div>
+                        <span
+                            className={cn(
+                                'text-sm font-semibold tabular-nums shrink-0',
+                                metrics.ventasFaltaPagarTotal > 0
+                                    ? 'text-amber-800'
+                                    : 'text-zinc-500'
+                            )}
+                        >
+                            {formatPrice(metrics.ventasFaltaPagarTotal)}
+                        </span>
+                    </div>
+                </div>
+
+                {metrics.cantFaltaPagar === 0 ? (
+                    <div className="rounded-md border border-dashed border-zinc-300 bg-zinc-50/50 px-4 py-5 text-center text-sm text-zinc-600">
+                        No hay alquileres ni ventas con método de pago &ldquo;Falta pagar&rdquo; en este turno.
+                    </div>
+                ) : (
+                    <>
+                        <div className="hidden sm:block overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                                <thead>
+                                    <tr className="border-b border-zinc-200 text-xs font-medium text-zinc-600">
+                                        <th scope="col" className="py-2.5 pr-4 font-medium">
+                                            Concepto
+                                        </th>
+                                        <th scope="col" className="py-2.5 px-4 font-medium">
+                                            Detalle / Cliente
+                                        </th>
+                                        <th scope="col" className="py-2.5 px-4 font-medium">
+                                            Hora
+                                        </th>
+                                        <th
+                                            scope="col"
+                                            className="py-2.5 pl-4 font-medium text-right"
+                                        >
+                                            Monto pendiente
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-zinc-100 text-sm">
+                                    {metrics.alquileresPendientesAll.map((alq) => {
+                                        const monto = getAlquilerPendienteMonto(alq);
+                                        const hora = alq.createdAt
+                                            ? new Date(alq.createdAt).toLocaleTimeString('es-PE', {
+                                                  hour: '2-digit',
+                                                  minute: '2-digit',
+                                                  hour12: true,
+                                              })
+                                            : '—';
+                                        return (
+                                            <tr key={`alq-fp-${alq.id}`}>
+                                                <td className="py-3 pr-4 font-medium text-zinc-950">
+                                                    <span className="inline-flex items-center rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">
+                                                        Alquiler
+                                                    </span>
+                                                </td>
+                                                <td className="py-3 px-4 text-zinc-600">
+                                                    Liquidación de habitación (Falta pagar)
+                                                </td>
+                                                <td className="py-3 px-4 text-zinc-600 tabular-nums">
+                                                    {hora}
+                                                </td>
+                                                <td className="py-3 pl-4 font-medium tabular-nums text-amber-800 text-right whitespace-nowrap">
+                                                    {formatPrice(monto)}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                    {metrics.ventasPendientesAll.map((ventaItem) => {
+                                        const monto = getVentaMonto(ventaItem);
+                                        const hora = ventaItem.createdAt
+                                            ? new Date(ventaItem.createdAt).toLocaleTimeString('es-PE', {
+                                                  hour: '2-digit',
+                                                  minute: '2-digit',
+                                                  hour12: true,
+                                              })
+                                            : '—';
+                                        const compLabel = ventaItem.comprobantePago?.tipoComprobantePago
+                                            ? `${ventaItem.comprobantePago.tipoComprobantePago.nombre} (${ventaItem.comprobantePago.tipoComprobantePago.serie})`
+                                            : '';
+                                        return (
+                                            <tr key={`venta-fp-${ventaItem.id}`}>
+                                                <td className="py-3 pr-4 font-medium text-zinc-950">
+                                                    <span className="inline-flex items-center rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">
+                                                        Venta
+                                                    </span>
+                                                </td>
+                                                <td className="py-3 px-4 text-zinc-600">
+                                                    {ventaItem.cliente || 'Cliente general'}
+                                                    {compLabel ? ` · ${compLabel}` : ''}
+                                                </td>
+                                                <td className="py-3 px-4 text-zinc-600 tabular-nums">
+                                                    {hora}
+                                                </td>
+                                                <td className="py-3 pl-4 font-medium tabular-nums text-amber-800 text-right whitespace-nowrap">
+                                                    {formatPrice(monto)}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <ul className="sm:hidden divide-y divide-zinc-100">
+                            {metrics.alquileresPendientesAll.map((alq) => {
+                                const monto = getAlquilerPendienteMonto(alq);
+                                const hora = alq.createdAt
+                                    ? new Date(alq.createdAt).toLocaleTimeString('es-PE', {
+                                          hour: '2-digit',
+                                          minute: '2-digit',
+                                          hour12: true,
+                                      })
+                                    : '—';
+                                return (
+                                    <li key={`alq-fp-m-${alq.id}`} className="py-3 space-y-1">
+                                        <div className="flex items-baseline justify-between gap-3">
+                                            <span className="text-sm font-medium text-zinc-950 truncate">
+                                                Alquiler · Liquidación de habitación
+                                            </span>
+                                            <span className="text-sm font-medium tabular-nums text-amber-800 shrink-0">
+                                                {formatPrice(monto)}
+                                            </span>
+                                        </div>
+                                        <p className="text-xs text-zinc-600 tabular-nums">
+                                            Falta pagar · {hora}
+                                        </p>
+                                    </li>
+                                );
+                            })}
+                            {metrics.ventasPendientesAll.map((ventaItem) => {
+                                const monto = getVentaMonto(ventaItem);
+                                const hora = ventaItem.createdAt
+                                    ? new Date(ventaItem.createdAt).toLocaleTimeString('es-PE', {
+                                          hour: '2-digit',
+                                          minute: '2-digit',
+                                          hour12: true,
+                                      })
+                                    : '—';
+                                return (
+                                    <li key={`venta-fp-m-${ventaItem.id}`} className="py-3 space-y-1">
+                                        <div className="flex items-baseline justify-between gap-3">
+                                            <span className="text-sm font-medium text-zinc-950 truncate">
+                                                Venta · {ventaItem.cliente || 'Cliente general'}
+                                            </span>
+                                            <span className="text-sm font-medium tabular-nums text-amber-800 shrink-0">
+                                                {formatPrice(monto)}
+                                            </span>
+                                        </div>
+                                        <p className="text-xs text-zinc-600 tabular-nums">
+                                            Falta pagar · {hora}
+                                        </p>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </>
+                )}
+            </section>
 
             {/* 5. SHIFT EXPENSES AUDIT TABLE (EGRESOS DEL TURNO) */}
             <section className="rounded-lg border border-zinc-200 bg-white p-5 space-y-4">

@@ -30,11 +30,11 @@ export const getIngresosByRangeDateAction = async ({ fechaInicial, fechaFinal }:
                 }
             }
         });
-        
+
         revalidatePath('/dashboard/ingresos/reportes');
         return { ok: true, msg: 'Ingresos obtenidos correctamente', data: ingresosByDate };
     } catch (e) {
-        console.log(e);
+        // console.log(e);
         return { ok: false, msg: 'Error al obtener los ingresos', data: null };
     }
 }

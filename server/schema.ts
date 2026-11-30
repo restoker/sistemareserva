@@ -189,7 +189,7 @@ export const huesped = pgTable('huesped', {
     tipoHuesped: tipoHuespedEnum('tipo_huesped').default('natural'),
     edad: integer('edad').notNull(),
     genero: generoEnum('genero').notNull(),
-    numeroDocumento: text('numeroDocumento').notNull().unique(),
+    numeroDocumento: text('numeroDocumento').notNull(),
     nombreCompleto: text('nombreCompleto').notNull(),
     // telefono: text('telefono').notNull().unique(),
     telefono: text('telefono'),//tomar en consideracion que este campo no puede ser nulo ni repetido

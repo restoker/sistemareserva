@@ -7,7 +7,12 @@ import { notFound, redirect } from "next/navigation";
 export default async function EditReservationPage({ searchParams }: { searchParams: Promise<{ id: string, room: string }> }) {
     const { id, room } = await searchParams;
     const reservas = await db.query.reserva.findMany({
-        where: (reserva, { eq, and, ne }) => and(ne(reserva.id, id), eq(reserva.habitacionId, room)),
+        where: (reserva, { eq, and, ne, or, isNull, notInArray }) =>
+            and(
+                ne(reserva.id, id),
+                eq(reserva.habitacionId, room),
+                or(isNull(reserva.estado), notInArray(reserva.estado, ['cancelado', 'tomado']))
+            ),
         with: {
             clienteReservante: {
                 columns: {

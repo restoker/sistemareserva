@@ -146,6 +146,9 @@ const DEFAULT_CALENDAR_COLOR = '#047857';
 
 const formatTwoDigits = (n: number) => (n < 10 ? `0${n}` : `${n}`);
 
+const isFaltaPagarNombre = (nombre?: string | null) =>
+    nombre?.trim().toLowerCase() === 'falta pagar';
+
 const FormReservation: FC<FormReservationProps> = ({
     tiposDocumento,
     tiposPago,
@@ -168,6 +171,7 @@ const FormReservation: FC<FormReservationProps> = ({
     const [duracionReingreso, setDuracionReingreso] = useState(0);
     const [isEditable, setIsEditable] = useState(false);
     const [recojo, setRecojo] = useState(false);
+    const [dateError, setDateError] = useState<string | null>(null);
 
     const {
         roomNumber,
@@ -192,18 +196,71 @@ const FormReservation: FC<FormReservationProps> = ({
     const displayRoomCategory = currentRoom?.tipoHabitacion?.nombre || null;
     const initialPrice = precio || currentRoom?.precio || 0;
 
+    const activeReservas = reservas.filter(
+        (item) =>
+            item.id !== editMode &&
+            item.estado !== 'cancelado' &&
+            item.estado !== 'tomado' &&
+            item.estado !== 'finalizado'
+    );
+
     const dataUnViableOcupation = ocupacion.map((item) => {
         const fechaEntrada = parseAbsoluteToLocal(new Date(item.fechaEntrada).toISOString());
         const fechaSalida = parseAbsoluteToLocal(new Date(item.fechaSalida).toISOString()).add({ days: -1 });
         return [fechaEntrada, fechaSalida];
     });
 
-    const dataUnAvailable = reservas.map((item) => {
+    const dataUnAvailable = activeReservas.map((item) => {
         const fechaEntrada = parseAbsoluteToLocal(new Date(item.fechaEntrada).toISOString());
         const fechaSalida = parseAbsoluteToLocal(new Date(item.fechaSalida).toISOString()).add({ days: -1 });
         return [fechaEntrada, fechaSalida];
     });
     dataUnAvailable.push(...dataUnViableOcupation);
+
+    const zonedToLocalDate = (zdt: {
+        year: number;
+        month: number;
+        day: number;
+        hour?: number;
+        minute?: number;
+    }) =>
+        new Date(
+            Number(zdt.year),
+            Number(zdt.month) - 1,
+            Number(zdt.day),
+            Number(zdt.hour ?? 0),
+            Number(zdt.minute ?? 0),
+            0
+        );
+
+    const validateDateRange = (startDate: Date, endDate: Date): string | null => {
+        if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+            return 'Las fechas seleccionadas no son válidas.';
+        }
+        if (endDate <= startDate) {
+            return 'La fecha y hora de salida debe ser posterior a la fecha de entrada.';
+        }
+
+        const reservaConflicto = activeReservas.find((item) => {
+            const existingStart = new Date(item.fechaEntrada);
+            const existingEnd = new Date(item.fechaSalida);
+            return startDate < existingEnd && endDate > existingStart;
+        });
+        if (reservaConflicto) {
+            return 'Las fechas seleccionadas se cruzan con otra reserva activa en esta habitación.';
+        }
+
+        const ocupacionConflicto = ocupacion.find((item) => {
+            const existingStart = new Date(item.fechaEntrada);
+            const existingEnd = new Date(item.fechaSalida);
+            return startDate < existingEnd && endDate > existingStart;
+        });
+        if (ocupacionConflicto) {
+            return 'Las fechas seleccionadas se cruzan con una estadía en curso en esta habitación.';
+        }
+
+        return null;
+    };
 
     const defaultComprobanteId =
         tiposComprobantePago.find((t) => t.nombre.toLowerCase().includes('ticket'))?.id.toString() ||
@@ -405,11 +462,21 @@ const FormReservation: FC<FormReservationProps> = ({
     };
 
     const asignDateRange = (numberDays: number) => {
+        const start = now('America/Lima');
+        const end = start.add({ days: numberDays });
+        const error = validateDateRange(zonedToLocalDate(start), zonedToLocalDate(end));
+        if (error) {
+            setDateError(error);
+            addToast({
+                title: 'Fechas no disponibles',
+                description: error,
+                color: 'warning',
+            });
+            return;
+        }
+        setDateError(null);
         setDuracion(numberDays);
-        form.setValue('dataRange', {
-            start: now('America/Lima'),
-            end: now('America/Lima').add({ days: numberDays }),
-        });
+        form.setValue('dataRange', { start, end });
         calculatePrice(numberDays);
     };
 
@@ -431,7 +498,7 @@ const FormReservation: FC<FormReservationProps> = ({
                 } else {
                     addToast({
                         title: 'Error',
-                        description: 'Error al procesar la reserva',
+                        description: data.msg || 'Error al procesar la reserva',
                         color: 'danger',
                     });
                 }
@@ -448,8 +515,31 @@ const FormReservation: FC<FormReservationProps> = ({
         checkReserva();
     }, [editMode]);
 
+    const watchedTipoPagoId = form.watch('tipoPagoId');
+    const selectedTipoPago = tiposPago.find((tipo) => tipo.id === watchedTipoPagoId);
+    const isFaltaPagar = isFaltaPagarNombre(selectedTipoPago?.nombre);
+
+    const handleTipoPagoChange = (nextTipoPagoId: string) => {
+        const nextTipoPago = tiposPago.find((tipo) => tipo.id === nextTipoPagoId);
+        if (isFaltaPagarNombre(nextTipoPago?.nombre)) {
+            form.setValue('adelanto', 0, { shouldValidate: true });
+            form.setValue('adelantoReingreso', 0, { shouldValidate: true });
+            form.setValue('comprobantePagoId', '', { shouldValidate: true });
+        } else if (nextTipoPagoId && !form.getValues('comprobantePagoId') && defaultComprobanteId) {
+            form.setValue('comprobantePagoId', defaultComprobanteId, { shouldValidate: true });
+        }
+    };
+
     const onSubmit = (data: CrearReservaInput) => {
-        setLoading(true);
+        if (!isFaltaPagar && Number(data.adelanto || 0) > 0 && !data.comprobantePagoId) {
+            addToast({
+                title: 'Atención',
+                description: 'Debe seleccionar un tipo de comprobante de pago.',
+                color: 'warning',
+            });
+            return;
+        }
+
         const copiaData = { ...data };
         const {
             dataRange: { start, end },
@@ -458,22 +548,31 @@ const FormReservation: FC<FormReservationProps> = ({
             horaRecojoReingreso,
         } = copiaData;
 
-        const fechaEntradaNormalized = new Date(
-            Number(start.year),
-            Number(start.month) - 1,
-            Number(start.day),
-            Number(start.hour),
-            Number(start.minute),
-            0
-        );
-        const fechaSalidaNormalized = new Date(
-            Number(end.year),
-            Number(end.month) - 1,
-            Number(end.day),
-            Number(end.hour),
-            Number(end.minute),
-            0
-        );
+        const fechaEntradaNormalized = zonedToLocalDate(start);
+        const fechaSalidaNormalized = zonedToLocalDate(end);
+
+        const rangeError = validateDateRange(fechaEntradaNormalized, fechaSalidaNormalized);
+        if (rangeError) {
+            setDateError(rangeError);
+            addToast({
+                title: 'Fechas no válidas',
+                description: rangeError,
+                color: 'danger',
+            });
+            return;
+        }
+        setDateError(null);
+
+        if (editMode && !isFaltaPagar && Number(data.total || 0) < Number(data.adelanto || 0)) {
+            addToast({
+                title: 'Atención',
+                description: 'El total de la reserva no puede ser menor al adelanto ya registrado.',
+                color: 'warning',
+            });
+            return;
+        }
+
+        setLoading(true);
 
         if (horaRecojo) {
             const fechaRecojoNormalized = new Date(
@@ -516,6 +615,12 @@ const FormReservation: FC<FormReservationProps> = ({
                 data.horaRecojoReingresoNormlz = horaRecojoReingresoNormalized;
             }
             data.duracionReingreso = duracionReingreso;
+        }
+
+        if (isFaltaPagar) {
+            data.adelanto = 0;
+            data.adelantoReingreso = 0;
+            data.comprobantePagoId = '';
         }
 
         data.fechaEntrada = fechaEntradaNormalized;
@@ -746,6 +851,18 @@ const FormReservation: FC<FormReservationProps> = ({
                                                     }
                                                     onChange={(range) => {
                                                         if (range && range.start && range.end) {
+                                                            const rangeError = validateDateRange(
+                                                                zonedToLocalDate(range.start),
+                                                                zonedToLocalDate(range.end)
+                                                            );
+                                                            setDateError(rangeError);
+                                                            if (rangeError) {
+                                                                addToast({
+                                                                    title: 'Fechas no disponibles',
+                                                                    description: rangeError,
+                                                                    color: 'warning',
+                                                                });
+                                                            }
                                                             onChange({
                                                                 start: range.start || '',
                                                                 end: range.end || '',
@@ -810,7 +927,9 @@ const FormReservation: FC<FormReservationProps> = ({
                                                                 '!text-zinc-950 data-[editable=true]:!text-zinc-950 data-[placeholder=true]:!text-zinc-500 font-medium tabular-nums text-xs sm:text-sm px-1 py-0.5 rounded focus:!bg-zinc-900 focus:!text-white whitespace-nowrap transition-colors',
                                                         },
                                                     }}
-                                                    minValue={today('America/Lima')}
+                                                    minValue={editMode ? undefined : today('America/Lima')}
+                                                    isInvalid={Boolean(dateError)}
+                                                    errorMessage={dateError ?? undefined}
                                                     visibleMonths={2}
                                                     CalendarBottomContent={
                                                         <div className="w-full border-t border-zinc-200 bg-white px-4 py-3">
@@ -1554,7 +1673,10 @@ const FormReservation: FC<FormReservationProps> = ({
                                                 <div className="relative">
                                                     <select
                                                         value={value}
-                                                        onChange={onChange}
+                                                        onChange={(e) => {
+                                                            onChange(e);
+                                                            handleTipoPagoChange(e.target.value);
+                                                        }}
                                                         id="tipoPagoId"
                                                         className={selectClass}
                                                     >
@@ -1582,7 +1704,14 @@ const FormReservation: FC<FormReservationProps> = ({
                                         >
                                             Adelanto recibido
                                         </label>
-                                        <div className="h-10 flex items-center rounded-md border border-zinc-300 bg-white px-3 hover:border-zinc-400 focus-within:border-zinc-900 focus-within:ring-1 focus-within:ring-zinc-900 transition-colors">
+                                        <div
+                                            className={cn(
+                                                'h-10 flex items-center rounded-md border border-zinc-300 bg-white px-3 transition-colors',
+                                                isFaltaPagar
+                                                    ? 'bg-zinc-50 opacity-75 cursor-not-allowed'
+                                                    : 'hover:border-zinc-400 focus-within:border-zinc-900 focus-within:ring-1 focus-within:ring-zinc-900'
+                                            )}
+                                        >
                                             <span className="text-xs font-medium text-zinc-500 mr-1.5 select-none">
                                                 S/
                                             </span>
@@ -1591,7 +1720,8 @@ const FormReservation: FC<FormReservationProps> = ({
                                                 name="adelanto"
                                                 render={({ field: { value, onChange } }) => (
                                                     <input
-                                                        value={value}
+                                                        value={isFaltaPagar ? 0 : value}
+                                                        disabled={isFaltaPagar}
                                                         onChange={(e) => {
                                                             const tipoPagoId = form.watch('tipoPagoId');
                                                             if (!tipoPagoId || tipoPagoId.length === 0) {
@@ -1610,7 +1740,10 @@ const FormReservation: FC<FormReservationProps> = ({
                                                         step="0.1"
                                                         min="0"
                                                         placeholder="0.00"
-                                                        className="w-full bg-transparent text-sm font-semibold text-zinc-950 placeholder:text-zinc-500 focus:outline-none tabular-nums"
+                                                        className={cn(
+                                                            'w-full bg-transparent text-sm font-semibold text-zinc-950 placeholder:text-zinc-500 focus:outline-none tabular-nums',
+                                                            isFaltaPagar && 'text-zinc-500 cursor-not-allowed'
+                                                        )}
                                                     />
                                                 )}
                                             />
@@ -1618,45 +1751,52 @@ const FormReservation: FC<FormReservationProps> = ({
                                     </div>
 
                                     {/* Receipt / Comprobante Type */}
-                                    <div>
-                                        <label
-                                            htmlFor="comprobantePagoId"
-                                            className="flex items-center gap-1.5 text-sm font-medium text-zinc-800 mb-2"
-                                        >
-                                            <DocumentTextIcon
-                                                className="size-4 text-zinc-500 shrink-0"
-                                                aria-hidden="true"
+                                    {!isFaltaPagar ? (
+                                        <div>
+                                            <label
+                                                htmlFor="comprobantePagoId"
+                                                className="flex items-center gap-1.5 text-sm font-medium text-zinc-800 mb-2"
+                                            >
+                                                <DocumentTextIcon
+                                                    className="size-4 text-zinc-500 shrink-0"
+                                                    aria-hidden="true"
+                                                />
+                                                <span>
+                                                    Comprobante de pago <span className="text-rose-700">*</span>
+                                                </span>
+                                            </label>
+                                            <Controller
+                                                control={form.control}
+                                                name="comprobantePagoId"
+                                                render={({ field: { value, onChange } }) => (
+                                                    <div className="relative">
+                                                        <select
+                                                            value={value || ''}
+                                                            onChange={onChange}
+                                                            id="comprobantePagoId"
+                                                            className={selectClass}
+                                                        >
+                                                            <option value="">Seleccionar comprobante</option>
+                                                            {tiposComprobantePago?.map((tipo) => (
+                                                                <option key={tipo.id} value={tipo.id.toString()}>
+                                                                    {tipo.nombre} {tipo.serie ? `(${tipo.serie})` : ''}
+                                                                </option>
+                                                            ))}
+                                                        </select>
+                                                        <ChevronDownIcon
+                                                            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500"
+                                                            aria-hidden="true"
+                                                        />
+                                                    </div>
+                                                )}
                                             />
-                                            <span>
-                                                Comprobante de pago <span className="text-rose-700">*</span>
-                                            </span>
-                                        </label>
-                                        <Controller
-                                            control={form.control}
-                                            name="comprobantePagoId"
-                                            render={({ field: { value, onChange } }) => (
-                                                <div className="relative">
-                                                    <select
-                                                        value={value || ''}
-                                                        onChange={onChange}
-                                                        id="comprobantePagoId"
-                                                        className={selectClass}
-                                                    >
-                                                        <option value="">Seleccionar comprobante</option>
-                                                        {tiposComprobantePago?.map((tipo) => (
-                                                            <option key={tipo.id} value={tipo.id.toString()}>
-                                                                {tipo.nombre} {tipo.serie ? `(${tipo.serie})` : ''}
-                                                            </option>
-                                                        ))}
-                                                    </select>
-                                                    <ChevronDownIcon
-                                                        className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-4 text-zinc-500"
-                                                        aria-hidden="true"
-                                                    />
-                                                </div>
-                                            )}
-                                        />
-                                    </div>
+                                        </div>
+                                    ) : (
+                                        <div className="rounded-md border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-xs text-zinc-700 leading-relaxed">
+                                            No se emitirá ningún comprobante porque el medio de pago seleccionado es{' '}
+                                            <strong className="font-semibold text-zinc-950">Falta pagar</strong>.
+                                        </div>
+                                    )}
 
                                     {/* Financial Ledger Breakdown */}
                                     <div className="rounded-md border border-zinc-200 bg-zinc-50 p-4 space-y-2.5">

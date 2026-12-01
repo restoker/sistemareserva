@@ -13,6 +13,9 @@ import { revalidatePath } from "next/cache";
 // early de 5 a 11 a.m
 // late de 12 a 19
 
+const isFaltaPagarNombre = (nombre?: string | null) =>
+    nombre?.trim().toLowerCase() === 'falta pagar';
+
 export const crearReservaAction = actionClient
     .inputSchema(crearReservaSchema)
     .action(async ({ parsedInput: { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation, total, habitacionId, dataRange, id, tipoPagoId, fechaEntrada, fechaSalida, horaRecojoNormlz, cancelado, indice, duracion, precioHabitacion, color, servicioMobilidad, dataRangeReingreso, precioHabitacionReingreso, adelantoReingreso, servicioMobilidadReingreso, precioRecojoReingreso, tipoPagoRecojoReingresoId, horaRecojoReingreso, observacionReingreso, esConRecojo, tipoPagoRecojoId, esConReingreso, fechaEntradaReingreso, fechaSalidaReingreso, duracionReingreso, horaRecojoReingresoNormlz, totalReingreso, recojoReingreso, habitacionIdReingreso, comprobantePagoId } }) => {
@@ -44,11 +47,22 @@ export const crearReservaAction = actionClient
 
             if (!tipoPagoExiste) return { ok: false, msg: 'El tipo de pago seleccionado no existe' };
 
-            const tipoComprobanteExiste = await db.query.tipoComprobantePago.findFirst({
-                where: (tipoComprobantePago, { eq }) => eq(tipoComprobantePago.id, Number(comprobantePagoId))
-            });
+            const isFaltaPagar = isFaltaPagarNombre(tipoPagoExiste.nombre);
+            const adelantoEfectivo = isFaltaPagar ? 0 : Number(adelanto || 0);
+            const adelantoReingresoEfectivo = isFaltaPagar ? 0 : Number(adelantoReingreso || 0);
 
-            if (!tipoComprobanteExiste) return { ok: false, msg: 'El tipo de comprobante de pago no existe' };
+            const debeEmitirComprobante = !isFaltaPagar && !id && adelantoEfectivo > 0;
+            let tipoComprobanteExiste: typeof tipoComprobantePago.$inferSelect | undefined = undefined;
+            if (debeEmitirComprobante) {
+                const comprobanteIdNum = Number(comprobantePagoId);
+                if (!comprobantePagoId || Number.isNaN(comprobanteIdNum)) {
+                    return { ok: false, msg: 'El tipo de comprobante de pago no existe' };
+                }
+                tipoComprobanteExiste = await db.query.tipoComprobantePago.findFirst({
+                    where: (tipoComprobantePago, { eq }) => eq(tipoComprobantePago.id, comprobanteIdNum)
+                });
+                if (!tipoComprobanteExiste) return { ok: false, msg: 'El tipo de comprobante de pago no existe' };
+            }
             // return { ok: true, msg: 'Reserva creada correctamente' }
             // TODO: Implement reservation creation logic
             // return { ok: true, msg: 'Reserva creada correctamente' }
@@ -63,7 +77,7 @@ export const crearReservaAction = actionClient
             // return { ok: true, msg: 'Reserva creadad exitosdamente' }
             // DETERMINAR EL ESTADO DE LA RESERVA (GLOBAL)
             const tieneRecojoOTraslado = Boolean(esConRecojo || (precioRecojo && precioRecojo > 0) || servicioMobilidad);
-            const tieneAdelanto = Number(adelanto) > 0;
+            const tieneAdelanto = adelantoEfectivo > 0;
             const estadoReserva: 'no-confirmado' | 'confirmado' | 'confirmado-recojo' | 'cancelado' =
                 tieneAdelanto && tieneRecojoOTraslado
                     ? 'confirmado-recojo'
@@ -72,7 +86,7 @@ export const crearReservaAction = actionClient
                         : 'no-confirmado';
 
             const tieneRecojoOTrasladoReingreso = Boolean(recojoReingreso || (precioRecojoReingreso && precioRecojoReingreso > 0) || servicioMobilidadReingreso);
-            const tieneAdelantoReingreso = Number(adelantoReingreso) > 0;
+            const tieneAdelantoReingreso = adelantoReingresoEfectivo > 0;
             const estadoReservaReingreso: 'no-confirmado' | 'confirmado' | 'confirmado-recojo' =
                 tieneAdelantoReingreso && tieneRecojoOTrasladoReingreso
                     ? 'confirmado-recojo'
@@ -96,6 +110,80 @@ export const crearReservaAction = actionClient
                     return { ok: true, msg: 'Reserva cancelada correctamente' };
                 }
 
+                // Validar fechas al actualizar una reserva existente
+                const nuevaEntrada = fechaEntrada ? new Date(fechaEntrada) : new Date(reservaExiste.fechaEntrada);
+                const nuevaSalida = fechaSalida ? new Date(fechaSalida) : new Date(reservaExiste.fechaSalida);
+
+                if (Number.isNaN(nuevaEntrada.getTime()) || Number.isNaN(nuevaSalida.getTime())) {
+                    return { ok: false, msg: 'Las fechas ingresadas no son válidas' };
+                }
+                if (nuevaSalida <= nuevaEntrada) {
+                    return { ok: false, msg: 'La fecha de salida debe ser posterior a la fecha de entrada' };
+                }
+
+                const fechasCambiaron =
+                    nuevaEntrada.getTime() !== new Date(reservaExiste.fechaEntrada).getTime() ||
+                    nuevaSalida.getTime() !== new Date(reservaExiste.fechaSalida).getTime();
+
+                if (
+                    fechasCambiaron &&
+                    (reservaExiste.estado === 'cancelado' ||
+                        reservaExiste.estado === 'tomado')
+                ) {
+                    return {
+                        ok: false,
+                        msg: 'No se pueden modificar las fechas de una reserva cancelada o ya tomada',
+                    };
+                }
+
+                const targetHabitacionId = habitacionId || reservaExiste.habitacionId;
+
+                const reservaConflicto = await db.query.reserva.findFirst({
+                    where: (r, { and, eq, ne, lt, gt, or, isNull, notInArray }) =>
+                        and(
+                            eq(r.habitacionId, targetHabitacionId),
+                            ne(r.id, id),
+                            or(isNull(r.estado), notInArray(r.estado, ['cancelado', 'tomado'])),
+                            lt(r.fechaEntrada, nuevaSalida),
+                            gt(r.fechaSalida, nuevaEntrada)
+                        ),
+                });
+                if (reservaConflicto) {
+                    return {
+                        ok: false,
+                        msg: 'Las fechas seleccionadas se cruzan con otra reserva activa en esta habitación',
+                    };
+                }
+
+                const estadiaConflicto = await db.query.estadia.findFirst({
+                    where: (e, { and, eq, lt, gt }) =>
+                        and(
+                            eq(e.habitacionId, targetHabitacionId),
+                            eq(e.checkOut, false),
+                            lt(e.fechaEntrada, nuevaSalida),
+                            gt(e.fechaSalida, nuevaEntrada)
+                        ),
+                });
+                if (estadiaConflicto) {
+                    return {
+                        ok: false,
+                        msg: 'Las fechas seleccionadas se cruzan con una estadía en curso en esta habitación',
+                    };
+                }
+
+                const totalActualizado = Number(total || reservaExiste.pago);
+                const adelantoActualizado = isFaltaPagar
+                    ? 0
+                    : adelantoEfectivo > 0
+                        ? adelantoEfectivo
+                        : Number(reservaExiste.adelanto || 0);
+                if (totalActualizado < adelantoActualizado) {
+                    return {
+                        ok: false,
+                        msg: 'El total de la reserva no puede ser menor al adelanto registrado',
+                    };
+                }
+
                 await db.update(clienteReservante).set({
                     ...(nombreCompleto && { nombreCompleto: nombreCompleto }),
                     ...(telefono && { telefono: telefono.toString() }),
@@ -114,7 +202,8 @@ export const crearReservaAction = actionClient
                     ...(estadoReserva && { estado: estadoReserva }),
                     ...(total && { pago: total }),
                     // ...(total && { pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total) }),
-                    ...(adelanto && { adelanto: adelanto }),
+                    ...(adelantoEfectivo > 0 ? { adelanto: adelantoEfectivo } : isFaltaPagar ? { adelanto: 0 } : {}),
+                    ...(tipoPagoId && { tipoPagoId }),
                     ...(precioRecojo && { precioRecojo: precioRecojo }),
                 }).where(eq(reserva.id, id));
 
@@ -193,7 +282,7 @@ export const crearReservaAction = actionClient
             }
 
             if (!usuarioExiste) {
-                if (adelanto > 0) {
+                if (debeEmitirComprobante && tipoComprobanteExiste) {
                     tipoComprobanteExiste.correlative = tipoComprobanteExiste.correlative + 1;
 
                     await db.update(tipoComprobantePago).set({
@@ -232,7 +321,7 @@ export const crearReservaAction = actionClient
                         // pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total),
                         pago: Number(total),
                         reingresoId: esConReingreso ? uniqueId : null,
-                        adelanto: Number(adelanto),
+                        adelanto: adelantoEfectivo,
                         estado: estadoReserva,
                         fechaEntrada: fechaEntrada as Date,
                         fechaSalida: fechaSalida as Date,
@@ -308,7 +397,7 @@ export const crearReservaAction = actionClient
                             pago: Number(totalReingreso),
                             isReingreso: true,
                             reingresoId: uniqueId,
-                            adelanto: Number(adelantoReingreso),
+                            adelanto: adelantoReingresoEfectivo,
                             estado: estadoReservaReingreso,
                             fechaEntrada: fechaEntradaReingreso as Date,
                             fechaSalida: fechaSalidaReingreso as Date,
@@ -346,7 +435,7 @@ export const crearReservaAction = actionClient
                             });
                         }
 
-                        if (+adelantoReingreso! > 0) {
+                        if (!isFaltaPagar && adelantoReingresoEfectivo > 0) {
                             await db.insert(ingreso).values({
                                 monto: Number(adelantoReingreso),
                                 descripcion: `Adelanto de reingreso a ${habitacionReingresoExiste.nombre}`,
@@ -395,7 +484,7 @@ export const crearReservaAction = actionClient
                     // pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total),
                     pago: Number(total),
                     reingresoId: esConReingreso ? uniqueId : null,
-                    adelanto: Number(adelanto),
+                    adelanto: adelantoEfectivo,
                     estado: estadoReserva,
                     fechaEntrada: fechaEntrada as Date,
                     fechaSalida: fechaSalida as Date,
@@ -448,7 +537,7 @@ export const crearReservaAction = actionClient
                         pago: Number(totalReingreso),
                         isReingreso: true,
                         reingresoId: uniqueId,
-                        adelanto: Number(adelantoReingreso),
+                        adelanto: adelantoReingresoEfectivo,
                         estado: estadoReservaReingreso,
                         fechaEntrada: fechaEntradaReingreso as Date,
                         fechaSalida: fechaSalidaReingreso as Date,
@@ -485,7 +574,7 @@ export const crearReservaAction = actionClient
                         });
                     }
 
-                    if (+adelantoReingreso! > 0) {
+                    if (!isFaltaPagar && adelantoReingresoEfectivo > 0) {
                         await db.insert(ingreso).values({
                             monto: Number(adelantoReingreso),
                             descripcion: `Adelanto de reingreso a ${habitacionReingresoExiste.nombre}`,
@@ -533,7 +622,7 @@ export const crearReservaAction = actionClient
                     ...(email && { email: email.toLowerCase() }),
                 }).where(eq(clienteReservante.id, usuarioExiste.id));
 
-                if (adelanto > 0) {
+                if (debeEmitirComprobante && tipoComprobanteExiste) {
                     tipoComprobanteExiste.correlative = tipoComprobanteExiste.correlative + 1;
 
                     await db.update(tipoComprobantePago).set({
@@ -561,7 +650,7 @@ export const crearReservaAction = actionClient
                         // pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total),
                         pago: Number(total),
                         reingresoId: esConReingreso ? uniqueId : null,
-                        adelanto: Number(adelanto),
+                        adelanto: adelantoEfectivo,
                         estado: estadoReserva,
                         fechaEntrada: fechaEntrada as Date,
                         fechaSalida: fechaSalida as Date,
@@ -646,7 +735,7 @@ export const crearReservaAction = actionClient
                             pago: Number(totalReingreso),
                             isReingreso: true,
                             reingresoId: uniqueId,
-                            adelanto: Number(adelantoReingreso),
+                            adelanto: adelantoReingresoEfectivo,
                             estado: estadoReservaReingreso,
                             fechaEntrada: fechaEntradaReingreso as Date,
                             fechaSalida: fechaSalidaReingreso as Date,
@@ -684,7 +773,7 @@ export const crearReservaAction = actionClient
                             });
                         }
 
-                        if (+adelantoReingreso! > 0) {
+                        if (!isFaltaPagar && adelantoReingresoEfectivo > 0) {
                             await db.insert(ingreso).values({
                                 monto: Number(adelantoReingreso),
                                 descripcion: `Adelanto de reingreso a ${habitacionReingresoExiste.nombre}`,
@@ -721,7 +810,7 @@ export const crearReservaAction = actionClient
                     pago: Number(total),
                     reingresoId: esConReingreso ? uniqueId : null,
                     // pago: (dataRange.end.hour >= 12 && dataRange.end.hour <= 18) || (dataRange.start.hour >= 5 && dataRange.start.hour < 10) ? Number(total) + precioHabitacion / 2 : (dataRange.end.hour >= 19 && dataRange.end.hour <= 23) || (dataRange.start.hour >= 1 && dataRange.start.hour <= 4) ? Number(total + precioHabitacion) : Number(total),
-                    adelanto: Number(adelanto),
+                    adelanto: adelantoEfectivo,
                     estado: estadoReserva,
                     fechaEntrada: fechaEntrada as Date,
                     fechaSalida: fechaSalida as Date,
@@ -786,7 +875,7 @@ export const crearReservaAction = actionClient
                         pago: Number(totalReingreso),
                         isReingreso: true,
                         reingresoId: uniqueId,
-                        adelanto: Number(adelantoReingreso),
+                        adelanto: adelantoReingresoEfectivo,
                         estado: estadoReservaReingreso,
                         fechaEntrada: fechaEntradaReingreso as Date,
                         fechaSalida: fechaSalidaReingreso as Date,
@@ -823,7 +912,7 @@ export const crearReservaAction = actionClient
                         });
                     }
 
-                    if (+adelantoReingreso! > 0) {
+                    if (!isFaltaPagar && adelantoReingresoEfectivo > 0) {
                         await db.insert(ingreso).values({
                             monto: Number(adelantoReingreso),
                             descripcion: `Adelanto de reingreso a ${habitacionReingresoExiste.nombre}`,

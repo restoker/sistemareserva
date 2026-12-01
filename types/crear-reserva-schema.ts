@@ -12,7 +12,7 @@ export const crearReservaSchema = z.object({
     tipoDocumentoId: z.uuid('El tipo de documento es requerido'),
     tipoPagoId: z.uuid('El tipo de pago es requerido'),
     total: z.number(),
-    numeroDocumento: z.string().min(8, 'El número de documento debe tener al menos 8 caracteres'),
+    numeroDocumento: z.string().min(2, 'El número de documento debe tener al menos 2 caracteres'),
     nombreCompleto: z.string(),
     precioRecojo: z.number().min(0, 'El precio de recojo no puede ser negativo'),
     telefono: z.coerce.number().refine((value) => {
@@ -38,7 +38,7 @@ export const crearReservaSchema = z.object({
     cancelado: z.boolean().default(false).optional(),
     precioAcordado: z.number().optional(),
     esConRecojo: z.boolean().optional().default(false),
-    comprobantePagoId: z.string(),
+    comprobantePagoId: z.string().optional(),
     /*soloTraslado: z.boolean().optional().default(false), */
     servicioMobilidad: z.enum(['recojo', 'traslado', 'ambos']).optional(),
     totalReingreso: z.number().optional(),

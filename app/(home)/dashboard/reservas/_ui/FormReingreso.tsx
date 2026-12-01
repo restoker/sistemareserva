@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { Habitacion, TipoPago } from '@/interfaces';
 import { priceBaseOnDate } from '@/lib/priceBaseOnDate';
@@ -71,9 +71,14 @@ const FormReingreso: React.FC<FormReingresoProps> = ({
 }) => {
     const form = useFormContext<CrearReservaInput>();
     const sortedHabitaciones = [...habitaciones].sort((a, b) => a.numero - b.numero);
-    const [dataUnAvailable, setDataUnAvailable] = useState<ZonedDateTime[][]>([]);
+    const [roomUnavailable, setRoomUnavailable] = useState<ZonedDateTime[][]>([]);
     const [value, setValue] = useState('');
     const [isEditable, setIsEditable] = useState(false);
+    const requestCounterRef = useRef(0);
+
+    const mainTipoPagoId = form.watch('tipoPagoId');
+    const selectedMainTipoPago = tiposPago.find((t) => t.id === mainTipoPagoId);
+    const isFaltaPagar = selectedMainTipoPago?.nombre?.trim().toLowerCase() === 'falta pagar';
 
     const sendVerificationCode = async (isPrice: boolean) => {
         if (isPrice) {
@@ -158,73 +163,88 @@ const FormReingreso: React.FC<FormReingresoProps> = ({
         calculatePrice(numberDays);
     };
 
-    useEffect(() => {
-        if (value.length === 0) return;
-        if (!roomId) return;
-        let suscription: ReturnType<typeof form.watch>;
-        if (value === roomId) {
-            suscription = form.watch((val, { name }) => {
-                if (name === 'dataRange') {
-                    const start = val.dataRange?.start;
-                    const end = val.dataRange?.end !== undefined ? val.dataRange.end : null;
-                    if (start && end) {
-                        setDataUnAvailable([...dataUnAvailable, [start, (end as any).add({ days: -1 })]]);
-                    }
-                }
-            });
+    const mainDataRange = form.watch('dataRange');
+
+    const dataUnAvailable = useMemo(() => {
+        if (value && roomId && value === roomId && mainDataRange?.start && mainDataRange?.end) {
+            return [
+                ...roomUnavailable,
+                [mainDataRange.start, mainDataRange.end.add({ days: -1 })],
+            ];
         }
-        return () => {
-            suscription?.unsubscribe();
-        };
-    }, [form.watch, value]);
+        return roomUnavailable;
+    }, [roomUnavailable, value, roomId, mainDataRange]);
+
+    const clearReingresoRoom = () => {
+        requestCounterRef.current += 1;
+        setValue('');
+        setRoomUnavailable([]);
+        setDurarionReingreso(0);
+        form.setValue('habitacionIdReingreso', '', { shouldValidate: true });
+        form.setValue('precioHabitacionReingreso', 0, { shouldValidate: true });
+        form.setValue('totalReingreso', 0, { shouldValidate: true });
+    };
 
     const searchreservationofRoom = async (id: string) => {
+        const selectedRoom = sortedHabitaciones[Number(id)];
+        if (!selectedRoom) {
+            clearReingresoRoom();
+            return;
+        }
+
+        const requestId = ++requestCounterRef.current;
+        const idRoom = selectedRoom.id;
+        const precioCurrentRoom = selectedRoom.precio;
+
         setLoading(true);
-        const idRoom = sortedHabitaciones[Number(id)].id;
+        setValue(idRoom);
         form.setValue('habitacionIdReingreso', idRoom, {
             shouldDirty: true,
             shouldValidate: true,
             shouldTouch: true,
         });
-        const precioCurrentRoom = sortedHabitaciones[Number(id)].precio;
-        setValue(idRoom);
-        const { ok, data } = await getReservasByRoomAction(idRoom);
-        if (ok) {
-            form.setValue('precioHabitacionReingreso', precioCurrentRoom, {
-                shouldDirty: true,
-                shouldValidate: true,
-                shouldTouch: true,
+        form.setValue('precioHabitacionReingreso', precioCurrentRoom, {
+            shouldDirty: true,
+            shouldValidate: true,
+            shouldTouch: true,
+        });
+
+        try {
+            const { ok, data, msg } = await getReservasByRoomAction(idRoom);
+            if (requestId !== requestCounterRef.current) return;
+
+            if (!ok) {
+                setRoomUnavailable([]);
+                addToast({
+                    title: 'Error',
+                    description: msg || 'No se pudieron obtener las fechas ocupadas de la habitación',
+                    color: 'danger',
+                });
+                return;
+            }
+
+            const dataNoDisponible = (data ?? []).map((reservaItem) => {
+                const fechaEntrada = parseAbsoluteToLocal(new Date(reservaItem.fechaEntrada).toISOString());
+                const fechaSalida = parseAbsoluteToLocal(new Date(reservaItem.fechaSalida).toISOString()).add({
+                    days: -1,
+                });
+                return [fechaEntrada, fechaSalida];
             });
-            if (data) {
-                if (data.length > 0) {
-                    const dataNoDisponible = data.map((reserva) => {
-                        const fechaEntrada = parseAbsoluteToLocal(new Date(reserva.fechaEntrada).toISOString());
-                        const fechaSalida = parseAbsoluteToLocal(new Date(reserva.fechaSalida).toISOString()).add({
-                            days: -1,
-                        });
-                        return [fechaEntrada, fechaSalida];
-                    });
-                    if (idRoom === roomId) {
-                        setDataUnAvailable([
-                            ...dataUnAvailable,
-                            ...dataNoDisponible,
-                            [form.getValues('dataRange').start, form.getValues('dataRange').end.add({ days: -1 })],
-                        ]);
-                    } else {
-                        setDataUnAvailable(dataNoDisponible);
-                    }
-                } else {
-                    if (idRoom === roomId) {
-                        setDataUnAvailable([
-                            [form.getValues('dataRange').start, form.getValues('dataRange').end.add({ days: -1 })],
-                        ]);
-                    } else {
-                        setDataUnAvailable([]);
-                    }
-                }
+
+            setRoomUnavailable(dataNoDisponible);
+        } catch {
+            if (requestId !== requestCounterRef.current) return;
+            setRoomUnavailable([]);
+            addToast({
+                title: 'Error de conexión',
+                description: 'No se pudieron consultar las reservas de la habitación seleccionada.',
+                color: 'danger',
+            });
+        } finally {
+            if (requestId === requestCounterRef.current) {
+                setLoading(false);
             }
         }
-        setLoading(false);
     };
 
     const selectClass =
@@ -241,7 +261,7 @@ const FormReingreso: React.FC<FormReingresoProps> = ({
                     <select
                         onChange={async (e) => {
                             if (e.target.value.length === 0 || e.target.value.trim() === '') {
-                                setValue('');
+                                clearReingresoRoom();
                                 return;
                             }
                             await searchreservationofRoom(e.target.value);
@@ -565,14 +585,22 @@ const FormReingreso: React.FC<FormReingresoProps> = ({
                             >
                                 Adelanto (reingreso)
                             </label>
-                            <div className="h-10 flex items-center rounded-md border border-zinc-300 bg-white px-3 hover:border-zinc-400 focus-within:border-zinc-900 focus-within:ring-1 focus-within:ring-zinc-900 transition-colors">
+                            <div
+                                className={cn(
+                                    'h-10 flex items-center rounded-md border border-zinc-300 bg-white px-3 transition-colors',
+                                    isFaltaPagar
+                                        ? 'bg-zinc-50 opacity-75 cursor-not-allowed'
+                                        : 'hover:border-zinc-400 focus-within:border-zinc-900 focus-within:ring-1 focus-within:ring-zinc-900'
+                                )}
+                            >
                                 <span className="text-xs font-medium text-zinc-500 mr-1.5 select-none">S/</span>
                                 <Controller
                                     control={form.control}
                                     name="adelantoReingreso"
                                     render={({ field: { value, onChange } }) => (
                                         <input
-                                            value={value}
+                                            value={isFaltaPagar ? 0 : value}
+                                            disabled={isFaltaPagar}
                                             onChange={(e) => {
                                                 if (!form.watch('tipoPagoId') || form.watch('tipoPagoId').length === 0) {
                                                     addToast({
@@ -592,7 +620,10 @@ const FormReingreso: React.FC<FormReingresoProps> = ({
                                             step="0.1"
                                             min="0"
                                             placeholder="0.00"
-                                            className="w-full bg-transparent text-sm font-semibold text-zinc-950 placeholder:text-zinc-500 outline-none tabular-nums"
+                                            className={cn(
+                                                'w-full bg-transparent text-sm font-semibold text-zinc-950 placeholder:text-zinc-500 outline-none tabular-nums',
+                                                isFaltaPagar && 'text-zinc-500 cursor-not-allowed'
+                                            )}
                                         />
                                     )}
                                 />

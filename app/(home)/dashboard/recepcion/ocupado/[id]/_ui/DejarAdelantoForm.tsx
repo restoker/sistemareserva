@@ -42,7 +42,7 @@ const DejarAdelantoForm = ({
     const tiposNormalized = tiposPago.filter(
         (pago) => pago.nombre !== 'Falta pagar'
     );
-
+    console.log(tipoComprobantes);
     const form = useForm<z.infer<typeof adelantoFormSchema>>({
         mode: 'onSubmit',
         resolver: zodResolver(adelantoFormSchema),
@@ -150,9 +150,8 @@ const DejarAdelantoForm = ({
                                         </span>
                                     </div>
                                     <span
-                                        className={`text-lg font-semibold tabular-nums ${
-                                            deudaPendiente > 0 ? 'text-rose-800' : 'text-emerald-800'
-                                        }`}
+                                        className={`text-lg font-semibold tabular-nums ${deudaPendiente > 0 ? 'text-rose-800' : 'text-emerald-800'
+                                            }`}
                                     >
                                         {formatPrice(Math.max(0, deudaPendiente))}
                                     </span>

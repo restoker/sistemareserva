@@ -25,10 +25,15 @@ export interface Guest {
     nombreCompleto?: string | null;
     numeroDocumento?: string | null;
     direccion?: string | null;
+    ciudad?: string | null;
+    procedencia?: string | null;
+    destino?: string | null;
     telefono?: string | null;
     email?: string | null;
     pais?: string | null;
+    tipoDocumentoId?: string | null;
     tipoDocumento?: {
+        id?: string | null;
         nombre?: string | null;
     } | null;
     facurarNumeroDocumento?: string | null;
@@ -70,6 +75,11 @@ export interface Empresa {
     logo?: string | null;
 }
 
+export interface TipoDocumentoOption {
+    id: string;
+    nombre: string;
+}
+
 interface TarjetaHuespedProps {
     hospedaje: Hospedaje | null;
     empresa: Empresa | null;
@@ -77,6 +87,7 @@ interface TarjetaHuespedProps {
     roomNumber?: string | number | null;
     paises: Pais[] | null;
     tipoPagos?: TipoPago[] | null;
+    tiposDocumento?: TipoDocumentoOption[] | null;
 }
 
 const SEXO_LABELS: Record<string, string> = {
@@ -93,6 +104,36 @@ const MOTIVO_LABELS: Record<string, string> = {
 
 const MISSING_VALUE = "-";
 
+const formatTipoDocumentoLabel = (rawName?: string | null): string => {
+    const trimmed = (rawName ?? "").trim();
+    if (!trimmed) return "";
+
+    const normalized = trimmed
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+
+    if (normalized === "dni" || normalized === "d.n.i." || normalized.includes("documento nacional")) {
+        return "DNI";
+    }
+    if (normalized === "ruc" || normalized === "r.u.c.") {
+        return "RUC";
+    }
+    if (normalized.includes("pasaporte") || normalized.includes("passport")) {
+        return "Pasaporte";
+    }
+    if (
+        normalized === "ce" ||
+        normalized === "c.e." ||
+        normalized.includes("extrang") ||
+        normalized.includes("extranj")
+    ) {
+        return "Carnet de Extranjería";
+    }
+
+    return trimmed;
+};
+
 export default function TarjetaHuesped({
     hospedaje,
     empresa,
@@ -100,22 +141,23 @@ export default function TarjetaHuesped({
     roomNumber,
     paises,
     tipoPagos,
+    tiposDocumento,
 }: TarjetaHuespedProps) {
     const guests =
         hospedaje?.huespedes && hospedaje.huespedes.length > 0
             ? hospedaje.huespedes
             : [
-                  {
-                      id: "guest-default",
-                      edad: null,
-                      genero: "M" as const,
-                      nombreCompleto: "Huésped General",
-                      numeroDocumento: "",
-                      direccion: "",
-                      telefono: "",
-                      pais: "Perú",
-                  },
-              ];
+                {
+                    id: "guest-default",
+                    edad: null,
+                    genero: "M" as const,
+                    nombreCompleto: "Huésped General",
+                    numeroDocumento: "",
+                    direccion: "",
+                    telefono: "",
+                    pais: "Perú",
+                },
+            ];
 
     const [selectedGuestIndex, setSelectedGuestIndex] = useState<number>(0);
     const currentGuest = guests[selectedGuestIndex] || guests[0];
@@ -137,8 +179,27 @@ export default function TarjetaHuesped({
         return paisEncontrado ? paisEncontrado.nombre : abreviatura;
     };
 
+    const resolveTipoDocumentoNombre = (guest: Guest): string => {
+        const directName = guest.tipoDocumento?.nombre?.trim();
+        if (directName) {
+            return formatTipoDocumentoLabel(directName);
+        }
+
+        const docId = guest.tipoDocumentoId?.trim();
+        if (docId && tiposDocumento && tiposDocumento.length > 0) {
+            const matched = tiposDocumento.find(
+                (t) => t.id.trim().toLowerCase() === docId.toLowerCase()
+            );
+            if (matched?.nombre) {
+                return formatTipoDocumentoLabel(matched.nombre);
+            }
+        }
+
+        return "";
+    };
+
     const getInitialGuestData = (guest: Guest, index: number): GuestCardData => {
-        const docTipoName = guest.tipoDocumento?.nombre || "DNI";
+        const docTipoName = resolveTipoDocumentoNombre(guest);
         const habNumero = roomNumber || hospedaje?.habitacion?.numero || "";
         const habTipo = hospedaje?.habitacion?.tipoHabitacion?.nombre || "";
         const formattedEdad = guest.edad != null ? String(guest.edad) : "";
@@ -167,8 +228,8 @@ export default function TarjetaHuesped({
             sexo: guest.genero || "M",
             medioTransporte1: "",
             medioTransporte2: "",
-            procedencia: "",
-            destino: "",
+            procedencia: guest.procedencia?.trim() || "",
+            destino: guest.destino?.trim() || "",
             nacionalidad,
             fechaLugarNacimiento: "",
             estadoCivil: "Soltero(a)",
@@ -201,6 +262,7 @@ export default function TarjetaHuesped({
         };
     };
 
+    // console.log(currentGuest);
     const currentFormData =
         formDataMap[guestKey] || getInitialGuestData(currentGuest, selectedGuestIndex);
 
@@ -211,7 +273,7 @@ export default function TarjetaHuesped({
             initialMap[key] = getInitialGuestData(g, idx);
         });
         setFormDataMap(initialMap);
-    }, [hospedaje, empresa, paises, tipoPagos]);
+    }, [hospedaje, empresa, paises, tipoPagos, tiposDocumento]);
 
     const handleFieldChange = (field: keyof GuestCardData, value: string) => {
         setFormDataMap((prev) => ({
@@ -353,11 +415,10 @@ export default function TarjetaHuesped({
                                     role="tab"
                                     aria-selected={isActive}
                                     onClick={() => setSelectedGuestIndex(idx)}
-                                    className={`px-3 py-2.5 text-sm whitespace-nowrap border-b-2 transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 ${
-                                        isActive
-                                            ? "border-zinc-950 text-zinc-950 font-semibold"
-                                            : "border-transparent text-zinc-600 hover:text-zinc-950 hover:border-zinc-300 font-medium"
-                                    }`}
+                                    className={`px-3 py-2.5 text-sm whitespace-nowrap border-b-2 transition-colors shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 ${isActive
+                                        ? "border-zinc-950 text-zinc-950 font-semibold"
+                                        : "border-transparent text-zinc-600 hover:text-zinc-950 hover:border-zinc-300 font-medium"
+                                        }`}
                                 >
                                     {g.nombreCompleto || `Huésped ${idx + 1}`}
                                 </button>

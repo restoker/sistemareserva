@@ -22,7 +22,7 @@ import {
     TimeInput,
     Tooltip,
 } from '@heroui/react';
-import { now, parseAbsoluteToLocal, today, ZonedDateTime } from '@internationalized/date';
+import { now, parseAbsoluteToLocal, toCalendarDate, today, ZonedDateTime } from '@internationalized/date';
 
 const sides = [
     { id: 1, name: 'Sin movilidad' },
@@ -154,16 +154,72 @@ const FormReingreso: React.FC<FormReingresoProps> = ({
         form.setValue('totalReingreso', totalPrice);
     };
 
+    const mainDataRange = form.watch('dataRange');
+
+    const zonedToLocalDate = (zdt: {
+        year: number;
+        month: number;
+        day: number;
+        hour?: number;
+        minute?: number;
+    }) =>
+        new Date(
+            Number(zdt.year),
+            Number(zdt.month) - 1,
+            Number(zdt.day),
+            Number(zdt.hour ?? 0),
+            Number(zdt.minute ?? 0),
+            0
+        );
+
+    const validateReingresoDates = (start: ZonedDateTime, end: ZonedDateTime): string | null => {
+        const reingresoStart = zonedToLocalDate(start);
+        const reingresoEnd = zonedToLocalDate(end);
+
+        if (mainDataRange?.start) {
+            const mainStart = zonedToLocalDate(mainDataRange.start);
+            if (reingresoStart < mainStart) {
+                return 'La fecha de reingreso no puede ser anterior a la fecha de ingreso de la reserva principal.';
+            }
+        }
+        if (reingresoEnd <= reingresoStart) {
+            return 'La fecha de salida del reingreso debe ser posterior a su fecha de entrada.';
+        }
+        return null;
+    };
+
     const asignDateRange = (numberDays: number) => {
+        const currentNow = now('America/Lima');
+        const baseStart =
+            mainDataRange?.start && mainDataRange.start.compare(currentNow) > 0
+                ? mainDataRange.start
+                : currentNow;
+        const end = baseStart.add({ days: numberDays });
+        const error = validateReingresoDates(baseStart, end);
+        if (error) {
+            form.setError('dataRangeReingreso', { type: 'manual', message: error });
+            addToast({
+                title: 'Fecha de reingreso no válida',
+                description: error,
+                color: 'warning',
+            });
+            return;
+        }
+        form.clearErrors('dataRangeReingreso');
         setDurarionReingreso(numberDays);
         form.setValue('dataRangeReingreso', {
-            start: now('America/Lima'),
-            end: now('America/Lima').add({ days: numberDays }),
+            start: baseStart,
+            end,
         });
         calculatePrice(numberDays);
     };
 
-    const mainDataRange = form.watch('dataRange');
+    const minReingresoValue = useMemo(() => {
+        const hoy = today('America/Lima');
+        if (!mainDataRange?.start) return hoy;
+        const mainStartDate = toCalendarDate(mainDataRange.start);
+        return mainStartDate.compare(hoy) > 0 ? mainStartDate : hoy;
+    }, [mainDataRange]);
 
     const dataUnAvailable = useMemo(() => {
         if (value && roomId && value === roomId && mainDataRange?.start && mainDataRange?.end) {
@@ -426,6 +482,20 @@ const FormReingreso: React.FC<FormReingresoProps> = ({
                                         }
                                         onChange={(range) => {
                                             if (range && range.start && range.end) {
+                                                const error = validateReingresoDates(range.start, range.end);
+                                                if (error) {
+                                                    form.setError('dataRangeReingreso', {
+                                                        type: 'manual',
+                                                        message: error,
+                                                    });
+                                                    addToast({
+                                                        title: 'Fecha de reingreso no válida',
+                                                        description: error,
+                                                        color: 'warning',
+                                                    });
+                                                } else {
+                                                    form.clearErrors('dataRangeReingreso');
+                                                }
                                                 onChange({
                                                     start: range.start ? range.start : '',
                                                     end: range.end ? range.end : '',
@@ -488,7 +558,11 @@ const FormReingreso: React.FC<FormReingresoProps> = ({
                                                     '!text-zinc-950 data-[editable=true]:!text-zinc-950 data-[placeholder=true]:!text-zinc-500 font-medium tabular-nums text-xs sm:text-sm px-1 py-0.5 rounded focus:!bg-zinc-900 focus:!text-white whitespace-nowrap transition-colors',
                                             },
                                         }}
-                                        minValue={today('America/Lima')}
+                                        minValue={minReingresoValue}
+                                        isInvalid={Boolean(form.formState.errors.dataRangeReingreso)}
+                                        errorMessage={
+                                            form.formState.errors.dataRangeReingreso?.message as string | undefined
+                                        }
                                         visibleMonths={2}
                                         CalendarBottomContent={
                                             <div className="w-full border-t border-zinc-200 bg-white px-4 py-3">

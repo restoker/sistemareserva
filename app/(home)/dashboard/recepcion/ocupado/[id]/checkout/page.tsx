@@ -48,6 +48,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
             },
         }
     });
+
     const tipoComprobante = await db.query.tipoComprobantePago.findMany();
     if (!estadia) {
         notFound();

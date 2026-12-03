@@ -93,10 +93,24 @@ export function buildDocDefinition(data: GuestCardData): TDocumentDefinitions {
     }
 
     // Document types
-    const docTipo = (data.tipoDocumentoNombre || "").toUpperCase();
-    const isDNI = docTipo.includes("DNI") || docTipo.includes("NACIONAL");
-    const isRUC = docTipo.includes("RUC");
-    const isPASS = docTipo.includes("PAS") || docTipo.includes("PASAPORTE");
+    const docTipo = (data.tipoDocumentoNombre || "")
+        .trim()
+        .toUpperCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    const isDNI = docTipo.includes("DNI") || docTipo.includes("D.N.I") || docTipo.includes("NACIONAL");
+    const isRUC = docTipo.includes("RUC") || docTipo.includes("R.U.C");
+    const isPASS = docTipo.includes("PAS") || docTipo.includes("PASAPORTE") || docTipo.includes("PASSPORT");
+    const isCE =
+        !isDNI &&
+        !isRUC &&
+        !isPASS &&
+        (docTipo.includes("EXTRANG") ||
+            docTipo.includes("EXTRANJ") ||
+            docTipo === "CE" ||
+            docTipo === "C.E." ||
+            docTipo.includes("CARNET"));
+    const isOtherDoc = Boolean(docTipo && !isDNI && !isRUC && !isPASS && !isCE);
 
     const tipoHabStr = (data.tipoHabitacion || "").toLowerCase();
     const isSimple = tipoHabStr.includes("simple");
@@ -283,6 +297,11 @@ export function buildDocDefinition(data: GuestCardData): TDocumentDefinitions {
                                                     { text: `D.N.I.  [ ${isDNI ? "X" : " "} ]`, fontSize: 6, color: primaryColor },
                                                     { text: `RUC     [ ${isRUC ? "X" : " "} ]`, fontSize: 6, color: primaryColor },
                                                     { text: `PASS    [ ${isPASS ? "X" : " "} ]`, fontSize: 6, color: primaryColor },
+                                                    ...(isCE
+                                                        ? [{ text: "C.E.    [ X ]", fontSize: 6, color: primaryColor }]
+                                                        : isOtherDoc
+                                                            ? [{ text: `${docTipo.slice(0, 10)} [ X ]`, fontSize: 6, color: primaryColor }]
+                                                            : []),
                                                     { text: data.numeroDocumento || "", fontSize: 6.5, bold: true, color: "#000" }
                                                 ]
                                             },

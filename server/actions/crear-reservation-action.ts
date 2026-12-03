@@ -16,6 +16,52 @@ import { revalidatePath } from "next/cache";
 const isFaltaPagarNombre = (nombre?: string | null) =>
     nombre?.trim().toLowerCase() === 'falta pagar';
 
+async function validarDisponibilidadHabitacion({
+    habitacionId,
+    fechaEntrada,
+    fechaSalida,
+    excludeReservaId,
+    label,
+}: {
+    habitacionId: string;
+    fechaEntrada: Date;
+    fechaSalida: Date;
+    excludeReservaId?: string;
+    label: string;
+}): Promise<string | null> {
+    const [reservaConflicto, estadiaConflicto] = await Promise.all([
+        db.query.reserva.findFirst({
+            where: (r, { and, eq, ne, lt, gt, or, isNull, notInArray }) =>
+                and(
+                    eq(r.habitacionId, habitacionId),
+                    ...(excludeReservaId ? [ne(r.id, excludeReservaId)] : []),
+                    or(isNull(r.estado), notInArray(r.estado, ['cancelado', 'tomado'])),
+                    lt(r.fechaEntrada, fechaSalida),
+                    gt(r.fechaSalida, fechaEntrada)
+                ),
+            columns: { id: true },
+        }),
+        db.query.estadia.findFirst({
+            where: (e, { and, eq, lt, gt }) =>
+                and(
+                    eq(e.habitacionId, habitacionId),
+                    eq(e.checkOut, false),
+                    lt(e.fechaEntrada, fechaSalida),
+                    gt(e.fechaSalida, fechaEntrada)
+                ),
+            columns: { id: true },
+        }),
+    ]);
+
+    if (reservaConflicto) {
+        return `Las fechas de ${label} se cruzan con otra reserva activa en esta habitación`;
+    }
+    if (estadiaConflicto) {
+        return `Las fechas de ${label} se cruzan con una estadía en curso en esta habitación`;
+    }
+    return null;
+}
+
 export const crearReservaAction = actionClient
     .inputSchema(crearReservaSchema)
     .action(async ({ parsedInput: { nombreCompleto, tipoDocumentoId, numeroDocumento, telefono, email, precioRecojo, adelanto, direccion, horaRecojo, observation, total, habitacionId, dataRange, id, tipoPagoId, fechaEntrada, fechaSalida, horaRecojoNormlz, cancelado, indice, duracion, precioHabitacion, color, servicioMobilidad, dataRangeReingreso, precioHabitacionReingreso, adelantoReingreso, servicioMobilidadReingreso, precioRecojoReingreso, tipoPagoRecojoReingresoId, horaRecojoReingreso, observacionReingreso, esConRecojo, tipoPagoRecojoId, esConReingreso, fechaEntradaReingreso, fechaSalidaReingreso, duracionReingreso, horaRecojoReingresoNormlz, totalReingreso, recojoReingreso, habitacionIdReingreso, comprobantePagoId } }) => {
@@ -94,6 +140,87 @@ export const crearReservaAction = actionClient
                         ? 'confirmado'
                         : 'no-confirmado';
 
+            if (!id) {
+                if (!fechaEntrada || !fechaSalida) {
+                    return { ok: false, msg: 'Debe ingresar las fechas de entrada y salida de la reserva' };
+                }
+
+                const entradaPrincipal = new Date(fechaEntrada);
+                const salidaPrincipal = new Date(fechaSalida);
+
+                if (Number.isNaN(entradaPrincipal.getTime()) || Number.isNaN(salidaPrincipal.getTime())) {
+                    return { ok: false, msg: 'Las fechas ingresadas no son válidas' };
+                }
+                if (salidaPrincipal <= entradaPrincipal) {
+                    return { ok: false, msg: 'La fecha de salida debe ser posterior a la fecha de entrada' };
+                }
+
+                const conflictoPrincipal = await validarDisponibilidadHabitacion({
+                    habitacionId,
+                    fechaEntrada: entradaPrincipal,
+                    fechaSalida: salidaPrincipal,
+                    label: 'la reserva',
+                });
+                if (conflictoPrincipal) {
+                    return { ok: false, msg: conflictoPrincipal };
+                }
+
+                if (esConReingreso) {
+                    if (!habitacionIdReingreso) {
+                        return { ok: false, msg: 'Debe seleccionar una habitación para el reingreso' };
+                    }
+                    const habReingresoValida = await db.query.habitacion.findFirst({
+                        where: (h, { eq }) => eq(h.id, habitacionIdReingreso),
+                        columns: { id: true },
+                    });
+                    if (!habReingresoValida) {
+                        return { ok: false, msg: 'La habitación de reingreso no es válida' };
+                    }
+
+                    if (!fechaEntradaReingreso || !fechaSalidaReingreso) {
+                        return { ok: false, msg: 'Debe ingresar las fechas de entrada y salida del reingreso' };
+                    }
+                    const entradaReingreso = new Date(fechaEntradaReingreso);
+                    const salidaReingreso = new Date(fechaSalidaReingreso);
+
+                    if (Number.isNaN(entradaReingreso.getTime()) || Number.isNaN(salidaReingreso.getTime())) {
+                        return { ok: false, msg: 'Las fechas de reingreso no son válidas' };
+                    }
+                    if (entradaReingreso < entradaPrincipal) {
+                        return {
+                            ok: false,
+                            msg: 'La fecha de reingreso no puede ser anterior a la fecha de ingreso de la reserva principal',
+                        };
+                    }
+                    if (salidaReingreso <= entradaReingreso) {
+                        return {
+                            ok: false,
+                            msg: 'La fecha de salida del reingreso debe ser posterior a su fecha de entrada',
+                        };
+                    }
+                    if (
+                        habitacionIdReingreso === habitacionId &&
+                        entradaReingreso < salidaPrincipal &&
+                        salidaReingreso > entradaPrincipal
+                    ) {
+                        return {
+                            ok: false,
+                            msg: 'Las fechas del reingreso se cruzan con la reserva principal en la misma habitación',
+                        };
+                    }
+
+                    const conflictoReingreso = await validarDisponibilidadHabitacion({
+                        habitacionId: habitacionIdReingreso,
+                        fechaEntrada: entradaReingreso,
+                        fechaSalida: salidaReingreso,
+                        label: 'el reingreso',
+                    });
+                    if (conflictoReingreso) {
+                        return { ok: false, msg: conflictoReingreso };
+                    }
+                }
+            }
+
             if (id) {
                 const reservaExiste = await db.query.reserva.findFirst({
                     where: (reserva, { eq }) => eq(reserva.id, id)
@@ -137,38 +264,15 @@ export const crearReservaAction = actionClient
                 }
 
                 const targetHabitacionId = habitacionId || reservaExiste.habitacionId;
-
-                const reservaConflicto = await db.query.reserva.findFirst({
-                    where: (r, { and, eq, ne, lt, gt, or, isNull, notInArray }) =>
-                        and(
-                            eq(r.habitacionId, targetHabitacionId),
-                            ne(r.id, id),
-                            or(isNull(r.estado), notInArray(r.estado, ['cancelado', 'tomado'])),
-                            lt(r.fechaEntrada, nuevaSalida),
-                            gt(r.fechaSalida, nuevaEntrada)
-                        ),
+                const conflictoEdicion = await validarDisponibilidadHabitacion({
+                    habitacionId: targetHabitacionId,
+                    fechaEntrada: nuevaEntrada,
+                    fechaSalida: nuevaSalida,
+                    excludeReservaId: id,
+                    label: 'la reserva',
                 });
-                if (reservaConflicto) {
-                    return {
-                        ok: false,
-                        msg: 'Las fechas seleccionadas se cruzan con otra reserva activa en esta habitación',
-                    };
-                }
-
-                const estadiaConflicto = await db.query.estadia.findFirst({
-                    where: (e, { and, eq, lt, gt }) =>
-                        and(
-                            eq(e.habitacionId, targetHabitacionId),
-                            eq(e.checkOut, false),
-                            lt(e.fechaEntrada, nuevaSalida),
-                            gt(e.fechaSalida, nuevaEntrada)
-                        ),
-                });
-                if (estadiaConflicto) {
-                    return {
-                        ok: false,
-                        msg: 'Las fechas seleccionadas se cruzan con una estadía en curso en esta habitación',
-                    };
+                if (conflictoEdicion) {
+                    return { ok: false, msg: conflictoEdicion };
                 }
 
                 const totalActualizado = Number(total || reservaExiste.pago);

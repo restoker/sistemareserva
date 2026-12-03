@@ -115,19 +115,24 @@ const ModalCheckoutPayment = ({
         data.roomId = idRoom;
 
         if (isRoom) {
-            const habitacion = dataRoom.filter((room) => room.id === 0);
-            if (habitacion) {
-                data.extras = dataRoom
-                    .filter((dRoom) => dRoom.id !== 0)
-                    .map((dRoom) => dRoom.realId);
+            const tieneHabitacion = dataRoom.some((room) => room.id === 0);
+            const selectedExtras = tieneHabitacion
+                ? dataRoom.filter((dRoom) => dRoom.id !== 0)
+                : dataRoom;
+
+            data.extras = selectedExtras.map((item) => ({
+                id: item.realId,
+                isRecojo: Boolean(item.isRecojo),
+            }));
+            if (tieneHabitacion) {
                 data.isRoom = true;
-                execute(data);
-            } else {
-                data.extras = dataRoom.map((dRoom) => dRoom.realId);
-                execute(data);
             }
+            execute(data);
         } else {
-            data.extras = dataExtra.map((dRoom) => dRoom.realId);
+            data.extras = dataExtra.map((item) => ({
+                id: item.realId,
+                isRecojo: Boolean(item.isRecojo),
+            }));
             execute(data);
         }
     };

@@ -572,6 +572,63 @@ const FormReservation: FC<FormReservationProps> = ({
             return;
         }
 
+        let fechaEntradaReingresoNormalized: Date | undefined;
+        let fechaSalidaReingresoNormalized: Date | undefined;
+
+        if (copiaData.esConReingreso) {
+            if (!dataRangeReingreso?.start || !dataRangeReingreso?.end) {
+                const msg = 'Debe seleccionar las fechas de entrada y salida del reingreso.';
+                form.setError('dataRangeReingreso', { type: 'manual', message: msg });
+                addToast({
+                    title: 'Fechas de reingreso requeridas',
+                    description: msg,
+                    color: 'danger',
+                });
+                return;
+            }
+
+            fechaEntradaReingresoNormalized = zonedToLocalDate(dataRangeReingreso.start);
+            fechaSalidaReingresoNormalized = zonedToLocalDate(dataRangeReingreso.end);
+
+            if (
+                Number.isNaN(fechaEntradaReingresoNormalized.getTime()) ||
+                Number.isNaN(fechaSalidaReingresoNormalized.getTime())
+            ) {
+                const msg = 'Las fechas de reingreso no son válidas.';
+                form.setError('dataRangeReingreso', { type: 'manual', message: msg });
+                addToast({
+                    title: 'Fechas no válidas',
+                    description: msg,
+                    color: 'danger',
+                });
+                return;
+            }
+
+            if (fechaEntradaReingresoNormalized < fechaEntradaNormalized) {
+                const msg = 'La fecha de reingreso no puede ser anterior a la fecha de ingreso de la reserva principal.';
+                form.setError('dataRangeReingreso', { type: 'manual', message: msg });
+                addToast({
+                    title: 'Fecha de reingreso no válida',
+                    description: msg,
+                    color: 'danger',
+                });
+                return;
+            }
+
+            if (fechaSalidaReingresoNormalized <= fechaEntradaReingresoNormalized) {
+                const msg = 'La fecha de salida del reingreso debe ser posterior a su fecha de entrada.';
+                form.setError('dataRangeReingreso', { type: 'manual', message: msg });
+                addToast({
+                    title: 'Fecha de reingreso no válida',
+                    description: msg,
+                    color: 'danger',
+                });
+                return;
+            }
+
+            form.clearErrors('dataRangeReingreso');
+        }
+
         setLoading(true);
 
         if (horaRecojo) {
@@ -586,23 +643,9 @@ const FormReservation: FC<FormReservationProps> = ({
             data.horaRecojoNormlz = fechaRecojoNormalized;
         }
 
-        if (copiaData.esConReingreso) {
-            data.fechaEntradaReingreso = new Date(
-                Number(dataRangeReingreso?.start.year),
-                Number(dataRangeReingreso?.start.month) - 1,
-                Number(dataRangeReingreso?.start.day),
-                Number(dataRangeReingreso?.start.hour),
-                Number(dataRangeReingreso?.start.minute),
-                0
-            );
-            data.fechaSalidaReingreso = new Date(
-                Number(dataRangeReingreso?.end.year),
-                Number(dataRangeReingreso?.end.month) - 1,
-                Number(dataRangeReingreso?.end.day),
-                Number(dataRangeReingreso?.end.hour),
-                Number(dataRangeReingreso?.end.minute),
-                0
-            );
+        if (copiaData.esConReingreso && fechaEntradaReingresoNormalized && fechaSalidaReingresoNormalized) {
+            data.fechaEntradaReingreso = fechaEntradaReingresoNormalized;
+            data.fechaSalidaReingreso = fechaSalidaReingresoNormalized;
             if (horaRecojoReingreso) {
                 const horaRecojoReingresoNormalized = new Date(
                     Number(dataRangeReingreso?.start.year),

@@ -31,6 +31,7 @@ export interface DataNormalizada {
     resumen: string;
     isHospedaje: boolean;
     imagen: string | null;
+    isRecojo: boolean;
 }
 
 interface TableProOrderProps {
@@ -105,6 +106,7 @@ const TablePreorder = ({
                 resumen: estadia.observation || 'Sin observación',
                 isHospedaje: true,
                 imagen: habitacion.tipoHabitacion.imagen,
+                isRecojo: false,
             },
         ];
 
@@ -120,6 +122,7 @@ const TablePreorder = ({
             resumen: extra.observacion || 'Sin observación',
             isHospedaje: false,
             imagen: extra.producto.imagen,
+            isRecojo: false,
         }));
 
         if (recojo) {
@@ -139,6 +142,7 @@ const TablePreorder = ({
                 resumen: recojo.observacion || 'Sin observación',
                 isHospedaje: false,
                 imagen: '',
+                isRecojo: true,
             });
         }
 
@@ -188,11 +192,10 @@ const TablePreorder = ({
                     </div>
 
                     <span
-                        className={`inline-flex items-center self-start sm:self-auto px-3 py-1 rounded-full text-xs font-medium border ${
-                            saldoPendiente <= 0
-                                ? 'bg-emerald-50 text-emerald-950 border-emerald-200'
-                                : 'bg-amber-50 text-amber-900 border-amber-200'
-                        }`}
+                        className={`inline-flex items-center self-start sm:self-auto px-3 py-1 rounded-full text-xs font-medium border ${saldoPendiente <= 0
+                            ? 'bg-emerald-50 text-emerald-950 border-emerald-200'
+                            : 'bg-amber-50 text-amber-900 border-amber-200'
+                            }`}
                     >
                         {saldoPendiente <= 0 ? 'Saldo cubierto' : 'Pendiente de liquidación'}
                     </span>
@@ -221,9 +224,8 @@ const TablePreorder = ({
                         Adelantos abonados
                     </span>
                     <span
-                        className={`text-2xl font-semibold tabular-nums tracking-tight mt-1 ${
-                            adelantoTotal > 0 ? 'text-emerald-800' : 'text-zinc-950'
-                        }`}
+                        className={`text-2xl font-semibold tabular-nums tracking-tight mt-1 ${adelantoTotal > 0 ? 'text-emerald-800' : 'text-zinc-950'
+                            }`}
                     >
                         {adelantoTotal > 0 ? `-${formatPrice(adelantoTotal)}` : formatPrice(0)}
                     </span>
@@ -237,9 +239,8 @@ const TablePreorder = ({
                         Saldo neto pendiente
                     </span>
                     <span
-                        className={`text-2xl sm:text-3xl font-bold tabular-nums tracking-tight mt-0.5 ${
-                            saldoPendiente > 0 ? 'text-zinc-950' : 'text-emerald-800'
-                        }`}
+                        className={`text-2xl sm:text-3xl font-bold tabular-nums tracking-tight mt-0.5 ${saldoPendiente > 0 ? 'text-zinc-950' : 'text-emerald-800'
+                            }`}
                     >
                         {formatPrice(saldoPendiente)}
                     </span>

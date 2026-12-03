@@ -5,26 +5,29 @@ import TarjetaHuesped from "./_ui/TarjetaHuesped";
 export default async function CardPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
 
-    const paises = await db.query.pais.findMany();
-
-    const hospedaje = await db.query.estadia.findFirst({
-        where: (estadia, { eq, and }) =>
-            and(eq(estadia.habitacionId, id), eq(estadia.estadia, "normal"), eq(estadia.checkOut, false)),
-        with: {
-            habitacion: {
-                with: {
-                    tipoHabitacion: true,
+    const [paises, hospedaje, tipoPagos, tiposDocumento, empresa] = await Promise.all([
+        db.query.pais.findMany(),
+        db.query.estadia.findFirst({
+            where: (estadia, { eq, and }) =>
+                and(eq(estadia.habitacionId, id), eq(estadia.estadia, "normal"), eq(estadia.checkOut, false)),
+            with: {
+                habitacion: {
+                    with: {
+                        tipoHabitacion: true,
+                    },
+                },
+                huespedes: {
+                    with: {
+                        tipoDocumento: true,
+                    },
                 },
             },
-            huespedes: true,
-        },
-    });
-    // console.log(hospedaje);
-    const tipoPagos = await db.query.tipoPago.findMany();
-    // console.log(tipoPagos);
+        }),
+        db.query.tipoPago.findMany(),
+        db.query.tipoDocumento.findMany(),
+        db.query.empresa.findFirst(),
+    ]);
 
-    const empresa = await db.query.empresa.findFirst();
-    //console.log(paises);
     return (
         <Dashboard theme="light">
             <TarjetaHuesped
@@ -34,6 +37,7 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
                 roomNumber={hospedaje?.habitacion?.numero}
                 paises={paises}
                 tipoPagos={tipoPagos}
+                tiposDocumento={tiposDocumento}
             />
         </Dashboard>
     );

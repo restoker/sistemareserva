@@ -10,5 +10,5 @@ export const adelantoFormSchema = z.object({
     }, 'La cantidad debe ser mayor a 0'),
     descripcion: z.string().min(1, 'La descripción debe tener al menos 1 carácter'),
     tipoPagoId: z.string().min(4, 'El tipo de pago debe ser seleccionado'),
-    tipoComprobanteId: z.string().min(4, 'El tipo de comprobante debe ser seleccionado'),
+    tipoComprobanteId: z.string().min(1, 'El tipo de comprobante debe ser seleccionado'),
 });

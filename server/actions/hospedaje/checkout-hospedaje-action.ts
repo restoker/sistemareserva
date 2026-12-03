@@ -9,6 +9,7 @@ import {
     estadia,
     habitacion,
     habitacionAlquiler,
+    recojo,
     tipoComprobantePago,
     venta,
 } from "@/server/schema";
@@ -241,23 +242,100 @@ const extractApiErrorMessage = (payload: unknown, fallback: string): string => {
     if (!payload || typeof payload !== 'object') return fallback;
 
     const record = payload as Record<string, unknown>;
+
     if (record.errors && typeof record.errors === 'object') {
-        const firstFieldErrors = Object.values(record.errors as Record<string, unknown>)[0];
-        if (Array.isArray(firstFieldErrors) && typeof firstFieldErrors[0] === 'string') {
-            return firstFieldErrors[0];
+        const errorsObj = record.errors as Record<string, unknown>;
+
+        // Si proviene de un rechazo/error estructurado de SUNAT dentro de errors.sunatResponse
+        const nestedSunat = errorsObj.sunatResponse;
+        if (nestedSunat && typeof nestedSunat === 'object') {
+            const sunatRec = nestedSunat as Record<string, unknown>;
+            const sunatErr = sunatRec.error as Record<string, unknown> | null | undefined;
+            const errCode = sunatErr?.code ?? sunatRec.sunatCode;
+            const errMsg =
+                (typeof sunatErr?.message === 'string' && sunatErr.message.trim()) ||
+                (typeof sunatRec.message === 'string' && sunatRec.message.trim());
+            if (errMsg) {
+                return errCode ? `SUNAT (${String(errCode)}): ${errMsg}` : errMsg;
+            }
+        }
+
+        // Errores de validación de Laravel ({ campo: ['mensaje'] })
+        for (const value of Object.values(errorsObj)) {
+            if (Array.isArray(value) && typeof value[0] === 'string' && value[0].trim()) {
+                return value[0].trim();
+            }
         }
     }
+
     if (typeof record.msg === 'string' && record.msg.trim()) {
-        return record.msg;
+        return record.msg.trim();
     }
     if (typeof record.message === 'string' && record.message.trim()) {
-        return record.message;
+        return record.message.trim();
     }
     return fallback;
 };
 
+const normalizeSunatCode = (rawCode: unknown, fallback = '0'): string => {
+    if (rawCode === null || rawCode === undefined) return fallback;
+    const trimmed = String(rawCode).trim();
+    if (!trimmed) return fallback;
+    if (/^\d+$/.test(trimmed)) return trimmed;
+    const match = trimmed.match(/(?:^|[.:\s-])(\d{1,4})$/);
+    return match ? match[1] : trimmed;
+};
+
+const extractNumericSunatCode = (code: string): number | null => {
+    const normalized = normalizeSunatCode(code, '');
+    if (!normalized || !/^\d+$/.test(normalized)) return null;
+    const num = Number(normalized);
+    return Number.isFinite(num) ? num : null;
+};
+
+const isSunatExceptionCode = (code: string): boolean => {
+    const numericCode = extractNumericSunatCode(code);
+    if (numericCode !== null && numericCode >= 100 && numericCode <= 1999) {
+        return true;
+    }
+    const upper = code.trim().toUpperCase();
+    return (
+        upper === 'HTTP' ||
+        upper === 'CONNECTION_ERROR' ||
+        upper === 'CDR_MISSING' ||
+        upper.includes('SERVER') ||
+        upper.includes('TIMEOUT') ||
+        upper.includes('SOAP')
+    );
+};
+
+const resolveEstadoSunat = (
+    rawEstado: unknown,
+    sunatCode: string
+): 'ACEPTADO' | 'OBSERVADO' | 'RECHAZADO' | 'EXCEPCION' | 'ERROR' => {
+    if (
+        rawEstado === 'ACEPTADO' ||
+        rawEstado === 'OBSERVADO' ||
+        rawEstado === 'RECHAZADO' ||
+        rawEstado === 'EXCEPCION' ||
+        rawEstado === 'ERROR'
+    ) {
+        return rawEstado;
+    }
+
+    const numericCode = extractNumericSunatCode(sunatCode);
+    if (numericCode === 0) return 'ACEPTADO';
+    if (numericCode !== null && numericCode >= 4000) return 'OBSERVADO';
+    if (numericCode !== null && numericCode >= 2000 && numericCode <= 3999) return 'RECHAZADO';
+    if (isSunatExceptionCode(sunatCode)) return 'EXCEPCION';
+    return 'ERROR';
+};
+
 /**
  * Envía el comprobante electrónico a la API de facturación (POST /api/invoices/send).
+ * Soporta el sobre estándar ApiResponse ({ ok, msg, data | errors }) y el formato raíz legacy.
+ * Si SUNAT responde con estado EXCEPCION (códigos 0100-1999 o caída/timeout del servicio),
+ * retorna ok: true con estadoSunat = 'EXCEPCION' para no bloquear el checkout y permitir reenvío posterior.
  */
 const enviarFacturaSunatApi = async (
     payload: SunatInvoicePayload
@@ -277,7 +355,73 @@ const enviarFacturaSunatApi = async (
 
         const responseJson = await response.json().catch(() => null);
 
+        // Extraer contenedor de respuesta SUNAT tanto desde data (éxito) como desde errors (excepción/rechazo)
+        const sunatPayloadContainer =
+            responseJson?.data && typeof responseJson.data === 'object'
+                ? responseJson.data
+                : responseJson?.errors && typeof responseJson.errors === 'object' && 'sunatResponse' in responseJson.errors
+                    ? responseJson.errors
+                    : responseJson;
+
+        const sunatResponse = sunatPayloadContainer?.sunatResponse;
+
+        // Evaluar primero si la respuesta corresponde a una EXCEPCION de SUNAT (0100-1999 o caída de servidor SUNAT)
+        // para permitir continuar el checkout y dejar el comprobante pendiente de reenvío.
+        if (sunatResponse && typeof sunatResponse === 'object') {
+            const rawCode =
+                sunatPayloadContainer?.sunatCode ??
+                sunatResponse.sunatCode ??
+                sunatResponse.error?.code ??
+                sunatResponse.cdrResponse?.code;
+            const sunatCode = normalizeSunatCode(rawCode, sunatResponse.success ? '0' : 'CONNECTION_ERROR');
+            const estadoSunat = resolveEstadoSunat(
+                sunatPayloadContainer?.estadoSunat ?? sunatResponse.estadoSunat,
+                sunatCode
+            );
+
+            if (estadoSunat === 'EXCEPCION' || sunatPayloadContainer?.requiereReenvio === true || sunatResponse.requiereReenvio === true) {
+                console.warn(
+                    '[checkoutHospedajeAction] Excepción SUNAT (checkout continúa para reenvío posterior):',
+                    sunatCode,
+                    sunatResponse
+                );
+                return {
+                    ok: true,
+                    data: {
+                        xml: typeof sunatPayloadContainer?.xml === 'string' ? sunatPayloadContainer.xml : null,
+                        hash: typeof sunatPayloadContainer?.hash === 'string' ? sunatPayloadContainer.hash : null,
+                        cdr: null,
+                        sunatCode,
+                        estadoSunat: 'EXCEPCION',
+                        tipoOperacion: payload.tipoOperacion,
+                        moneda: payload.tipoMoneda,
+                    },
+                };
+            }
+        }
+
         if (!response.ok) {
+            if (response.status === 502 || response.status === 503 || response.status === 504) {
+                console.warn(
+                    '[checkoutHospedajeAction] Servicio SUNAT/API temporalmente no disponible (HTTP ' +
+                    response.status +
+                    '); checkout continúa en estado EXCEPCION:',
+                    responseJson
+                );
+                return {
+                    ok: true,
+                    data: {
+                        xml: typeof sunatPayloadContainer?.xml === 'string' ? sunatPayloadContainer.xml : null,
+                        hash: typeof sunatPayloadContainer?.hash === 'string' ? sunatPayloadContainer.hash : null,
+                        cdr: null,
+                        sunatCode: `HTTP_${response.status}`,
+                        estadoSunat: 'EXCEPCION',
+                        tipoOperacion: payload.tipoOperacion,
+                        moneda: payload.tipoMoneda,
+                    },
+                };
+            }
+
             const errorMsg = extractApiErrorMessage(
                 responseJson,
                 `Error al generar la facturación electrónica (HTTP ${response.status})`
@@ -286,7 +430,15 @@ const enviarFacturaSunatApi = async (
             return { ok: false, msg: errorMsg };
         }
 
-        const sunatResponse = responseJson?.sunatResponse;
+        if (responseJson && typeof responseJson.ok === 'boolean' && !responseJson.ok) {
+            const errorMsg = extractApiErrorMessage(
+                responseJson,
+                'SUNAT rechazó el comprobante electrónico'
+            );
+            console.error('[checkoutHospedajeAction] Respuesta ok=false de /api/invoices/send:', responseJson);
+            return { ok: false, msg: errorMsg };
+        }
+
         if (!sunatResponse || typeof sunatResponse.success !== 'boolean') {
             return {
                 ok: false,
@@ -295,33 +447,75 @@ const enviarFacturaSunatApi = async (
         }
 
         if (!sunatResponse.success) {
-            const errCode = sunatResponse.error?.code ?? 'SUNAT';
-            const errMsg = sunatResponse.error?.message ?? 'SUNAT rechazó el comprobante electrónico';
-            console.error('[checkoutHospedajeAction] Rechazo SUNAT:', sunatResponse.error);
+            const errCode = normalizeSunatCode(
+                sunatResponse.error?.code ?? sunatResponse.sunatCode,
+                'SUNAT'
+            );
+            const errMsg =
+                sunatResponse.error?.message ??
+                sunatResponse.message ??
+                'SUNAT rechazó el comprobante electrónico';
+            console.error('[checkoutHospedajeAction] Rechazo SUNAT:', sunatResponse);
             return {
                 ok: false,
                 msg: `SUNAT rechazó el comprobante (${errCode}): ${errMsg}`,
             };
         }
 
-        const cdrCode = sunatResponse.cdrResponse?.code;
+        const rawCode =
+            sunatPayloadContainer?.sunatCode ??
+            sunatResponse.sunatCode ??
+            sunatResponse.cdrResponse?.code;
+        const sunatCode = normalizeSunatCode(rawCode, '0');
+
+        const estadoSunat = resolveEstadoSunat(
+            sunatPayloadContainer?.estadoSunat ?? sunatResponse.estadoSunat,
+            sunatCode
+        );
+
+        if (estadoSunat !== 'ACEPTADO' && estadoSunat !== 'OBSERVADO') {
+            const errMsg =
+                sunatResponse.error?.message ??
+                sunatResponse.cdrResponse?.description ??
+                sunatResponse.message ??
+                'SUNAT rechazó el comprobante electrónico';
+            console.error('[checkoutHospedajeAction] Estado SUNAT no aceptado:', estadoSunat, sunatResponse);
+            return {
+                ok: false,
+                msg: `SUNAT (${sunatCode}): ${errMsg}`,
+            };
+        }
+
+        const cdrZip = sunatPayloadContainer?.cdrZip ?? sunatResponse.cdrZip;
+
         return {
             ok: true,
             data: {
-                xml: typeof responseJson.xml === 'string' ? responseJson.xml : null,
-                hash: typeof responseJson.hash === 'string' ? responseJson.hash : null,
-                cdr: typeof sunatResponse.cdrZip === 'string' ? sunatResponse.cdrZip : null,
-                sunatCode: cdrCode !== undefined && cdrCode !== null ? String(cdrCode) : '0',
-                estadoSunat: Number(cdrCode ?? 0) === 0 ? 'ACEPTADO' : 'OBSERVADO',
+                xml: typeof sunatPayloadContainer?.xml === 'string' ? sunatPayloadContainer.xml : null,
+                hash: typeof sunatPayloadContainer?.hash === 'string' ? sunatPayloadContainer.hash : null,
+                cdr: typeof cdrZip === 'string' ? cdrZip : null,
+                sunatCode,
+                estadoSunat,
                 tipoOperacion: payload.tipoOperacion,
                 moneda: payload.tipoMoneda,
             },
         };
     } catch (error) {
-        console.error('[checkoutHospedajeAction] Error de conexión con API de facturación:', error);
+        console.warn(
+            '[checkoutHospedajeAction] Sin conexión con API de facturación/SUNAT; checkout continúa en estado EXCEPCION:',
+            error
+        );
         return {
-            ok: false,
-            msg: 'No se pudo conectar con el servicio de facturación electrónica',
+            ok: true,
+            data: {
+                xml: null,
+                hash: null,
+                cdr: null,
+                sunatCode: 'CONNECTION_ERROR',
+                estadoSunat: 'EXCEPCION',
+                tipoOperacion: payload.tipoOperacion,
+                moneda: payload.tipoMoneda,
+            },
         };
     }
 };
@@ -405,31 +599,42 @@ export const checkoutHospedajeAction = actionClient
                 where: (adicional, { eq, and }) => and(eq(adicional.habitacionId, roomId as string), eq(adicional.isActive, true)),
             });
 
-            // Validar y recopilar todos los adicionales seleccionados antes de emitir comprobante o mutar la BD
+            // Validar y recopilar todos los adicionales y recojos seleccionados según extra.isRecojo antes de emitir comprobante o mutar la BD
             const adicionalesSeleccionados = [];
+            const recojosSeleccionados = [];
             let totalExtras = 0;
 
             if (extras.length > 0) {
                 for await (const extra of extras) {
-                    if (!extra) continue;
-                    const ext = await db.query.adicional.findFirst({
-                        where: (adicional, { eq }) => eq(adicional.id, extra as string),
-                        with: {
-                            venta: {
-                                columns: {
-                                    id: true,
+                    if (!extra?.id) continue;
+
+                    if (extra.isRecojo) {
+                        const rec = await db.query.recojo.findFirst({
+                            where: (recojoTable, { eq }) => eq(recojoTable.id, extra.id),
+                        });
+                        if (!rec) return { ok: false, msg: 'El servicio de recojo/traslado no existe' };
+                        recojosSeleccionados.push(rec);
+                        totalExtras += Number(rec.precio || 0);
+                    } else {
+                        const ext = await db.query.adicional.findFirst({
+                            where: (adicional, { eq }) => eq(adicional.id, extra.id),
+                            with: {
+                                venta: {
+                                    columns: {
+                                        id: true,
+                                    },
+                                },
+                                producto: {
+                                    columns: {
+                                        nombre: true,
+                                    },
                                 },
                             },
-                            producto: {
-                                columns: {
-                                    nombre: true,
-                                },
-                            },
-                        },
-                    });
-                    if (!ext) return { ok: false, msg: 'Un adicional no existe' };
-                    adicionalesSeleccionados.push(ext);
-                    totalExtras += Number(ext.total ?? (ext.precio * ext.cantidad));
+                        });
+                        if (!ext) return { ok: false, msg: 'Un adicional no existe' };
+                        adicionalesSeleccionados.push(ext);
+                        totalExtras += Number(ext.total ?? (ext.precio * ext.cantidad));
+                    }
                 }
             }
 
@@ -517,6 +722,27 @@ export const checkoutHospedajeAction = actionClient
                             totalBruto: totalItem,
                             isRoomItem: false,
                             fechaConsumo: ext.createdAt,
+                        });
+                    }
+
+                    for (const rec of recojosSeleccionados) {
+                        const totalItem = Number(rec.precio || 0);
+                        if (totalItem <= 0) continue;
+
+                        const descripcion = rec.esSoloTraslado
+                            ? 'Servicio de traslado'
+                            : rec.traslado
+                                ? 'Servicio de recojo y traslado'
+                                : 'Servicio de recojo';
+
+                        rawItems.push({
+                            codProducto: `REC-${rec.id.slice(0, 8)}`,
+                            unidad: 'ZZ',
+                            cantidad: 1,
+                            descripcion,
+                            totalBruto: totalItem,
+                            isRoomItem: false,
+                            fechaConsumo: rec.createdAt,
                         });
                     }
 
@@ -624,6 +850,8 @@ export const checkoutHospedajeAction = actionClient
                     };
 
                     const sunatApiRes = await enviarFacturaSunatApi(invoicePayload);
+                    // console.log('sunatApiRes', sunatApiRes);
+
                     if (!sunatApiRes.ok) {
                         return { ok: false, msg: sunatApiRes.msg };
                     }
@@ -647,7 +875,7 @@ export const checkoutHospedajeAction = actionClient
                         }).where(eq(adelantoHabitacion.id, adelanto.id));
                     }
 
-                    if (adicionalesRoom.length === 0 || adicionalesRoom.length === extras.length) {
+                    if (adicionalesRoom.length === 0 || adicionalesSeleccionados.length >= adicionalesRoom.length) {
                         // cambiar el estado dela habitación
                         await db.update(habitacion).set({
                             estado: 'libre',
@@ -665,7 +893,7 @@ export const checkoutHospedajeAction = actionClient
                     }).where(eq(venta.id, ext.venta.id));
                 }
 
-                if (totalAHabitacion === 0 && adicionalesRoom.length === extras.length) {
+                if (totalAHabitacion === 0 && adicionalesSeleccionados.length >= adicionalesRoom.length) {
                     await db.update(habitacion).set({
                         estado: 'limpieza',
                     }).where(eq(habitacion.id, roomId as string));
@@ -742,6 +970,17 @@ export const checkoutHospedajeAction = actionClient
                         estadiaId: null,
                     }).where(eq(adicional.id, ext.id));
                 }
+
+                // actualizar los servicios de recojo/traslado como pagados
+                for await (const rec of recojosSeleccionados) {
+                    await db.update(recojo).set({
+                        isPaid: true,
+                        isActive: false,
+                        tipoPagoRecojoId: metodoPagoExiste.id,
+                        cajaId: cajaExiste.id,
+                        comprobantePagoId: comprobanteId,
+                    }).where(eq(recojo.id, rec.id));
+                }
             } else {
                 // Cuando el método de pago es "Falta pagar", NO se genera ningún tipo de comprobante.
                 // Se actualizan los adicionales marcándolos como pendientes de pago y asignando el estadiaId correspondiente.
@@ -752,6 +991,16 @@ export const checkoutHospedajeAction = actionClient
                         estadiaId: currentEstadia?.id || null,
                     }).where(eq(adicional.id, ext.id));
                 }
+
+                // Cuando el método de pago es "Falta pagar", el recojo mantiene isPaid en false
+                for await (const rec of recojosSeleccionados) {
+                    await db.update(recojo).set({
+                        isPaid: false,
+                        isActive: false,
+                        tipoPagoRecojoId: metodoPagoExiste.id,
+                        ...(currentEstadia?.id ? { estanciaId: currentEstadia.id } : {}),
+                    }).where(eq(recojo.id, rec.id));
+                }
             }
 
             revalidatePath('/dashboard/reservas');
@@ -759,11 +1008,17 @@ export const checkoutHospedajeAction = actionClient
             revalidatePath('/dashboard/recepcion/ocupado', 'page');
             revalidatePath('/dashboard/porcobrar');
 
+            const checkoutMsg = !sunatResult
+                ? 'El checkout se realizó correctamente'
+                : sunatResult.estadoSunat === 'EXCEPCION'
+                    ? `El checkout se realizó correctamente. SUNAT no respondió (${sunatResult.sunatCode}); el comprobante quedó pendiente de envío.`
+                    : sunatResult.estadoSunat === 'OBSERVADO'
+                        ? 'El checkout se realizó correctamente (comprobante aceptado por SUNAT con observaciones).'
+                        : 'El checkout y la facturación electrónica se realizaron correctamente';
+
             return {
                 ok: true,
-                msg: sunatResult
-                    ? 'El checkout y la facturación electrónica se realizaron correctamente'
-                    : 'El checkout se realizó correctamente',
+                msg: checkoutMsg,
                 ...(comprobanteId ? { comprobanteId } : {}),
                 ...(sunatResult
                     ? {

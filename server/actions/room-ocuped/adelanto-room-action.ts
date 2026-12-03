@@ -90,6 +90,7 @@ export const adelantoRoomAction = actionClient
                 descripcion,
                 tipoPagoId,
                 roomId: estadiaExiste.habitacionId,
+                estadiaId: estadiaExiste.id,
                 createdByUserId: userId,
                 comprobantePagoId: nuevoComprobante[0].id,
             })

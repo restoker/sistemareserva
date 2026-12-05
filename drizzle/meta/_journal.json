@@ -246,6 +246,20 @@
       "when": 1796000947787,
       "tag": "0034_overjoyed_spiral",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796348872508,
+      "tag": "0035_clean_grim_reaper",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796428750351,
+      "tag": "0036_flowery_dust",
+      "breakpoints": true
     }
   ]
 }

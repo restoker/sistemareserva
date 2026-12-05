@@ -181,8 +181,9 @@ export const navSections: NavSection[] = [
                 roles: ['superadmin', 'admin', 'encargado'],
                 children: [
                     { name: 'Documentos electrónicos', href: '/dashboard/facturacion' },
-                    { name: 'Nota de débito', href: '/dashboard/facturacion/nota-debito' },
-                    { name: 'Nota de crédito', href: '/dashboard/facturacion/nota-credito' },
+                    { name: 'Nota de débito', href: '/dashboard/facturacion/notadebito' },
+                    { name: 'Nota de crédito', href: '/dashboard/facturacion/notacredito' },
+                    { name: 'Guia de remisión', href: '/dashboard/facturacion/guiaremision' },
                     { name: 'Comunicaciones de baja', href: '/dashboard/facturacion/bajas' },
                 ],
             },

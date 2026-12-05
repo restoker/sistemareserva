@@ -3,6 +3,7 @@ import {
     boolean,
     index,
     integer,
+    jsonb,
     pgEnum,
     pgTable,
     primaryKey,
@@ -10,8 +11,17 @@ import {
     serial,
     text,
     timestamp,
+    uniqueIndex,
     uuid,
 } from "drizzle-orm/pg-core";
+import type {
+    GuiaRemisionConductor,
+    GuiaRemisionDetalleItem,
+    GuiaRemisionDireccion,
+    GuiaRemisionDocAdicional,
+    GuiaRemisionTransportista,
+    GuiaRemisionVehiculo,
+} from "../types/guia-remision";
 
 export const RoleEnum = pgEnum("roles", ["saler", "admin", "superadmin", 'recepcionista', 'encargado']);
 export const EstadoHabitacionEnum = pgEnum("estado", ["ocupado", "libre", "mantenimiento", "reservado", "limpieza"]);
@@ -30,6 +40,9 @@ export const estadoCajaEnum = pgEnum("estado_caja", ["abierto", "cerrado"]);
 export const tipeTransactionEnum = pgEnum('typeTransaction', ['IN', 'OUT']);
 export const generoEnum = pgEnum("genero", ["M", "F", "O"]);
 export const motivoViajeEnum = pgEnum("motivo_viaje", ["turismo", "negocios", "otro"]);
+export const tipoNotaElectronicaEnum = pgEnum("tipo_nota_electronica", ["07", "08"]);
+export const modalidadTrasladoEnum = pgEnum("modalidad_traslado", ["01", "02"]); // Catálogo 18 SUNAT: 01 Público | 02 Privado
+export const unidadPesoGuiaEnum = pgEnum("unidad_peso_guia", ["KGM", "TNE"]);
 
 export const users = pgTable('user', {
     id: text("id")
@@ -507,6 +520,120 @@ export const comprobantePago = pgTable('comprobantePago', {
     tipoComprobantePagoId: integer('tipoComprobantePagoId').notNull().references(() => tipoComprobantePago.id),
 });
 
+export interface NotaElectronicaDetalleItem {
+    codProducto: string;
+    codProdSunat?: string | null;
+    unidad: string;
+    cantidad: number;
+    descripcion: string;
+    mtoValorUnitario: number;
+    mtoBaseIgv: number;
+    porcentajeIgv: number;
+    igv: number;
+    tipAfeIgv: '10' | '20' | '30' | '40';
+    totalImpuestos: number;
+    mtoValorVenta: number;
+    mtoPrecioUnitario: number;
+}
+
+export const notaElectronica = pgTable('notaElectronica', {
+    id: serial("id").primaryKey(),
+    tipoDoc: tipoNotaElectronicaEnum('tipo_doc').notNull(), // '07' Nota de Crédito | '08' Nota de Débito
+    serie: text('serie').notNull(), // FC01, BC01, FD01, BD01
+    numero: text('numero').notNull(),
+    tipDocAfectado: text('tip_doc_afectado').notNull(), // '01' Factura | '03' Boleta
+    numDocAfectado: text('num_doc_afectado').notNull(), // Ej. F001-00000125
+    codMotivo: text('cod_motivo').notNull(), // Catálogo 09 (NC) | Catálogo 10 (ND)
+    desMotivo: text('des_motivo').notNull(),
+    moneda: text('moneda').notNull().default('PEN'),
+    subtotal: real('subtotal').notNull().default(0),
+    igv: real('igv').notNull().default(0),
+    monto: real('monto').notNull(),
+    detalles: jsonb('detalles').$type<NotaElectronicaDetalleItem[]>().notNull().default([]),
+    clienteNombre: text('cliente_nombre').notNull(),
+    clienteNumeroDocumento: text('cliente_numero_documento').notNull(),
+    clienteTipoDocumentoId: text('cliente_tipo_documento_id').references(() => tipoDocumento.id),
+    estado: boolean('estado').default(true),
+    hash: text('hash'),
+    xml: text('xml'),
+    cdr: text('cdr'),
+    sunatCode: text('sunat_code'),
+    estadoSunat: text('estado_sunat'), // ACEPTADO | OBSERVADO | EXCEPCION | RECHAZADO
+    observacionesSunat: jsonb('observaciones_sunat').$type<string[]>().default([]),
+    comprobanteAfectadoId: integer('comprobante_afectado_id')
+        .notNull()
+        .references(() => comprobantePago.id),
+    tipoComprobantePagoId: integer('tipo_comprobante_pago_id')
+        .notNull()
+        .references(() => tipoComprobantePago.id),
+    createdByUserId: text('created_by_user_id').references(() => users.id),
+    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { mode: 'date', withTimezone: true }).defaultNow(),
+},
+    (table) => [
+        index('idx_nota_electronica_comprobante_afectado').on(table.comprobanteAfectadoId),
+        index('idx_nota_electronica_estado_sunat').on(table.estadoSunat),
+        index('idx_nota_electronica_tipo_doc').on(table.tipoDoc),
+    ]
+);
+
+export const guiaRemision = pgTable('guiaRemision', {
+    id: serial("id").primaryKey(),
+    version: text('version').notNull().default('2022'),
+    tipoDoc: text('tipo_doc').notNull().default('09'), // Catálogo 01: 09 Guía de Remisión Remitente
+    serie: text('serie').notNull(), // Ej. T001
+    numero: text('numero').notNull(), // Ej. 00000001
+    fechaEmision: timestamp('fecha_emision', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
+    observacion: text('observacion'),
+    // Destinatario
+    destinatarioTipoDoc: text('destinatario_tipo_doc').notNull(), // Catálogo 06: 0, 1, 4, 6, 7
+    destinatarioNumDoc: text('destinatario_num_doc').notNull(),
+    destinatarioNombre: text('destinatario_nombre').notNull(),
+    destinatarioTipoDocumentoId: text('destinatario_tipo_documento_id').references(() => tipoDocumento.id),
+    // Datos clave de traslado (Catálogo 20 / Catálogo 18 SUNAT)
+    codTraslado: text('cod_traslado').notNull(),
+    desTraslado: text('des_traslado'),
+    modTraslado: modalidadTrasladoEnum('mod_traslado').notNull(), // '01' Público | '02' Privado
+    fecTraslado: timestamp('fec_traslado', { mode: 'date', withTimezone: true }).notNull(),
+    pesoTotal: real('peso_total').notNull(),
+    undPesoTotal: unidadPesoGuiaEnum('und_peso_total').notNull().default('KGM'),
+    numBultos: integer('num_bultos'),
+    indicadores: jsonb('indicadores').$type<string[]>().notNull().default([]),
+    // Logística y bienes (JSONB tipado GRE 2022)
+    partida: jsonb('partida').$type<GuiaRemisionDireccion>().notNull(),
+    llegada: jsonb('llegada').$type<GuiaRemisionDireccion>().notNull(),
+    transportista: jsonb('transportista').$type<GuiaRemisionTransportista | null>(),
+    vehiculo: jsonb('vehiculo').$type<GuiaRemisionVehiculo | null>(),
+    choferes: jsonb('choferes').$type<GuiaRemisionConductor[]>().notNull().default([]),
+    addDocs: jsonb('add_docs').$type<GuiaRemisionDocAdicional[]>().notNull().default([]),
+    detalles: jsonb('detalles').$type<GuiaRemisionDetalleItem[]>().notNull().default([]),
+    // Estado y SUNAT GRE REST (ticket asíncrono + CDR)
+    estado: boolean('estado').default(true),
+    ticket: text('ticket'),
+    hash: text('hash'),
+    xml: text('xml'),
+    cdr: text('cdr'),
+    sunatCode: text('sunat_code'),
+    estadoSunat: text('estado_sunat'), // EN_PROCESO | ACEPTADO | OBSERVADO | EXCEPCION | RECHAZADO
+    observacionesSunat: jsonb('observaciones_sunat').$type<string[]>().default([]),
+    // Relaciones
+    comprobantePagoId: integer('comprobante_pago_id').references(() => comprobantePago.id),
+    tipoComprobantePagoId: integer('tipo_comprobante_pago_id')
+        .notNull()
+        .references(() => tipoComprobantePago.id),
+    createdByUserId: text('created_by_user_id').references(() => users.id),
+    createdAt: timestamp('created_at', { mode: 'date', withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { mode: 'date', withTimezone: true }).defaultNow(),
+},
+    (table) => [
+        uniqueIndex('uq_guia_remision_serie_numero').on(table.serie, table.numero),
+        index('idx_guia_remision_estado_sunat').on(table.estadoSunat),
+        index('idx_guia_remision_ticket').on(table.ticket),
+        index('idx_guia_remision_comprobante_pago').on(table.comprobantePagoId),
+        index('idx_guia_remision_fec_traslado').on(table.fecTraslado),
+    ]
+);
+
 //comment this code
 /*
 export const cajero = pgTable('cajero', {
@@ -973,6 +1100,12 @@ export const tipoComprobantePagoRelation = relations(tipoComprobantePago, ({ man
     comprobantePago: many(comprobantePago, {
         relationName: 'comprobantePago_tipoComprobantePago',
     }),
+    notasElectronicas: many(notaElectronica, {
+        relationName: 'notaElectronica_tipoComprobantePago',
+    }),
+    guiasRemision: many(guiaRemision, {
+        relationName: 'guiaRemision_tipoComprobantePago',
+    }),
     compras: many(compras, {
         relationName: 'compras_tipoComprobantePago',
     }),
@@ -991,7 +1124,7 @@ export const tipoComprobantePagoRelation = relations(tipoComprobantePago, ({ man
     }),*/
 }))
 
-export const comprobantePagoRelation = relations(comprobantePago, ({ one }) => ({
+export const comprobantePagoRelation = relations(comprobantePago, ({ one, many }) => ({
     tipoComprobantePago: one(tipoComprobantePago, {
         fields: [comprobantePago.tipoComprobantePagoId],
         references: [tipoComprobantePago.id],
@@ -1011,6 +1144,58 @@ export const comprobantePagoRelation = relations(comprobantePago, ({ one }) => (
         fields: [comprobantePago.id],
         references: [ingreso.comprobantePagoId],
         relationName: 'ingreso_comprobantePago',
+    }),
+    notasElectronicas: many(notaElectronica, {
+        relationName: 'notaElectronica_comprobanteAfectado',
+    }),
+    guiasRemision: many(guiaRemision, {
+        relationName: 'guiaRemision_comprobantePago',
+    }),
+}))
+
+export const notaElectronicaRelation = relations(notaElectronica, ({ one }) => ({
+    comprobanteAfectado: one(comprobantePago, {
+        fields: [notaElectronica.comprobanteAfectadoId],
+        references: [comprobantePago.id],
+        relationName: 'notaElectronica_comprobanteAfectado',
+    }),
+    tipoComprobantePago: one(tipoComprobantePago, {
+        fields: [notaElectronica.tipoComprobantePagoId],
+        references: [tipoComprobantePago.id],
+        relationName: 'notaElectronica_tipoComprobantePago',
+    }),
+    clienteTipoDocumento: one(tipoDocumento, {
+        fields: [notaElectronica.clienteTipoDocumentoId],
+        references: [tipoDocumento.id],
+        relationName: 'notaElectronica_tipoDocumento',
+    }),
+    createdByUser: one(users, {
+        fields: [notaElectronica.createdByUserId],
+        references: [users.id],
+        relationName: 'notaElectronica_createdByUser',
+    }),
+}))
+
+export const guiaRemisionRelation = relations(guiaRemision, ({ one }) => ({
+    comprobantePago: one(comprobantePago, {
+        fields: [guiaRemision.comprobantePagoId],
+        references: [comprobantePago.id],
+        relationName: 'guiaRemision_comprobantePago',
+    }),
+    tipoComprobantePago: one(tipoComprobantePago, {
+        fields: [guiaRemision.tipoComprobantePagoId],
+        references: [tipoComprobantePago.id],
+        relationName: 'guiaRemision_tipoComprobantePago',
+    }),
+    destinatarioTipoDocumento: one(tipoDocumento, {
+        fields: [guiaRemision.destinatarioTipoDocumentoId],
+        references: [tipoDocumento.id],
+        relationName: 'guiaRemision_tipoDocumento',
+    }),
+    createdByUser: one(users, {
+        fields: [guiaRemision.createdByUserId],
+        references: [users.id],
+        relationName: 'guiaRemision_createdByUser',
     }),
 }))
 

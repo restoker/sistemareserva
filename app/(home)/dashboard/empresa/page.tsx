@@ -37,7 +37,7 @@ export default async function EmpresaPage() {
                         </p>
                     </div>
 
-                    {totalEmpresas > 0 && (
+                    {totalEmpresas === 0 && (
                         <div className="flex items-center gap-2.5 self-start sm:self-end shrink-0">
                             <Link
                                 href="/dashboard/empresa/new"

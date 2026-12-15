@@ -10,6 +10,7 @@ import {
     CheckCircleIcon,
     DocumentTextIcon,
     ExclamationTriangleIcon,
+    LockClosedIcon,
     MagnifyingGlassIcon,
     PlusIcon,
     TrashIcon,
@@ -308,6 +309,8 @@ const ModalNuevaNotaCredito = ({
     if (!isOpen) return null;
 
     const monedaActual = selectedComprobante?.moneda ?? 'PEN';
+    const itemsBloqueados = !selectedComprobante;
+    const disableItems = isSubmitting || itemsBloqueados;
     const excedeMonto =
         selectedComprobante !== null &&
         totals.total > selectedComprobante.monto + 0.01;
@@ -643,14 +646,26 @@ const ModalNuevaNotaCredito = ({
                         </div>
 
                         {/* Step 3: Line Items (useFieldArray) */}
-                        <div className="space-y-2.5">
+                        <fieldset
+                            disabled={disableItems}
+                            aria-disabled={itemsBloqueados}
+                            className="space-y-2.5"
+                        >
                             <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-semibold text-zinc-900">
-                                    Ítems a acreditar
-                                </span>
+                                <div className="flex items-center gap-1.5">
+                                    {itemsBloqueados && (
+                                        <LockClosedIcon
+                                            className="size-3.5 text-zinc-500 shrink-0"
+                                            aria-hidden="true"
+                                        />
+                                    )}
+                                    <legend className="text-xs font-semibold text-zinc-900">
+                                        Ítems a acreditar
+                                    </legend>
+                                </div>
                                 <button
                                     type="button"
-                                    disabled={isSubmitting}
+                                    disabled={disableItems}
                                     onClick={() =>
                                         append({
                                             descripcion: '',
@@ -659,14 +674,25 @@ const ModalNuevaNotaCredito = ({
                                             precioUnitario: 0,
                                         })
                                     }
-                                    className="inline-flex h-7 items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-50 cursor-pointer"
+                                    className="inline-flex h-7 items-center gap-1 rounded-md border border-zinc-300 bg-white px-2.5 text-xs font-medium text-zinc-800 hover:bg-zinc-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                 >
                                     <PlusIcon className="size-3.5" aria-hidden="true" />
                                     <span>Agregar ítem</span>
                                 </button>
                             </div>
 
-                            <div className="space-y-2.5">
+                            {itemsBloqueados && (
+                                <p className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600">
+                                    Selecciona primero una boleta o factura afectada para habilitar la edición de ítems a acreditar.
+                                </p>
+                            )}
+
+                            <div
+                                className={cn(
+                                    'space-y-2.5 transition-opacity',
+                                    itemsBloqueados && 'opacity-55'
+                                )}
+                            >
                                 {fields.map((field, index) => {
                                     const itemErrors = errors.items?.[index];
                                     const currentItem = watchedItems?.[index];
@@ -695,12 +721,12 @@ const ModalNuevaNotaCredito = ({
                                                         id={`nc-item-desc-${index}`}
                                                         type="text"
                                                         maxLength={250}
-                                                        disabled={isSubmitting}
+                                                        disabled={disableItems}
                                                         {...register(`items.${index}.descripcion`)}
                                                         aria-invalid={Boolean(itemErrors?.descripcion)}
                                                         placeholder="Concepto del servicio o producto"
                                                         className={cn(
-                                                            'h-8 w-full rounded border bg-white px-2.5 text-xs text-zinc-950 focus:outline-none focus:ring-1',
+                                                            'h-8 w-full rounded border bg-white px-2.5 text-xs text-zinc-950 focus:outline-none focus:ring-1 disabled:bg-zinc-100 disabled:text-zinc-500 disabled:cursor-not-allowed',
                                                             itemErrors?.descripcion
                                                                 ? 'border-rose-400 focus:border-rose-600 focus:ring-rose-600'
                                                                 : 'border-zinc-300 focus:border-zinc-900 focus:ring-zinc-900'
@@ -722,9 +748,9 @@ const ModalNuevaNotaCredito = ({
                                                     </label>
                                                     <select
                                                         id={`nc-item-unidad-${index}`}
-                                                        disabled={isSubmitting}
+                                                        disabled={disableItems}
                                                         {...register(`items.${index}.unidad`)}
-                                                        className="h-8 w-full rounded border border-zinc-300 bg-white px-2 text-xs text-zinc-950 focus:border-zinc-900 focus:outline-none"
+                                                        className="h-8 w-full rounded border border-zinc-300 bg-white px-2 text-xs text-zinc-950 focus:border-zinc-900 focus:outline-none disabled:bg-zinc-100 disabled:text-zinc-500 disabled:cursor-not-allowed"
                                                     >
                                                         <option value="ZZ">ZZ · Serv.</option>
                                                         <option value="NIU">NIU · Bien</option>
@@ -743,13 +769,13 @@ const ModalNuevaNotaCredito = ({
                                                         type="number"
                                                         step="any"
                                                         min="0.01"
-                                                        disabled={isSubmitting}
+                                                        disabled={disableItems}
                                                         {...register(`items.${index}.cantidad`, {
                                                             valueAsNumber: true,
                                                         })}
                                                         aria-invalid={Boolean(itemErrors?.cantidad)}
                                                         className={cn(
-                                                            'h-8 w-full rounded border bg-white px-2.5 text-right text-xs text-zinc-950 tabular-nums focus:outline-none focus:ring-1',
+                                                            'h-8 w-full rounded border bg-white px-2.5 text-right text-xs text-zinc-950 tabular-nums focus:outline-none focus:ring-1 disabled:bg-zinc-100 disabled:text-zinc-500 disabled:cursor-not-allowed',
                                                             itemErrors?.cantidad
                                                                 ? 'border-rose-400 focus:border-rose-600 focus:ring-rose-600'
                                                                 : 'border-zinc-300 focus:border-zinc-900 focus:ring-zinc-900'
@@ -774,7 +800,7 @@ const ModalNuevaNotaCredito = ({
                                                         type="number"
                                                         step="0.01"
                                                         min="0.01"
-                                                        disabled={isSubmitting}
+                                                        disabled={disableItems}
                                                         {...register(`items.${index}.precioUnitario`, {
                                                             valueAsNumber: true,
                                                         })}
@@ -782,7 +808,7 @@ const ModalNuevaNotaCredito = ({
                                                             itemErrors?.precioUnitario
                                                         )}
                                                         className={cn(
-                                                            'h-8 w-full rounded border bg-white px-2.5 text-right text-xs text-zinc-950 tabular-nums focus:outline-none focus:ring-1',
+                                                            'h-8 w-full rounded border bg-white px-2.5 text-right text-xs text-zinc-950 tabular-nums focus:outline-none focus:ring-1 disabled:bg-zinc-100 disabled:text-zinc-500 disabled:cursor-not-allowed',
                                                             itemErrors?.precioUnitario
                                                                 ? 'border-rose-400 focus:border-rose-600 focus:ring-rose-600'
                                                                 : 'border-zinc-300 focus:border-zinc-900 focus:ring-zinc-900'
@@ -807,9 +833,9 @@ const ModalNuevaNotaCredito = ({
                                                 {fields.length > 1 && (
                                                     <button
                                                         type="button"
-                                                        disabled={isSubmitting}
+                                                        disabled={disableItems}
                                                         onClick={() => remove(index)}
-                                                        className="inline-flex items-center gap-1 text-xs font-medium text-rose-700 hover:text-rose-900 cursor-pointer"
+                                                        className="inline-flex items-center gap-1 text-xs font-medium text-rose-700 hover:text-rose-900 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                                                     >
                                                         <TrashIcon className="size-3.5" aria-hidden="true" />
                                                         <span>Quitar</span>
@@ -831,7 +857,7 @@ const ModalNuevaNotaCredito = ({
                                     {errors.items.message}
                                 </p>
                             )}
-                        </div>
+                        </fieldset>
 
                         {/* Totals Preview */}
                         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-3 border-t border-zinc-200">

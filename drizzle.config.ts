@@ -19,6 +19,6 @@ export default defineConfig({
     //     url: 'postgresql://user:8AF731759F0207CBB7F9B1ADDA276DAE8B333AE60DD72F0B8D35656544CF3951@localhost:5432/reservasol',
     // }
     dbCredentials: {
-        url: 'postgresql://postgres:mbsdLevQQUHsTIZMVttJtSVDzFFqGuvC@autorack.proxy.rlwy.net:43542/railway',
+        url: `${process.env.DB_RAILWAY}`,
     }
 });
